@@ -108,8 +108,8 @@ export default function CariPropertiPage() {
   const chip = (active) =>
     `h-9 px-3.5 rounded-lg text-[13px] font-semibold border transition ${
       active
-        ? "bg-[#0B1B33] text-white border-[#0B1B33]"
-        : "bg-white text-slate-700 border-slate-300 hover:border-[#0B1B33]"
+        ? "bg-[#000066] text-white border-[#000066]"
+        : "bg-white text-slate-700 border-slate-300 hover:border-[#000066]"
     }`;
 
   return (
@@ -118,13 +118,13 @@ export default function CariPropertiPage() {
 
       <section className="bg-[#F6F7F9] border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-10">
-          <h1 className="text-2xl md:text-[32px] font-extrabold text-[#0B1B33] tracking-tight">
+          <h1 className="text-2xl md:text-[32px] font-extrabold text-[#000066] tracking-tight">
             Properti Dijual
           </h1>
           <p className="mt-1 text-slate-600">
             Listing terverifikasi oleh agen Huniaja. Tanyakan langsung ketersediaan dan jadwal survei.
           </p>
-          <div className="mt-5 flex items-center gap-2 bg-white border border-slate-300 rounded-lg px-3 max-w-xl focus-within:border-[#0B1B33]">
+          <div className="mt-5 flex items-center gap-2 bg-white border border-slate-300 rounded-lg px-3 max-w-xl focus-within:border-[#000066]">
             <Search className="w-5 h-5 text-slate-400" />
             <input
               value={query}
@@ -145,7 +145,7 @@ export default function CariPropertiPage() {
           <div className="lg:hidden mb-4">
             <button
               onClick={() => setMobileFilterOpen((v) => !v)}
-              className="w-full h-11 rounded-lg border border-slate-300 flex items-center justify-between px-4 text-sm font-semibold text-[#0B1B33]"
+              className="w-full h-11 rounded-lg border border-slate-300 flex items-center justify-between px-4 text-sm font-semibold text-[#000066]"
             >
               <span className="flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4" /> Filter properti
@@ -192,7 +192,7 @@ export default function CariPropertiPage() {
                 </FilterGroup>
 
                 <FilterGroup title="Rentang harga">
-                  <p className="text-sm font-semibold text-[#0B1B33] mb-3">
+                  <p className="text-sm font-semibold text-[#000066] mb-3">
                     {formatRupiahShort(priceRange[0] * 1e6) === "Hubungi Agen"
                       ? "Rp 0"
                       : formatRupiahShort(priceRange[0] * 1e6)}{" "}
@@ -230,12 +230,12 @@ export default function CariPropertiPage() {
 
                 <button
                   onClick={resetFilters}
-                  className="w-full h-10 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:border-[#0B1B33] transition"
+                  className="w-full h-10 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:border-[#000066] transition"
                 >
                   Reset filter
                 </button>
 
-                <div className="rounded-xl bg-[#0B1B33] p-5 text-white">
+                <div className="rounded-xl bg-[#000066] p-5 text-white">
                   <p className="font-bold">Belum menemukan yang cocok?</p>
                   <p className="mt-1 text-sm text-slate-300">
                     Sampaikan kriteria Anda, agen kami carikan dari jaringan listing kami.
@@ -244,7 +244,7 @@ export default function CariPropertiPage() {
                     href={WA_URL("Halo Huniaja, tolong bantu carikan properti sesuai kriteria saya.")}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 h-10 rounded-lg bg-[#16A34A] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#15803D] transition"
+                    className="mt-4 h-10 rounded-lg bg-[#00B512] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#009E0F] transition"
                   >
                     <MessageCircle className="w-4 h-4" /> Minta dicarikan
                   </a>
@@ -255,7 +255,7 @@ export default function CariPropertiPage() {
             <div className="lg:col-span-9">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <p className="text-sm text-slate-600">
-                  <span className="font-bold text-[#0B1B33]">{filtered.length}</span> properti ditemukan
+                  <span className="font-bold text-[#000066]">{filtered.length}</span> properti ditemukan
                   {city !== "Semua" && (
                     <span className="ml-1 inline-flex items-center gap-1">
                       · <MapPin className="w-3.5 h-3.5" /> {city}
@@ -267,7 +267,7 @@ export default function CariPropertiPage() {
                   <select
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
-                    className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0B1B33] outline-none"
+                    className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#000066] outline-none"
                   >
                     {SORTS.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -286,7 +286,7 @@ export default function CariPropertiPage() {
                 </div>
               ) : (
                 <div className="text-center py-20 border border-dashed border-slate-300 rounded-xl">
-                  <p className="font-semibold text-[#0B1B33]">Belum ada properti yang cocok</p>
+                  <p className="font-semibold text-[#000066]">Belum ada properti yang cocok</p>
                   <p className="mt-1 text-sm text-slate-500">
                     Ubah filter atau minta agen kami mencarikan untuk Anda.
                   </p>
@@ -315,8 +315,8 @@ export default function CariPropertiPage() {
                       onClick={() => setPage(p)}
                       className={`w-10 h-10 rounded-lg text-sm font-semibold ${
                         p === currentPage
-                          ? "bg-[#0B1B33] text-white"
-                          : "border border-slate-300 text-slate-700 hover:border-[#0B1B33]"
+                          ? "bg-[#000066] text-white"
+                          : "border border-slate-300 text-slate-700 hover:border-[#000066]"
                       }`}
                     >
                       {p}
@@ -345,7 +345,7 @@ export default function CariPropertiPage() {
 function FilterGroup({ title, children }) {
   return (
     <div>
-      <h3 className="text-sm font-bold text-[#0B1B33] mb-3">{title}</h3>
+      <h3 className="text-sm font-bold text-[#000066] mb-3">{title}</h3>
       {children}
     </div>
   );

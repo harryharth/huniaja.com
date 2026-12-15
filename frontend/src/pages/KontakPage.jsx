@@ -1,254 +1,156 @@
 import React, { useState } from "react";
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Clock,
-  Send,
-  MessageCircle,
-  Instagram,
-  Facebook,
-} from "lucide-react";
-import Header from "../components/Header";
-import Footer from "../components/Footer";
-import { Button } from "../components/ui/button";
+import { MessageCircle, Mail, Clock, KeyRound, Tag, Landmark, HelpCircle, Send, CheckCircle2 } from "lucide-react";
+import { PageShell, PageHero, Container, SectionTitle, btn } from "../components/site/ui";
 import { WA_URL, WA_DISPLAY } from "../components/ChatWidget";
 import { submitLead } from "../lib/publicApi";
 
-const contactMethods = [
-  {
-    Icon: Mail,
-    label: "Email",
-    value: "halo@huniaja.com",
-    href: "mailto:halo@huniaja.com",
-    color: "#001DF3",
-  },
-  {
-    Icon: Phone,
-    label: "Telepon",
-    value: WA_DISPLAY,
-    href: "tel:+6285119833362",
-    color: "#00B512",
-  },
-  {
-    Icon: MessageCircle,
-    label: "WhatsApp",
-    value: "Chat Tim Huniaja",
-    href: WA_URL(),
-    color: "#00B512",
-  },
-  {
-    Icon: Clock,
-    label: "Jam Operasional",
-    value: "Senin - Jumat, 09:00 - 18:00",
-    href: "#",
-    color: "#00B512",
-  },
+const EMAIL = "halo@huniaja.com";
+
+const TOPICS = [
+  { key: "Beli properti", Icon: KeyRound, desc: "Saya sedang mencari rumah" },
+  { key: "Jual properti", Icon: Tag, desc: "Saya ingin menitipkan properti" },
+  { key: "KPR", Icon: Landmark, desc: "Saya butuh bantuan KPR" },
+  { key: "Lainnya", Icon: HelpCircle, desc: "Pertanyaan atau kerja sama" },
+];
+
+const CHANNELS = [
+  { Icon: MessageCircle, label: "WhatsApp", value: WA_DISPLAY, href: WA_URL("Halo Huniaja, saya ingin bertanya."), note: "Respons tercepat" },
+  { Icon: Mail, label: "Email", value: EMAIL, href: `mailto:${EMAIL}`, note: "Untuk dokumen & kerja sama" },
+  { Icon: Clock, label: "Jam layanan", value: "Senin – Jumat, 09.00 – 18.00", note: "Pesan di luar jam dibalas hari kerja berikutnya" },
 ];
 
 export default function KontakPage() {
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
-  const [sent, setSent] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [topic, setTopic] = useState(TOPICS[0].key);
+  const [form, setForm] = useState({ name: "", phone: "", email: "", message: "" });
   const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
-      setError("Nama, email, dan pesan wajib diisi.");
+    if (!form.name.trim() || !form.message.trim() || (!form.phone.trim() && !form.email.trim())) {
+      setError("Isi nama, pesan, dan minimal satu kontak (WhatsApp atau email).");
       return;
     }
     setError("");
-    setLoading(true);
-    try {
-      await submitLead("kontak", form);
-      const waMsg =
-        `Halo Huniaja, saya ingin menghubungi tim melalui form Kontak.\n\n` +
-        `Nama: ${form.name}\n` +
-        `Email: ${form.email}` +
-        (form.subject ? `\nSubjek: ${form.subject}` : "") +
-        `\n\nPesan:\n${form.message}`;
-      window.open(WA_URL(waMsg), "_blank", "noopener,noreferrer");
-      setSent(true);
-      setForm({ name: "", email: "", subject: "", message: "" });
-      setTimeout(() => setSent(false), 5000);
-    } catch (err) {
-      setError("Gagal mengirim pesan. Coba lagi ya.");
-    } finally {
-      setLoading(false);
-    }
+    const waMsg =
+      `Halo Huniaja, saya ingin konsultasi: ${topic}.\n\n` +
+      `Nama: ${form.name}` +
+      (form.phone ? `\nNo. WhatsApp: ${form.phone}` : "") +
+      (form.email ? `\nEmail: ${form.email}` : "") +
+      `\n\n${form.message}`;
+    // Buka WhatsApp langsung (agar tidak diblokir browser), simpan ke backend di belakang layar
+    window.open(WA_URL(waMsg), "_blank", "noopener,noreferrer");
+    submitLead("kontak", { ...form, subject: topic }).catch(() => {});
+    setSent(true);
+    setForm({ name: "", phone: "", email: "", message: "" });
   };
 
+  const input =
+    "w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] text-slate-900 outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 transition";
+
   return (
-    <div className="min-h-screen bg-white">
-      <Header />
+    <PageShell>
+      <PageHero
+        eyebrow="Hubungi Kami"
+        title="Ceritakan kebutuhan Anda. Agen kami yang akan mengurus sisanya."
+        desc="Tidak ada pertanyaan yang terlalu kecil. Konsultasi awal dengan agen Huniaja selalu gratis."
+      />
 
-      {/* Hero */}
-      <section className="bg-[#001DF3] text-white pt-12 md:pt-16 pb-14 md:pb-20">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 text-center">
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight">
-            Hubungi Kami
-          </h1>
-          <p className="mt-3 text-sm md:text-base text-white/90 max-w-2xl mx-auto">
-            Kami siap membantu setiap pertanyaan seputar properti, KPR,
-            kerja sama, hingga akun Anda. Pilih cara termudah untuk terhubung.
-          </p>
-        </div>
-      </section>
-
-      {/* Contact grid */}
-      <section className="bg-white py-14 md:py-20">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 mb-12">
-            {contactMethods.map((m) => (
-              <a
-                key={m.label}
-                href={m.href}
-                className="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 p-6 text-center transition-all"
-              >
-                <div
-                  className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center"
-                  style={{ backgroundColor: `${m.color}15` }}
+      <section className="py-16 md:py-20 bg-[#F6F7F9]">
+        <Container className="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-8 lg:gap-12 items-start">
+          <div className="space-y-4">
+            {CHANNELS.map(({ Icon, label, value, href, note }) => {
+              const Inner = (
+                <>
+                  <span className="w-12 h-12 rounded-xl bg-[#000066] text-white flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-500">{label}</p>
+                    <p className="text-[17px] font-bold text-[#000066] break-words">{value}</p>
+                    <p className="text-[13px] text-slate-500">{note}</p>
+                  </div>
+                </>
+              );
+              return href ? (
+                <a
+                  key={label}
+                  href={href}
+                  target={href.startsWith("http") ? "_blank" : undefined}
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-4 rounded-2xl bg-white border border-slate-200 p-5 hover:border-[#001DF3] transition"
                 >
-                  <m.Icon
-                    className="w-6 h-6"
-                    style={{ color: m.color }}
-                    strokeWidth={2.2}
-                  />
+                  {Inner}
+                </a>
+              ) : (
+                <div key={label} className="flex items-center gap-4 rounded-2xl bg-white border border-slate-200 p-5">
+                  {Inner}
                 </div>
-                <p className="text-xs text-slate-500 mt-3">{m.label}</p>
-                <p className="font-bold text-slate-900 mt-1 text-sm md:text-base break-words">
-                  {m.value}
-                </p>
-              </a>
-            ))}
+              );
+            })}
+            <a href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")} target="_blank" rel="noopener noreferrer" className={`${btn.wa} w-full`}>
+              <MessageCircle className="w-5 h-5" /> Chat agen sekarang
+            </a>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-            {/* Form */}
-            <div className="lg:col-span-3 bg-white rounded-[32px] shadow-lg border border-slate-100 p-6 md:p-10">
-              <h3 className="text-lg md:text-xl font-bold text-slate-900">
-                Kirim Pesan
-              </h3>
-              <p className="text-sm text-slate-500 mt-1">
-                Ceritakan kebutuhan Anda. Tim kami akan merespons dalam 24 jam
-                kerja.
-              </p>
-              <form onSubmit={submit} className="mt-6 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Input
-                    name="name"
-                    placeholder="Nama Lengkap"
-                    value={form.name}
-                    onChange={handle}
-                  />
-                  <Input
-                    name="email"
-                    type="email"
-                    placeholder="Email"
-                    value={form.email}
-                    onChange={handle}
-                  />
-                </div>
-                <Input
-                  name="subject"
-                  placeholder="Subjek pesan"
-                  value={form.subject}
-                  onChange={handle}
-                />
+          <form onSubmit={submit} className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+            <SectionTitle eyebrow="Form konsultasi" title="Apa yang bisa kami bantu?" />
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              {TOPICS.map(({ key, Icon, desc }) => (
+                <button
+                  type="button"
+                  key={key}
+                  onClick={() => setTopic(key)}
+                  className={`text-left rounded-xl border p-4 transition ${
+                    topic === key ? "border-[#001DF3] bg-[#001DF3]/5 ring-1 ring-[#001DF3]" : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <Icon className={`w-5 h-5 ${topic === key ? "text-[#001DF3]" : "text-slate-400"}`} />
+                  <p className="mt-2 text-sm font-bold text-[#000066]">{key}</p>
+                  <p className="text-xs text-slate-500">{desc}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-6 space-y-4">
+              <label className="block">
+                <span className="text-sm font-semibold text-slate-700">Nama</span>
+                <input className={`${input} mt-1.5`} value={form.name} onChange={set("name")} placeholder="Nama lengkap" />
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="block">
+                  <span className="text-sm font-semibold text-slate-700">No. WhatsApp</span>
+                  <input className={`${input} mt-1.5`} value={form.phone} onChange={set("phone")} placeholder="08xx" inputMode="tel" />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-semibold text-slate-700">Email</span>
+                  <input className={`${input} mt-1.5`} value={form.email} onChange={set("email")} placeholder="nama@email.com" type="email" />
+                </label>
+              </div>
+              <label className="block">
+                <span className="text-sm font-semibold text-slate-700">Pesan</span>
                 <textarea
-                  name="message"
-                  placeholder="Tulis pesan Anda..."
-                  rows={5}
+                  className={`${input} mt-1.5 h-32 py-3 resize-none`}
                   value={form.message}
-                  onChange={handle}
-                  className="w-full rounded-2xl border border-slate-200 focus:border-[#001DF3] focus:ring-1 focus:ring-[#001DF3] outline-none px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400"
+                  onChange={set("message")}
+                  placeholder="mis. Cari rumah 3 kamar di Depok, budget sekitar Rp 800 Jt"
                 />
-                <div className="flex justify-end">
-                  <Button
-                    type="submit"
-                    disabled={loading}
-                    data-testid="kontak-submit-button"
-                    className="bg-[#001DF3] hover:bg-[#0017c2] text-white rounded-full font-bold px-6 h-11 text-sm disabled:opacity-60"
-                  >
-                    <Send className="w-4 h-4 mr-2" />{" "}
-                    {loading ? "Mengirim..." : "Kirim Pesan"}
-                  </Button>
-                </div>
-                {error && (
-                  <p className="text-sm text-[#001DF3] font-semibold text-right">
-                    {error}
-                  </p>
-                )}
-                {sent && (
-                  <p className="text-sm text-[#00B512] font-semibold text-right">
-                    Pesan terkirim & terhubung ke WhatsApp. Terima kasih!
-                  </p>
-                )}
-              </form>
+              </label>
             </div>
 
-            {/* Sidebar info */}
-            <div className="lg:col-span-2 space-y-6">
-              <div className="bg-slate-50 rounded-[32px] p-6 md:p-8">
-                <h4 className="font-bold text-slate-900">Kantor Pusat</h4>
-                <p className="flex items-start gap-2 text-sm text-slate-600 mt-3 leading-relaxed">
-                  <MapPin className="w-4 h-4 mt-0.5 text-[#001DF3] shrink-0" />
-                  Sentul City Business Park, Bogor, Jawa Barat 16810,
-                  Indonesia.
-                </p>
-              </div>
-
-              <div className="bg-[#001DF3] text-white rounded-[32px] p-6 md:p-8">
-                <h4 className="font-bold">Ikuti Kami</h4>
-                <p className="text-sm text-white/85 mt-2">
-                  Update tips properti, listing terbaru dan promo di media
-                  sosial kami.
-                </p>
-                <div className="flex gap-3 mt-4">
-                  <a
-                    href="#"
-                    className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition"
-                  >
-                    <Instagram className="w-4 h-4" />
-                  </a>
-                  <a
-                    href="#"
-                    className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition"
-                  >
-                    <Facebook className="w-4 h-4" />
-                  </a>
-                  <a
-                    href={WA_URL()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+            {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+            {sent && (
+              <p className="mt-4 text-sm text-[#00B512] font-semibold inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4" /> Terima kasih! Lanjutkan percakapan di WhatsApp yang terbuka.
+              </p>
+            )}
+            <button type="submit" className={`${btn.primary} w-full mt-6`}>
+              <Send className="w-4 h-4" /> Kirim pesan
+            </button>
+          </form>
+        </Container>
       </section>
-
-      <Footer />
-    </div>
-  );
-}
-
-function Input(props) {
-  return (
-    <input
-      {...props}
-      className="w-full rounded-full border border-slate-200 focus:border-[#001DF3] focus:ring-1 focus:ring-[#001DF3] outline-none px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400"
-    />
+    </PageShell>
   );
 }
