@@ -42,7 +42,7 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
       <section className="py-14 md:py-20 bg-white">
         <Container className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8 lg:gap-14">
           <aside className="lg:sticky lg:top-24 self-start">
-            <div className="flex lg:flex-col gap-2 pb-4 mb-4 border-b border-slate-200 overflow-x-auto">
+            <div className="flex lg:flex-col gap-2 pb-4 mb-4 border-b border-slate-200 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {DOCS.map(({ to, label, Icon }) => {
                 const current = pathname === to;
                 return (
@@ -61,7 +61,7 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
             <p className="hidden lg:block px-4 mb-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
               Daftar isi
             </p>
-            <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1">
+            <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {sections.map(({ id, title: t }, i) => (
                 <button
                   key={id}
