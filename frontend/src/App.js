@@ -9,17 +9,15 @@ import { AuthProvider } from "./context/AuthContext";
 import { LangProvider } from "./lib/i18n";
 
 import KprPage from "./pages/KprPage";
-import PasangIklanPage from "./pages/PasangIklanPage";
+import TitipJualPage from "./pages/TitipJualPage";
 import TentangKamiPage from "./pages/TentangKamiPage";
 import KontakPage from "./pages/KontakPage";
 import SKPage from "./pages/SKPage";
 import KebijakanPrivasiPage from "./pages/KebijakanPrivasiPage";
-import PusatBantuanPage from "./pages/PusatBantuanPage";
 import FAQPage from "./pages/FAQPage";
 import BeritaPage from "./pages/BeritaPage";
 import BeritaDetailPage from "./pages/BeritaDetailPage";
 import CariPropertiPage from "./pages/CariPropertiPage";
-import KonsultasiPage from "./pages/KonsultasiPage";
 import PropertyDetailPage from "./pages/PropertyDetailPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
@@ -66,16 +64,16 @@ function AppRoutes() {
       <Route path="/cari-properti" element={<CariPropertiPage />} />
       <Route path="/beli" element={<CariPropertiPage />} />
       <Route path="/properti/:id" element={<PropertyDetailPage />} />
-      <Route path="/pasang-iklan" element={<PasangIklanPage />} />
-      <Route path="/titip-jual" element={<PasangIklanPage />} />
+      <Route path="/pasang-iklan" element={<TitipJualPage />} />
+      <Route path="/titip-jual" element={<TitipJualPage />} />
       <Route path="/kpr" element={<KprPage />} />
-      <Route path="/konsultasi" element={<KonsultasiPage />} />
+      <Route path="/konsultasi" element={<Navigate to="/kontak" replace />} />
       <Route path="/berita" element={<BeritaPage />} />
       <Route path="/berita/:slug" element={<BeritaDetailPage />} />
       <Route path="/tentang-kami" element={<TentangKamiPage />} />
       <Route path="/kontak" element={<KontakPage />} />
       <Route path="/faq" element={<FAQPage />} />
-      <Route path="/pusat-bantuan" element={<PusatBantuanPage />} />
+      <Route path="/pusat-bantuan" element={<Navigate to="/faq" replace />} />
       <Route path="/syarat-ketentuan" element={<SKPage />} />
       <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
