@@ -1,0 +1,120 @@
+import React, { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Lock, Tag } from "lucide-react";
+import { PageShell, PageHero, Container, CtaBand } from "./ui";
+
+const DOCS = [
+  { to: "/syarat-ketentuan", label: "Syarat & Ketentuan", Icon: Tag },
+  { to: "/kebijakan-privasi", label: "Kebijakan Privasi", Icon: Lock },
+];
+
+/* Tata letak halaman legal, mengikuti gaya halaman FAQ:
+   hero navy, menu samping (dokumen + daftar isi), isi di kanan. */
+export default function LegalPage({ title, desc, sections, ctaMessage }) {
+  const { pathname } = useLocation();
+  const [active, setActive] = useState(sections[0]?.id);
+
+  useEffect(() => {
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting);
+        if (visible.length) setActive(visible[0].target.id);
+      },
+      { rootMargin: "-120px 0px -60% 0px" }
+    );
+    sections.forEach((s) => {
+      const el = document.getElementById(s.id);
+      if (el) obs.observe(el);
+    });
+    return () => obs.disconnect();
+  }, [sections]);
+
+  const go = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: "smooth" });
+    setActive(id);
+  };
+
+  return (
+    <PageShell>
+      <PageHero eyebrow="Legal" title={title} desc={desc} />
+      <section className="py-14 md:py-20 bg-white">
+        <Container className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8 lg:gap-14">
+          <aside className="lg:sticky lg:top-24 self-start">
+            <div className="flex lg:flex-col gap-2 pb-4 mb-4 border-b border-slate-200 overflow-x-auto">
+              {DOCS.map(({ to, label, Icon }) => {
+                const current = pathname === to;
+                return (
+                  <Link
+                    key={to}
+                    to={to}
+                    className={`flex items-center gap-3 h-12 px-4 rounded-lg text-[15px] font-semibold whitespace-nowrap transition ${
+                      current ? "bg-[#000066] text-white" : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Icon className={`w-5 h-5 ${current ? "text-[#00B512]" : "text-slate-400"}`} /> {label}
+                  </Link>
+                );
+              })}
+            </div>
+            <p className="hidden lg:block px-4 mb-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
+              Daftar isi
+            </p>
+            <nav className="flex lg:flex-col gap-1 overflow-x-auto pb-1">
+              {sections.map(({ id, title: t }, i) => (
+                <button
+                  key={id}
+                  onClick={() => go(id)}
+                  className={`text-left h-10 px-4 rounded-lg text-[14px] font-semibold whitespace-nowrap transition ${
+                    active === id ? "text-[#001DF3] bg-[#001DF3]/5" : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {i + 1}. {t}
+                </button>
+              ))}
+            </nav>
+          </aside>
+
+          <div className="max-w-3xl">
+            <div className="divide-y divide-slate-200 border-y border-slate-200">
+              {sections.map(({ id, Icon, title: t, body }, i) => (
+                <article key={id} id={id} className="py-8">
+                  <div className="flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-lg bg-[#000066] text-white flex items-center justify-center shrink-0">
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <h2 className="text-xl md:text-2xl font-extrabold text-[#000066]">
+                      {i + 1}. {t}
+                    </h2>
+                  </div>
+                  <ul className="mt-5 space-y-3">
+                    {body.map((p) => (
+                      <li key={p} className="flex gap-3 text-[15px] md:text-[16px] text-slate-600 leading-relaxed">
+                        <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-[#001DF3] shrink-0" />
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+            <p className="mt-6 text-sm text-slate-500">
+              Ada pertanyaan tentang dokumen ini? Hubungi kami di{" "}
+              <Link to="/kontak" className="font-semibold text-[#001DF3] hover:underline">
+                halaman Kontak
+              </Link>
+              .
+            </p>
+          </div>
+        </Container>
+      </section>
+      <CtaBand
+        title="Butuh penjelasan lebih lanjut?"
+        desc="Tim kami siap menjelaskan ketentuan yang berlaku sebelum Anda bertransaksi."
+        message={ctaMessage}
+        secondary={{ label: "Lihat FAQ", to: "/faq" }}
+      />
+    </PageShell>
+  );
+}
