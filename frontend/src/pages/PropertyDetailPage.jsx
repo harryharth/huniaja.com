@@ -214,6 +214,19 @@ export default function PropertyDetailPage() {
             <p className="mt-2 flex items-center gap-1.5 text-slate-600">
               <MapPin className="w-4 h-4" /> {item.location}
             </p>
+            <div className="lg:hidden mt-4 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-2xl font-extrabold text-[#000066]">{formatRupiahShort(priceValue)}</p>
+                {monthly > 0 && (
+                  <p className="text-sm text-slate-600">
+                    Est. cicilan <span className="font-bold text-[#000066]">{formatRupiah(monthly)}</span>/bln
+                  </p>
+                )}
+              </div>
+              <a href={waSurvey} target="_blank" rel="noopener noreferrer" className="h-11 px-4 rounded-lg bg-[#00B512] text-white text-sm font-semibold inline-flex items-center gap-2 shrink-0">
+                <CalendarCheck className="w-4 h-4" /> Survei
+              </a>
+            </div>
 
             {specList.length > 0 && (
               <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
