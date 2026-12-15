@@ -22,7 +22,7 @@ export default function Header() {
 
   const linkClass = ({ isActive }) =>
     `text-[14px] font-semibold transition ${
-      isActive ? "text-[#001DF3]" : "text-slate-700 hover:text-[#0B1B33]"
+      isActive ? "text-[#001DF3]" : "text-slate-700 hover:text-[#000066]"
     }`;
 
   return (
@@ -43,7 +43,7 @@ export default function Header() {
         <div className="ml-auto hidden lg:flex items-center gap-3">
           <Link
             to={user ? "/akun" : "/login"}
-            className="text-[14px] font-semibold text-slate-700 hover:text-[#0B1B33] inline-flex items-center gap-1.5 px-2"
+            className="text-[14px] font-semibold text-slate-700 hover:text-[#000066] inline-flex items-center gap-1.5 px-2"
           >
             <User className="w-4 h-4" />
             {user ? "Akun Saya" : "Masuk"}
@@ -52,7 +52,7 @@ export default function Header() {
             href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-10 px-4 rounded-lg bg-[#0B1B33] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#12284A] transition"
+            className="h-10 px-4 rounded-lg bg-[#000066] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#00004D] transition"
           >
             <MessageCircle className="w-4 h-4" />
             Hubungi Agen
@@ -61,7 +61,7 @@ export default function Header() {
 
         <button
           onClick={() => setOpen((v) => !v)}
-          className="lg:hidden ml-auto w-10 h-10 -mr-2 flex items-center justify-center text-[#0B1B33]"
+          className="lg:hidden ml-auto w-10 h-10 -mr-2 flex items-center justify-center text-[#000066]"
           aria-label={open ? "Tutup menu" : "Buka menu"}
         >
           {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -91,7 +91,7 @@ export default function Header() {
               href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 mb-2 h-11 rounded-lg bg-[#16A34A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+              className="mt-2 mb-2 h-11 rounded-lg bg-[#00B512] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-4 h-4" />
               Chat Agen via WhatsApp

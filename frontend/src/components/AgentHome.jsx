@@ -42,7 +42,7 @@ const SectionTitle = ({ eyebrow, title, desc, align = "left" }) => (
     {eyebrow && (
       <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#001DF3]">{eyebrow}</p>
     )}
-    <h2 className="mt-2 text-2xl md:text-[34px] font-extrabold text-[#0B1B33] leading-tight tracking-tight">
+    <h2 className="mt-2 text-2xl md:text-[34px] font-extrabold text-[#000066] leading-tight tracking-tight">
       {title}
     </h2>
     {desc && <p className="mt-3 text-slate-600 leading-relaxed">{desc}</p>}
@@ -69,14 +69,14 @@ function Hero() {
     "w-full h-12 bg-white text-[15px] text-slate-900 outline-none placeholder:text-slate-400";
 
   return (
-    <section className="relative bg-[#0B1B33] overflow-hidden">
+    <section className="relative bg-[#000066] overflow-hidden">
       <img
         src={HERO_IMG}
         alt=""
         aria-hidden="true"
         className="absolute inset-0 w-full h-full object-cover opacity-40"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0B1B33] via-[#0B1B33]/85 to-[#0B1B33]/30" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#000066] via-[#000066]/85 to-[#000066]/30" />
 
       <Container className="relative pt-16 pb-20 md:pt-24 md:pb-28">
         <div className="max-w-2xl">
@@ -184,11 +184,62 @@ function TrustBar() {
               <Icon className="w-5 h-5" />
             </span>
             <div>
-              <p className="text-sm font-bold text-[#0B1B33]">{title}</p>
+              <p className="text-sm font-bold text-[#000066]">{title}</p>
               <p className="text-[13px] text-slate-500 leading-snug">{desc}</p>
             </div>
           </div>
         ))}
+      </Container>
+    </section>
+  );
+}
+
+/* ------------------------------ CERITA KAMI ------------------------------- */
+const WORRIES = [
+  {
+    q: "“Sertifikatnya asli dan bebas sengketa?”",
+    a: "Kami cocokkan sertifikat, PBG, dan PBB sebelum Anda membayar tanda jadi.",
+  },
+  {
+    q: "“Harganya wajar atau kemahalan?”",
+    a: "Kami bandingkan dengan transaksi sekitar dan bantu negosiasi secara terbuka.",
+  },
+  {
+    q: "“KPR saya bakal disetujui?”",
+    a: "Kami cek kelayakan lebih dulu dan pilihkan bank yang paling sesuai profil Anda.",
+  },
+];
+
+function Story() {
+  return (
+    <section className="py-16 md:py-24 bg-white">
+      <Container className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-10 lg:gap-16 items-start">
+        <div className="lg:sticky lg:top-28">
+          <SectionTitle
+            eyebrow="Kenapa Huniaja"
+            title="Membeli rumah adalah keputusan terbesar bagi banyak keluarga."
+            desc="Sayangnya, prosesnya sering membuat cemas: dokumen yang membingungkan, harga yang tidak jelas, dan agen yang menghilang setelah tanda jadi. Huniaja hadir untuk mengubah itu: satu agen yang mendampingi Anda sampai kunci diserahkan."
+          />
+          <p className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#00B512]">
+            <CheckCircle2 className="w-5 h-5" /> Konsultasi awal gratis, tanpa kewajiban
+          </p>
+        </div>
+        <div className="space-y-4">
+          {WORRIES.map((w, i) => (
+            <div
+              key={w.q}
+              className="rounded-2xl border border-slate-200 p-6 md:p-7 flex gap-5 hover:border-[#001DF3] transition"
+            >
+              <span className="w-10 h-10 rounded-full bg-[#000066] text-white text-sm font-bold flex items-center justify-center shrink-0">
+                {i + 1}
+              </span>
+              <div>
+                <p className="text-lg font-bold text-[#000066]">{w.q}</p>
+                <p className="mt-1.5 text-[15px] text-slate-600 leading-relaxed">{w.a}</p>
+              </div>
+            </div>
+          ))}
+        </div>
       </Container>
     </section>
   );
@@ -223,7 +274,7 @@ function FeaturedListings() {
   }, [items, filter]);
 
   return (
-    <section className="py-16 md:py-20 bg-[#F6F7F9]">
+    <section className="py-16 md:py-20 bg-white">
       <Container>
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
           <SectionTitle
@@ -233,7 +284,7 @@ function FeaturedListings() {
           />
           <Link
             to="/cari-properti"
-            className="hidden md:inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1B33] hover:text-[#001DF3] shrink-0"
+            className="hidden md:inline-flex items-center gap-1.5 text-sm font-semibold text-[#000066] hover:text-[#001DF3] shrink-0"
           >
             Lihat semua properti <ArrowRight className="w-4 h-4" />
           </Link>
@@ -247,8 +298,8 @@ function FeaturedListings() {
                 onClick={() => setFilter(t)}
                 className={`h-9 px-4 rounded-full text-sm font-semibold border whitespace-nowrap transition ${
                   filter === t
-                    ? "bg-[#0B1B33] text-white border-[#0B1B33]"
-                    : "bg-white text-slate-700 border-slate-300 hover:border-[#0B1B33]"
+                    ? "bg-[#000066] text-white border-[#000066]"
+                    : "bg-white text-slate-700 border-slate-300 hover:border-[#000066]"
                 }`}
               >
                 {t}
@@ -266,7 +317,7 @@ function FeaturedListings() {
         <div className="mt-10 text-center">
           <Link
             to="/cari-properti"
-            className="inline-flex items-center gap-2 h-12 px-6 rounded-lg border border-[#0B1B33] text-[#0B1B33] font-semibold hover:bg-[#0B1B33] hover:text-white transition"
+            className="inline-flex items-center gap-2 h-12 px-6 rounded-lg border border-[#000066] text-[#000066] font-semibold hover:bg-[#000066] hover:text-white transition"
           >
             Lihat semua properti dijual <ArrowRight className="w-4 h-4" />
           </Link>
@@ -308,7 +359,7 @@ const SERVICES = [
 
 function Services() {
   return (
-    <section className="py-16 md:py-24 bg-white">
+    <section className="py-16 md:py-24 bg-[#F6F7F9]">
       <Container>
         <SectionTitle
           align="center"
@@ -318,20 +369,20 @@ function Services() {
         />
         <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
           {SERVICES.map(({ Icon, tag, title, steps, cta, wa }) => (
-            <div key={title} className="rounded-2xl border border-slate-200 p-7 md:p-9 flex flex-col">
+            <div key={title} className="rounded-2xl bg-white border border-slate-200 p-7 md:p-9 flex flex-col">
               <div className="flex items-center gap-3">
-                <span className="w-12 h-12 rounded-xl bg-[#0B1B33] text-white flex items-center justify-center">
+                <span className="w-12 h-12 rounded-xl bg-[#000066] text-white flex items-center justify-center">
                   <Icon className="w-6 h-6" />
                 </span>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#001DF3]">{tag}</p>
-                  <h3 className="text-xl font-extrabold text-[#0B1B33]">{title}</h3>
+                  <h3 className="text-xl font-extrabold text-[#000066]">{title}</h3>
                 </div>
               </div>
               <ol className="mt-7 space-y-4 flex-1">
                 {steps.map((s, i) => (
                   <li key={s} className="flex gap-4">
-                    <span className="w-7 h-7 rounded-full border border-slate-300 text-[13px] font-bold text-[#0B1B33] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-full border border-slate-300 text-[13px] font-bold text-[#000066] flex items-center justify-center shrink-0">
                       {i + 1}
                     </span>
                     <span className="text-[15px] text-slate-700 leading-relaxed pt-0.5">{s}</span>
@@ -341,7 +392,7 @@ function Services() {
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <Link
                   to={cta.to}
-                  className="h-11 px-5 rounded-lg bg-[#0B1B33] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#12284A] transition"
+                  className="h-11 px-5 rounded-lg bg-[#000066] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#00004D] transition"
                 >
                   {cta.label} <ArrowRight className="w-4 h-4" />
                 </Link>
@@ -349,7 +400,7 @@ function Services() {
                   href={WA_URL(wa)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-11 px-5 rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold inline-flex items-center justify-center gap-2 hover:border-[#16A34A] hover:text-[#16A34A] transition"
+                  className="h-11 px-5 rounded-lg border border-slate-300 text-slate-800 text-sm font-semibold inline-flex items-center justify-center gap-2 hover:border-[#00B512] hover:text-[#00B512] transition"
                 >
                   <MessageCircle className="w-4 h-4" /> Konsultasi via WhatsApp
                 </a>
@@ -367,13 +418,13 @@ const Row = ({ label, value, children }) => (
   <div>
     <div className="flex items-center justify-between text-sm">
       <span className="font-semibold text-slate-700">{label}</span>
-      <span className="font-bold text-[#0B1B33]">{value}</span>
+      <span className="font-bold text-[#000066]">{value}</span>
     </div>
     <div className="mt-2">{children}</div>
   </div>
 );
 
-function KprCalculator() {
+export function KprCalculator() {
   const [price, setPrice] = useState(750); // juta
   const [dp, setDp] = useState(20);
   const [years, setYears] = useState(15);
@@ -400,7 +451,7 @@ function KprCalculator() {
               "Dampingi sampai akad kredit dan serah terima",
             ].map((t) => (
               <li key={t} className="flex items-start gap-3 text-[15px] text-slate-700">
-                <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-[#00B512] shrink-0 mt-0.5" />
                 {t}
               </li>
             ))}
@@ -461,7 +512,7 @@ function KprCalculator() {
             </div>
           </div>
 
-          <div className="mt-8 rounded-xl bg-[#0B1B33] text-white p-5">
+          <div className="mt-8 rounded-xl bg-[#000066] text-white p-5">
             <p className="text-sm text-slate-300">Perkiraan cicilan per bulan</p>
             <p className="mt-1 text-3xl font-extrabold tracking-tight">{formatRupiah(monthly)}</p>
             <p className="mt-1 text-xs text-slate-400">
@@ -477,7 +528,7 @@ function KprCalculator() {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 h-12 w-full rounded-lg bg-[#16A34A] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#15803D] transition"
+            className="mt-4 h-12 w-full rounded-lg bg-[#00B512] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#009E0F] transition"
           >
             <MessageCircle className="w-4 h-4" /> Konsultasikan KPR dengan agen
           </a>
@@ -502,7 +553,7 @@ function Areas() {
             <Link
               key={l}
               to={`/cari-properti?q=${encodeURIComponent(l)}`}
-              className="h-11 px-5 rounded-lg border border-slate-200 text-[15px] font-semibold text-slate-800 inline-flex items-center gap-2 hover:border-[#0B1B33] hover:bg-slate-50 transition"
+              className="h-11 px-5 rounded-lg border border-slate-200 text-[15px] font-semibold text-slate-800 inline-flex items-center gap-2 hover:border-[#000066] hover:bg-slate-50 transition"
             >
               <MapPin className="w-4 h-4 text-slate-400" /> {l}
             </Link>
@@ -546,7 +597,7 @@ function Faq() {
           {FAQS.map((f) => (
             <details key={f.q} className="group py-5">
               <summary className="flex items-center justify-between gap-4 cursor-pointer list-none">
-                <span className="text-[16px] font-bold text-[#0B1B33]">{f.q}</span>
+                <span className="text-[16px] font-bold text-[#000066]">{f.q}</span>
                 <ChevronDown className="w-5 h-5 text-slate-500 shrink-0 transition group-open:rotate-180" />
               </summary>
               <p className="mt-3 text-[15px] text-slate-600 leading-relaxed">{f.a}</p>
@@ -563,7 +614,7 @@ function FinalCta() {
   return (
     <section className="bg-white py-16 md:py-20">
       <Container>
-        <div className="rounded-2xl bg-[#0B1B33] px-6 py-12 md:px-14 md:py-14 flex flex-col lg:flex-row lg:items-center gap-8 lg:justify-between">
+        <div className="rounded-2xl bg-[#000066] px-6 py-12 md:px-14 md:py-14 flex flex-col lg:flex-row lg:items-center gap-8 lg:justify-between">
           <div className="max-w-xl">
             <h2 className="text-2xl md:text-[32px] font-extrabold text-white leading-tight tracking-tight">
               Siap mencari atau menjual properti?
@@ -577,12 +628,12 @@ function FinalCta() {
               href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-12 px-6 rounded-lg bg-[#16A34A] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#15803D] transition"
+              className="h-12 px-6 rounded-lg bg-[#00B512] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#009E0F] transition"
             >
               <MessageCircle className="w-5 h-5" /> Chat via WhatsApp
             </a>
             <Link
-              to="/konsultasi"
+              to="/kontak"
               className="h-12 px-6 rounded-lg border border-white/30 text-white font-semibold inline-flex items-center justify-center hover:bg-white/10 transition"
             >
               Isi form konsultasi
@@ -602,7 +653,7 @@ export function FloatingWhatsApp() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat WhatsApp dengan agen Huniaja"
-      className="fixed bottom-5 right-5 z-40 h-14 pl-4 pr-5 rounded-full bg-[#16A34A] text-white font-semibold shadow-lg inline-flex items-center gap-2 hover:bg-[#15803D] transition"
+      className="fixed bottom-5 right-5 z-40 h-14 pl-4 pr-5 rounded-full bg-[#00B512] text-white font-semibold shadow-lg inline-flex items-center gap-2 hover:bg-[#009E0F] transition"
     >
       <MessageCircle className="w-6 h-6" />
       <span className="hidden sm:inline">Chat Agen</span>
@@ -617,8 +668,9 @@ export default function AgentHome() {
       <main>
         <Hero />
         <TrustBar />
-        <FeaturedListings />
+        <Story />
         <Services />
+        <FeaturedListings />
         <KprCalculator />
         <Areas />
         <Faq />

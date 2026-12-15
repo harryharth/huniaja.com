@@ -72,13 +72,13 @@ export default function ListingCard({ item }) {
         />
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
           {item.condition && (
-            <span className="bg-[#0B1B33]/85 text-white text-[11px] font-semibold px-2 py-0.5 rounded">
+            <span className="bg-[#000066]/85 text-white text-[11px] font-semibold px-2 py-0.5 rounded">
               {item.condition === "Baru" ? "Properti Baru" : item.condition}
             </span>
           )}
           {item.verified !== false && (
-            <span className="inline-flex items-center gap-1 bg-white text-[#0B1B33] text-[11px] font-semibold px-2 py-0.5 rounded">
-              <BadgeCheck className="w-3.5 h-3.5 text-[#16A34A]" />
+            <span className="inline-flex items-center gap-1 bg-white text-[#000066] text-[11px] font-semibold px-2 py-0.5 rounded">
+              <BadgeCheck className="w-3.5 h-3.5 text-[#00B512]" />
               Terverifikasi
             </span>
           )}
@@ -98,7 +98,7 @@ export default function ListingCard({ item }) {
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             {item.type || "Rumah"} · Dijual
           </p>
-          <p className="mt-1 text-xl font-extrabold text-[#0B1B33] leading-none">
+          <p className="mt-1 text-xl font-extrabold text-[#000066] leading-none">
             {formatRupiahShort(price)}
           </p>
           {cicilan > 0 && (
@@ -137,7 +137,7 @@ export default function ListingCard({ item }) {
           <Link
             to={detailUrl}
             data-testid={`listing-detail-${item.id}`}
-            className="h-10 rounded-lg border border-slate-300 text-sm font-semibold text-slate-800 flex items-center justify-center hover:border-[#0B1B33] hover:bg-slate-50 transition"
+            className="h-10 rounded-lg border border-slate-300 text-sm font-semibold text-slate-800 flex items-center justify-center hover:border-[#000066] hover:bg-slate-50 transition"
           >
             Lihat Detail
           </Link>
@@ -146,7 +146,7 @@ export default function ListingCard({ item }) {
             target="_blank"
             rel="noopener noreferrer"
             data-testid={`listing-wa-${item.id}`}
-            className="h-10 rounded-lg bg-[#16A34A] text-white text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-[#15803D] transition"
+            className="h-10 rounded-lg bg-[#00B512] text-white text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-[#009E0F] transition"
           >
             <MessageCircle className="w-4 h-4" /> Tanya Agen
           </a>

@@ -11,7 +11,6 @@ const COLS = [
       { to: "/cari-properti", label: "Cari Properti Dijual" },
       { to: "/pasang-iklan", label: "Titip Jual Properti" },
       { to: "/kpr", label: "Simulasi KPR" },
-      { to: "/konsultasi", label: "Konsultasi Gratis" },
     ],
   },
   {
@@ -40,7 +39,7 @@ const SOCIALS = [
 
 export default function Footer() {
   return (
-    <footer className="bg-[#0B1B33] text-slate-300">
+    <footer className="bg-[#000066] text-slate-300">
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-10">
         <div className="md:col-span-4">
           <img src={LOGO_WHITE} alt="Huniaja" className="h-9 w-auto" />
@@ -52,7 +51,7 @@ export default function Footer() {
             href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-6 inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#16A34A] text-white text-sm font-semibold hover:bg-[#15803D] transition"
+            className="mt-6 inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#00B512] text-white text-sm font-semibold hover:bg-[#009E0F] transition"
           >
             <MessageCircle className="w-4 h-4" />
             WhatsApp {WA_DISPLAY}
