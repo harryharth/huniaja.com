@@ -65,21 +65,23 @@ export default function TentangKamiPage() {
 
       {/* Awal cerita */}
       <section className="py-16 md:py-24 bg-white">
-        <Container className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-          <div className="relative">
+        <Container className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-10 lg:gap-16 items-center">
+          <figure className="w-full max-w-[280px] mx-auto lg:mx-0">
             <img
               src={OWNER_IMG}
-              alt="Pendiri Huniaja"
+              alt="Harry Harth, pendiri Huniaja"
               className="w-full aspect-[4/5] object-cover rounded-2xl bg-slate-100"
             />
-            <div className="absolute -bottom-6 left-6 right-6 md:left-auto md:right-[-24px] md:w-72 rounded-xl bg-[#000066] text-white p-5 shadow-xl">
-              <Quote className="w-5 h-5 text-[#00B512]" />
-              <p className="mt-2 text-sm leading-relaxed">
+            <figcaption className="mt-4">
+              <p className="text-lg font-bold text-[#000066]">Harry Harth</p>
+              <p className="text-sm font-semibold text-[#001DF3]">Pendiri Huniaja</p>
+              <p className="mt-3 flex gap-2 text-sm text-slate-600 leading-relaxed italic">
+                <Quote className="w-4 h-4 mt-0.5 shrink-0 text-[#00B512]" />
                 “Setiap keluarga berhak membeli rumah tanpa rasa was-was.”
               </p>
-            </div>
-          </div>
-          <div className="pt-6 lg:pt-0">
+            </figcaption>
+          </figure>
+          <div>
             <SectionTitle
               eyebrow="Cerita kami"
               title="Semua berawal dari satu kejadian yang seharusnya tidak terjadi."
