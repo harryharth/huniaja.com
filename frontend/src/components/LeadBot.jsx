@@ -821,7 +821,7 @@ export default function LeadBot() {
         aria-label="Asisten Huniaja"
         className="fixed z-[70] inset-x-0 bottom-0 h-[88vh] sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[620px] sm:max-h-[calc(100vh-40px)] sm:w-[390px] bg-white sm:rounded-2xl rounded-t-2xl shadow-[0_24px_60px_-20px_rgba(0,0,102,0.45)] border border-slate-200 flex flex-col overflow-hidden"
       >
-        <header className="bg-[#001DF3] text-white px-4 py-3.5 flex items-center gap-3">
+        <header className="bg-gradient-to-r from-[#000066] to-[#001DF3] text-white px-4 py-3.5 flex items-center gap-3">
           <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center shrink-0">
             <MessageCircle className="w-5 h-5" />
           </span>
@@ -970,7 +970,7 @@ export default function LeadBot() {
           <button
             type="submit"
             disabled={!input.trim()}
-            className="w-11 h-11 rounded-xl bg-[#001DF3] hover:bg-[#0016C0] disabled:opacity-40 text-white flex items-center justify-center transition"
+            className="w-11 h-11 rounded-xl bg-[#001DF3] hover:bg-[#000066] disabled:opacity-40 text-white flex items-center justify-center transition"
             aria-label="Kirim"
           >
             <Send className="w-4 h-4" />

@@ -54,7 +54,7 @@ export default function Header() {
             href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-10 px-4 rounded-lg bg-[#001DF3] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#0016C0] transition"
+            className="h-10 px-4 rounded-lg bg-[#001DF3] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#000066] transition"
           >
             <MessageCircle className="w-4 h-4" />
             Hubungi Agen

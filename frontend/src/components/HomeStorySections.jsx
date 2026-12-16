@@ -25,7 +25,7 @@ export function HomeTrustStrip() {
   return (
     <section className="bg-white pt-8 md:pt-12">
       <div className="max-w-6xl mx-auto px-4 md:px-6">
-        <div className="bg-gradient-to-br from-[#001DF3] to-[#001DF3] text-white rounded-[28px] md:rounded-[36px] px-6 md:px-10 py-6 md:py-8 relative overflow-hidden">
+        <div className="bg-gradient-to-br from-[#000066] to-[#001DF3] text-white rounded-[28px] md:rounded-[36px] px-6 md:px-10 py-6 md:py-8 relative overflow-hidden">
           <div className="absolute -top-16 -right-16 w-72 h-72 rounded-full bg-[#00B512]/20 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-16 -left-16 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none" />
           <div className="relative grid grid-cols-2 md:grid-cols-4 gap-6">
@@ -249,7 +249,7 @@ export function HomeFinalCta() {
   return (
     <section className="bg-slate-50 py-14 md:py-20">
       <div className="max-w-5xl mx-auto px-4 md:px-6">
-        <div className="relative bg-gradient-to-br from-[#001DF3] to-[#001DF3] rounded-[32px] md:rounded-[44px] p-8 md:p-14 overflow-hidden text-white">
+        <div className="relative bg-gradient-to-br from-[#000066] to-[#001DF3] rounded-[32px] md:rounded-[44px] p-8 md:p-14 overflow-hidden text-white">
           <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#00B512]/20 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-white/10 blur-3xl pointer-events-none" />
           <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6 items-center">

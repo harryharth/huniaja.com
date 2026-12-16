@@ -20,7 +20,7 @@ export default function MobileTabBar() {
   return (
     <>
       {/* ruang kosong agar isi halaman tidak tertutup menu */}
-      <div className="h-20 lg:hidden bg-[#001DF3]" aria-hidden="true" />
+      <div className="h-20 lg:hidden bg-[#000066]" aria-hidden="true" />
       <nav
         aria-label="Menu utama"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 rounded-t-[22px] shadow-[0_-8px_24px_-16px_rgba(0,0,102,0.35)] pb-[env(safe-area-inset-bottom)]"

@@ -44,7 +44,7 @@ export default function Footer() {
   const s = useSettings();
   const socials = SOCIALS.map((x) => ({ ...x, href: String(s[x.key] || "").trim() })).filter((x) => x.href);
   return (
-    <footer className="bg-[#001DF3] text-white/85">
+    <footer className="bg-[#000066] text-white/85">
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-10">
         <div className="md:col-span-4">
           <img src={LOGO_WHITE} alt="Huniaja" className="h-9 w-auto" />

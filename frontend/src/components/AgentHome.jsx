@@ -526,7 +526,7 @@ export function KprCalculator() {
             </div>
           </div>
 
-          <div className="mt-8 rounded-xl bg-[#001DF3] text-white p-5">
+          <div className="mt-8 rounded-xl bg-[#000066] text-white p-5">
             <p className="text-sm text-white/85">Perkiraan cicilan per bulan</p>
             <p className="mt-1 text-3xl font-extrabold tracking-tight">{formatRupiah(monthly)}</p>
             <p className="mt-1 text-xs text-white/75">
