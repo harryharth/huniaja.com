@@ -4,6 +4,7 @@ import { X, Send, RotateCcw, MessageCircle, ArrowUpRight } from "lucide-react";
 import { WA_NUMBER, WA_URL } from "./ChatWidget";
 import { fetchProperties, submitLead } from "../lib/publicApi";
 import { articles as ARTICLES } from "../data/articles";
+import { useSettings } from "../content/SiteContent";
 import { formatRupiahShort, monthlyInstallment, formatRupiah, priceValueOf } from "../lib/format";
 
 /*
@@ -147,7 +148,8 @@ const KB = [
   },
   {
     k: ["jam", "buka", "operasional", "libur"],
-    a: "Agen Huniaja melayani setiap hari pukul 08.00–21.00. Asisten ini bisa dipakai kapan saja.",
+    a: "",
+    hours: true,
   },
   {
     k: ["nego", "diskon", "promo", "harga bisa kurang"],
@@ -268,6 +270,7 @@ function contextFromWaText(text) {
 /* ================================== komponen ================================== */
 export default function LeadBot() {
   const { pathname } = useLocation();
+  const settings = useSettings() || {};
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState([]);
   const [typing, setTyping] = useState(false);
@@ -568,7 +571,10 @@ export default function LeadBot() {
     }
     const hit = KB.find((x) => x.k.some((k) => lo.includes(k)));
     if (hit) {
-      say(hit.a, { links: hit.t ? relatedArticles(text, hit.t) : undefined });
+      const answer = hit.hours
+        ? `Jam layanan agen Huniaja: ${settings.hours || "lihat halaman Kontak"}. Asisten ini bisa dipakai kapan saja.`
+        : hit.a;
+      say(answer, { links: hit.t ? relatedArticles(text, hit.t) : undefined });
       return hit.flow || true;
     }
     if (/(rumah apa|listing|daftar rumah|ada rumah|rekomendasi|pilihan rumah)/.test(lo) || (findCity(lo) && /rumah|hunian/.test(lo))) {
