@@ -35,8 +35,24 @@ const FIELD_LABEL = {
   property_title: "Properti",
   message: "Pesan",
   notes: "Catatan",
+  rencana: "Rencana",
+  budget: "Budget",
+  waktu: "Waktu",
+  pembayaran: "Pembayaran",
+  survei: "Survei",
+  dokumen: "Sertifikat",
+  pertanyaan: "Isi chat",
+  page: "Dari halaman",
 };
-const HIDE = new Set(["name", "nama", "phone", "whatsapp", "email"]);
+const HIDE = new Set(["name", "nama", "phone", "whatsapp", "email", "suhu"]);
+
+// Suhu calon klien dari asisten website
+export const SUHU = {
+  HOT: { tone: "red", label: "HOT", hint: "Siap transaksi" },
+  WARM: { tone: "amber", label: "WARM", hint: "Perlu persiapan" },
+  COOL: { tone: "blue", label: "COOL", hint: "Masih lihat-lihat" },
+};
+const suhuOf = (s) => SUHU[s.payload && s.payload.suhu] || null;
 
 export const nameOf = (s) => (s.payload && (s.payload.name || s.payload.nama)) || "Tanpa nama";
 const phoneOf = (s) => (s.payload && (s.payload.phone || s.payload.whatsapp || s.payload.hp)) || "";
@@ -85,6 +101,11 @@ function SubmissionCard({ s, onChange, onDelete }) {
         <div className="flex-1 min-w-[200px]">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-slate-900">{nameOf(s)}</h3>
+            {suhuOf(s) && (
+              <span title={suhuOf(s).hint}>
+                <Badge tone={suhuOf(s).tone}>{suhuOf(s).label}</Badge>
+              </span>
+            )}
             <Badge tone={st.tone}>{st.label}</Badge>
             <Badge>{TYPE_LABEL[s.type] || s.type}</Badge>
           </div>
@@ -163,16 +184,19 @@ export default function SubmissionsSection({ items, setItems, reload, loading })
   const notify = useNotify();
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("open");
+  const [suhu, setSuhu] = useState("all");
 
   const list = useMemo(
     () =>
       items.filter(
         (s) =>
           (type === "all" || s.type === type) &&
+          (suhu === "all" || (s.payload && s.payload.suhu) === suhu) &&
           (status === "all" || (status === "open" ? s.status !== "done" : s.status === status))
       ),
-    [items, type, status]
+    [items, type, status, suhu]
   );
+  const hasSuhu = items.some((s) => s.payload && s.payload.suhu);
 
   const types = Array.from(new Set(items.map((s) => s.type)));
   const remove = async (s) => {
@@ -191,7 +215,7 @@ export default function SubmissionsSection({ items, setItems, reload, loading })
     <div>
       <PageHeader
         title="Pengajuan"
-        desc={`Pesan dari form website: kontak, titip jual, dan lamaran kerja. ${newCount} baru.`}
+        desc={`Pesan dari form website dan asisten chat (dengan label HOT, WARM, COOL). ${newCount} baru.`}
         actions={
           <Button variant="outline" icon={RefreshCw} onClick={reload} loading={loading}>
             Muat ulang
@@ -217,6 +241,19 @@ export default function SubmissionsSection({ items, setItems, reload, loading })
             { value: "all", label: "Semua status" },
           ]}
         />
+        {hasSuhu && (
+          <Select
+            value={suhu}
+            onChange={setSuhu}
+            className="sm:w-52"
+            options={[
+              { value: "all", label: "Semua suhu" },
+              { value: "HOT", label: "HOT (siap transaksi)" },
+              { value: "WARM", label: "WARM (perlu persiapan)" },
+              { value: "COOL", label: "COOL (lihat-lihat)" },
+            ]}
+          />
+        )}
       </div>
       <div className="space-y-3">
         {list.length === 0 && (
