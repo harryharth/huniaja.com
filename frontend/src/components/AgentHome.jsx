@@ -82,7 +82,13 @@ function HeroBanner({ items }) {
             className="snap-start shrink-0 w-full relative h-[190px] sm:h-[260px] md:h-[340px] overflow-hidden rounded-[28px] md:rounded-[72px] bg-[#000A8A] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-white"
           >
             <img src={item.image} alt="" className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#000066]/95 via-[#001DF3]/70 to-transparent" />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(90deg, rgba(0,0,102,0.95) 0%, rgba(0,29,243,0.78) 45%, rgba(0,29,243,0.15) 75%, rgba(0,29,243,0) 100%)",
+              }}
+            />
             <div className="relative h-full flex flex-col justify-center px-6 sm:px-10 md:px-20 max-w-[72%] md:max-w-[58%]">
               <p className="text-white text-[20px] sm:text-[30px] md:text-[46px] font-extrabold leading-[1.1] tracking-[-0.02em]">
                 {title}
