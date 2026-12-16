@@ -6,6 +6,7 @@ import AgentHome, { FloatingWhatsApp } from "./components/AgentHome";
 import { Toaster } from "./components/ui/toaster";
 import ScrollToTop from "./components/ScrollToTop";
 import MobileTabBar from "./components/MobileTabBar";
+import LeadBot from "./components/LeadBot";
 import { AuthProvider } from "./context/AuthContext";
 import { LangProvider } from "./lib/i18n";
 import { SiteContentProvider } from "./content/SiteContent";
@@ -102,6 +103,7 @@ function ConditionalWhatsApp() {
     <>
       <FloatingWhatsApp />
       <MobileTabBar />
+      <LeadBot />
     </>
   );
 }
