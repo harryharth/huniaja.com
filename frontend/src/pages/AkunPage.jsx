@@ -196,7 +196,7 @@ function ProfilTab({ user, onLogout }) {
         <Button
           onClick={onLogout}
           data-testid="akun-logout-button"
-          className="bg-white border border-slate-200 hover:border-[#000066] hover:bg-[#000066]/5 text-slate-900 rounded-full font-bold px-6 h-11 text-sm"
+          className="bg-white border border-slate-200 hover:border-[#001DF3] hover:bg-[#001DF3]/5 text-slate-900 rounded-full font-bold px-6 h-11 text-sm"
         >
           <LogOut className="w-4 h-4 mr-2" /> Keluar dari akun
         </Button>

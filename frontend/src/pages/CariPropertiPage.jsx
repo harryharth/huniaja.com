@@ -126,8 +126,8 @@ export default function CariPropertiPage() {
   const chip = (active) =>
     `h-9 px-3.5 rounded-lg text-[13px] font-semibold border transition ${
       active
-        ? "bg-[#000066] text-white border-[#000066]"
-        : "bg-white text-slate-700 border-slate-300 hover:border-[#000066]"
+        ? "bg-[#001DF3] text-white border-[#001DF3]"
+        : "bg-white text-slate-700 border-slate-300 hover:border-[#001DF3]"
     }`;
 
   return (
@@ -142,7 +142,7 @@ export default function CariPropertiPage() {
           <p className="mt-1 text-slate-600">
             Listing terverifikasi oleh agen Huniaja. Tanyakan langsung ketersediaan dan jadwal survei.
           </p>
-          <div className="mt-5 flex items-center gap-2 bg-white border border-slate-300 rounded-lg px-3 max-w-xl focus-within:border-[#000066]">
+          <div className="mt-5 flex items-center gap-2 bg-white border border-slate-300 rounded-lg px-3 max-w-xl focus-within:border-[#001DF3]">
             <Search className="w-5 h-5 text-slate-400" />
             <input
               value={query}
@@ -251,14 +251,14 @@ export default function CariPropertiPage() {
 
                 <button
                   onClick={resetFilters}
-                  className="w-full h-10 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:border-[#000066] transition"
+                  className="w-full h-10 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:border-[#001DF3] transition"
                 >
                   Reset filter
                 </button>
 
-                <div className="rounded-xl bg-[#000066] p-5 text-white">
+                <div className="rounded-xl bg-[#001DF3] p-5 text-white">
                   <p className="font-bold">Belum menemukan yang cocok?</p>
-                  <p className="mt-1 text-sm text-slate-300">
+                  <p className="mt-1 text-sm text-white/85">
                     Sampaikan kriteria Anda, agen kami carikan dari jaringan listing kami.
                   </p>
                   <a
@@ -336,8 +336,8 @@ export default function CariPropertiPage() {
                       onClick={() => setPage(p)}
                       className={`w-10 h-10 rounded-lg text-sm font-semibold ${
                         p === currentPage
-                          ? "bg-[#000066] text-white"
-                          : "border border-slate-300 text-slate-700 hover:border-[#000066]"
+                          ? "bg-[#001DF3] text-white"
+                          : "border border-slate-300 text-slate-700 hover:border-[#001DF3]"
                       }`}
                     >
                       {p}

@@ -170,7 +170,7 @@ export default function PropertyDetailPage() {
               <img src={gallery[active]} alt={item.title} className="w-full h-full object-cover" />
               <div className="absolute top-4 left-4 flex gap-2">
                 {item.condition && (
-                  <span className="bg-[#000066] text-white text-xs font-bold px-3 py-1.5 rounded-full">{item.condition}</span>
+                  <span className="bg-[#001DF3] text-white text-xs font-bold px-3 py-1.5 rounded-full">{item.condition}</span>
                 )}
                 {item.verified !== false && (
                   <span className="bg-white text-[#000066] text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center gap-1">
@@ -313,7 +313,7 @@ export default function PropertyDetailPage() {
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {CHECKS.map(({ Icon, title, desc }) => (
                   <div key={title}>
-                    <span className="w-10 h-10 rounded-lg bg-[#000066] text-white flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-lg bg-[#001DF3] text-white flex items-center justify-center">
                       <Icon className="w-5 h-5" />
                     </span>
                     <p className="mt-3 font-bold text-[#000066]">{title}</p>
@@ -346,7 +346,7 @@ export default function PropertyDetailPage() {
               </Link>
             </div>
             <div className="mt-6 pt-5 border-t border-slate-200 flex items-center gap-3">
-              <span className="w-11 h-11 rounded-full bg-[#000066] text-white font-extrabold flex items-center justify-center">H</span>
+              <span className="w-11 h-11 rounded-full bg-[#001DF3] text-white font-extrabold flex items-center justify-center">H</span>
               <div>
                 <p className="font-bold text-[#000066]">Agen Huniaja</p>
                 <p className="text-xs text-slate-500">Biasanya membalas dalam hitungan menit di jam kerja</p>

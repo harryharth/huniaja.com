@@ -103,7 +103,7 @@ export default function KarirPage() {
             {OPEN.map((j) => (
               <article key={j.position} className="rounded-2xl bg-white border border-slate-200 p-6 md:p-8 flex flex-col">
                 <div className="flex items-start gap-4">
-                  <span className="w-12 h-12 rounded-xl bg-[#000066] text-white flex items-center justify-center shrink-0">
+                  <span className="w-12 h-12 rounded-xl bg-[#001DF3] text-white flex items-center justify-center shrink-0">
                     <j.Icon className="w-5 h-5" />
                   </span>
                   <div>

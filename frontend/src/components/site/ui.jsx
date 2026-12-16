@@ -46,7 +46,7 @@ export const SectionTitle = ({ eyebrow, title, desc, align = "left", light = fal
 /* Hero halaman dalam: navy, judul besar, opsional gambar latar */
 export function PageHero({ eyebrow, title, desc, image, children }) {
   return (
-    <section className="relative bg-[#000066] overflow-hidden">
+    <section className="relative bg-[#001DF3] overflow-hidden">
       {image && (
         <>
           <img
@@ -55,7 +55,7 @@ export function PageHero({ eyebrow, title, desc, image, children }) {
             aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover opacity-30"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#000066] via-[#000066]/90 to-[#000066]/40" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#001DF3] via-[#001DF3]/90 to-[#001DF3]/40" />
         </>
       )}
       <Container className="relative py-14 md:py-20">
@@ -83,11 +83,11 @@ export const btn = {
   primary:
     "h-12 px-6 rounded-lg bg-[#001DF3] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#0016C0] transition",
   navy:
-    "h-12 px-6 rounded-lg bg-[#000066] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#00004D] transition",
+    "h-12 px-6 rounded-lg bg-[#001DF3] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#0016C0] transition",
   wa:
     "h-12 px-6 rounded-lg bg-[#00B512] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#009E0F] transition",
   outline:
-    "h-12 px-6 rounded-lg border border-[#000066] text-[#000066] font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#000066] hover:text-white transition",
+    "h-12 px-6 rounded-lg border border-[#001DF3] text-[#000066] font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#001DF3] hover:text-white transition",
   ghostLight:
     "h-12 px-6 rounded-lg border border-white/30 text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-white/10 transition",
 };
@@ -149,7 +149,7 @@ export function CtaBand({
   return (
     <section className="bg-white py-16 md:py-20">
       <Container>
-        <div className="relative overflow-hidden rounded-2xl bg-[#000066] px-6 py-12 md:px-14 md:py-14 flex flex-col lg:flex-row lg:items-center gap-8 lg:justify-between">
+        <div className="relative overflow-hidden rounded-2xl bg-[#001DF3] px-6 py-12 md:px-14 md:py-14 flex flex-col lg:flex-row lg:items-center gap-8 lg:justify-between">
           <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#001DF3]/40 blur-3xl" />
           <div className="relative max-w-xl">
             <h2 className="text-2xl md:text-[32px] font-extrabold text-white leading-tight tracking-tight">

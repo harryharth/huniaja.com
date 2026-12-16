@@ -86,7 +86,7 @@ function ShareRow({ title }) {
       <button
         type="button"
         onClick={copy}
-        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#000066] hover:text-[#000066] transition"
+        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#001DF3] hover:text-[#000066] transition"
       >
         {copied ? <Check className="w-4 h-4 text-[#00B512]" /> : <Link2 className="w-4 h-4" />}
         {copied ? "Link tersalin" : "Salin link"}
@@ -96,7 +96,7 @@ function ShareRow({ title }) {
         target="_blank"
         rel="noopener noreferrer"
         data-wa-direct
-        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#000066] hover:text-[#000066] transition"
+        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#001DF3] hover:text-[#000066] transition"
       >
         <MessageCircle className="w-4 h-4" /> Bagikan ke teman
       </a>
@@ -215,7 +215,7 @@ export default function BeritaDetailPage() {
       <ReadingProgress />
 
       {/* Kepala artikel */}
-      <section className="bg-[#000066]">
+      <section className="bg-[#001DF3]">
         <Container className="pt-8 pb-12 md:pt-10 md:pb-16">
           <nav aria-label="Lokasi halaman" className="flex items-center gap-1.5 text-sm text-white/70">
             <Link to="/berita" className="inline-flex items-center gap-1.5 hover:text-white transition" data-testid="berita-detail-back">
@@ -345,7 +345,7 @@ export default function BeritaDetailPage() {
                   <button
                     type="button"
                     onClick={askAgent}
-                    className="mt-4 w-full h-10 rounded-lg bg-[#000066] text-white text-sm font-semibold hover:bg-[#00004D] transition"
+                    className="mt-4 w-full h-10 rounded-lg bg-[#001DF3] text-white text-sm font-semibold hover:bg-[#0016C0] transition"
                   >
                     Mulai konsultasi
                   </button>

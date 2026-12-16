@@ -9,6 +9,7 @@ import { fetchProperties } from "../lib/publicApi";
 import { WA_URL } from "./ChatWidget";
 import { formatRupiah, monthlyInstallment, priceValueOf } from "../lib/format";
 import { useContent } from "../content/SiteContent";
+import LangSwitcher from "./LangSwitcher";
 
 const Container = ({ className = "", children }) => (
   <div className={`max-w-7xl mx-auto px-4 md:px-6 ${className}`}>{children}</div>
@@ -152,10 +153,11 @@ function HomeHeader({ items }) {
             <img src={LOGO_WHITE} alt="Huniaja" className="h-8 md:h-9 w-auto" />
           </Link>
 
+          <LangSwitcher dark className="ml-auto md:ml-0 md:order-last" />
           <Link
             to={user ? "/akun" : "/login"}
             aria-label="Akun"
-            className="md:hidden ml-auto w-10 h-10 rounded-full border border-white/40 flex items-center justify-center"
+            className="md:hidden w-10 h-10 rounded-full border border-white/40 flex items-center justify-center"
           >
             <User className="w-5 h-5" />
           </Link>
@@ -362,12 +364,12 @@ function Journey() {
               {/* garis penghubung antar langkah */}
               <span
                 aria-hidden="true"
-                className={`absolute left-5 top-10 bottom-[-2rem] w-0.5 bg-[#000066]/15 md:left-10 md:top-5 md:bottom-auto md:right-[-1.5rem] md:w-auto md:h-0.5 ${
+                className={`absolute left-5 top-10 bottom-[-2rem] w-0.5 bg-[#001DF3]/15 md:left-10 md:top-5 md:bottom-auto md:right-[-1.5rem] md:w-auto md:h-0.5 ${
                   i === STEPS.length - 1 ? "hidden" : ""
                 }`}
               />
               <div className="flex md:block gap-4">
-                <span className="relative z-10 shrink-0 w-10 h-10 rounded-full bg-[#000066] text-white font-extrabold inline-flex items-center justify-center">
+                <span className="relative z-10 shrink-0 w-10 h-10 rounded-full bg-[#001DF3] text-white font-extrabold inline-flex items-center justify-center">
                   {i + 1}
                 </span>
                 <div className="md:mt-5">
@@ -395,7 +397,7 @@ function Journey() {
 function Closing() {
   const home = useContent("home");
   return (
-    <section className="bg-[#000066] py-16 md:py-20">
+    <section className="bg-[#001DF3] py-16 md:py-20">
       <Container className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
         <div className="max-w-xl">
           <h2 className="text-[28px] md:text-[40px] font-extrabold text-white leading-tight tracking-[-0.02em]">
@@ -524,10 +526,10 @@ export function KprCalculator() {
             </div>
           </div>
 
-          <div className="mt-8 rounded-xl bg-[#000066] text-white p-5">
-            <p className="text-sm text-slate-300">Perkiraan cicilan per bulan</p>
+          <div className="mt-8 rounded-xl bg-[#001DF3] text-white p-5">
+            <p className="text-sm text-white/85">Perkiraan cicilan per bulan</p>
             <p className="mt-1 text-3xl font-extrabold tracking-tight">{formatRupiah(monthly)}</p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-white/75">
               Pokok pinjaman {formatRupiah(priceRp - dpRp)} · bunga tetap, hanya estimasi
             </p>
           </div>

@@ -59,7 +59,7 @@ export default function KontakPage() {
             {CHANNELS.map(({ Icon, label, value, href, note }) => {
               const Inner = (
                 <>
-                  <span className="w-12 h-12 rounded-xl bg-[#000066] text-white flex items-center justify-center shrink-0">
+                  <span className="w-12 h-12 rounded-xl bg-[#001DF3] text-white flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" />
                   </span>
                   <div className="min-w-0">
