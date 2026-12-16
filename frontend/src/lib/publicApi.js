@@ -20,7 +20,7 @@ export async function fetchProperty(id) {
   }
 }
 
-// Submit a public form (konsultasi | karir | kontak | brosur) to the backend.
+// Submit a public form (konsultasi | karir | kontak | brosur | titip) to the backend.
 // Returns { ok, id } on success or throws on network error.
 export async function submitLead(type, payload) {
   const { data } = await axios.post(`${API}/submissions/${type}`, payload);
