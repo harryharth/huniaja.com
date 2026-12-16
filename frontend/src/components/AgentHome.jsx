@@ -319,8 +319,6 @@ function AppHome() {
               })}
             </div>
           </div>
-          <p className="mt-1 text-sm text-slate-500">Proyek yang baru dipasarkan developer partner kami.</p>
-
           <CardRow list={newest.slice(0, 4)} />
 
           <div className="mt-5 flex justify-end">
@@ -334,21 +332,16 @@ function AppHome() {
       {/* POPULER */}
       <section className="bg-white pt-8 md:pt-10 pb-12 md:pb-16">
         <Container>
-          <div className="rounded-[28px] md:rounded-[36px] bg-[#EEF1FF] p-4 md:p-7">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-              <SectionHeading src="/judul-populer.png" label="Populer" />
-              <div className="flex items-center justify-between md:justify-end gap-4">
-                <p className="text-sm text-slate-600">Rumah dengan DP paling ringan untuk mulai punya rumah</p>
-                <Link
-                  to="/cari-properti"
-                  className="shrink-0 h-9 px-4 rounded-full bg-[#00B512] text-white text-[13px] font-bold inline-flex items-center hover:bg-[#009E0F] transition-colors"
-                >
-                  Lihat semua
-                </Link>
-              </div>
-            </div>
-            <CardRow list={popular} />
+          <div className="flex items-center justify-between gap-3">
+            <SectionHeading src="/judul-populer.png" label="Populer" />
+            <Link
+              to="/cari-properti"
+              className="shrink-0 h-9 px-4 rounded-full bg-[#00B512] text-white text-[13px] font-bold inline-flex items-center hover:bg-[#009E0F] transition-colors"
+            >
+              Lihat semua
+            </Link>
           </div>
+          <CardRow list={popular} />
         </Container>
       </section>
     </>
