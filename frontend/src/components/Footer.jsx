@@ -96,7 +96,20 @@ export default function Footer() {
 
       <div className="border-t border-white/20">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-5 text-xs text-white/70 flex flex-col md:flex-row gap-2 md:justify-between">
-          <span>© {new Date().getFullYear()} Huniaja. Seluruh hak cipta dilindungi.</span>
+          <span>
+            © {new Date().getFullYear()} Huniaja. Seluruh hak cipta dilindungi.
+            <span className="mx-2 text-white/40" aria-hidden="true">|</span>
+            Didukung oleh{" "}
+            <a
+              href="https://haotian.co.id/"
+              target="_blank"
+              rel="noopener"
+              translate="no"
+              className="notranslate font-semibold text-white underline-offset-2 hover:underline"
+            >
+              Haotian Group
+            </a>
+          </span>
           <span>{s.footer_note}</span>
         </div>
       </div>
