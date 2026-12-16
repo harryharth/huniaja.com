@@ -533,7 +533,14 @@ export default function LeadBot() {
         const l = await fetchProperties();
         props.current = Array.isArray(l) ? l : [];
       }
-      const ctx = (e && e.detail) || {};
+      let ctx = (e && e.detail) || {};
+      // Cocokkan teks tombol dengan nama listing yang ada (nama terpanjang menang)
+      if (ctx.text) {
+        const hit = props.current
+          .filter((x) => x.title && ctx.text.includes(x.title))
+          .sort((a, b) => b.title.length - a.title.length)[0];
+        if (hit) ctx = { ...ctx, properti: hit.title };
+      }
       const fresh = !S.current.started || ctx.properti || S.current.step === "done";
       if (fresh) start(ctx);
       setTimeout(() => inputRef.current && inputRef.current.focus(), 150);
@@ -643,7 +650,16 @@ export default function LeadBot() {
         const v = has ? chipValue : /(jual|titip)/.test(lo) ? "jual" : /(beli|cari|rumah)/.test(lo) ? "beli" : null;
         if (v === "beli" || v === "jual") {
           p.intent = v;
-          if (!has) absorb(text);
+          if (!has) {
+            absorb(text);
+            const got = [
+              p.lokasi,
+              p.budget ? budgetLabel(p.budget) : p.harga ? budgetLabel(p.harga) : "",
+              p.waktu ? WAKTU_LABEL[p.waktu].toLowerCase() : "",
+              p.bayar && p.bayar !== "kpr" ? BAYAR_LABEL[p.bayar].toLowerCase() : "",
+            ].filter(Boolean);
+            if (got.length >= 2) say(`Siap, saya catat: ${got.join(", ")}.`);
+          }
           return next();
         }
         if (v === "tanya") {
