@@ -156,12 +156,12 @@ function propertyIn(b) {
     installment: str(b.installment, "Angsuran mulai 3 Jutaan/bln"),
     image: str(b.image),
     gallery: strList(b.gallery),
-    specs: {
-      lt: str(s.lt, "110 m²"),
-      lb: str(s.lb, "90 m²"),
-      kt: int(s.kt, 3),
-      km: int(s.km, 2),
-    },
+    // Specs are kept as typed ("2–3", "60 m²"); empty ones are left out instead of invented.
+    specs: Object.fromEntries(
+      ["lt", "lb", "kt", "km", "lantai", "carport"]
+        .filter((k) => s[k] !== undefined && s[k] !== null && String(s[k]).trim() !== "")
+        .map((k) => [k, typeof s[k] === "number" ? s[k] : String(s[k]).trim()])
+    ),
     description: str(b.description),
     facilities: strList(b.facilities),
     brosur_url: str(b.brosur_url),
@@ -170,13 +170,18 @@ function propertyIn(b) {
     status: str(b.status, "published"),
     sort_order: int(b.sort_order, 0),
   };
-  if (s.lantai !== undefined) out.specs.lantai = int(s.lantai, 1);
+  if (b.listed_at !== undefined) out.listed_at = str(b.listed_at);
   // Extra listing details used by the redesigned detail page (kept when sent).
   if (Array.isArray(b.highlights)) out.highlights = strList(b.highlights);
   if (Array.isArray(b.access)) out.access = strList(b.access);
   if (b.developer !== undefined) out.developer = str(b.developer);
+  if (b.source_url !== undefined) out.source_url = str(b.source_url);
   return out;
 }
+
+// Editable page content: one document per key, holding any JSON object.
+const CONTENT_KEYS = ["settings", "home", "about", "careers", "faq", "kpr", "titip", "contact", "terms", "privacy"];
+const SUBMISSION_TYPES = ["konsultasi", "karir", "kontak", "brosur", "titip"];
 
 function bannerIn(b) {
   requireFields(b, ["title"]);
@@ -214,6 +219,9 @@ function articleIn(b) {
     status: str(b.status, "published"),
     sort_order: int(b.sort_order, 0),
   };
+  if (b.author && typeof b.author === "object" && !Array.isArray(b.author)) {
+    out.author = { name: str(b.author.name), role: str(b.author.role), initial: str(b.author.initial) };
+  }
   return out;
 }
 
@@ -289,6 +297,12 @@ function createApp({ db, hashPassword, checkPassword, config }) {
       await col("admin_sessions").deleteOne({ token });
       throw new HttpError(401, "Session expired");
     }
+    // A removed admin loses access at once.
+    if (sess.email && !(await col("admin_users").findOne({ email: sess.email }, NO_ID))) {
+      await col("admin_sessions").deleteMany({ email: sess.email });
+      throw new HttpError(401, "Akun admin sudah dihapus");
+    }
+    ctx.adminEmail = sess.email || "";
     return token;
   }
 
@@ -367,7 +381,98 @@ function createApp({ db, hashPassword, checkPassword, config }) {
 
   route("GET", "/api/admin/me", async (ctx) => {
     await requireAdmin(ctx);
-    return { admin: true };
+    const me = await col("admin_users").findOne({ email: ctx.adminEmail }, NO_ID);
+    return { admin: true, email: ctx.adminEmail, name: (me && me.name) || "" };
+  });
+
+  route("PUT", "/api/admin/me/password", async (ctx) => {
+    await requireAdmin(ctx);
+    const b = await readJson(ctx.req);
+    const me = await col("admin_users").findOne({ email: ctx.adminEmail }, NO_ID);
+    if (!me) throw new HttpError(404, "Akun admin tidak ditemukan");
+    if (!(await checkPassword(str(b.current_password), me.password_hash))) {
+      throw new HttpError(400, "Password lama salah");
+    }
+    const pw = str(b.new_password);
+    if (pw.length < 8) throw new HttpError(400, "Password baru minimal 8 karakter");
+    await col("admin_users").updateOne(
+      { email: ctx.adminEmail },
+      { $set: { password_hash: await hashPassword(pw), password_source: "dashboard", updated_at: nowIso() } }
+    );
+    // Sign out every other session of this admin.
+    const token = ctx.req.headers.authorization.slice(7);
+    await col("admin_sessions").deleteMany({ email: ctx.adminEmail, token: { $ne: token } });
+    return { ok: true };
+  });
+
+  // --- admin: admin accounts -------------------------------------------------
+  route("GET", "/api/admin/admins", async (ctx) => {
+    await requireAdmin(ctx);
+    const list = await col("admin_users")
+      .find({}, { projection: { _id: 0, password_hash: 0 } })
+      .sort({ created_at: 1 })
+      .toArray();
+    return list.map((a) => ({ email: a.email, name: a.name || "", created_at: a.created_at || "", me: a.email === ctx.adminEmail }));
+  });
+
+  route("POST", "/api/admin/admins", async (ctx) => {
+    await requireAdmin(ctx);
+    const b = await readJson(ctx.req);
+    const email = str(b.email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Email tidak valid");
+    const pw = str(b.password);
+    if (pw.length < 8) throw new HttpError(400, "Password minimal 8 karakter");
+    if (await col("admin_users").findOne({ email }, NO_ID)) throw new HttpError(409, "Email sudah terdaftar sebagai admin");
+    await col("admin_users").insertOne({
+      email, name: str(b.name).trim(), password_hash: await hashPassword(pw),
+      password_source: "dashboard", created_at: nowIso(),
+    });
+    return { ok: true, email };
+  });
+
+  route("DELETE", "/api/admin/admins/:email", async (ctx) => {
+    await requireAdmin(ctx);
+    const email = str(ctx.params.email).trim().toLowerCase();
+    if (email === ctx.adminEmail) throw new HttpError(400, "Tidak bisa menghapus akun sendiri");
+    if ((await col("admin_users").countDocuments({})) <= 1) throw new HttpError(400, "Minimal harus ada satu admin");
+    const r = await col("admin_users").deleteOne({ email });
+    if (!r.deletedCount) throw new HttpError(404, "Admin tidak ditemukan");
+    await col("admin_sessions").deleteMany({ email });
+    return { ok: true };
+  });
+
+  // --- page content ---------------------------------------------------------
+  route("GET", "/api/content", async () => {
+    const docs = await col("site_content").find({ key: { $in: CONTENT_KEYS } }, NO_ID).toArray();
+    const out = {};
+    docs.forEach((d) => (out[d.key] = d.data));
+    return out;
+  });
+
+  route("GET", "/api/admin/content", async (ctx) => {
+    await requireAdmin(ctx);
+    const docs = await col("site_content").find({ key: { $in: CONTENT_KEYS } }, NO_ID).toArray();
+    const out = {};
+    docs.forEach((d) => (out[d.key] = { data: d.data, updated_at: d.updated_at || "", updated_by: d.updated_by || "" }));
+    return out;
+  });
+
+  route("PUT", "/api/admin/content/:key", async (ctx) => {
+    await requireAdmin(ctx);
+    const key = ctx.params.key;
+    if (!CONTENT_KEYS.includes(key)) throw new HttpError(404, "Bagian konten tidak dikenal");
+    const b = await readJson(ctx.req);
+    if (!b.data || typeof b.data !== "object" || Array.isArray(b.data)) throw new HttpError(422, "Isi konten tidak valid");
+    const rec = { key, data: b.data, updated_at: nowIso(), updated_by: ctx.adminEmail };
+    await col("site_content").replaceOne({ key }, rec, { upsert: true });
+    return rec;
+  });
+
+  route("DELETE", "/api/admin/content/:key", async (ctx) => {
+    await requireAdmin(ctx);
+    if (!CONTENT_KEYS.includes(ctx.params.key)) throw new HttpError(404, "Bagian konten tidak dikenal");
+    await col("site_content").deleteOne({ key: ctx.params.key });
+    return { ok: true };
   });
 
   // --- admin: upload (stored in MongoDB) ------------------------------------
@@ -416,6 +521,11 @@ function createApp({ db, hashPassword, checkPassword, config }) {
       submissions: {
         total: await col("submissions").countDocuments({}),
         new: await col("submissions").countDocuments({ status: "new" }),
+        by_type: Object.fromEntries(
+          await Promise.all(
+            SUBMISSION_TYPES.map(async (t) => [t, await col("submissions").countDocuments({ type: t, status: "new" })])
+          )
+        ),
       },
       users: { total: await col("users").countDocuments({}) },
     };
@@ -593,7 +703,7 @@ function createApp({ db, hashPassword, checkPassword, config }) {
 
   route("POST", "/api/submissions/:type", async (ctx) => {
     const type = ctx.params.type;
-    if (!["konsultasi", "karir", "kontak", "brosur"].includes(type)) {
+    if (!SUBMISSION_TYPES.includes(type)) {
       throw new HttpError(400, "Invalid submission type");
     }
     const payload = await readJson(ctx.req);
@@ -700,7 +810,11 @@ function createApp({ db, hashPassword, checkPassword, config }) {
   function corsHeaders(req) {
     const origin = req.headers.origin;
     if (!origin) return {};
-    const allowed = !cfg.corsOrigins.length || cfg.corsOrigins.includes(origin.replace(/\/$/, ""));
+    const o = origin.replace(/\/$/, "");
+    const allowed =
+      !cfg.corsOrigins.length ||
+      cfg.corsOrigins.includes(o) ||
+      (cfg.corsPattern && cfg.corsPattern.test(o));
     if (!allowed) return {};
     return {
       "Access-Control-Allow-Origin": origin,
@@ -828,20 +942,40 @@ async function seed(db, { hashPassword, checkPassword, config, fetchImpl }) {
   if (!existing) {
     await admins.insertOne({ email, password_hash: await hashPassword(config.adminPassword), created_at: nowIso() });
     log("admin user created");
+  } else if (existing.password_source === "dashboard" && !config.adminPasswordReset) {
+    // The password was changed from the dashboard: ADMIN_PASSWORD no longer overrides it,
+    // unless ADMIN_PASSWORD_RESET is set (for a forgotten password).
   } else if (!(await checkPassword(config.adminPassword, existing.password_hash))) {
-    await admins.updateOne({ email }, { $set: { password_hash: await hashPassword(config.adminPassword) } });
+    await admins.updateOne(
+      { email },
+      { $set: { password_hash: await hashPassword(config.adminPassword), password_source: "env" } }
+    );
     log("admin password updated from ADMIN_PASSWORD");
   }
 }
 
+// Vercel preview links of this project, e.g. https://huniajacom-git-x-harry-harth.vercel.app
+const DEFAULT_PREVIEW_PATTERN = "^https://huniaja[a-z0-9-]*-harry-harth\\.vercel\\.app$";
+
 function configFromEnv(env) {
+  let corsPattern = null;
+  const pat = env.CORS_PREVIEW_PATTERN === undefined ? DEFAULT_PREVIEW_PATTERN : env.CORS_PREVIEW_PATTERN;
+  if (pat) {
+    try {
+      corsPattern = new RegExp(pat);
+    } catch (e) {
+      corsPattern = null;
+    }
+  }
   return {
     adminEmail: (env.ADMIN_EMAIL || "admin@huniaja.com").trim().toLowerCase(),
     adminPassword: env.ADMIN_PASSWORD || "",
+    adminPasswordReset: ["1", "true", "yes"].includes(String(env.ADMIN_PASSWORD_RESET || "").toLowerCase()),
     corsOrigins: String(env.CORS_ORIGINS || "")
       .split(",")
       .map((s) => s.trim().replace(/\/$/, ""))
       .filter(Boolean),
+    corsPattern,
   };
 }
 
