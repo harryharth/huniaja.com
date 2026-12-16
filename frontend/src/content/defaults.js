@@ -267,50 +267,82 @@ export const DEFAULTS = {
 
   terms: {
     title: "Syarat & Ketentuan",
-    desc: "Aturan main yang jelas supaya setiap transaksi di Huniaja berjalan aman dan adil untuk semua pihak.",
+    desc: "Ketentuan ini menjelaskan layanan yang kami berikan, hak dan kewajiban Anda sebagai pengguna, serta batas tanggung jawab Huniaja. Mohon dibaca dengan saksama sebelum menggunakan layanan kami.",
     sections: [
       {
-        title: "Pendahuluan",
+        title: "Ketentuan Umum",
         body: [
-          'Selamat datang di Huniaja.com. Dokumen ini mengatur hubungan antara pengguna ("Anda") dengan PT Harry Harth Corporation selaku pengelola Huniaja.com.',
-          "Dengan mengakses atau menggunakan layanan kami, Anda setuju untuk terikat dengan Syarat & Ketentuan ini serta Kebijakan Privasi kami.",
+          'Huniaja.com ("Huniaja" atau "kami") dikelola oleh PT Harry Harth Corporation. Syarat & Ketentuan ini berlaku bagi setiap orang yang mengakses situs, menggunakan asisten chat, mengisi formulir, atau menggunakan layanan agen Huniaja ("Anda").',
+          "Dengan menggunakan layanan kami, Anda menyatakan telah membaca, memahami, dan menyetujui Syarat & Ketentuan ini beserta Kebijakan Privasi Huniaja. Apabila Anda tidak setuju, mohon untuk tidak menggunakan layanan kami.",
+          "Layanan ditujukan bagi pengguna yang berusia minimal 18 tahun atau telah cakap hukum menurut peraturan perundang-undangan di Indonesia.",
         ],
       },
       {
-        title: "Akun Pengguna",
+        title: "Layanan Huniaja",
         body: [
-          "Anda bertanggung jawab menjaga kerahasiaan kredensial akun Anda.",
-          "Data yang Anda daftarkan wajib akurat, lengkap, dan diperbarui secara berkala.",
-          "Huniaja berhak menangguhkan atau menghapus akun yang terindikasi melanggar S&K ini.",
+          "Huniaja adalah layanan agen properti yang mendampingi pembelian dan penjualan rumah, mulai dari pencarian properti, penjadwalan survei, negosiasi harga, pendampingan pengajuan KPR, hingga penandatanganan akad.",
+          "Konsultasi awal tidak dipungut biaya. Biaya jasa untuk penjualan atau layanan tertentu akan disampaikan dan disepakati secara tertulis sebelum layanan dimulai.",
+          "Simulasi KPR, perkiraan cicilan, dan jawaban asisten chat bersifat informasi awal, bukan penawaran resmi. Keputusan pemberian kredit sepenuhnya berada pada bank atau lembaga pembiayaan.",
         ],
       },
       {
-        title: "Pemasangan Iklan",
+        title: "Informasi Properti",
         body: [
-          "Iklan yang dipasang wajib menampilkan informasi properti yang benar dan tidak menyesatkan.",
-          "Dilarang memasang iklan properti fiktif, duplikat, atau melanggar hukum yang berlaku di Indonesia.",
-          "Huniaja berhak menurunkan atau menghapus iklan yang tidak sesuai standar kualitas kami.",
+          "Kami berupaya menyajikan informasi properti yang akurat berdasarkan data dari pemilik dan developer, serta memeriksa kelengkapan dokumen sebelum listing ditayangkan.",
+          "Harga, promo, ketersediaan unit, dan spesifikasi dapat berubah sewaktu-waktu tanpa pemberitahuan terlebih dahulu. Foto dan gambar dapat berupa ilustrasi.",
+          "Kami menyarankan Anda melakukan survei langsung dan memeriksa dokumen asli sebelum melakukan pembayaran apa pun.",
         ],
       },
       {
-        title: "Privasi & Data",
+        title: "Titip Jual Properti",
         body: [
-          "Kami mengumpulkan data pribadi hanya sebatas yang diperlukan untuk memberikan layanan terbaik.",
-          "Data Anda tidak akan dijual ke pihak ketiga. Rincian selengkapnya terdapat pada Kebijakan Privasi.",
+          "Pemilik yang menitipkan properti menjamin bahwa dirinya adalah pemilik sah atau pihak yang berwenang, dan bahwa seluruh informasi serta dokumen yang diberikan adalah benar.",
+          "Huniaja berhak menolak atau menurunkan listing yang informasinya tidak dapat diverifikasi, bermasalah secara hukum, atau tidak sesuai standar kami.",
+          "Ketentuan kerja sama, termasuk biaya jasa dan masa pemasaran, dituangkan dalam perjanjian tertulis tersendiri.",
+        ],
+      },
+      {
+        title: "Kewajiban Pengguna",
+        body: [
+          "Memberikan data yang benar, lengkap, dan terkini saat mengisi formulir, menggunakan asisten chat, atau membuat akun.",
+          "Menjaga kerahasiaan akses akun Anda dan segera memberi tahu kami apabila terjadi penggunaan tanpa izin.",
+          "Tidak menggunakan layanan kami untuk penipuan, penyalahgunaan data orang lain, pengiriman pesan massal, atau kegiatan lain yang melanggar hukum.",
+        ],
+      },
+      {
+        title: "Pembayaran dan Transaksi",
+        body: [
+          "Pembayaran tanda jadi, uang muka, dan pelunasan dilakukan langsung kepada developer, pemilik, atau bank sesuai perjanjian jual beli, kecuali disepakati lain secara tertulis.",
+          "Huniaja tidak pernah meminta pembayaran ke rekening pribadi staf. Pastikan setiap instruksi pembayaran telah dikonfirmasi melalui kanal resmi Huniaja.",
+          "Setiap transaksi wajib mengikuti ketentuan hukum yang berlaku, termasuk penandatanganan di hadapan Notaris/PPAT apabila diperlukan.",
+        ],
+      },
+      {
+        title: "Hak Kekayaan Intelektual",
+        body: [
+          "Seluruh konten di situs ini, termasuk logo, desain, teks, artikel, dan foto milik Huniaja, dilindungi oleh hukum. Penggunaan ulang untuk kepentingan komersial memerlukan izin tertulis dari kami.",
         ],
       },
       {
         title: "Batasan Tanggung Jawab",
         body: [
-          "Huniaja berperan sebagai platform yang menghubungkan pembeli, penjual, agen, dan developer.",
-          "Transaksi properti tetap terjadi antar pihak; Huniaja tidak bertanggung jawab atas kerugian yang timbul dari perjanjian di luar platform.",
+          "Huniaja bertindak sebagai perantara dan pendamping. Perjanjian jual beli terjadi antara pembeli dan penjual atau developer, yang masing-masing bertanggung jawab atas kewajibannya.",
+          "Huniaja tidak bertanggung jawab atas kerugian yang timbul dari transaksi di luar pendampingan kami, keterlambatan pihak ketiga (bank, developer, atau instansi terkait), maupun gangguan teknis di luar kendali kami.",
+          "Tanggung jawab kami terbatas pada layanan yang kami berikan sesuai perjanjian yang berlaku.",
+        ],
+      },
+      {
+        title: "Hukum yang Berlaku",
+        body: [
+          "Syarat & Ketentuan ini tunduk pada dan ditafsirkan berdasarkan hukum Republik Indonesia.",
+          "Setiap perselisihan akan diselesaikan terlebih dahulu secara musyawarah untuk mufakat. Apabila tidak tercapai kesepakatan, para pihak dapat menempuh penyelesaian melalui pengadilan negeri yang berwenang.",
         ],
       },
       {
         title: "Perubahan Ketentuan",
         body: [
-          "Kami dapat memperbarui S&K ini dari waktu ke waktu. Perubahan signifikan akan diumumkan melalui email atau di halaman ini.",
-          "Penggunaan layanan setelah perubahan berlaku dianggap sebagai persetujuan atas versi terbaru.",
+          "Kami dapat memperbarui Syarat & Ketentuan ini dari waktu ke waktu. Versi terbaru selalu tersedia di halaman ini.",
+          "Dengan tetap menggunakan layanan setelah perubahan berlaku, Anda dianggap menyetujui versi terbaru.",
         ],
       },
     ],
@@ -318,42 +350,69 @@ export const DEFAULTS = {
 
   privacy: {
     title: "Kebijakan Privasi",
-    desc: "Bagaimana kami mengumpulkan, menggunakan, dan melindungi data pribadi Anda.",
+    desc: "Kebijakan ini menjelaskan data pribadi yang kami kumpulkan, cara kami menggunakannya, dan hak Anda atas data tersebut, sejalan dengan Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.",
     sections: [
+      {
+        title: "Ruang Lingkup",
+        body: [
+          "Kebijakan Privasi ini berlaku untuk seluruh layanan Huniaja.com yang dikelola oleh PT Harry Harth Corporation, termasuk situs, asisten chat, formulir, serta komunikasi melalui WhatsApp dan email.",
+          "Dengan menggunakan layanan kami, Anda menyetujui pemrosesan data pribadi sebagaimana dijelaskan dalam kebijakan ini.",
+        ],
+      },
       {
         title: "Data yang Kami Kumpulkan",
         body: [
-          "Kami hanya menyimpan data yang benar-benar diperlukan agar layanan Huniaja bisa berjalan: nama, alamat email, nomor WhatsApp, dan preferensi pencarian properti. Kalau kamu upload dokumen KPR atau foto properti, semuanya dienkripsi dan diakses hanya oleh tim terkait.",
+          "Data yang Anda berikan secara langsung: nama, nomor WhatsApp, email, dan isi pesan saat mengisi formulir Kontak, Titip Jual, Karir, permintaan brosur, atau saat berbincang dengan asisten chat.",
+          "Informasi kebutuhan properti: lokasi yang diminati, kisaran anggaran, rencana waktu pembelian, cara pembayaran, serta data properti yang Anda titipkan.",
+          "Data akun: apabila Anda masuk menggunakan akun Google, kami menerima nama, alamat email, dan foto profil dari Google.",
+          "Data teknis: informasi perangkat dan browser yang diperlukan agar situs dapat berfungsi dengan baik.",
         ],
       },
       {
-        title: "Bagaimana Data Digunakan",
+        title: "Tujuan Penggunaan Data",
         body: [
-          "Data kamu kami pakai untuk mencocokkan properti relevan, mengirim penawaran, menghubungkan dengan agen manusia kami, dan meningkatkan pengalamanmu. Tidak akan pernah kami jual atau tukar ke pihak ketiga tanpa persetujuanmu.",
+          "Menghubungi Anda dan memberikan rekomendasi properti yang sesuai dengan kebutuhan.",
+          "Menjadwalkan survei, memproses titip jual, mendampingi pengajuan KPR, dan menindaklanjuti lamaran kerja.",
+          "Meningkatkan kualitas layanan dan keamanan situs, serta memenuhi kewajiban hukum yang berlaku.",
+          "Kami tidak menjual, menyewakan, atau memperdagangkan data pribadi Anda kepada pihak mana pun.",
         ],
       },
       {
-        title: "Berbagi dengan Mitra",
+        title: "Pembagian Data kepada Pihak Ketiga",
         body: [
-          "Kalau kamu setuju terhubung dengan mitra bank atau developer (misalnya lewat pengajuan KPR), kami hanya membagikan data yang perlu untuk proses tersebut — bukan seluruh riwayat kamu.",
+          "Kami hanya membagikan data yang diperlukan, kepada pihak yang relevan, dan atas persetujuan Anda, yaitu developer atau pemilik properti yang Anda minati, bank atau lembaga pembiayaan saat Anda mengajukan KPR, serta Notaris/PPAT dalam proses transaksi.",
+          "Kami menggunakan penyedia layanan teknologi (hosting, basis data, dan layanan komunikasi) yang memproses data atas nama kami dengan standar keamanan yang memadai.",
+          "Data dapat diungkapkan kepada instansi yang berwenang apabila diwajibkan oleh hukum.",
         ],
       },
       {
-        title: "Cookie & Analitik",
+        title: "Cookie dan Penyimpanan di Perangkat",
         body: [
-          "Kami menggunakan cookie standar untuk mengingat preferensimu (misal: kota favorit) dan analitik anonim (Google Analytics) untuk memperbaiki pengalaman pengguna. Kamu bisa nonaktifkan cookie kapan saja via pengaturan browser.",
+          "Situs kami menyimpan sebagian kecil data di browser Anda, seperti pilihan bahasa, properti favorit, dan riwayat percakapan dengan asisten chat, agar Anda tidak perlu mengulang dari awal.",
+          "Fitur pilihan bahasa menggunakan layanan Google Translate, yang memproses teks halaman sesuai kebijakan privasi Google.",
+          "Anda dapat menghapus data tersebut kapan saja melalui pengaturan browser.",
         ],
       },
       {
-        title: "Keamanan",
+        title: "Penyimpanan dan Keamanan Data",
         body: [
-          "Semua transmisi data via HTTPS. Password admin di-hash dengan bcrypt, dan kami rutin melakukan audit keamanan. Kalau kamu mendeteksi anomali atau kebocoran, hubungi kami segera lewat WhatsApp.",
+          "Data disimpan di server penyedia infrastruktur tepercaya dan dikirim melalui koneksi terenkripsi (HTTPS).",
+          "Akses terhadap data dibatasi hanya untuk tim yang memerlukannya dalam menjalankan layanan.",
+          "Data disimpan selama diperlukan untuk tujuan yang dijelaskan di atas atau selama diwajibkan oleh hukum, kemudian dihapus atau dianonimkan.",
         ],
       },
       {
-        title: "Hak-Hakmu",
+        title: "Hak Anda",
         body: [
-          "Kamu bisa meminta akses, koreksi, atau penghapusan datamu kapan saja. Cukup kirim permintaan via halaman Kontak atau WhatsApp resmi Huniaja, dan tim kami akan memprosesnya dalam 7 hari kerja.",
+          "Sesuai Undang-Undang Pelindungan Data Pribadi, Anda berhak meminta akses, salinan, perbaikan, atau penghapusan data pribadi Anda, serta menarik kembali persetujuan yang telah diberikan.",
+          "Anda juga dapat meminta kami berhenti mengirimkan informasi atau penawaran kapan saja.",
+          "Permintaan dapat diajukan melalui halaman Kontak. Kami akan memverifikasi identitas Anda dan menindaklanjuti permintaan dalam jangka waktu sesuai ketentuan peraturan perundang-undangan.",
+        ],
+      },
+      {
+        title: "Perubahan Kebijakan",
+        body: [
+          "Kebijakan Privasi ini dapat kami perbarui dari waktu ke waktu. Perubahan penting akan diumumkan di halaman ini, dan versi terbaru berlaku sejak ditayangkan.",
         ],
       },
     ],
