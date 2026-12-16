@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { CheckCircle2, MessageCircle, ChevronDown } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { CheckCircle2, MessageCircle, Search, SlidersHorizontal, MapPin, Home, User } from "lucide-react";
 import Header from "./Header";
 import Footer from "./Footer";
 import ListingCard from "./ListingCard";
-import { newListings } from "../mock";
+import { newListings, LOGO_BLUE } from "../mock";
+import { useAuth } from "../context/AuthContext";
 import { fetchProperties } from "../lib/publicApi";
 import { WA_URL } from "./ChatWidget";
 import { formatRupiah, monthlyInstallment, priceValueOf } from "../lib/format";
@@ -25,42 +26,87 @@ const SectionTitle = ({ eyebrow, title, desc, align = "left" }) => (
   </div>
 );
 
-/* ------------------------- KALIMAT PENCARIAN + HASIL ------------------------- */
-const BUDGETS = [
-  { value: "0", label: "berapa pun" },
-  { value: "450", label: "di bawah 450 jt" },
-  { value: "550", label: "di bawah 550 jt" },
-  { value: "700", label: "di bawah 700 jt" },
-  { value: "1000", label: "di bawah 1 M" },
+/* ------------------------ ATAS: SAPAAN, SEARCH, CHIP ------------------------ */
+const PROMOS = [
+  { id: "gp-z-hauz-limo-3", title: "DP cuma Rp5 juta, bebas semua biaya", sub: "Z Hauz Limo 3, Limo Depok" },
+  { id: "gp-vertihauz-sawangan", title: "DP 0%, Rp5 juta langsung akad", sub: "Vertihauz Sawangan, Bojongsari Depok" },
+  { id: "gp-z-hauz-limo-2", title: "Diskon cicilan sampai Rp5 juta/bln", sub: "Z Hauz Limo 2, Limo Depok" },
+  { id: "gp-the-hauz-premiere", title: "Cluster 23 unit di Jakarta Selatan", sub: "The Hauz Premiere, Jagakarsa" },
 ];
 
-// Kata biru di dalam kalimat: tampil sebagai teks, dipilih lewat <select> asli (aman untuk keyboard & HP)
-function Blank({ value, options, onChange, label }) {
-  const current = options.find((o) => o.value === value) || options[0];
+function PromoBanner({ items }) {
+  const track = useRef(null);
+  const [active, setActive] = useState(0);
+  const slides = PROMOS.map((p) => ({ ...p, item: items.find((i) => i.id === p.id) })).filter((p) => p.item);
+
+  const onScroll = () => {
+    const el = track.current;
+    if (!el || !el.firstElementChild) return;
+    const w = el.firstElementChild.getBoundingClientRect().width + 12;
+    setActive(Math.min(slides.length - 1, Math.round(el.scrollLeft / w)));
+  };
+  const goTo = (i) => {
+    const el = track.current;
+    if (!el || !el.children[i]) return;
+    el.scrollTo({ left: el.children[i].offsetLeft - el.offsetLeft, behavior: "smooth" });
+  };
+
+  if (!slides.length) return null;
   return (
-    <span className="relative inline-flex items-center gap-[0.12em] whitespace-nowrap text-[#001DF3] border-b-[0.09em] border-[#001DF3]/30 hover:border-[#001DF3] focus-within:border-[#001DF3] focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[#001DF3] rounded-[2px] transition-colors">
-      {current.label}
-      <ChevronDown className="w-[0.42em] h-[0.42em] mt-[0.1em]" strokeWidth={3} aria-hidden="true" />
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+    <div className="mt-5">
+      <div
+        ref={track}
+        onScroll={onScroll}
+        className="flex gap-3 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
+        {slides.map(({ id, title, sub, item }) => (
+          <Link
+            key={id}
+            to={`/properti/${id}`}
+            className="snap-start shrink-0 w-[88%] sm:w-[62%] lg:w-[calc(50%-6px)] relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#3A57FF] via-[#001DF3] to-[#000A8A] p-5 md:p-7 min-h-[168px] md:min-h-[230px] flex focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#001DF3]"
+          >
+            <svg aria-hidden="true" viewBox="0 0 400 200" preserveAspectRatio="none" className="absolute inset-0 w-full h-full opacity-[0.18]">
+              <path d="M-10 150 C 80 90, 160 200, 260 120 S 380 60, 420 90" fill="none" stroke="white" strokeWidth="18" />
+              <path d="M-10 190 C 90 130, 170 230, 270 160 S 390 110, 420 130" fill="none" stroke="white" strokeWidth="8" />
+            </svg>
+            <div className="relative z-10 w-[56%] flex flex-col">
+              <p className="text-white text-[18px] md:text-[26px] font-extrabold leading-[1.2] tracking-[-0.01em]">{title}</p>
+              <p className="mt-1.5 text-white/80 text-[12.5px] md:text-[15px] leading-snug">{sub}</p>
+              <span className="mt-auto pt-4">
+                <span className="inline-flex items-center h-9 md:h-11 px-4 md:px-5 rounded-xl bg-white text-[#000066] text-[13px] md:text-sm font-bold shadow-[0_6px_16px_-6px_rgba(0,0,0,0.4)]">
+                  Lihat rumahnya
+                </span>
+              </span>
+            </div>
+            <img
+              src={item.image}
+              alt=""
+              loading="lazy"
+              className="absolute right-[-5%] bottom-[10%] md:bottom-[12%] w-[48%] aspect-[4/3] object-cover rounded-2xl border-[3px] border-white/90 rotate-[-4deg] shadow-[0_16px_32px_-12px_rgba(0,0,40,0.6)]"
+            />
+          </Link>
         ))}
-      </select>
-    </span>
+      </div>
+      <div className="mt-3 flex justify-center gap-1.5 lg:hidden">
+        {slides.map((s, i) => (
+          <button
+            key={s.id}
+            onClick={() => goTo(i)}
+            aria-label={`Promo ${i + 1}`}
+            className={`h-2 rounded-full transition-all ${i === active ? "w-5 bg-[#001DF3]" : "w-2 bg-[#001DF3]/25"}`}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
-function Finder() {
+function AppHome() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [items, setItems] = useState(newListings);
-  const [city, setCity] = useState("Depok");
-  const [budget, setBudget] = useState("550");
+  const [query, setQuery] = useState("");
+  const [city, setCity] = useState("Semua");
 
   useEffect(() => {
     let mounted = true;
@@ -72,85 +118,111 @@ function Finder() {
     };
   }, []);
 
-  const cityOptions = useMemo(() => {
-    const set = Array.from(new Set(items.map((i) => i.city).filter(Boolean)));
-    return [{ value: "", label: "mana saja" }, ...set.map((c) => ({ value: c, label: c }))];
-  }, [items]);
-
-  // Kalau kota default tidak ada di data, pakai "mana saja"
-  const cityValue = cityOptions.some((o) => o.value === city) ? city : "";
-
-  const results = useMemo(() => {
-    const max = Number(budget);
+  const cities = useMemo(() => ["Semua", ...Array.from(new Set(items.map((i) => i.city).filter(Boolean)))], [items]);
+  const featured = useMemo(() => {
     const seen = new Set();
     return items
       .filter((i) => (seen.has(i.id) ? false : seen.add(i.id)))
-      .filter((i) => !cityValue || i.city === cityValue)
-      .filter((i) => !max || priceValueOf(i) / 1e6 <= max)
+      .filter((i) => city === "Semua" || i.city === city)
       .sort((a, b) => priceValueOf(a) - priceValueOf(b));
-  }, [items, cityValue, budget]);
+  }, [items, city]);
 
-  const developers = Array.from(new Set(results.map((r) => r.developer).filter(Boolean)));
-  const budgetLabel = (BUDGETS.find((b) => b.value === budget) || BUDGETS[0]).label;
-  const criteria = `rumah di ${cityValue || "mana saja"} dengan harga ${budgetLabel}`;
-  const searchUrl = `/cari-properti?${new URLSearchParams({
-    ...(cityValue ? { q: cityValue } : {}),
-    ...(Number(budget) ? { max: budget } : {}),
-  }).toString()}`;
+  const submit = (e) => {
+    e.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/cari-properti?q=${encodeURIComponent(q)}` : "/cari-properti");
+  };
+
+  const firstName = (user?.name || "").split(" ")[0];
+  const seeAll = city === "Semua" ? "/cari-properti" : `/cari-properti?q=${encodeURIComponent(city)}`;
 
   return (
-    <section className="bg-white pt-12 md:pt-20 pb-16 md:pb-24">
+    <section className="bg-[#F4F7FE] pt-4 lg:pt-10 pb-12 md:pb-16">
       <Container>
-        <h1 className="max-w-[21ch] text-[clamp(1.875rem,6vw,4.5rem)] font-extrabold text-[#000066] leading-[1.18] tracking-[-0.03em]">
-          Saya cari rumah di{" "}
-          <Blank label="Pilih lokasi" value={cityValue} options={cityOptions} onChange={setCity} />, harga{" "}
-          <Blank label="Pilih budget" value={budget} options={BUDGETS} onChange={setBudget} />.
-        </h1>
-        <p className="mt-6 md:mt-8 max-w-[52ch] text-[17px] md:text-lg text-slate-600 leading-relaxed">
-          Klik kata yang biru untuk mengganti lokasi dan harga. Rumah yang cocok langsung muncul di bawah, dan agen
-          Huniaja menemani Anda dari survei, KPR, sampai akad.
-        </p>
+        {/* Baris sapaan (HP) */}
+        <div className="lg:hidden flex items-center justify-between">
+          <Link to="/" aria-label="Huniaja - Beranda">
+            <img src={LOGO_BLUE} alt="Huniaja" className="h-8 w-auto" />
+          </Link>
+          <Link
+            to={user ? "/akun" : "/login"}
+            aria-label="Akun"
+            className="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-[#000066]"
+          >
+            <User className="w-5 h-5" />
+          </Link>
+        </div>
 
-        <div className="mt-12 md:mt-16 border-t-2 border-[#000066] pt-6" aria-live="polite">
-          <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
-            <p className="text-xl md:text-2xl font-extrabold text-[#000066] tracking-tight">
-              {results.length > 0 ? `${results.length} rumah cocok` : "Belum ada yang cocok"}
-            </p>
-            {developers.length > 0 && (
-              <p className="text-sm text-slate-500">Proyek dari developer partner kami, {developers.join(", ")}</p>
-            )}
-          </div>
+        <div className="mt-5 lg:mt-0">
+          <p className="text-[13px] md:text-sm text-slate-500">
+            {firstName ? `Halo, ${firstName} 👋` : "Selamat datang di Huniaja 👋"}
+          </p>
+          <h1 className="mt-0.5 text-[22px] md:text-[32px] font-extrabold text-[#000066] tracking-[-0.02em] leading-tight">
+            Mau cari rumah di mana?
+          </h1>
+        </div>
 
-          {results.length > 0 ? (
-            <>
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
-                {results.slice(0, 6).map((item) => (
-                  <ListingCard key={item.id} item={item} />
-                ))}
-              </div>
-              <Link
-                to={searchUrl}
-                className="mt-8 inline-flex h-12 items-center px-6 rounded-lg border-2 border-[#000066] text-[#000066] font-bold hover:bg-[#000066] hover:text-white transition-colors"
+        {/* Search + tombol filter */}
+        <form onSubmit={submit} className="mt-4 flex gap-2.5 md:max-w-2xl">
+          <label className="flex-1 h-12 md:h-14 flex items-center gap-2.5 px-4 rounded-2xl bg-white border border-slate-200 focus-within:border-[#001DF3] shadow-[0_6px_20px_-14px_rgba(0,0,102,0.4)]">
+            <Search className="w-5 h-5 text-slate-400 shrink-0" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari lokasi atau nama perumahan"
+              aria-label="Cari lokasi atau nama perumahan"
+              className="w-full bg-transparent outline-none text-[15px] text-slate-800 placeholder:text-slate-400"
+            />
+          </label>
+          <button
+            type="submit"
+            aria-label="Cari dan filter properti"
+            className="w-12 h-12 md:w-14 md:h-14 shrink-0 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-[#001DF3] hover:border-[#001DF3] shadow-[0_6px_20px_-14px_rgba(0,0,102,0.4)]"
+          >
+            <SlidersHorizontal className="w-5 h-5" />
+          </button>
+        </form>
+
+        {/* Chip lokasi */}
+        <div className="mt-4 -mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {cities.map((c) => {
+            const on = c === city;
+            return (
+              <button
+                key={c}
+                onClick={() => setCity(c)}
+                aria-pressed={on}
+                className={`shrink-0 h-10 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-[13.5px] font-semibold border transition-colors ${
+                  on
+                    ? "bg-[#001DF3] text-white border-[#001DF3] shadow-[0_6px_14px_-6px_rgba(0,29,243,0.7)]"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-[#001DF3]"
+                }`}
               >
-                {results.length > 6 ? `Lihat semua ${results.length} rumah` : "Buka halaman pencarian"}
-              </Link>
-            </>
-          ) : (
-            <div className="mt-6 max-w-xl">
-              <p className="text-slate-600 leading-relaxed">
-                Coba ganti lokasi atau naikkan budget. Bisa juga minta agen kami mencarikan {criteria} dari jaringan
-                developer dan pemilik.
-              </p>
-              <a
-                href={WA_URL(`Halo Huniaja, saya cari ${criteria}. Bisa dibantu carikan?`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex h-12 items-center gap-2 px-6 rounded-lg bg-[#00B512] text-white font-bold hover:bg-[#009E0F] transition-colors"
-              >
-                <MessageCircle className="w-5 h-5" /> Minta dicarikan agen
-              </a>
+                {c === "Semua" ? <Home className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
+                {c === "Semua" ? "Semua lokasi" : c}
+              </button>
+            );
+          })}
+        </div>
+
+        <PromoBanner items={items} />
+
+        {/* Properti pilihan */}
+        <div className="mt-8 md:mt-12 flex items-end justify-between gap-4">
+          <h2 className="text-[19px] md:text-[26px] font-extrabold text-[#000066] tracking-[-0.01em]">
+            {city === "Semua" ? "Properti pilihan" : `Rumah di ${city}`}
+          </h2>
+          <Link to={seeAll} className="shrink-0 text-[13.5px] md:text-[15px] font-bold text-[#001DF3] hover:text-[#000066]">
+            Lihat semua ({featured.length})
+          </Link>
+        </div>
+
+        <div className="mt-4 -mx-4 px-4 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {featured.slice(0, 8).map((item) => (
+            <div key={item.id} className="snap-start shrink-0 w-[68%] sm:w-[45%] md:w-auto">
+              <ListingCard item={item} />
             </div>
-          )}
+          ))}
         </div>
       </Container>
     </section>
@@ -375,7 +447,7 @@ export function FloatingWhatsApp() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat WhatsApp dengan agen Huniaja"
-      className="fixed bottom-5 right-5 z-40 h-14 pl-4 pr-5 rounded-full bg-[#00B512] text-white font-semibold shadow-lg inline-flex items-center gap-2 hover:bg-[#009E0F] transition"
+      className="fixed bottom-24 lg:bottom-5 right-4 lg:right-5 z-40 h-14 pl-4 pr-5 rounded-full bg-[#00B512] text-white font-semibold shadow-lg inline-flex items-center gap-2 hover:bg-[#009E0F] transition"
     >
       <MessageCircle className="w-6 h-6" />
       <span className="hidden sm:inline">Chat Agen</span>
@@ -386,9 +458,11 @@ export function FloatingWhatsApp() {
 export default function AgentHome() {
   return (
     <div className="min-h-screen bg-white">
-      <Header />
+      <div className="hidden lg:block sticky top-0 z-50">
+        <Header />
+      </div>
       <main>
-        <Finder />
+        <AppHome />
         <Journey />
         <Closing />
       </main>

@@ -54,6 +54,7 @@ export default function ListingCard({ item }) {
   const cicilan = price ? monthlyInstallment(price) : 0;
   const specs = item.specs || {};
   const detailUrl = `/properti/${item.id}`;
+  const promo = Array.isArray(item.highlights) ? item.highlights[0] : "";
   const waText = `Halo Huniaja, saya tertarik dengan ${item.title} di ${item.location} (${formatRupiahShort(
     price
   )}). Apakah masih tersedia?`;
@@ -61,94 +62,75 @@ export default function ListingCard({ item }) {
   return (
     <article
       data-testid={`listing-card-${item.id}`}
-      className="group bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col transition hover:shadow-[0_12px_32px_-12px_rgba(11,27,51,0.25)] hover:border-slate-300"
+      className="group h-full bg-white rounded-[22px] border border-slate-200/80 p-2.5 flex flex-col shadow-[0_8px_24px_-16px_rgba(0,0,102,0.35)] transition hover:border-[#001DF3]/40"
     >
-      <Link to={detailUrl} className="block relative overflow-hidden">
+      <Link to={detailUrl} data-testid={`listing-detail-${item.id}`} className="block relative overflow-hidden rounded-2xl bg-slate-100">
         <img
           src={item.image}
           alt={item.title}
           loading="lazy"
-          className="w-full aspect-[16/11] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="w-full aspect-[4/3] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          {item.condition && (
-            <span className="bg-[#000066]/85 text-white text-[11px] font-semibold px-2 py-0.5 rounded">
-              {item.condition === "Baru" ? "Properti Baru" : item.condition}
-            </span>
-          )}
-          {item.verified !== false && (
-            <span className="inline-flex items-center gap-1 bg-white text-[#000066] text-[11px] font-semibold px-2 py-0.5 rounded">
-              <BadgeCheck className="w-3.5 h-3.5 text-[#00B512]" />
-              Terverifikasi
-            </span>
-          )}
-        </div>
+        {item.verified !== false && (
+          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 bg-white/95 text-[#000066] text-[11px] font-semibold px-2 py-1 rounded-lg">
+            <BadgeCheck className="w-3.5 h-3.5 text-[#00B512]" />
+            {item.condition === "Baru" ? "Baru" : "Terverifikasi"}
+          </span>
+        )}
         <button
           onClick={toggleLike}
           data-testid={`listing-like-${item.id}`}
-          aria-label="Simpan properti"
-          className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 flex items-center justify-center shadow-sm hover:scale-105 transition"
+          aria-label={liked ? "Hapus dari favorit" : "Simpan ke favorit"}
+          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-[10px] bg-white flex items-center justify-center shadow-sm hover:scale-105 transition"
         >
-          <Heart className={`w-4 h-4 ${liked ? "fill-rose-500 text-rose-500" : "text-slate-600"}`} />
+          <Heart className={`w-4 h-4 text-rose-500 ${liked ? "fill-rose-500" : ""}`} />
         </button>
+        <span className="absolute bottom-2.5 left-2.5 bg-[#001DF3] text-white text-[13px] font-bold px-2.5 py-1 rounded-[10px] shadow-[0_4px_12px_-4px_rgba(0,29,243,0.6)]">
+          {formatRupiahShort(price)}
+        </span>
       </Link>
 
-      <div className="p-4 flex-1 flex flex-col">
-        <Link to={detailUrl} className="block">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            {item.type || "Rumah"} · Dijual
-          </p>
-          <p className="mt-1 text-xl font-extrabold text-[#000066] leading-none">
-            {formatRupiahShort(price)}
-          </p>
-          {cicilan > 0 && (
-            <p className="mt-1 text-xs text-slate-500">
-              Est. cicilan{" "}
-              <span className="font-semibold text-slate-700">
-                {formatRupiahShort(Math.round(cicilan / 1e5) * 1e5)}/bln
-              </span>
+      <div className="px-1.5 pt-3 pb-1 flex-1 flex flex-col">
+        <Link to={detailUrl} className="block flex-1">
+          {promo ? (
+            <p className="text-[12px] font-semibold text-[#00B512] line-clamp-1">{promo}</p>
+          ) : cicilan > 0 ? (
+            <p className="text-[12px] font-semibold text-[#00B512]">
+              Cicilan ± {formatRupiahShort(Math.round(cicilan / 1e5) * 1e5)}/bln
             </p>
-          )}
-          <h3 className="mt-3 text-[15px] font-bold text-slate-900 leading-snug line-clamp-1 group-hover:text-[#001DF3] transition">
+          ) : null}
+          <h3 className="mt-1 text-[15px] font-bold text-[#000066] leading-snug line-clamp-1 group-hover:text-[#001DF3] transition">
             {item.title}
           </h3>
-          <p className="mt-1 flex items-center gap-1 text-[13px] text-slate-500">
+          <p className="mt-0.5 flex items-center gap-1 text-[12.5px] text-slate-500">
             <MapPin className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{item.location}</span>
           </p>
+        </Link>
 
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-x-4 gap-y-1 flex-wrap text-[13px] text-slate-600">
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-x-3 flex-wrap text-[12.5px] text-slate-600">
             {specs.kt != null && (
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1">
                 <BedDouble className="w-4 h-4 text-slate-400" /> {specs.kt} KT
               </span>
             )}
             {specs.km != null && (
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1">
                 <Bath className="w-4 h-4 text-slate-400" /> {specs.km} KM
               </span>
             )}
-            {specs.lt && <span>LT {specs.lt}</span>}
-            {specs.lb && <span>LB {specs.lb}</span>}
+            {specs.kt == null && specs.lt && <span>LT {specs.lt}</span>}
           </div>
-        </Link>
-
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link
-            to={detailUrl}
-            data-testid={`listing-detail-${item.id}`}
-            className="h-10 rounded-lg border border-slate-300 text-sm font-semibold text-slate-800 flex items-center justify-center hover:border-[#000066] hover:bg-slate-50 transition"
-          >
-            Lihat Detail
-          </Link>
           <a
             href={WA_URL(waText)}
             target="_blank"
             rel="noopener noreferrer"
             data-testid={`listing-wa-${item.id}`}
-            className="h-10 rounded-lg bg-[#00B512] text-white text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-[#009E0F] transition"
+            aria-label={`Tanya agen tentang ${item.title}`}
+            className="shrink-0 w-9 h-9 rounded-[10px] bg-[#00B512] text-white flex items-center justify-center hover:bg-[#009E0F] transition"
           >
-            <MessageCircle className="w-4 h-4" /> Tanya Agen
+            <MessageCircle className="w-4 h-4" />
           </a>
         </div>
       </div>
