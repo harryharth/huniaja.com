@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageCircle, Search, ChevronDown, User, Zap, Flame } from "lucide-react";
+import { CheckCircle2, MessageCircle, Search, ChevronDown, User } from "lucide-react";
 import Footer from "./Footer";
 import ListingCard from "./ListingCard";
 import { newListings, LOGO_WHITE } from "../mock";
@@ -233,12 +233,11 @@ const dpOf = (i) => {
   return m ? Number(m[1]) : Infinity;
 };
 
-// Judul bergaya referensi: miring, kapital, dengan ikon
-function SectionHeading({ children, Icon, iconClass }) {
+// Judul berupa gambar logo-teks dari tim desain (public/img)
+function SectionHeading({ src, label }) {
   return (
-    <h2 className="flex items-center gap-1.5 text-[20px] md:text-[26px] font-extrabold italic uppercase tracking-[-0.01em] text-[#001DF3]">
-      {children}
-      <Icon className={`w-6 h-6 md:w-7 md:h-7 ${iconClass}`} aria-hidden="true" />
+    <h2 className="flex items-center">
+      <img src={src} alt={label} className="h-6 md:h-8 w-auto" />
     </h2>
   );
 }
@@ -299,9 +298,7 @@ function AppHome() {
       <section className="bg-white pt-10 md:pt-14">
         <Container>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <SectionHeading Icon={Zap} iconClass="text-[#00B512] fill-[#00B512]">
-              Listing baru
-            </SectionHeading>
+            <SectionHeading src="/judul-listing-baru.png" label="Listing baru" />
             <div className="-mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {cities.map((c) => {
                 const on = c === city;
@@ -339,9 +336,7 @@ function AppHome() {
         <Container>
           <div className="rounded-[28px] md:rounded-[36px] bg-[#EEF1FF] p-4 md:p-7">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-              <SectionHeading Icon={Flame} iconClass="text-orange-500 fill-orange-400">
-                Populer
-              </SectionHeading>
+              <SectionHeading src="/judul-populer.png" label="Populer" />
               <div className="flex items-center justify-between md:justify-end gap-4">
                 <p className="text-sm text-slate-600">Rumah dengan DP paling ringan untuk mulai punya rumah</p>
                 <Link
