@@ -2,6 +2,11 @@
 const path = require("path");
 require("dotenv").config();
 
+// Alamat backend bawaan, dipakai bila Vercel tidak mengisinya (misalnya link preview).
+if (!process.env.REACT_APP_BACKEND_URL) {
+  process.env.REACT_APP_BACKEND_URL = "https://api.huniaja.com";
+}
+
 // Check if we're in development/preview mode (not production build)
 // Craco sets NODE_ENV=development for start, NODE_ENV=production for build
 const isDevServer = process.env.NODE_ENV !== "production";
