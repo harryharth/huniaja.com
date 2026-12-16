@@ -22,6 +22,8 @@ export const SETTINGS = {
     { k: "youtube", label: "YouTube" },
     { k: "tiktok", label: "TikTok" },
     { k: "facebook", label: "Facebook" },
+    { type: "group", label: "Iklan Meta (Facebook/Instagram)", desc: "Dipakai di halaman promo /promo/... untuk mengukur iklan. Kosongkan bila belum beriklan." },
+    { k: "meta_pixel_id", label: "Meta Pixel ID", hint: "Angka 15-16 digit dari Meta Events Manager. Contoh: 123456789012345" },
     { type: "group", label: "Footer (bagian bawah website)" },
     { k: "footer_about", label: "Kalimat tentang Huniaja", type: "textarea" },
     { k: "footer_note", label: "Catatan kecil di paling bawah" },
