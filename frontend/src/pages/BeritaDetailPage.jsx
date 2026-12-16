@@ -1,23 +1,20 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useParams, Link, Navigate } from "react-router-dom";
-import {
-  Calendar,
-  Clock,
-  ArrowLeft,
-  ArrowRight,
-  Share2,
-  Tag,
-  MessageCircle,
-  BookOpen,
-} from "lucide-react";
-import Header from "../components/Header";
-import Footer from "../components/Footer";
+import { Clock, ArrowLeft, Link2, Check, MessageCircle, ChevronRight, ListOrdered } from "lucide-react";
+import { PageShell, Container } from "../components/site/ui";
 import { getArticleBySlug, getRelatedArticles } from "../data/articles";
-import { WA_URL } from "../components/ChatWidget";
+import { openLeadBot } from "../components/LeadBot";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const TEAM = { name: "Tim Huniaja", initial: "H", role: "Agen Properti Huniaja" };
+
+const slugify = (s) =>
+  String(s || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
 
 // Artikel dari dashboard diutamakan; artikel bawaan (data/articles.js) jadi cadangan
 function useArticle(slug) {
@@ -47,278 +44,357 @@ function useArticle(slug) {
   };
 }
 
+// Garis tipis di atas layar yang menunjukkan seberapa jauh artikel sudah dibaca
+function ReadingProgress() {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    const on = () => {
+      const el = document.getElementById("isi-artikel");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const total = r.height - window.innerHeight * 0.6;
+      setP(Math.max(0, Math.min(1, -r.top / Math.max(total, 1))));
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => {
+      window.removeEventListener("scroll", on);
+      window.removeEventListener("resize", on);
+    };
+  }, []);
+  return (
+    <div className="fixed top-0 inset-x-0 h-[3px] z-[60] pointer-events-none" aria-hidden="true">
+      <div className="h-full bg-[#00B512] origin-left" style={{ transform: `scaleX(${p})` }} />
+    </div>
+  );
+}
+
+function ShareRow({ title }) {
+  const [copied, setCopied] = useState(false);
+  const url = typeof window !== "undefined" ? window.location.href : "";
+  const copy = () => {
+    const done = () => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(() => {});
+  };
+  const share = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} ${url}`)}`;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={copy}
+        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#000066] hover:text-[#000066] transition"
+      >
+        {copied ? <Check className="w-4 h-4 text-[#00B512]" /> : <Link2 className="w-4 h-4" />}
+        {copied ? "Link tersalin" : "Salin link"}
+      </button>
+      <a
+        href={share}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-wa-direct
+        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#000066] hover:text-[#000066] transition"
+      >
+        <MessageCircle className="w-4 h-4" /> Bagikan ke teman
+      </a>
+    </div>
+  );
+}
+
+function Block({ block, id }) {
+  if (block.type === "heading") {
+    return (
+      <h2 id={id} className="scroll-mt-24 pt-6 text-[22px] md:text-[26px] font-extrabold text-[#000066] leading-snug tracking-tight">
+        {block.text}
+      </h2>
+    );
+  }
+  if (block.type === "list") {
+    return (
+      <ul className="space-y-2.5">
+        {(block.items || []).map((item, idx) => (
+          <li key={idx} className="flex gap-3 text-[17px] text-slate-700 leading-[1.75]">
+            <span className="mt-[11px] w-1.5 h-1.5 rounded-full bg-[#001DF3] shrink-0" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (block.type === "quote") {
+    return (
+      <blockquote className="border-l-[3px] border-[#00B512] pl-5 py-1 text-[19px] text-[#000066] font-semibold leading-relaxed">
+        {block.text}
+      </blockquote>
+    );
+  }
+  if (block.type === "cta") {
+    // Ajakan bicara di tengah artikel: dibawa ke asisten, bukan langsung ke WhatsApp
+    return null;
+  }
+  return <p className="text-[17px] text-slate-700 leading-[1.8]">{block.text}</p>;
+}
+
 export default function BeritaDetailPage() {
   const { slug } = useParams();
   const { article, loading } = useArticle(slug);
 
+  const headings = useMemo(() => {
+    if (!article) return [];
+    const seen = {};
+    return article.content
+      .map((b, i) => {
+        if (b.type !== "heading") return null;
+        let id = slugify(b.text) || `bagian-${i}`;
+        seen[id] = (seen[id] || 0) + 1;
+        if (seen[id] > 1) id = `${id}-${seen[id]}`;
+        return { i, id, text: b.text };
+      })
+      .filter(Boolean);
+  }, [article]);
+
+  const [active, setActive] = useState(null);
+  useEffect(() => {
+    if (!headings.length) return undefined;
+    const els = headings.map((h) => document.getElementById(h.id)).filter(Boolean);
+    const io = new IntersectionObserver(
+      (entries) => {
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (vis[0]) setActive(vis[0].target.id);
+      },
+      { rootMargin: "-80px 0px -65% 0px" }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [headings]);
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-white">
-        <Header />
+      <PageShell>
         <div className="py-32 text-center text-slate-500">Memuat artikel…</div>
-        <Footer />
-      </div>
+      </PageShell>
     );
   }
-  if (!article) {
-    return <Navigate to="/berita" replace />;
-  }
+  if (!article) return <Navigate to="/berita" replace />;
 
   const related = getRelatedArticles(slug, article.category, 3);
+  const idOf = Object.fromEntries(headings.map((h) => [h.i, h.id]));
+  const ctaText = (article.content.find((b) => b.type === "cta") || {}).text;
+  const askAgent = () =>
+    openLeadBot({ source: `Artikel: ${article.title}`, topic: article.category });
+
+  const toc = headings.length > 1 && (
+    <nav aria-label="Daftar isi">
+      <p className="flex items-center gap-2 text-sm font-bold text-[#000066]">
+        <ListOrdered className="w-4 h-4" /> Daftar isi
+      </p>
+      <ol className="mt-3 space-y-0.5 border-l border-slate-200">
+        {headings.map((h) => (
+          <li key={h.id}>
+            <a
+              href={`#${h.id}`}
+              className={`-ml-px block border-l-2 pl-3 py-1.5 text-[14px] leading-snug transition ${
+                active === h.id
+                  ? "border-[#001DF3] text-[#001DF3] font-semibold"
+                  : "border-transparent text-slate-600 hover:text-[#000066]"
+              }`}
+            >
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
 
   return (
-    <div className="min-h-screen bg-white">
-      <Header />
+    <PageShell>
+      <ReadingProgress />
 
-      {/* Hero */}
-      <section className="bg-gradient-to-b from-[#001DF3] to-[#000066] text-white pt-10 md:pt-14 pb-24 md:pb-32 relative overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/5 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-[#00B512]/15 blur-3xl pointer-events-none" />
-        <div className="relative max-w-4xl mx-auto px-4 md:px-6">
-          <Link
-            to="/berita"
-            data-testid="berita-detail-back"
-            className="inline-flex items-center gap-2 text-sm text-white/85 hover:text-white transition"
-          >
-            <ArrowLeft className="w-4 h-4" /> Kembali ke Berita
-          </Link>
-          <span className="inline-block bg-white/15 backdrop-blur text-white text-[11px] font-bold rounded-full px-3 py-1 tracking-widest mt-6">
-            {article.category}
-          </span>
-          <h1 className="text-2xl md:text-4xl lg:text-5xl font-black leading-tight mt-4">
-            {article.title}
-          </h1>
-          <p className="mt-4 text-sm md:text-base text-white/85 max-w-3xl leading-relaxed">
-            {article.excerpt}
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-4 text-xs md:text-sm text-white/80">
-            <span className="flex items-center gap-1.5">
-              <Calendar className="w-4 h-4" /> {article.date}
-            </span>
-            {article.read && (
-              <span className="flex items-center gap-1.5">
-                <Clock className="w-4 h-4" /> {article.read} baca
-              </span>
+      {/* Kepala artikel */}
+      <section className="bg-[#000066]">
+        <Container className="pt-8 pb-12 md:pt-10 md:pb-16">
+          <nav aria-label="Lokasi halaman" className="flex items-center gap-1.5 text-sm text-white/70">
+            <Link to="/berita" className="inline-flex items-center gap-1.5 hover:text-white transition" data-testid="berita-detail-back">
+              <ArrowLeft className="w-4 h-4" /> Panduan
+            </Link>
+            {article.category && (
+              <>
+                <ChevronRight className="w-4 h-4 text-white/40" />
+                <span className="text-white">{article.category}</span>
+              </>
             )}
-            <span className="flex items-center gap-1.5">
-              <BookOpen className="w-4 h-4" /> {article.author?.name}
-            </span>
+          </nav>
+          <div className="max-w-3xl">
+            <h1 className="mt-6 text-[28px] leading-[1.15] md:text-[44px] font-extrabold text-white tracking-tight">
+              {article.title}
+            </h1>
+            {article.excerpt && (
+              <p className="mt-4 text-base md:text-lg text-white/75 leading-relaxed">{article.excerpt}</p>
+            )}
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-full bg-white text-[#000066] font-extrabold flex items-center justify-center">
+                  {article.author?.initial || "H"}
+                </span>
+                <span className="leading-tight">
+                  <span className="block text-sm font-semibold text-white">{article.author?.name}</span>
+                  {article.author?.role && <span className="block text-xs text-white/60">{article.author.role}</span>}
+                </span>
+              </div>
+              <span className="text-sm text-white/70">
+                {article.date}
+                {article.read && (
+                  <span className="inline-flex items-center gap-1.5 ml-4">
+                    <Clock className="w-4 h-4" /> {article.read} baca
+                  </span>
+                )}
+              </span>
+            </div>
           </div>
-        </div>
+        </Container>
       </section>
 
-      {/* Article body */}
-      <section className="bg-white pb-14 md:pb-20 -mt-16 md:-mt-20 relative">
-        <div className="max-w-3xl mx-auto px-4 md:px-6">
-          <div className="bg-white rounded-[32px] shadow-2xl border border-slate-100 overflow-hidden">
-            {/* Hero image */}
-            <img
-              src={article.image}
-              alt={article.title}
-              className="w-full h-56 md:h-80 object-cover"
-            />
+      {/* Isi */}
+      <section className="bg-white">
+        <Container className="py-10 md:py-14">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-10 lg:gap-14">
+            <div className="min-w-0 max-w-[720px]">
+              {article.image && (
+                <img
+                  src={article.image}
+                  alt=""
+                  className="w-full aspect-[16/9] object-cover rounded-2xl bg-slate-100"
+                />
+              )}
 
-            {/* Author row */}
-            <div className="px-6 md:px-10 pt-6 pb-2 flex items-center justify-between border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full bg-[#001DF3] text-white font-black flex items-center justify-center text-lg shadow-sm">
-                  {article.author?.initial}
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-slate-900">
-                    {article.author?.name}
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    {article.author?.role}
-                  </div>
-                </div>
+              {toc && (
+                <details className="lg:hidden mt-6 rounded-xl border border-slate-200 px-4 py-3 group">
+                  <summary className="cursor-pointer list-none flex items-center justify-between text-sm font-bold text-[#000066]">
+                    <span className="flex items-center gap-2">
+                      <ListOrdered className="w-4 h-4" /> Daftar isi ({headings.length} bagian)
+                    </span>
+                    <ChevronRight className="w-4 h-4 transition group-open:rotate-90" />
+                  </summary>
+                  <ol className="mt-3 space-y-2 text-[15px]">
+                    {headings.map((h, n) => (
+                      <li key={h.id} className="flex gap-2">
+                        <span className="text-slate-400 w-5 shrink-0">{n + 1}.</span>
+                        <a href={`#${h.id}`} className="text-slate-700 hover:text-[#001DF3]">
+                          {h.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+
+              <article id="isi-artikel" className="mt-8 space-y-5">
+                {article.content.map((block, i) => (
+                  <Block key={i} block={block} id={idOf[i]} />
+                ))}
+              </article>
+
+              {/* Penutup: tanya agen lewat asisten */}
+              <div className="mt-12 rounded-2xl bg-[#F3F5FF] p-6 md:p-8">
+                <h2 className="text-xl md:text-2xl font-extrabold text-[#000066] leading-snug">
+                  Masih ada yang membingungkan?
+                </h2>
+                <p className="mt-2 text-slate-600 leading-relaxed max-w-xl">
+                  {ctaText ||
+                    "Ceritakan rencana Anda ke asisten Huniaja. Pertanyaan umum langsung dijawab, dan begitu rencana Anda siap, kami sambungkan ke agen."}
+                </p>
+                <button
+                  type="button"
+                  onClick={askAgent}
+                  data-testid="berita-detail-wa-btn"
+                  className="mt-5 h-12 px-6 rounded-lg bg-[#001DF3] text-white font-semibold inline-flex items-center gap-2 hover:bg-[#0016C0] transition"
+                >
+                  <MessageCircle className="w-5 h-5" /> Tanya asisten Huniaja
+                </button>
               </div>
-              <button
-                onClick={() => {
-                  if (navigator.share) {
-                    navigator.share({
-                      title: article.title,
-                      text: article.excerpt,
-                      url: window.location.href,
-                    }).catch(() => {});
-                  } else {
-                    navigator.clipboard.writeText(window.location.href);
-                  }
-                }}
-                data-testid="berita-share-btn"
-                className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition"
-                aria-label="Bagikan"
-              >
-                <Share2 className="w-4 h-4 text-slate-600" />
-              </button>
+
+              <div className="mt-10 pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                {article.tags && article.tags.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {article.tags.map((t) => (
+                      <span key={t} className="text-[13px] bg-slate-100 text-slate-600 rounded-md px-2.5 py-1">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span />
+                )}
+                <ShareRow title={article.title} />
+              </div>
             </div>
 
-            {/* Content blocks */}
-            <article className="px-6 md:px-10 py-8 md:py-10 space-y-5">
-              {article.content.map((block, i) => {
-                if (block.type === "heading") {
-                  return (
-                    <h2
-                      key={i}
-                      className="text-xl md:text-2xl font-black text-slate-900 mt-8 first:mt-0 leading-tight"
-                    >
-                      {block.text}
-                    </h2>
-                  );
-                }
-                if (block.type === "paragraph") {
-                  return (
-                    <p
-                      key={i}
-                      className="text-[15px] md:text-base text-slate-700 leading-[1.8]"
-                    >
-                      {block.text}
-                    </p>
-                  );
-                }
-                if (block.type === "list") {
-                  return (
-                    <ul key={i} className="space-y-2 pl-1">
-                      {(block.items || []).map((item, idx) => (
-                        <li
-                          key={idx}
-                          className="text-[15px] md:text-base text-slate-700 leading-relaxed flex gap-3"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#001DF3] mt-2.5 shrink-0" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  );
-                }
-                if (block.type === "quote") {
-                  return (
-                    <blockquote
-                      key={i}
-                      className="border-l-4 border-[#00B512] bg-gradient-to-r from-green-50/50 to-transparent px-6 py-4 my-2 rounded-r-2xl"
-                    >
-                      <p className="text-base md:text-lg text-slate-800 italic font-medium leading-relaxed">
-                        "{block.text}"
-                      </p>
-                    </blockquote>
-                  );
-                }
-                if (block.type === "cta") {
-                  return (
-                    <div
-                      key={i}
-                      className="bg-gradient-to-br from-[#001DF3] to-[#000066] rounded-3xl p-6 md:p-8 text-white mt-8"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                          <MessageCircle className="w-5 h-5" />
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="font-black text-lg">
-                            Butuh Konsultasi Langsung?
-                          </h4>
-                          <p className="text-sm text-white/85 mt-1.5 leading-relaxed">
-                            {block.text}
-                          </p>
-                          <a
-                            href={WA_URL(
-                              `Halo, saya baru baca artikel "${article.title}" di Huniaja dan ingin konsultasi.`
-                            )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            data-testid="berita-detail-wa-btn"
-                            className="inline-flex items-center gap-2 mt-4 bg-[#00B512] hover:bg-[#009e0f] text-white font-bold rounded-full px-5 py-2.5 text-sm shadow-lg transition"
-                          >
-                            <MessageCircle className="w-4 h-4" /> Chat via WhatsApp
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              })}
-            </article>
-
-            {/* Tags */}
-            {article.tags && article.tags.length > 0 && (
-              <div className="px-6 md:px-10 pb-8">
-                <div className="flex flex-wrap items-center gap-2 pt-6 border-t border-slate-100">
-                  <Tag className="w-4 h-4 text-slate-400" />
-                  {article.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="text-xs bg-slate-100 text-slate-600 rounded-full px-3 py-1"
-                    >
-                      #{t}
-                    </span>
-                  ))}
+            {/* Samping (layar lebar): daftar isi yang ikut bergulir */}
+            <aside className="hidden lg:block">
+              <div className="sticky top-24 space-y-8">
+                {toc}
+                <div className="rounded-xl border border-slate-200 p-5">
+                  <p className="text-sm font-bold text-[#000066]">Punya rencana beli atau jual?</p>
+                  <p className="mt-1.5 text-[13px] text-slate-600 leading-relaxed">
+                    Jawab beberapa pertanyaan singkat, kami carikan yang cocok.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={askAgent}
+                    className="mt-4 w-full h-10 rounded-lg bg-[#000066] text-white text-sm font-semibold hover:bg-[#00004D] transition"
+                  >
+                    Mulai konsultasi
+                  </button>
                 </div>
               </div>
-            )}
+            </aside>
           </div>
-        </div>
+        </Container>
       </section>
 
-      {/* Related articles */}
+      {/* Artikel terkait */}
       {related.length > 0 && (
-        <section className="bg-slate-50 py-14 md:py-20">
-          <div className="max-w-6xl mx-auto px-4 md:px-6">
-            <div className="flex items-end justify-between mb-8">
-              <div>
-                <span className="inline-block bg-white text-[#001DF3] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest border border-blue-100">
-                  BACA JUGA
-                </span>
-                <h3 className="text-xl md:text-2xl font-black text-slate-900 mt-3">
-                  Artikel Terkait
-                </h3>
-              </div>
-              <Link
-                to="/berita"
-                className="hidden md:inline-flex items-center gap-1 text-sm font-bold text-[#001DF3] hover:underline"
-              >
-                Lihat Semua <ArrowRight className="w-4 h-4" />
+        <section className="bg-slate-50 border-t border-slate-200">
+          <Container className="py-12 md:py-16">
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="text-2xl md:text-[28px] font-extrabold text-[#000066] tracking-tight">Baca juga</h2>
+              <Link to="/berita" className="text-sm font-semibold text-[#001DF3] hover:underline">
+                Semua panduan
               </Link>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {related.map((a) => (
                 <Link
-                  key={a.id}
+                  key={a.slug}
                   to={`/berita/${a.slug}`}
                   data-testid={`berita-related-${a.id}`}
-                  className="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 overflow-hidden group transition-all flex flex-col"
+                  className="group rounded-2xl border border-slate-200 bg-white overflow-hidden hover:shadow-lg transition flex flex-col"
                 >
-                  <div className="aspect-[16/10] overflow-hidden">
-                    <img
-                      src={a.image}
-                      alt={a.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                  <div className="aspect-[16/10] overflow-hidden bg-slate-100">
+                    <img src={a.image} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                   </div>
-                  <div className="p-5 flex-1 flex flex-col">
-                    <span className="inline-block bg-blue-50 text-[#001DF3] text-[10px] font-bold rounded-full px-2 py-1 tracking-wider self-start">
-                      {a.category}
-                    </span>
-                    <h4 className="font-bold text-slate-900 mt-3 leading-snug line-clamp-2 flex-1">
-                      {a.title}
-                    </h4>
-                    <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-3 pt-3 border-t border-slate-100">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3" /> {a.date}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {a.read}
-                      </span>
-                    </div>
+                  <div className="p-5 flex flex-col flex-1">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#001DF3]">{a.category}</p>
+                    <h3 className="mt-2 text-lg font-bold text-[#000066] leading-snug line-clamp-2">{a.title}</h3>
+                    <p className="mt-auto pt-4 flex items-center gap-3 text-xs text-slate-500">
+                      {a.date}
+                      {a.read && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" /> {a.read}
+                        </span>
+                      )}
+                    </p>
                   </div>
                 </Link>
               ))}
             </div>
-          </div>
+          </Container>
         </section>
       )}
-
-      <Footer />
-    </div>
+    </PageShell>
   );
 }
