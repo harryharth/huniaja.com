@@ -1,10 +1,10 @@
 import React from "react";
-import { FileText, Users, Scale, Shield, AlertTriangle, RefreshCw } from "lucide-react";
+import { FileText, Briefcase, Home, Tag, UserCheck, Wallet, Copyright, AlertTriangle, Scale, RefreshCw } from "lucide-react";
 import LegalPage, { toSections } from "../components/site/LegalPage";
 import { useContent } from "../content/SiteContent";
 
 // Isi diatur dari dashboard (Konten halaman > Syarat & Ketentuan); ikon mengikuti urutan bagian
-const ICONS = [FileText, Users, Scale, Shield, AlertTriangle, RefreshCw];
+const ICONS = [FileText, Briefcase, Home, Tag, UserCheck, Wallet, Copyright, AlertTriangle, Scale, RefreshCw];
 
 export default function SKPage() {
   const c = useContent("terms");
