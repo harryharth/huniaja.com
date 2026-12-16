@@ -17,8 +17,8 @@ const OWNER_IMG =
 const TIMELINE = [
   {
     year: "2024",
-    title: "Berawal dari obrolan di warung kopi",
-    desc: "Empat sahabat melihat kerabat mereka gagal membeli rumah karena tertipu oknum agen. Malam itu lahir satu janji: siapa pun berhak membeli rumah dengan aman.",
+    title: "Berawal dari sebuah janji",
+    desc: "Harry Harth melihat kerabatnya gagal membeli rumah karena tertipu oknum agen. Dari situ ia berjanji: siapa pun berhak membeli rumah dengan aman.",
   },
   {
     year: "2025",
