@@ -5,6 +5,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import AgentHome, { FloatingWhatsApp } from "./components/AgentHome";
 import { Toaster } from "./components/ui/toaster";
 import ScrollToTop from "./components/ScrollToTop";
+import MobileTabBar from "./components/MobileTabBar";
 import { AuthProvider } from "./context/AuthContext";
 import { LangProvider } from "./lib/i18n";
 
@@ -93,7 +94,12 @@ function ConditionalWhatsApp() {
   const { pathname } = useLocation();
   if (pathname.startsWith("/admin")) return null;
   if (pathname === "/login" || pathname.startsWith("/auth/")) return null;
-  return <FloatingWhatsApp />;
+  return (
+    <>
+      <FloatingWhatsApp />
+      <MobileTabBar />
+    </>
+  );
 }
 
 export default App;
