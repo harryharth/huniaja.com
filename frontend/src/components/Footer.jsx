@@ -18,6 +18,7 @@ const COLS = [
     links: [
       { to: "/tentang-kami", label: "Tentang Kami" },
       { to: "/berita", label: "Panduan & Artikel" },
+      { to: "/karir", label: "Karir" },
       { to: "/kontak", label: "Kontak" },
       { to: "/faq", label: "FAQ" },
     ],
