@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import { MessageCircle, Mail, Clock, KeyRound, Tag, Landmark, HelpCircle, Send, CheckCircle2 } from "lucide-react";
 import { PageShell, PageHero, Container, SectionTitle, btn } from "../components/site/ui";
-import { WA_URL, WA_DISPLAY } from "../components/ChatWidget";
+import { WA_URL } from "../components/ChatWidget";
 import { submitLead } from "../lib/publicApi";
-
-const EMAIL = "halo@huniaja.com";
+import { useContent, useSettings } from "../content/SiteContent";
 
 const TOPICS = [
   { key: "Beli properti", Icon: KeyRound, desc: "Saya sedang mencari rumah" },
@@ -13,13 +12,14 @@ const TOPICS = [
   { key: "Lainnya", Icon: HelpCircle, desc: "Pertanyaan atau kerja sama" },
 ];
 
-const CHANNELS = [
-  { Icon: MessageCircle, label: "WhatsApp", value: WA_DISPLAY, href: WA_URL("Halo Huniaja, saya ingin bertanya."), note: "Respons tercepat" },
-  { Icon: Mail, label: "Email", value: EMAIL, href: `mailto:${EMAIL}`, note: "Untuk dokumen & kerja sama" },
-  { Icon: Clock, label: "Jam layanan", value: "Senin – Jumat, 09.00 – 18.00", note: "Pesan di luar jam dibalas hari kerja berikutnya" },
-];
-
 export default function KontakPage() {
+  const s = useSettings();
+  const c = useContent("contact");
+  const CHANNELS = [
+    { Icon: MessageCircle, label: "WhatsApp", value: s.wa_display, href: WA_URL("Halo Huniaja, saya ingin bertanya."), note: "Respons tercepat" },
+    s.email && { Icon: Mail, label: "Email", value: s.email, href: `mailto:${s.email}`, note: "Untuk dokumen & kerja sama" },
+    { Icon: Clock, label: "Jam layanan", value: s.hours, note: "Pesan di luar jam dibalas hari kerja berikutnya" },
+  ].filter(Boolean);
   const [topic, setTopic] = useState(TOPICS[0].key);
   const [form, setForm] = useState({ name: "", phone: "", email: "", message: "" });
   const [error, setError] = useState("");
@@ -51,11 +51,7 @@ export default function KontakPage() {
 
   return (
     <PageShell>
-      <PageHero
-        eyebrow="Hubungi Kami"
-        title="Ceritakan kebutuhan Anda. Agen kami yang akan mengurus sisanya."
-        desc="Tidak ada pertanyaan yang terlalu kecil. Konsultasi awal dengan agen Huniaja selalu gratis."
-      />
+      <PageHero eyebrow="Hubungi Kami" title={c.hero_title} desc={c.hero_desc} />
 
       <section className="py-16 md:py-20 bg-[#F6F7F9]">
         <Container className="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-8 lg:gap-12 items-start">
@@ -95,7 +91,7 @@ export default function KontakPage() {
           </div>
 
           <form onSubmit={submit} className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
-            <SectionTitle eyebrow="Form konsultasi" title="Apa yang bisa kami bantu?" />
+            <SectionTitle eyebrow="Form konsultasi" title={c.form_title} />
             <div className="mt-6 grid grid-cols-2 gap-3">
               {TOPICS.map(({ key, Icon, desc }) => (
                 <button

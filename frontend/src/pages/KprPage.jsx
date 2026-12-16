@@ -12,66 +12,19 @@ import {
   btn,
 } from "../components/site/ui";
 import { KprCalculator } from "../components/AgentHome";
+import { useContent } from "../content/SiteContent";
 
-const HERO_IMG =
-  "https://images.unsplash.com/photo-1560520653-9e0e4c89eb11?w=1600&q=80";
-
-const JOURNEY = [
-  { title: "Hitung kemampuan", desc: "Idealnya cicilan tidak lebih dari sekitar 30–35% penghasilan bulanan. Mulai dari simulasi di atas." },
-  { title: "Siapkan dokumen", desc: "Kami bantu cek kelengkapan berkas sesuai status pekerjaan Anda sebelum diajukan." },
-  { title: "Pilih bank & program", desc: "Bandingkan bunga, masa fix, biaya provisi, dan penalti pelunasan dari beberapa bank." },
-  { title: "Appraisal & persetujuan", desc: "Bank menilai properti dan profil Anda, lalu menerbitkan surat persetujuan kredit." },
-  { title: "Akad & serah terima", desc: "Tanda tangan akad kredit dan AJB di notaris, lalu kunci rumah berpindah tangan." },
-];
-
-const DOCS = [
-  {
-    Icon: Briefcase,
-    title: "Karyawan",
-    items: ["KTP, KK, NPWP", "Surat nikah (jika sudah menikah)", "Slip gaji 3 bulan terakhir", "Surat keterangan kerja", "Rekening koran 3–6 bulan"],
-  },
-  {
-    Icon: Store,
-    title: "Wiraswasta / Profesional",
-    items: ["KTP, KK, NPWP", "Surat nikah (jika sudah menikah)", "Izin usaha (NIB/SIUP)", "Laporan keuangan usaha", "Rekening koran 6–12 bulan"],
-  },
-];
-
-const TIPS = [
-  "Cek riwayat kredit (SLIK OJK) lebih dulu dan lunasi tunggakan kecil.",
-  "Siapkan dana di luar DP untuk biaya notaris, provisi, asuransi, dan pajak (BPHTB).",
-  "Perhatikan bunga setelah masa fix berakhir, bukan hanya bunga promo.",
-  "Hindari mengambil pinjaman baru selama proses pengajuan KPR.",
-];
-
-const FAQS = [
-  {
-    q: "Berapa DP minimal untuk KPR?",
-    a: "Tergantung bank dan program. Ada program dengan DP rendah, tetapi DP yang lebih besar membuat cicilan lebih ringan dan peluang persetujuan lebih baik.",
-  },
-  {
-    q: "Apakah angka simulasi sudah pasti?",
-    a: "Belum. Simulasi memakai bunga tetap sebagai perkiraan. Angka akhir mengikuti penawaran bank, termasuk masa bunga fix, bunga floating, dan biaya-biaya.",
-  },
-  {
-    q: "Berapa lama proses KPR?",
-    a: "Umumnya 2–4 minggu sejak dokumen lengkap, tergantung bank dan hasil appraisal.",
-  },
-  {
-    q: "Apakah Huniaja membantu KPR syariah?",
-    a: "Ya. Kami bisa membantu membandingkan program pembiayaan syariah dari bank yang tersedia sesuai kebutuhan Anda.",
-  },
-];
+const DOC_ICONS = [Briefcase, Store];
 
 export default function KprPage() {
+  const c = useContent("kpr");
+  const JOURNEY = c.journey || [];
+  const DOCS = (c.docs || []).map((d, i) => ({ ...d, Icon: DOC_ICONS[i % DOC_ICONS.length], items: d.items || [] }));
+  const TIPS = c.tips || [];
+  const FAQS = (c.faqs || []).filter((x) => x && x.q);
   return (
     <PageShell>
-      <PageHero
-        eyebrow="Simulasi & Pendampingan KPR"
-        title="Rumah impian dimulai dari cicilan yang nyaman."
-        desc="Hitung perkiraan cicilan, ketahui dokumen yang perlu disiapkan, lalu biarkan agen kami membantu mencari program KPR yang paling sesuai untuk Anda."
-        image={HERO_IMG}
-      />
+      <PageHero eyebrow="Simulasi & Pendampingan KPR" title={c.hero_title} desc={c.hero_desc} image={c.hero_image} />
 
       <KprCalculator />
 
@@ -79,11 +32,11 @@ export default function KprPage() {
         <Container>
           <SectionTitle
             eyebrow="Perjalanan KPR"
-            title="Lima langkah dari simulasi sampai kunci di tangan"
-            desc="Kami mendampingi setiap tahap, jadi Anda tidak perlu menebak-nebak apa yang harus dilakukan berikutnya."
+            title={c.journey_title}
+            desc={c.journey_desc}
           />
           <div className="mt-10">
-            <Steps items={JOURNEY} columns={5} />
+            <Steps items={JOURNEY} columns={Math.min(5, Math.max(3, JOURNEY.length))} />
           </div>
         </Container>
       </section>
@@ -92,8 +45,8 @@ export default function KprPage() {
         <Container>
           <SectionTitle eyebrow="Checklist dokumen" title="Siapkan berkas ini supaya pengajuan lebih cepat" />
           <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5">
-            {DOCS.map(({ Icon, title, items }) => (
-              <div key={title} className="rounded-2xl bg-white border border-slate-200 p-6 md:p-8">
+            {DOCS.map(({ Icon, title, items }, i) => (
+              <div key={`${i}-${title}`} className="rounded-2xl bg-white border border-slate-200 p-6 md:p-8">
                 <div className="flex items-center gap-3">
                   <span className="w-11 h-11 rounded-xl bg-[#000066] text-white flex items-center justify-center">
                     <Icon className="w-5 h-5" />
@@ -142,8 +95,8 @@ export default function KprPage() {
       </section>
 
       <CtaBand
-        title="Bingung pilih bank? Biar agen kami yang bandingkan."
-        desc="Ceritakan penghasilan dan rumah incaran Anda, kami bantu cari program KPR yang paling masuk akal."
+        title={c.cta_title}
+        desc={c.cta_desc}
         message="Halo Huniaja, saya ingin dibantu mengajukan KPR."
       />
     </PageShell>

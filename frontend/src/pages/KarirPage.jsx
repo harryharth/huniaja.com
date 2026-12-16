@@ -11,63 +11,32 @@ import {
   Send,
   CheckCircle2,
   BellRing,
+  Briefcase,
 } from "lucide-react";
 import { PageShell, PageHero, Container, SectionTitle, btn } from "../components/site/ui";
 import { WA_URL } from "../components/ChatWidget";
 import { submitLead } from "../lib/publicApi";
+import { useContent } from "../content/SiteContent";
 
-/* Posisi yang sedang dicari. Untuk membuka posisi lain, pindahkan dari LATER ke OPEN. */
-const OPEN = [
-  {
-    position: "Videographer",
-    code: "HAVID",
-    location: "Bogor - Jawa Barat",
-    type: "Full-time",
-    Icon: Video,
-    desc: "Merekam dan mengedit video tur rumah, profil perumahan, dan konten pendek untuk Instagram, TikTok, dan YouTube.",
-    tasks: [
-      "Syuting tur unit dan lingkungan perumahan bersama tim sales",
-      "Mengedit video listing dan konten Reels/TikTok",
-      "Mengatur jadwal syuting dan arsip file video",
-    ],
-    needs: [
-      "Punya portofolio video (link Instagram, YouTube, atau Drive)",
-      "Terbiasa dengan kamera/HP, gimbal, dan aplikasi edit video",
-      "Punya kendaraan dan siap ke lokasi di area Jabodetabek",
-    ],
-  },
-  {
-    position: "Sales Properti",
-    code: "HASLS",
-    location: "Jabodetabek",
-    type: "Full-time",
-    Icon: TrendingUp,
-    desc: "Mendampingi calon pembeli dari pertanyaan pertama sampai akad: survei lokasi, simulasi KPR, dan urusan berkas.",
-    tasks: [
-      "Menindaklanjuti calon pembeli dari WhatsApp dan website",
-      "Mengantar survei ke perumahan dan menjelaskan unit",
-      "Membantu pengajuan KPR dan kelengkapan dokumen",
-    ],
-    needs: [
-      "Komunikatif dan senang bertemu orang",
-      "Pengalaman jualan properti diutamakan, lulusan baru boleh melamar",
-      "Punya kendaraan dan SIM",
-    ],
-  },
+/* Lowongan diatur dari dashboard (Konten halaman > Karir): "Sedang dibuka" dan "Segera dibuka".
+   Ikon dipilih otomatis dari nama posisi. */
+const ICONS = [
+  [/video|foto|konten/i, Video],
+  [/sales|penjual|agen|marketing executive/i, TrendingUp],
+  [/desain|design|grafis/i, Palette],
+  [/marketing|pemasaran|sosial/i, Megaphone],
+  [/support|customer|admin|cs\b/i, Headphones],
+  [/develop|web|program|it\b/i, Code2],
 ];
-
-/* Posisi yang ada di tim, tapi belum dibuka. */
-const LATER = [
-  { position: "Graphic Designer", Icon: Palette },
-  { position: "Digital Marketing", Icon: Megaphone },
-  { position: "Customer Support", Icon: Headphones },
-  { position: "Web Developer", Icon: Code2 },
-];
+const iconFor = (name) => (ICONS.find(([re]) => re.test(name || "")) || [null, Briefcase])[1];
 
 const emptyForm = { name: "", phone: "", email: "", link: "", message: "" };
 
 export default function KarirPage() {
-  const [position, setPosition] = useState(OPEN[0].position);
+  const c = useContent("careers");
+  const OPEN = (c.open || []).filter((j) => j && j.position).map((j) => ({ ...j, Icon: iconFor(j.position) }));
+  const LATER = (c.later || []).filter((j) => j && j.position).map((j) => ({ ...j, Icon: iconFor(j.position) }));
+  const [position, setPosition] = useState(OPEN[0]?.position || LATER[0]?.position || "");
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -112,8 +81,8 @@ export default function KarirPage() {
     <PageShell>
       <PageHero
         eyebrow="Karir"
-        title="Bantu lebih banyak keluarga menemukan rumahnya."
-        desc="Huniaja sedang mencari Videographer dan Sales Properti. Posisi lain akan kami buka bertahap."
+        title={c.hero_title}
+        desc={c.hero_desc}
       >
         <div className="mt-8 flex flex-wrap gap-3">
           <a href="#lowongan" className={btn.wa}>
@@ -125,9 +94,14 @@ export default function KarirPage() {
       <section id="lowongan" className="py-16 md:py-20 bg-[#F6F7F9] scroll-mt-20">
         <Container>
           <SectionTitle eyebrow="Sedang dibuka" title="Posisi yang kami cari sekarang" />
+          {OPEN.length === 0 && (
+            <p className="mt-6 text-[15px] text-slate-600">
+              Belum ada lowongan yang dibuka saat ini. Tinggalkan kontak di bawah, kami kabari saat ada posisi baru.
+            </p>
+          )}
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
             {OPEN.map((j) => (
-              <article key={j.code} className="rounded-2xl bg-white border border-slate-200 p-6 md:p-8 flex flex-col">
+              <article key={j.position} className="rounded-2xl bg-white border border-slate-200 p-6 md:p-8 flex flex-col">
                 <div className="flex items-start gap-4">
                   <span className="w-12 h-12 rounded-xl bg-[#000066] text-white flex items-center justify-center shrink-0">
                     <j.Icon className="w-5 h-5" />
@@ -135,8 +109,8 @@ export default function KarirPage() {
                   <div>
                     <h3 className="text-xl font-extrabold text-[#000066]">{j.position}</h3>
                     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
-                      <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {j.location}</span>
-                      <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {j.type}</span>
+                      {j.location && <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {j.location}</span>}
+                      {j.type && <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {j.type}</span>}
                     </p>
                   </div>
                 </div>
@@ -145,7 +119,7 @@ export default function KarirPage() {
                   <div>
                     <p className="text-sm font-bold text-[#000066]">Yang dikerjakan</p>
                     <ul className="mt-2 space-y-2">
-                      {j.tasks.map((t) => (
+                      {(j.tasks || []).map((t) => (
                         <li key={t} className="flex gap-2 text-sm text-slate-600">
                           <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#00B512] shrink-0" /> {t}
                         </li>
@@ -155,7 +129,7 @@ export default function KarirPage() {
                   <div>
                     <p className="text-sm font-bold text-[#000066]">Yang kami cari</p>
                     <ul className="mt-2 space-y-2">
-                      {j.needs.map((t) => (
+                      {(j.needs || []).map((t) => (
                         <li key={t} className="flex gap-2 text-sm text-slate-600">
                           <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#001DF3] shrink-0" /> {t}
                         </li>
@@ -170,7 +144,7 @@ export default function KarirPage() {
             ))}
           </div>
 
-          <div className="mt-14">
+          {LATER.length > 0 && <div className="mt-14">
             <SectionTitle
               eyebrow="Segera dibuka"
               title="Posisi berikutnya"
@@ -198,7 +172,7 @@ export default function KarirPage() {
                 </div>
               ))}
             </div>
-          </div>
+          </div>}
         </Container>
       </section>
 
@@ -214,12 +188,17 @@ export default function KarirPage() {
             <label className="block mt-6">
               <span className="text-sm font-semibold text-slate-700">Posisi</span>
               <select className={`${input} mt-1.5 bg-white`} value={position} onChange={(e) => setPosition(e.target.value)}>
-                <optgroup label="Sedang dibuka">
-                  {OPEN.map((j) => <option key={j.code} value={j.position}>{j.position}</option>)}
-                </optgroup>
-                <optgroup label="Belum dibuka">
-                  {LATER.map((j) => <option key={j.position} value={j.position}>{j.position}</option>)}
-                </optgroup>
+                {OPEN.length > 0 && (
+                  <optgroup label="Sedang dibuka">
+                    {OPEN.map((j) => <option key={j.position} value={j.position}>{j.position}</option>)}
+                  </optgroup>
+                )}
+                {LATER.length > 0 && (
+                  <optgroup label="Belum dibuka">
+                    {LATER.map((j) => <option key={j.position} value={j.position}>{j.position}</option>)}
+                  </optgroup>
+                )}
+                {!OPEN.length && !LATER.length && <option value="">Posisi lain</option>}
               </select>
             </label>
 

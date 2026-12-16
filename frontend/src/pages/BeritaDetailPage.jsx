@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 import { useParams, Link, Navigate } from "react-router-dom";
 import {
   Calendar,
@@ -15,10 +16,50 @@ import Footer from "../components/Footer";
 import { getArticleBySlug, getRelatedArticles } from "../data/articles";
 import { WA_URL } from "../components/ChatWidget";
 
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const TEAM = { name: "Tim Huniaja", initial: "H", role: "Agen Properti Huniaja" };
+
+// Artikel dari dashboard diutamakan; artikel bawaan (data/articles.js) jadi cadangan
+function useArticle(slug) {
+  const local = getArticleBySlug(slug);
+  const [state, setState] = useState({ slug, article: null, done: false });
+  useEffect(() => {
+    let cancelled = false;
+    axios
+      .get(`${API}/articles/${encodeURIComponent(slug)}`)
+      .then((r) => !cancelled && setState({ slug, article: r.data && r.data.title ? r.data : null, done: true }))
+      .catch(() => !cancelled && setState({ slug, article: null, done: true }));
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+  const remote = state.slug === slug ? state.article : null;
+  const done = state.slug === slug && state.done;
+  const a = remote || local;
+  if (!a) return { article: null, loading: !done };
+  return {
+    loading: false,
+    article: {
+      ...a,
+      author: a.author && a.author.name ? a.author : TEAM,
+      content: Array.isArray(a.content) && a.content.length ? a.content : [{ type: "paragraph", text: a.excerpt || "" }],
+    },
+  };
+}
+
 export default function BeritaDetailPage() {
   const { slug } = useParams();
-  const article = getArticleBySlug(slug);
+  const { article, loading } = useArticle(slug);
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white">
+        <Header />
+        <div className="py-32 text-center text-slate-500">Memuat artikel…</div>
+        <Footer />
+      </div>
+    );
+  }
   if (!article) {
     return <Navigate to="/berita" replace />;
   }
@@ -54,9 +95,11 @@ export default function BeritaDetailPage() {
             <span className="flex items-center gap-1.5">
               <Calendar className="w-4 h-4" /> {article.date}
             </span>
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4" /> {article.read} baca
-            </span>
+            {article.read && (
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-4 h-4" /> {article.read} baca
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <BookOpen className="w-4 h-4" /> {article.author?.name}
             </span>
@@ -136,7 +179,7 @@ export default function BeritaDetailPage() {
                 if (block.type === "list") {
                   return (
                     <ul key={i} className="space-y-2 pl-1">
-                      {block.items.map((item, idx) => (
+                      {(block.items || []).map((item, idx) => (
                         <li
                           key={idx}
                           className="text-[15px] md:text-base text-slate-700 leading-relaxed flex gap-3"
@@ -198,7 +241,7 @@ export default function BeritaDetailPage() {
             </article>
 
             {/* Tags */}
-            {article.tags && (
+            {article.tags && article.tags.length > 0 && (
               <div className="px-6 md:px-10 pb-8">
                 <div className="flex flex-wrap items-center gap-2 pt-6 border-t border-slate-100">
                   <Tag className="w-4 h-4 text-slate-400" />
