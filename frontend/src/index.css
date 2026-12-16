@@ -120,11 +120,8 @@ code {
 .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, .VIpgJd-yAWNEb-L7lbkb { display: none !important; }
 body { top: 0 !important; }
 .goog-text-highlight, font[style] { background: transparent !important; box-shadow: none !important; }
-/* Hiasan navy di latar bagian biru (lingkaran & cincin samar) */
+/* Pemanis navy: gradasi halus dari biru (#001DF3) ke navy (#000066) */
 .navy-decor {
-  background-image:
-    radial-gradient(circle at 96% -20%, rgba(0, 0, 102, 0.55) 0 26%, transparent 26.3%),
-    radial-gradient(circle at 96% -20%, transparent 0 33%, rgba(0, 0, 102, 0.35) 33.3% 34.6%, transparent 34.9%),
-    radial-gradient(circle at 2% 120%, rgba(0, 0, 102, 0.45) 0 20%, transparent 20.3%);
+  background-image: linear-gradient(165deg, rgba(0, 0, 102, 0) 30%, rgba(0, 0, 102, 0.85) 100%);
   background-repeat: no-repeat;
 }
