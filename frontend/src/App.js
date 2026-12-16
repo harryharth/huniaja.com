@@ -8,6 +8,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import MobileTabBar from "./components/MobileTabBar";
 import { AuthProvider } from "./context/AuthContext";
 import { LangProvider } from "./lib/i18n";
+import { SiteContentProvider } from "./content/SiteContent";
 
 import KprPage from "./pages/KprPage";
 import TitipJualPage from "./pages/TitipJualPage";
@@ -31,13 +32,15 @@ function App() {
   return (
     <div className="App">
       <BrowserRouter>
-        <LangProvider>
-          <AuthProvider>
-            <ScrollToTop />
-            <AppRoutes />
-            <ConditionalWhatsApp />
-          </AuthProvider>
-        </LangProvider>
+        <SiteContentProvider>
+          <LangProvider>
+            <AuthProvider>
+              <ScrollToTop />
+              <AppRoutes />
+              <ConditionalWhatsApp />
+            </AuthProvider>
+          </LangProvider>
+        </SiteContentProvider>
       </BrowserRouter>
       <Toaster />
     </div>

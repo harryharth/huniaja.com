@@ -8,11 +8,36 @@ const DOCS = [
   { to: "/kebijakan-privasi", label: "Kebijakan Privasi", Icon: Lock },
 ];
 
+const slug = (s) =>
+  String(s || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "bagian";
+
+/* Ubah isi dari dashboard ({title, body[]}) menjadi bagian halaman, dengan ikon sesuai urutan. */
+export function toSections(list, icons) {
+  const seen = {};
+  return (list || [])
+    .filter((s) => s && s.title)
+    .map((s, i) => {
+      let id = slug(s.title);
+      seen[id] = (seen[id] || 0) + 1;
+      if (seen[id] > 1) id = `${id}-${seen[id]}`;
+      return {
+        id,
+        title: s.title,
+        Icon: icons[i % icons.length],
+        body: (s.body || []).filter((p) => String(p).trim()),
+      };
+    });
+}
+
 /* Tata letak halaman legal, mengikuti gaya halaman FAQ:
    hero navy, menu samping (dokumen + daftar isi), isi di kanan. */
 export default function LegalPage({ title, desc, sections, ctaMessage }) {
   const { pathname } = useLocation();
   const [active, setActive] = useState(sections[0]?.id);
+  const ids = sections.map((s) => s.id).join("|");
 
   useEffect(() => {
     const obs = new IntersectionObserver(
@@ -22,12 +47,12 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
       },
       { rootMargin: "-120px 0px -60% 0px" }
     );
-    sections.forEach((s) => {
-      const el = document.getElementById(s.id);
+    ids.split("|").forEach((id) => {
+      const el = id && document.getElementById(id);
       if (el) obs.observe(el);
     });
     return () => obs.disconnect();
-  }, [sections]);
+  }, [ids]);
 
   const go = (id) => {
     const el = document.getElementById(id);
@@ -89,8 +114,8 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
                     </h2>
                   </div>
                   <ul className="mt-5 space-y-3">
-                    {body.map((p) => (
-                      <li key={p} className="flex gap-3 text-[15px] md:text-[16px] text-slate-600 leading-relaxed">
+                    {body.map((p, j) => (
+                      <li key={j} className="flex gap-3 text-[15px] md:text-[16px] text-slate-600 leading-relaxed">
                         <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-[#001DF3] shrink-0" />
                         {p}
                       </li>

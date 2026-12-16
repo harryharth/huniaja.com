@@ -19,8 +19,12 @@ html, body {
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-/* Focus ring */
-button:focus-visible, a:focus-visible, input:focus-visible {
+/* Focus ring: hanya untuk tombol dan link saat dipakai dengan keyboard.
+   Kolom isian memakai gaya fokusnya sendiri, tanpa garis tambahan. */
+button:focus-visible, a:focus-visible {
   outline: 2px solid #001DF3;
   outline-offset: 2px;
+}
+input:focus, input:focus-visible, textarea:focus, textarea:focus-visible, select:focus, select:focus-visible {
+  outline: none;
 }

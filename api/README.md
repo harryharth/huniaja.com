@@ -23,9 +23,25 @@ tidak perlu diubah. Frontend membaca alamat ini dari variabel Vercel
 | --- | --- |
 | `MONGO_URL` | alamat koneksi MongoDB Atlas (berisi password, jangan dibagikan) |
 | `DB_NAME` | `huniaja` |
-| `ADMIN_EMAIL` | email login admin |
-| `ADMIN_PASSWORD` | password login admin |
+| `ADMIN_EMAIL` | email login admin pertama |
+| `ADMIN_PASSWORD` | password awal admin pertama |
+| `ADMIN_PASSWORD_RESET` | isi `true` hanya kalau lupa password (lihat di bawah), lalu hapus lagi |
 | `CORS_ORIGINS` | alamat website yang boleh memakai API, dipisah koma |
+| `CORS_PREVIEW_PATTERN` | opsional. Bawaan: semua link preview Vercel proyek ini boleh. Isi kosong untuk menutup |
+
+## Admin dan password
+
+- Admin lain ditambah dan dihapus dari dashboard (menu Akun admin).
+- Setelah password diganti dari dashboard, `ADMIN_PASSWORD` tidak lagi menimpanya
+  saat server menyala ulang.
+- Lupa password: isi `ADMIN_PASSWORD` dengan password baru, tambahkan
+  `ADMIN_PASSWORD_RESET=true`, deploy ulang, masuk, lalu hapus
+  `ADMIN_PASSWORD_RESET` dan deploy ulang lagi.
+
+## Isi halaman
+
+Teks halaman yang diubah dari dashboard disimpan di koleksi `site_content`
+(satu dokumen per halaman). Kalau kosong, website memakai teks bawaannya.
 
 ## Cara update backend
 

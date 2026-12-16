@@ -143,7 +143,12 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok(r.body.properties.total === 14 && r.body.properties.views === 1, "stats");
 
   r = await call("POST", "/api/admin/properties", { title: "Rumah Uji", location: "Depok", price_value: 750000000 }, A);
-  ok(r.body.price === "Rp 750.000.000" && r.body.views === 0 && r.body.specs.kt === 3, "create property");
+  ok(r.body.price === "Rp 750.000.000" && r.body.views === 0 && !("lt" in r.body.specs), "create property, no invented specs");
+  await call("DELETE", `/api/admin/properties/${r.body.id}`, null, A);
+  r = await call("POST", "/api/admin/properties", { title: "Spek", location: "Depok", specs: { kt: "2–3", lt: "60 m²", lb: "" }, source_url: "https://x" }, A);
+  ok(r.body.specs.kt === "2–3" && r.body.specs.lt === "60 m²" && !("lb" in r.body.specs) && r.body.source_url === "https://x", "specs kept as typed");
+  await call("DELETE", `/api/admin/properties/${r.body.id}`, null, A);
+  r = await call("POST", "/api/admin/properties", { title: "Rumah Uji", location: "Depok", price_value: 750000000 }, A);
   const newId = r.body.id;
   ok((await call("POST", "/api/admin/properties", { title: "x" }, A)).status === 422, "validation");
   r = await call("PUT", `/api/admin/properties/${newId}`, { title: "Rumah Uji 2", location: "Depok", price_value: 800000000 }, A);
@@ -199,7 +204,61 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   // admin password re-sync on restart
   await seed(db, { hashPassword, checkPassword, config: { ...config, adminPassword: "baru456" }, fetchImpl: fakeFetch });
   ok((await call("POST", "/api/admin/login", { password: "baru456" })).status === 200, "admin password resync");
-  ok(cols.properties.docs.length === 15, "seed does not duplicate");
+  ok(cols.properties.docs.length === 17, "seed does not duplicate");
+
+  // ---- page content ----
+  r = await call("POST", "/api/admin/login", { email: "admin@huniaja.com", password: "baru456" });
+  const B = { Authorization: "Bearer " + r.body.token };
+  ok(JSON.stringify((await call("GET", "/api/content")).body) === "{}", "content empty by default");
+  r = await call("PUT", "/api/admin/content/settings", { data: { wa_number: "628123" } }, B);
+  ok(r.status === 200 && r.body.updated_by === "admin@huniaja.com", "save content");
+  ok((await call("GET", "/api/content")).body.settings.wa_number === "628123", "public content");
+  ok((await call("PUT", "/api/admin/content/settings", { data: { x: 1 } })).status === 401, "content needs admin");
+  ok((await call("PUT", "/api/admin/content/hack", { data: {} }, B)).status === 404, "unknown content key");
+  ok((await call("PUT", "/api/admin/content/home", { data: [1] }, B)).status === 422, "content must be object");
+  ok((await call("GET", "/api/admin/content", null, B)).body.settings.data.wa_number === "628123", "admin content");
+  await call("DELETE", "/api/admin/content/settings", null, B);
+  ok(!("settings" in (await call("GET", "/api/content")).body), "reset content");
+
+  // ---- submissions: titip + stats by type ----
+  ok((await call("POST", "/api/submissions/titip", { nama: "Sari" })).body.ok, "titip submission");
+  ok((await call("GET", "/api/admin/stats", null, B)).body.submissions.by_type.titip === 1, "stats by type");
+
+  // ---- admin accounts ----
+  ok((await call("GET", "/api/admin/me", null, B)).body.email === "admin@huniaja.com", "me email");
+  ok((await call("POST", "/api/admin/admins", { email: "sales@huniaja.com", password: "pendek" }, B)).status === 400, "admin pw length");
+  r = await call("POST", "/api/admin/admins", { email: "Sales@Huniaja.com", password: "salespass1", name: "Sales" }, B);
+  ok(r.body.email === "sales@huniaja.com", "create admin");
+  ok((await call("POST", "/api/admin/admins", { email: "sales@huniaja.com", password: "salespass1" }, B)).status === 409, "dup admin");
+  r = await call("GET", "/api/admin/admins", null, B);
+  ok(r.body.length === 2 && r.body.find((a) => a.me).email === "admin@huniaja.com" && !("password_hash" in r.body[0]), "list admins");
+  r = await call("POST", "/api/admin/login", { email: "sales@huniaja.com", password: "salespass1" });
+  const S = { Authorization: "Bearer " + r.body.token };
+  ok(r.status === 200, "second admin login");
+  ok((await call("DELETE", "/api/admin/admins/admin%40huniaja.com", null, B)).status === 400, "cannot delete self");
+  ok((await call("DELETE", "/api/admin/admins/sales%40huniaja.com", null, B)).body.ok, "delete admin");
+  ok((await call("GET", "/api/admin/me", null, S)).status === 401, "deleted admin loses access");
+  ok((await call("DELETE", "/api/admin/admins/nobody%40x.com", null, B)).status === 400, "last admin kept");
+
+  // ---- change own password ----
+  ok((await call("PUT", "/api/admin/me/password", { current_password: "salah", new_password: "passwordbaru" }, B)).status === 400, "wrong current pw");
+  ok((await call("PUT", "/api/admin/me/password", { current_password: "baru456", new_password: "pendek" }, B)).status === 400, "new pw length");
+  ok((await call("PUT", "/api/admin/me/password", { current_password: "baru456", new_password: "passwordbaru" }, B)).body.ok, "change pw");
+  ok((await call("POST", "/api/admin/login", { password: "passwordbaru" })).status === 200, "login with new pw");
+  await seed(db, { hashPassword, checkPassword, config: { ...config, adminPassword: "baru456" }, fetchImpl: fakeFetch });
+  ok((await call("POST", "/api/admin/login", { password: "passwordbaru" })).status === 200, "env does not override dashboard pw");
+  await seed(db, { hashPassword, checkPassword, config: { ...config, adminPassword: "darurat99", adminPasswordReset: true }, fetchImpl: fakeFetch });
+  ok((await call("POST", "/api/admin/login", { password: "darurat99" })).status === 200, "ADMIN_PASSWORD_RESET recovers");
+
+  // ---- CORS for Vercel previews ----
+  const { configFromEnv } = require("./app");
+  const pc = configFromEnv({ CORS_ORIGINS: "https://huniajacom.vercel.app" });
+  ok(pc.corsPattern.test("https://huniajacom-git-dashboard-baru-harry-harth.vercel.app"), "preview pattern ok");
+  ok(!pc.corsPattern.test("https://huniajacom-harry-harth.vercel.app.evil.com"), "preview pattern anchored");
+  const s2 = http.createServer(createApp({ db, hashPassword, checkPassword, config: pc })).listen(0);
+  const pr = await fetch(`http://127.0.0.1:${s2.address().port}/api/`, { headers: { Origin: "https://huniajacom-abc123-harry-harth.vercel.app" } });
+  ok(pr.headers.get("access-control-allow-origin") === "https://huniajacom-abc123-harry-harth.vercel.app", "preview cors");
+  s2.close();
 
   server.close();
   console.log(`OK â€” ${n} checks passed`);

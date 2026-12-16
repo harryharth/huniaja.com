@@ -5,8 +5,14 @@ import axios from "axios";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-export const WA_NUMBER = "6285119833362";
-export const WA_DISPLAY = "+62 851-1983-3362";
+// Nomor WhatsApp bisa diganti dari dashboard (Pengaturan); lihat content/SiteContent.jsx
+export let WA_NUMBER = "6285119833362";
+export let WA_DISPLAY = "+62 851-1983-3362";
+export function applySiteSettings(s) {
+  const digits = String((s && s.wa_number) || "").replace(/\D/g, "");
+  if (digits) WA_NUMBER = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  if (s && String(s.wa_display || "").trim()) WA_DISPLAY = String(s.wa_display).trim();
+}
 export const WA_URL = (msg = "Halo, saya ingin bertanya tentang properti di Huniaja.") =>
   `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
 

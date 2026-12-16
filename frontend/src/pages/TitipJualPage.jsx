@@ -21,87 +21,23 @@ import {
   btn,
 } from "../components/site/ui";
 import { WA_URL } from "../components/ChatWidget";
+import { submitLead } from "../lib/publicApi";
+import { useContent } from "../content/SiteContent";
 
-const HERO_IMG =
-  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=80";
-
-const PAINS = [
-  {
-    Icon: Clock,
-    title: "Iklan berbulan-bulan tanpa hasil",
-    desc: "Harga yang tidak sesuai pasar membuat properti dilewati calon pembeli.",
-  },
-  {
-    Icon: EyeOff,
-    title: "Waktu habis melayani yang tidak serius",
-    desc: "Telepon dan survei dari orang yang sekadar melihat-lihat.",
-  },
-  {
-    Icon: BadgeDollarSign,
-    title: "Ditawar jauh di bawah nilai",
-    desc: "Tanpa data pembanding, posisi tawar penjual jadi lemah.",
-  },
-];
-
-const OFFERS = [
-  {
-    Icon: LineChart,
-    title: "Penilaian harga berbasis data",
-    desc: "Kami bandingkan dengan listing dan transaksi di sekitar properti Anda, lalu sepakati harga yang realistis.",
-  },
-  {
-    Icon: Camera,
-    title: "Foto & deskripsi profesional",
-    desc: "Properti ditampilkan dengan foto yang rapi dan informasi lengkap supaya pembeli langsung paham nilainya.",
-  },
-  {
-    Icon: Users,
-    title: "Calon pembeli yang terseleksi",
-    desc: "Kami saring kemampuan dan keseriusan pembeli sebelum menjadwalkan survei ke properti Anda.",
-  },
-  {
-    Icon: FileCheck2,
-    title: "Transaksi aman di notaris/PPAT",
-    desc: "Kami dampingi negosiasi, PPJB/AJB, hingga balik nama, dan memberi kabar perkembangan secara berkala.",
-  },
-];
-
-const STEPS = [
-  { title: "Konsultasi", desc: "Ceritakan properti dan target Anda. Kami jelaskan proses dan biaya secara terbuka." },
-  { title: "Survei & penilaian", desc: "Agen datang, memeriksa kondisi dan dokumen, lalu memberi rekomendasi harga." },
-  { title: "Pemasaran", desc: "Listing tayang di Huniaja dan jaringan pembeli kami, lengkap dengan foto profesional." },
-  { title: "Negosiasi & closing", desc: "Kami negosiasikan penawaran terbaik dan urus transaksi sampai dana diterima." },
-];
-
-const FAQS = [
-  {
-    q: "Apakah ada biaya di awal?",
-    a: "Tidak ada biaya untuk konsultasi dan penilaian harga. Komisi agen hanya dibayarkan setelah properti berhasil terjual, dengan besaran yang disepakati tertulis di awal.",
-  },
-  {
-    q: "Dokumen apa yang perlu disiapkan?",
-    a: "Sertifikat (SHM/HGB), PBG atau IMB, bukti PBB terakhir, KTP dan KK pemilik. Jika ada dokumen yang belum lengkap, kami bantu arahkan cara melengkapinya.",
-  },
-  {
-    q: "Berapa lama properti biasanya terjual?",
-    a: "Tergantung lokasi, kondisi, dan harga. Properti dengan harga sesuai pasar umumnya lebih cepat mendapat penawaran serius. Kami memberi laporan perkembangan secara berkala.",
-  },
-  {
-    q: "Apakah saya tetap bisa menjual sendiri?",
-    a: "Ketentuannya dibahas dan disepakati bersama di perjanjian titip jual, sehingga kedua pihak sama-sama jelas sejak awal.",
-  },
-];
+const PAIN_ICONS = [Clock, EyeOff, BadgeDollarSign];
+const OFFER_ICONS = [LineChart, Camera, Users, FileCheck2];
 
 const TYPES = ["Rumah", "Apartemen", "Ruko", "Tanah", "Villa"];
 
 function LeadForm() {
-  const [form, setForm] = useState({ nama: "", tipe: "Rumah", lokasi: "", harga: "", catatan: "" });
+  const [form, setForm] = useState({ nama: "", hp: "", tipe: "Rumah", lokasi: "", harga: "", catatan: "" });
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const valid = form.nama.trim() && form.lokasi.trim();
+  const valid = form.nama.trim() && form.hp.trim() && form.lokasi.trim();
 
   const message = [
     "Halo Huniaja, saya ingin menitipkan properti untuk dijual.",
     `Nama: ${form.nama}`,
+    `No. WhatsApp: ${form.hp}`,
     `Jenis properti: ${form.tipe}`,
     `Lokasi: ${form.lokasi}`,
     form.harga && `Harga yang diharapkan: ${form.harga}`,
@@ -113,7 +49,9 @@ function LeadForm() {
   const submit = (e) => {
     e.preventDefault();
     if (!valid) return;
+    // Buka WhatsApp dulu agar tidak diblokir browser, lalu catat di dashboard (menu Pengajuan)
     window.open(WA_URL(message), "_blank", "noopener,noreferrer");
+    submitLead("titip", { name: form.nama, phone: form.hp, type: form.tipe, location: form.lokasi, price: form.harga, message: form.catatan }).catch(() => {});
   };
 
   const input =
@@ -125,10 +63,16 @@ function LeadForm() {
         <h3 className="text-xl font-extrabold text-[#000066]">Mulai titip jual</h3>
         <p className="mt-1 text-sm text-slate-500">Isi singkat, agen kami lanjutkan lewat WhatsApp.</p>
       </div>
-      <label className="block">
-        <span className="text-sm font-semibold text-slate-700">Nama Anda</span>
-        <input className={`${input} mt-1.5`} value={form.nama} onChange={set("nama")} placeholder="Nama lengkap" required />
-      </label>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label className="block">
+          <span className="text-sm font-semibold text-slate-700">Nama Anda</span>
+          <input className={`${input} mt-1.5`} value={form.nama} onChange={set("nama")} placeholder="Nama lengkap" required />
+        </label>
+        <label className="block">
+          <span className="text-sm font-semibold text-slate-700">No. WhatsApp</span>
+          <input className={`${input} mt-1.5`} value={form.hp} onChange={set("hp")} placeholder="08xx" inputMode="tel" required />
+        </label>
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block">
           <span className="text-sm font-semibold text-slate-700">Jenis properti</span>
@@ -165,14 +109,14 @@ function LeadForm() {
 }
 
 export default function TitipJualPage() {
+  const c = useContent("titip");
+  const PAINS = (c.pains || []).map((p, i) => ({ ...p, Icon: PAIN_ICONS[i % PAIN_ICONS.length] }));
+  const OFFERS = (c.offers || []).map((p, i) => ({ ...p, Icon: OFFER_ICONS[i % OFFER_ICONS.length] }));
+  const STEPS = c.steps || [];
+  const FAQS = (c.faqs || []).filter((x) => x && x.q);
   return (
     <PageShell>
-      <PageHero
-        eyebrow="Titip Jual Properti"
-        title="Jual properti Anda di harga yang tepat, tanpa repot mengurus semuanya sendiri."
-        desc="Dari penilaian harga sampai tanda tangan di notaris, agen Huniaja mengurus prosesnya. Anda cukup memantau perkembangannya."
-        image={HERO_IMG}
-      >
+      <PageHero eyebrow="Titip Jual Properti" title={c.hero_title} desc={c.hero_desc} image={c.hero_image}>
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
           <a href="#form-titip-jual" className={btn.primary}>
             Mulai titip jual
@@ -193,11 +137,11 @@ export default function TitipJualPage() {
         <Container>
           <SectionTitle
             eyebrow="Kami paham rasanya"
-            title="Menjual properti sendiri sering lebih melelahkan dari yang dibayangkan."
+            title={c.pains_title}
           />
           <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
-            {PAINS.map(({ Icon, title, desc }) => (
-              <div key={title} className="rounded-2xl border border-slate-200 p-6">
+            {PAINS.map(({ Icon, title, desc }, i) => (
+              <div key={`${i}-${title}`} className="rounded-2xl border border-slate-200 p-6">
                 <Icon className="w-6 h-6 text-slate-400" />
                 <h3 className="mt-4 text-lg font-bold text-[#000066]">{title}</h3>
                 <p className="mt-2 text-[15px] text-slate-600 leading-relaxed">{desc}</p>
@@ -213,11 +157,11 @@ export default function TitipJualPage() {
           <SectionTitle
             light
             eyebrow="Yang kami kerjakan untuk Anda"
-            title="Satu agen, satu tanggung jawab: properti Anda terjual dengan aman."
+            title={c.offers_title}
           />
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {OFFERS.map(({ Icon, title, desc }) => (
-              <div key={title} className="rounded-2xl bg-white/5 border border-white/10 p-6 md:p-7 flex gap-5">
+            {OFFERS.map(({ Icon, title, desc }, i) => (
+              <div key={`${i}-${title}`} className="rounded-2xl bg-white/5 border border-white/10 p-6 md:p-7 flex gap-5">
                 <span className="w-12 h-12 rounded-xl bg-[#001DF3] text-white flex items-center justify-center shrink-0">
                   <Icon className="w-6 h-6" />
                 </span>
@@ -234,7 +178,7 @@ export default function TitipJualPage() {
       {/* Proses */}
       <section className="py-16 md:py-24 bg-[#F6F7F9]">
         <Container>
-          <SectionTitle align="center" eyebrow="Alur titip jual" title="Empat langkah, dari konsultasi sampai dana diterima" />
+          <SectionTitle align="center" eyebrow="Alur titip jual" title={c.steps_title} />
           <div className="mt-10">
             <Steps items={STEPS} />
           </div>
@@ -247,15 +191,11 @@ export default function TitipJualPage() {
           <div>
             <SectionTitle
               eyebrow="Mulai sekarang"
-              title="Ceritakan properti Anda, kami beri penilaian harga gratis."
-              desc="Agen kami akan menghubungi Anda untuk menjadwalkan survei dan menjelaskan langkah selanjutnya."
+              title={c.form_title}
+              desc={c.form_desc}
             />
             <ul className="mt-6 space-y-3">
-              {[
-                "Konsultasi dan penilaian harga tanpa biaya",
-                "Komisi dibayar hanya jika properti terjual",
-                "Perjanjian tertulis yang jelas sejak awal",
-              ].map((t) => (
+              {(c.form_points || []).map((t) => (
                 <li key={t} className="flex items-start gap-3 text-[15px] text-slate-700">
                   <CheckCircle2 className="w-5 h-5 text-[#00B512] shrink-0 mt-0.5" /> {t}
                 </li>
@@ -275,8 +215,8 @@ export default function TitipJualPage() {
       </section>
 
       <CtaBand
-        title="Masih ragu? Ngobrol dulu saja."
-        desc="Tanyakan apa pun soal menjual properti. Tanpa kewajiban apa pun."
+        title={c.cta_title}
+        desc={c.cta_desc}
         message="Halo Huniaja, saya ingin konsultasi soal menjual properti."
         secondary={null}
       />
