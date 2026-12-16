@@ -67,6 +67,24 @@ export default function CariPropertiPage() {
     return ["Semua", ...Array.from(set)];
   }, [listings]);
 
+  // Pilihan filter hanya yang benar-benar ada datanya
+  const availableTypes = useMemo(() => {
+    const set = new Set(listings.map((l) => l.type).filter(Boolean));
+    return [...TYPES.filter((t) => set.has(t)), ...Array.from(set).filter((t) => !TYPES.includes(t))];
+  }, [listings]);
+
+  const availableConditions = useMemo(() => {
+    const set = new Set(listings.map((l) => l.condition).filter(Boolean));
+    return [...CONDITIONS.filter((c) => set.has(c)), ...Array.from(set).filter((c) => !CONDITIONS.includes(c))];
+  }, [listings]);
+
+  // Batas atas slider mengikuti harga tertinggi (dibulatkan ke 100 juta)
+  const priceMax = useMemo(() => {
+    const top = Math.max(0, ...listings.map((l) => priceValueOf(l) / 1e6));
+    return top > 0 ? Math.min(PRICE_MAX, Math.ceil(top / 100) * 100) : PRICE_MAX;
+  }, [listings]);
+  const upper = Math.min(priceRange[1], priceMax);
+
   const filtered = useMemo(() => {
     const q = query.toLowerCase();
     const list = listings.filter((it) => {
@@ -157,9 +175,10 @@ export default function CariPropertiPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <aside className={`lg:col-span-3 ${mobileFilterOpen ? "block" : "hidden lg:block"}`}>
               <div className="lg:sticky lg:top-24 space-y-7">
+                {availableTypes.length > 1 && (
                 <FilterGroup title="Tipe properti">
                   <div className="flex flex-wrap gap-2">
-                    {TYPES.map((t) => (
+                    {availableTypes.map((t) => (
                       <button
                         key={t}
                         onClick={() => {
@@ -173,10 +192,12 @@ export default function CariPropertiPage() {
                     ))}
                   </div>
                 </FilterGroup>
+                )}
 
+                {availableConditions.length > 1 && (
                 <FilterGroup title="Kondisi">
                   <div className="flex flex-wrap gap-2">
-                    {CONDITIONS.map((c) => (
+                    {availableConditions.map((c) => (
                       <button
                         key={c}
                         onClick={() => {
@@ -190,20 +211,20 @@ export default function CariPropertiPage() {
                     ))}
                   </div>
                 </FilterGroup>
+                )}
 
                 <FilterGroup title="Rentang harga">
                   <p className="text-sm font-semibold text-[#000066] mb-3">
                     {formatRupiahShort(priceRange[0] * 1e6) === "Hubungi Agen"
                       ? "Rp 0"
                       : formatRupiahShort(priceRange[0] * 1e6)}{" "}
-                    – {formatRupiahShort(priceRange[1] * 1e6)}
-                    {priceRange[1] >= PRICE_MAX ? "+" : ""}
+                    – {formatRupiahShort(upper * 1e6)}
                   </p>
                   <Slider
-                    value={priceRange}
+                    value={[priceRange[0], upper]}
                     min={0}
-                    max={PRICE_MAX}
-                    step={50}
+                    max={priceMax}
+                    step={25}
                     onValueChange={(v) => {
                       setPriceRange(v);
                       setPage(1);
