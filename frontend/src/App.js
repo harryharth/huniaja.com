@@ -28,6 +28,7 @@ import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import LoginPage from "./pages/LoginPage";
 import AkunPage from "./pages/AkunPage";
 import AuthCallback from "./pages/AuthCallback";
+import PromoPage from "./pages/PromoPage";
 
 function App() {
   return (
@@ -82,6 +83,7 @@ function AppRoutes() {
       <Route path="/pusat-bantuan" element={<Navigate to="/faq" replace />} />
       <Route path="/syarat-ketentuan" element={<SKPage />} />
       <Route path="/kebijakan-privasi" element={<KebijakanPrivasiPage />} />
+      <Route path="/promo/:slug" element={<PromoPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -99,6 +101,8 @@ function ConditionalWhatsApp() {
   const { pathname } = useLocation();
   if (pathname.startsWith("/admin")) return null;
   if (pathname === "/login" || pathname.startsWith("/auth/")) return null;
+  // Landing page iklan: tanpa tombol WA mengambang/asisten, supaya hanya yang lolos kuis yang masuk WA
+  if (pathname.startsWith("/promo/")) return null;
   return (
     <>
       <FloatingWhatsApp />

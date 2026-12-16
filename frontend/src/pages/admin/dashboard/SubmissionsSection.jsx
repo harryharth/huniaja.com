@@ -43,6 +43,9 @@ const FIELD_LABEL = {
   dokumen: "Sertifikat",
   pertanyaan: "Isi chat",
   page: "Dari halaman",
+  penghasilan: "Penghasilan",
+  estimasi_cicilan: "Perkiraan cicilan",
+  sumber: "Sumber iklan",
 };
 const HIDE = new Set(["name", "nama", "phone", "whatsapp", "email", "suhu"]);
 
