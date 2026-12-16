@@ -16,7 +16,7 @@ export default function KontakPage() {
   const s = useSettings();
   const c = useContent("contact");
   const CHANNELS = [
-    { Icon: MessageCircle, label: "WhatsApp", value: s.wa_display, href: WA_URL("Halo Huniaja, saya ingin bertanya."), note: "Respons tercepat" },
+    { Icon: MessageCircle, label: "Chat", value: "Asisten Huniaja", href: WA_URL("Halo Huniaja, saya ingin bertanya."), note: "Disambungkan ke agen saat Anda siap" },
     s.email && { Icon: Mail, label: "Email", value: s.email, href: `mailto:${s.email}`, note: "Untuk dokumen & kerja sama" },
     { Icon: Clock, label: "Jam layanan", value: s.hours, note: "Pesan di luar jam dibalas hari kerja berikutnya" },
   ].filter(Boolean);
