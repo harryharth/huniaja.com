@@ -311,7 +311,7 @@ export default function BeritaDetailPage() {
                   type="button"
                   onClick={askAgent}
                   data-testid="berita-detail-wa-btn"
-                  className="mt-5 h-12 px-6 rounded-lg bg-[#001DF3] text-white font-semibold inline-flex items-center gap-2 hover:bg-[#0016C0] transition"
+                  className="mt-5 h-12 px-6 rounded-lg bg-[#001DF3] text-white font-semibold inline-flex items-center gap-2 hover:bg-[#000066] transition"
                 >
                   <MessageCircle className="w-5 h-5" /> Tanya asisten Huniaja
                 </button>
@@ -345,7 +345,7 @@ export default function BeritaDetailPage() {
                   <button
                     type="button"
                     onClick={askAgent}
-                    className="mt-4 w-full h-10 rounded-lg bg-[#001DF3] text-white text-sm font-semibold hover:bg-[#0016C0] transition"
+                    className="mt-4 w-full h-10 rounded-lg bg-[#001DF3] text-white text-sm font-semibold hover:bg-[#000066] transition"
                   >
                     Mulai konsultasi
                   </button>
