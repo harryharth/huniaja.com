@@ -1,9 +1,9 @@
-/* Local smoke test with an in-memory fake of the MongoDB collection API.
+﻿/* Local smoke test with an in-memory fake of the MongoDB collection API.
  * Run: node test.js   (no npm install needed) */
 "use strict";
 const http = require("http");
 const assert = require("assert");
-const { createApp, seed } = require("./server");
+const { createApp, seed } = require("./app");
 
 // ---- tiny in-memory Mongo ----------------------------------------------------
 const get = (doc, key) => key.split(".").reduce((v, k) => (v == null ? undefined : v[k]), doc);
@@ -202,7 +202,7 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok(cols.properties.docs.length === 15, "seed does not duplicate");
 
   server.close();
-  console.log(`OK — ${n} checks passed`);
+  console.log(`OK â€” ${n} checks passed`);
 })().catch((e) => {
   console.error("FAILED:", e);
   process.exit(1);
