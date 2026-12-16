@@ -1,13 +1,11 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { Heart, ShieldCheck, Handshake, Compass, Quote, ArrowRight } from "lucide-react";
+import { Heart, ShieldCheck, Handshake, Compass, Quote } from "lucide-react";
 import {
   PageShell,
   PageHero,
   Container,
   SectionTitle,
   CtaBand,
-  btn,
 } from "../components/site/ui";
 
 const HERO_IMG =
@@ -44,13 +42,6 @@ const VALUES = [
   { Icon: Heart, title: "Berpihak pada keluarga", desc: "Rumah adalah tempat anak-anak tumbuh. Keputusan ini kami perlakukan dengan serius." },
   { Icon: Handshake, title: "Adil untuk pembeli dan penjual", desc: "Negosiasi terbuka dengan data, supaya kedua pihak sama-sama merasa dihargai." },
   { Icon: Compass, title: "Mendampingi sampai tuntas", desc: "Kami tidak menghilang setelah tanda jadi, kami ada sampai kunci diserahkan." },
-];
-
-const FOUNDERS = [
-  { name: "Reza Pratama", role: "CEO & Co-Founder", initial: "R", quote: "Rumah bukan tentang bata dan semen, tetapi tempat kita tumbuh dan menua bersama orang yang kita cintai." },
-  { name: "Sinta Larasati", role: "COO & Co-Founder", initial: "S", quote: "Setiap proses kami tulis dengan satu pertanyaan: apakah klien kami akan merasa dihargai?" },
-  { name: "Bagas Wicaksana", role: "CTO & Co-Founder", initial: "B", quote: "Teknologi terbaik adalah yang membuat urusan rumit terasa sederhana." },
-  { name: "Kirana Ayu", role: "CMO & Co-Founder", initial: "K", quote: "Cerita yang jujur selalu menang. Itu cara kami memasarkan setiap properti." },
 ];
 
 export default function TentangKamiPage() {
@@ -136,33 +127,6 @@ export default function TentangKamiPage() {
                 <p className="mt-2 text-[15px] text-white/70 leading-relaxed">{desc}</p>
               </div>
             ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Tim */}
-      <section className="py-16 md:py-24 bg-white">
-        <Container>
-          <SectionTitle eyebrow="Tim pendiri" title="Orang-orang di balik Huniaja" />
-          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {FOUNDERS.map((f) => (
-              <div key={f.name} className="rounded-2xl border border-slate-200 p-6 flex flex-col">
-                <span className="w-14 h-14 rounded-full bg-[#000066] text-white text-xl font-extrabold flex items-center justify-center">
-                  {f.initial}
-                </span>
-                <h3 className="mt-4 text-lg font-bold text-[#000066]">{f.name}</h3>
-                <p className="text-sm font-semibold text-[#001DF3]">{f.role}</p>
-                <p className="mt-4 text-[15px] text-slate-600 leading-relaxed italic flex-1">“{f.quote}”</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-10 flex flex-col sm:flex-row gap-3">
-            <Link to="/cari-properti" className={btn.navy}>
-              Lihat properti dijual <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link to="/pasang-iklan" className={btn.outline}>
-              Titip jual properti
-            </Link>
           </div>
         </Container>
       </section>
