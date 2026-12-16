@@ -39,3 +39,33 @@ export function track(event, params) {
 export function trackCustom(event, params) {
   if (loadedId && window.fbq) window.fbq("trackCustom", event, params || {});
 }
+
+/* ---------------- Google Ads (konversi) ----------------
+   Diisi di dashboard: Pengaturan > Iklan Google.
+   gads_id contoh "AW-123456789", gads_label contoh "AbCdEfGhIjK". */
+let gadsId = null;
+
+export function initGoogleAds(id) {
+  const gid = String(id || "").trim().toUpperCase();
+  if (!/^AW-\d{6,}$/.test(gid) || typeof window === "undefined") return false;
+  if (gadsId === gid) return true;
+  if (!window.gtag) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = `https://www.googletagmanager.com/gtag/js?id=${gid}`;
+    document.head.appendChild(s);
+    window.gtag("js", new Date());
+  }
+  window.gtag("config", gid);
+  gadsId = gid;
+  return true;
+}
+
+export function gadsConversion(label) {
+  const l = String(label || "").trim();
+  if (gadsId && l && window.gtag) window.gtag("event", "conversion", { send_to: `${gadsId}/${l}` });
+}
