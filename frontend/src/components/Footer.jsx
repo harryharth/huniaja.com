@@ -44,11 +44,11 @@ export default function Footer() {
   const s = useSettings();
   const socials = SOCIALS.map((x) => ({ ...x, href: String(s[x.key] || "").trim() })).filter((x) => x.href);
   return (
-    <footer className="bg-[#000066] text-slate-300">
+    <footer className="bg-[#001DF3] text-white/85">
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-10">
         <div className="md:col-span-4">
           <img src={LOGO_WHITE} alt="Huniaja" className="h-9 w-auto" />
-          <p className="mt-4 text-sm leading-relaxed text-slate-400 max-w-sm">{s.footer_about}</p>
+          <p className="mt-4 text-sm leading-relaxed text-white/75 max-w-sm">{s.footer_about}</p>
           <a
             href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
             target="_blank"
@@ -66,7 +66,7 @@ export default function Footer() {
             <ul className="mt-4 space-y-2.5">
               {c.links.map((l) => (
                 <li key={l.to}>
-                  <Link to={l.to} className="text-sm text-slate-400 hover:text-white transition">
+                  <Link to={l.to} className="text-sm text-white/75 hover:text-white transition">
                     {l.label}
                   </Link>
                 </li>
@@ -84,7 +84,7 @@ export default function Footer() {
                   href={x.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-slate-400 hover:text-white transition"
+                  className="text-sm text-white/75 hover:text-white transition"
                 >
                   {x.label}
                 </a>
@@ -94,8 +94,8 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-5 text-xs text-slate-500 flex flex-col md:flex-row gap-2 md:justify-between">
+      <div className="border-t border-white/20">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-5 text-xs text-white/70 flex flex-col md:flex-row gap-2 md:justify-between">
           <span>© {new Date().getFullYear()} Huniaja. Seluruh hak cipta dilindungi.</span>
           <span>{s.footer_note}</span>
         </div>

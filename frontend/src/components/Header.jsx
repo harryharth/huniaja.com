@@ -4,6 +4,7 @@ import { Menu, X, MessageCircle, User } from "lucide-react";
 import { LOGO_BLUE } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useAuth } from "../context/AuthContext";
+import LangSwitcher from "./LangSwitcher";
 
 export const NAV_ITEMS = [
   { to: "/cari-properti", label: "Beli Properti" },
@@ -41,6 +42,7 @@ export default function Header() {
         </nav>
 
         <div className="ml-auto hidden lg:flex items-center gap-3">
+          <LangSwitcher />
           <Link
             to={user ? "/akun" : "/login"}
             className="text-[14px] font-semibold text-slate-700 hover:text-[#000066] inline-flex items-center gap-1.5 px-2"
@@ -52,16 +54,17 @@ export default function Header() {
             href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-10 px-4 rounded-lg bg-[#000066] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#00004D] transition"
+            className="h-10 px-4 rounded-lg bg-[#001DF3] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#0016C0] transition"
           >
             <MessageCircle className="w-4 h-4" />
             Hubungi Agen
           </a>
         </div>
 
+        <LangSwitcher className="lg:hidden ml-auto" />
         <button
           onClick={() => setOpen((v) => !v)}
-          className="lg:hidden ml-auto w-10 h-10 -mr-2 flex items-center justify-center text-[#000066]"
+          className="lg:hidden w-10 h-10 -mr-2 flex items-center justify-center text-[#000066]"
           aria-label={open ? "Tutup menu" : "Buka menu"}
         >
           {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
