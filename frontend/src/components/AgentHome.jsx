@@ -9,6 +9,7 @@ import { fetchProperties } from "../lib/publicApi";
 import { WA_URL } from "./ChatWidget";
 import { formatRupiah, monthlyInstallment, priceValueOf } from "../lib/format";
 import { useContent } from "../content/SiteContent";
+import LangSwitcher from "./LangSwitcher";
 
 const Container = ({ className = "", children }) => (
   <div className={`max-w-7xl mx-auto px-4 md:px-6 ${className}`}>{children}</div>
@@ -152,10 +153,11 @@ function HomeHeader({ items }) {
             <img src={LOGO_WHITE} alt="Huniaja" className="h-8 md:h-9 w-auto" />
           </Link>
 
+          <LangSwitcher dark className="ml-auto md:ml-0 md:order-last" />
           <Link
             to={user ? "/akun" : "/login"}
             aria-label="Akun"
-            className="md:hidden ml-auto w-10 h-10 rounded-full border border-white/40 flex items-center justify-center"
+            className="md:hidden w-10 h-10 rounded-full border border-white/40 flex items-center justify-center"
           >
             <User className="w-5 h-5" />
           </Link>

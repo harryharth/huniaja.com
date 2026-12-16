@@ -78,7 +78,7 @@ function patchDomForTranslate() {
   };
 }
 
-export default function LangSwitcher({ className = "" }) {
+export default function LangSwitcher({ className = "", dark = false }) {
   const [open, setOpen] = useState(false);
   const [lang] = useState(readLang);
   const box = useRef(null);
@@ -117,7 +117,11 @@ export default function LangSwitcher({ className = "" }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label="Pilih bahasa"
-        className="h-10 px-3 rounded-lg border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-[#001DF3] hover:text-[#001DF3] transition"
+        className={
+          dark
+            ? "h-10 md:h-11 px-3 rounded-full border-2 border-white/80 text-white text-sm font-bold inline-flex items-center gap-1.5 hover:bg-white hover:text-[#001DF3] transition"
+            : "h-10 px-3 rounded-lg border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-[#001DF3] hover:text-[#001DF3] transition"
+        }
       >
         <Globe className="w-4 h-4" />
         <span>{current.short}</span>
