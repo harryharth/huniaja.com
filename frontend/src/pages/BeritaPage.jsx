@@ -109,7 +109,7 @@ export default function BeritaPage() {
           {featured && (
             <Link
               to={`/berita/${featured.slug}`}
-              className="mt-8 group grid grid-cols-1 lg:grid-cols-2 rounded-2xl overflow-hidden bg-[#000066]"
+              className="mt-8 group grid grid-cols-1 lg:grid-cols-2 rounded-2xl overflow-hidden bg-[#001DF3]"
             >
               <div className="aspect-[16/10] lg:aspect-auto overflow-hidden">
                 <img src={featured.image} alt="" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />

@@ -215,7 +215,7 @@ export default function BeritaDetailPage() {
       <ReadingProgress />
 
       {/* Kepala artikel */}
-      <section className="bg-[#001DF3]">
+      <section className="bg-[#001DF3] navy-decor">
         <Container className="pt-8 pb-12 md:pt-10 md:pb-16">
           <nav aria-label="Lokasi halaman" className="flex items-center gap-1.5 text-sm text-white/70">
             <Link to="/berita" className="inline-flex items-center gap-1.5 hover:text-white transition" data-testid="berita-detail-back">
@@ -311,7 +311,7 @@ export default function BeritaDetailPage() {
                   type="button"
                   onClick={askAgent}
                   data-testid="berita-detail-wa-btn"
-                  className="mt-5 h-12 px-6 rounded-lg bg-[#001DF3] text-white font-semibold inline-flex items-center gap-2 hover:bg-[#000066] transition"
+                  className="mt-5 h-12 px-6 rounded-lg bg-[#001DF3] text-white font-semibold inline-flex items-center gap-2 hover:bg-[#0016C0] transition"
                 >
                   <MessageCircle className="w-5 h-5" /> Tanya asisten Huniaja
                 </button>
@@ -345,7 +345,7 @@ export default function BeritaDetailPage() {
                   <button
                     type="button"
                     onClick={askAgent}
-                    className="mt-4 w-full h-10 rounded-lg bg-[#001DF3] text-white text-sm font-semibold hover:bg-[#000066] transition"
+                    className="mt-4 w-full h-10 rounded-lg bg-[#001DF3] text-white text-sm font-semibold hover:bg-[#0016C0] transition"
                   >
                     Mulai konsultasi
                   </button>

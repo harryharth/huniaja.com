@@ -256,7 +256,7 @@ export default function CariPropertiPage() {
                   Reset filter
                 </button>
 
-                <div className="rounded-xl bg-[#000066] p-5 text-white">
+                <div className="rounded-xl bg-[#001DF3] p-5 text-white">
                   <p className="font-bold">Belum menemukan yang cocok?</p>
                   <p className="mt-1 text-sm text-white/85">
                     Sampaikan kriteria Anda, agen kami carikan dari jaringan listing kami.
