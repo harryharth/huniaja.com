@@ -16,6 +16,7 @@ import KontakPage from "./pages/KontakPage";
 import SKPage from "./pages/SKPage";
 import KebijakanPrivasiPage from "./pages/KebijakanPrivasiPage";
 import FAQPage from "./pages/FAQPage";
+import KarirPage from "./pages/KarirPage";
 import BeritaPage from "./pages/BeritaPage";
 import BeritaDetailPage from "./pages/BeritaDetailPage";
 import CariPropertiPage from "./pages/CariPropertiPage";
@@ -43,10 +44,9 @@ function App() {
   );
 }
 
-// Halaman layanan lain (home service, digital marketing, investasi, AI, CSR, karir,
+// Halaman layanan lain (home service, digital marketing, investasi, AI, CSR,
 // kerjasama) sementara ditutup: website fokus sebagai agen penjualan properti.
 const RETIRED = [
-  "/karir",
   "/kerjasama",
   "/csr",
   "/ai-assistant",
@@ -73,6 +73,7 @@ function AppRoutes() {
       <Route path="/berita/:slug" element={<BeritaDetailPage />} />
       <Route path="/tentang-kami" element={<TentangKamiPage />} />
       <Route path="/kontak" element={<KontakPage />} />
+      <Route path="/karir" element={<KarirPage />} />
       <Route path="/faq" element={<FAQPage />} />
       <Route path="/pusat-bantuan" element={<Navigate to="/faq" replace />} />
       <Route path="/syarat-ketentuan" element={<SKPage />} />
