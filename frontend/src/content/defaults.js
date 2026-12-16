@@ -15,6 +15,7 @@ export const DEFAULTS = {
     youtube: "https://www.youtube.com/@Huniaja",
     tiktok: "https://www.tiktok.com/@huniajacom",
     facebook: "",
+    meta_pixel_id: "",
   },
 
   home: {
@@ -390,6 +391,7 @@ export const DEFAULTS = {
         body: [
           "Situs kami menyimpan sebagian kecil data di browser Anda, seperti pilihan bahasa, properti favorit, dan riwayat percakapan dengan asisten chat, agar Anda tidak perlu mengulang dari awal.",
           "Fitur pilihan bahasa menggunakan layanan Google Translate, yang memproses teks halaman sesuai kebijakan privasi Google.",
+          "Halaman promo yang kami iklankan dapat menggunakan Meta Pixel untuk mengukur efektivitas iklan di Facebook dan Instagram. Pixel mencatat kunjungan dan langkah yang Anda selesaikan di halaman tersebut, tanpa mengirimkan nama atau nomor WhatsApp Anda.",
           "Anda dapat menghapus data tersebut kapan saja melalui pengaturan browser.",
         ],
       },
