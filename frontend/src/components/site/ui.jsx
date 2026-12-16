@@ -111,7 +111,7 @@ export function Steps({ items, columns = 4 }) {
   return (
     <ol className={`grid grid-cols-1 sm:grid-cols-2 ${cols} gap-5`}>
       {items.map((s, i) => (
-        <li key={s.title} className="relative rounded-2xl bg-white border border-slate-200 p-6">
+        <li key={`${i}-${s.title}`} className="relative rounded-2xl bg-white border border-slate-200 p-6">
           <span className="text-[13px] font-extrabold text-[#001DF3]">
             {String(i + 1).padStart(2, "0")}
           </span>
@@ -126,8 +126,8 @@ export function Steps({ items, columns = 4 }) {
 export function FaqList({ items }) {
   return (
     <div className="divide-y divide-slate-200 border-y border-slate-200">
-      {items.map((f) => (
-        <details key={f.q} className="group py-5">
+      {items.map((f, i) => (
+        <details key={`${i}-${f.q}`} className="group py-5">
           <summary className="flex items-center justify-between gap-4 cursor-pointer list-none">
             <span className="text-[16px] font-bold text-[#000066]">{f.q}</span>
             <ChevronDown className="w-5 h-5 text-slate-500 shrink-0 transition group-open:rotate-180" />
