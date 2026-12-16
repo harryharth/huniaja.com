@@ -215,7 +215,7 @@ export default function BeritaDetailPage() {
       <ReadingProgress />
 
       {/* Kepala artikel */}
-      <section className="bg-[#001DF3] navy-decor">
+      <section className="bg-[#001DF3]">
         <Container className="pt-8 pb-12 md:pt-10 md:pb-16">
           <nav aria-label="Lokasi halaman" className="flex items-center gap-1.5 text-sm text-white/70">
             <Link to="/berita" className="inline-flex items-center gap-1.5 hover:text-white transition" data-testid="berita-detail-back">
