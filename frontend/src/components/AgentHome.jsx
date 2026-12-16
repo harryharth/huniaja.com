@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageCircle, Search, SlidersHorizontal, MapPin, Home, User } from "lucide-react";
-import Header from "./Header";
+import { CheckCircle2, MessageCircle, Search, ChevronDown, MapPin, Home, User } from "lucide-react";
 import Footer from "./Footer";
 import ListingCard from "./ListingCard";
-import { newListings, LOGO_BLUE } from "../mock";
+import { newListings, LOGO_WHITE } from "../mock";
 import { useAuth } from "../context/AuthContext";
 import { fetchProperties } from "../lib/publicApi";
 import { WA_URL } from "./ChatWidget";
@@ -26,7 +25,16 @@ const SectionTitle = ({ eyebrow, title, desc, align = "left" }) => (
   </div>
 );
 
-/* ------------------------ ATAS: SAPAAN, SEARCH, CHIP ------------------------ */
+/* ------------------------- HEADER BIRU + BANNER BESAR ------------------------- */
+const TOP_LINKS = [
+  { to: "/cari-properti", label: "Beli Properti" },
+  { to: "/titip-jual", label: "Titip Jual" },
+  { to: "/kpr", label: "Simulasi KPR" },
+  { to: "/berita", label: "Panduan" },
+  { to: "/tentang-kami", label: "Tentang Kami" },
+  { to: "/kontak", label: "Kontak" },
+];
+
 const PROMOS = [
   { id: "gp-z-hauz-limo-3", title: "DP cuma Rp5 juta, bebas semua biaya", sub: "Z Hauz Limo 3, Limo Depok" },
   { id: "gp-vertihauz-sawangan", title: "DP 0%, Rp5 juta langsung akad", sub: "Vertihauz Sawangan, Bojongsari Depok" },
@@ -34,66 +42,69 @@ const PROMOS = [
   { id: "gp-the-hauz-premiere", title: "Cluster 23 unit di Jakarta Selatan", sub: "The Hauz Premiere, Jagakarsa" },
 ];
 
-function PromoBanner({ items }) {
+function HeroBanner({ items }) {
   const track = useRef(null);
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
   const slides = PROMOS.map((p) => ({ ...p, item: items.find((i) => i.id === p.id) })).filter((p) => p.item);
 
-  const onScroll = () => {
-    const el = track.current;
-    if (!el || !el.firstElementChild) return;
-    const w = el.firstElementChild.getBoundingClientRect().width + 12;
-    setActive(Math.min(slides.length - 1, Math.round(el.scrollLeft / w)));
-  };
   const goTo = (i) => {
     const el = track.current;
     if (!el || !el.children[i]) return;
     el.scrollTo({ left: el.children[i].offsetLeft - el.offsetLeft, behavior: "smooth" });
   };
+  const onScroll = () => {
+    const el = track.current;
+    if (!el) return;
+    setActive(Math.min(slides.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
+  };
+
+  // Geser otomatis tiap 6 detik (berhenti saat disentuh/hover, dan bila pengguna memilih kurangi animasi)
+  useEffect(() => {
+    if (paused || slides.length < 2) return undefined;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const t = setInterval(() => goTo((active + 1) % slides.length), 6000);
+    return () => clearInterval(t);
+  }, [active, paused, slides.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!slides.length) return null;
   return (
-    <div className="mt-5">
+    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onTouchStart={() => setPaused(true)}>
       <div
         ref={track}
         onScroll={onScroll}
-        className="flex gap-3 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex overflow-x-auto snap-x snap-mandatory rounded-[28px] md:rounded-[72px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {slides.map(({ id, title, sub, item }) => (
           <Link
             key={id}
             to={`/properti/${id}`}
-            className="snap-start shrink-0 w-[88%] sm:w-[62%] lg:w-[calc(50%-6px)] relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#3A57FF] via-[#001DF3] to-[#000A8A] p-5 md:p-7 min-h-[168px] md:min-h-[230px] flex focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#001DF3]"
+            className="snap-start shrink-0 w-full relative h-[190px] sm:h-[260px] md:h-[340px] overflow-hidden rounded-[28px] md:rounded-[72px] bg-[#000A8A] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-white"
           >
-            <svg aria-hidden="true" viewBox="0 0 400 200" preserveAspectRatio="none" className="absolute inset-0 w-full h-full opacity-[0.18]">
-              <path d="M-10 150 C 80 90, 160 200, 260 120 S 380 60, 420 90" fill="none" stroke="white" strokeWidth="18" />
-              <path d="M-10 190 C 90 130, 170 230, 270 160 S 390 110, 420 130" fill="none" stroke="white" strokeWidth="8" />
-            </svg>
-            <div className="relative z-10 w-[56%] flex flex-col">
-              <p className="text-white text-[18px] md:text-[26px] font-extrabold leading-[1.2] tracking-[-0.01em]">{title}</p>
-              <p className="mt-1.5 text-white/80 text-[12.5px] md:text-[15px] leading-snug">{sub}</p>
-              <span className="mt-auto pt-4">
-                <span className="inline-flex items-center h-9 md:h-11 px-4 md:px-5 rounded-xl bg-white text-[#000066] text-[13px] md:text-sm font-bold shadow-[0_6px_16px_-6px_rgba(0,0,0,0.4)]">
+            <img src={item.image} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#000066]/95 via-[#001DF3]/70 to-transparent" />
+            <div className="relative h-full flex flex-col justify-center px-6 sm:px-10 md:px-20 max-w-[72%] md:max-w-[58%]">
+              <p className="text-white text-[20px] sm:text-[30px] md:text-[46px] font-extrabold leading-[1.1] tracking-[-0.02em]">
+                {title}
+              </p>
+              <p className="mt-2 md:mt-3 text-white/85 text-[13px] sm:text-base md:text-lg">{sub}</p>
+              <span className="mt-4 md:mt-6">
+                <span className="inline-flex items-center h-9 md:h-12 px-4 md:px-6 rounded-full bg-[#00B512] text-white text-[13px] md:text-[15px] font-bold">
                   Lihat rumahnya
                 </span>
               </span>
             </div>
-            <img
-              src={item.image}
-              alt=""
-              loading="lazy"
-              className="absolute right-[-5%] bottom-[10%] md:bottom-[12%] w-[48%] aspect-[4/3] object-cover rounded-2xl border-[3px] border-white/90 rotate-[-4deg] shadow-[0_16px_32px_-12px_rgba(0,0,40,0.6)]"
-            />
           </Link>
         ))}
       </div>
-      <div className="mt-3 flex justify-center gap-1.5 lg:hidden">
+      <div className="mt-4 flex justify-center gap-1.5">
         {slides.map((s, i) => (
           <button
             key={s.id}
             onClick={() => goTo(i)}
             aria-label={`Promo ${i + 1}`}
-            className={`h-2 rounded-full transition-all ${i === active ? "w-5 bg-[#001DF3]" : "w-2 bg-[#001DF3]/25"}`}
+            aria-current={i === active}
+            className={`h-2 rounded-full transition-all ${i === active ? "w-6 bg-white" : "w-2 bg-white/40 hover:bg-white/70"}`}
           />
         ))}
       </div>
@@ -101,11 +112,108 @@ function PromoBanner({ items }) {
   );
 }
 
-function AppHome() {
+function HomeHeader({ items }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [items, setItems] = useState(newListings);
+  const [mode, setMode] = useState("beli");
   const [query, setQuery] = useState("");
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (mode === "jual") return navigate("/titip-jual");
+    const q = query.trim();
+    navigate(q ? `/cari-properti?q=${encodeURIComponent(q)}` : "/cari-properti");
+  };
+
+  return (
+    <header className="bg-[#001DF3] text-white pb-8 md:pb-10">
+      <h1 className="sr-only">Huniaja, agen properti untuk beli dan jual rumah</h1>
+      {/* Link kecil di atas (desktop) */}
+      <nav aria-label="Menu cepat" className="hidden md:block border-b border-white/10">
+        <ul className="max-w-7xl mx-auto px-6 h-9 flex items-center justify-center gap-7 text-[12.5px] text-white/80">
+          {TOP_LINKS.map((l) => (
+            <li key={l.to}>
+              <Link to={l.to} className="hover:text-white">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <Container>
+        {/* Logo + search + tombol */}
+        <div className="pt-4 md:pt-5 flex flex-wrap md:flex-nowrap items-center gap-3 md:gap-5">
+          <Link to="/" aria-label="Huniaja - Beranda" className="shrink-0">
+            <img src={LOGO_WHITE} alt="Huniaja" className="h-8 md:h-9 w-auto" />
+          </Link>
+
+          <Link
+            to={user ? "/akun" : "/login"}
+            aria-label="Akun"
+            className="md:hidden ml-auto w-10 h-10 rounded-full border border-white/40 flex items-center justify-center"
+          >
+            <User className="w-5 h-5" />
+          </Link>
+
+          <form
+            onSubmit={submit}
+            role="search"
+            className="order-last md:order-none basis-full md:basis-auto md:flex-1 h-12 flex items-center rounded-full bg-white pl-1.5 pr-1.5 focus-within:ring-4 focus-within:ring-white/40"
+          >
+            <label className="relative shrink-0">
+              <span className="sr-only">Jenis pencarian</span>
+              <select
+                value={mode}
+                onChange={(e) => setMode(e.target.value)}
+                className="appearance-none h-9 pl-4 pr-8 rounded-full bg-[#001DF3] text-white text-[13px] font-bold cursor-pointer outline-none"
+              >
+                <option value="beli">Beli</option>
+                <option value="jual">Jual</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white" />
+            </label>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={mode === "jual" ? "Titip jual rumah Anda lewat agen" : 'Cari "rumah di Depok"'}
+              aria-label="Cari lokasi atau nama perumahan"
+              className="flex-1 min-w-0 h-full px-3 bg-transparent outline-none text-[15px] text-slate-800 placeholder:text-slate-400"
+            />
+            <button
+              type="submit"
+              aria-label="Cari"
+              className="shrink-0 w-9 h-9 rounded-full text-[#000066] flex items-center justify-center hover:bg-slate-100"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+          </form>
+
+          <Link
+            to="/titip-jual"
+            className="hidden md:inline-flex shrink-0 h-11 px-5 rounded-full bg-[#00B512] text-white text-sm font-bold items-center hover:bg-[#009E0F] transition-colors"
+          >
+            Titip Jual Rumah
+          </Link>
+          <Link
+            to={user ? "/akun" : "/login"}
+            className="hidden md:inline-flex shrink-0 h-11 px-5 rounded-full border-2 border-white/80 text-white text-sm font-bold items-center hover:bg-white hover:text-[#001DF3] transition-colors"
+          >
+            {user ? "Akun Saya" : "Daftar / Masuk"}
+          </Link>
+        </div>
+
+        <div className="mt-5 md:mt-7">
+          <HeroBanner items={items} />
+        </div>
+      </Container>
+    </header>
+  );
+}
+
+/* ------------------------------ CHIP + LISTING ------------------------------ */
+function AppHome() {
+  const [items, setItems] = useState(newListings);
   const [city, setCity] = useState("Semua");
 
   useEffect(() => {
@@ -127,105 +235,54 @@ function AppHome() {
       .sort((a, b) => priceValueOf(a) - priceValueOf(b));
   }, [items, city]);
 
-  const submit = (e) => {
-    e.preventDefault();
-    const q = query.trim();
-    navigate(q ? `/cari-properti?q=${encodeURIComponent(q)}` : "/cari-properti");
-  };
-
-  const firstName = (user?.name || "").split(" ")[0];
   const seeAll = city === "Semua" ? "/cari-properti" : `/cari-properti?q=${encodeURIComponent(city)}`;
 
   return (
-    <section className="bg-[#F4F7FE] pt-4 lg:pt-10 pb-12 md:pb-16">
-      <Container>
-        {/* Baris sapaan (HP) */}
-        <div className="lg:hidden flex items-center justify-between">
-          <Link to="/" aria-label="Huniaja - Beranda">
-            <img src={LOGO_BLUE} alt="Huniaja" className="h-8 w-auto" />
-          </Link>
-          <Link
-            to={user ? "/akun" : "/login"}
-            aria-label="Akun"
-            className="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-[#000066]"
-          >
-            <User className="w-5 h-5" />
-          </Link>
-        </div>
+    <>
+      <HomeHeader items={items} />
+      <section className="bg-[#F4F7FE] pt-8 md:pt-12 pb-12 md:pb-16">
+        <Container>
+          <div className="flex items-end justify-between gap-4">
+            <h2 className="text-[19px] md:text-[26px] font-extrabold text-[#000066] tracking-[-0.01em]">
+              {city === "Semua" ? "Properti pilihan" : `Rumah di ${city}`}
+            </h2>
+            <Link to={seeAll} className="shrink-0 text-[13.5px] md:text-[15px] font-bold text-[#001DF3] hover:text-[#000066]">
+              Lihat semua ({featured.length})
+            </Link>
+          </div>
 
-        <div className="mt-5 lg:mt-0">
-          <p className="text-[13px] md:text-sm text-slate-500">
-            {firstName ? `Halo, ${firstName} 👋` : "Selamat datang di Huniaja 👋"}
-          </p>
-          <h1 className="mt-0.5 text-[22px] md:text-[32px] font-extrabold text-[#000066] tracking-[-0.02em] leading-tight">
-            Mau cari rumah di mana?
-          </h1>
-        </div>
+          {/* Chip lokasi */}
+          <div className="mt-4 -mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {cities.map((c) => {
+              const on = c === city;
+              return (
+                <button
+                  key={c}
+                  onClick={() => setCity(c)}
+                  aria-pressed={on}
+                  className={`shrink-0 h-10 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13.5px] font-semibold border transition-colors ${
+                    on
+                      ? "bg-[#001DF3] text-white border-[#001DF3]"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-[#001DF3]"
+                  }`}
+                >
+                  {c === "Semua" ? <Home className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
+                  {c === "Semua" ? "Semua lokasi" : c}
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Search + tombol filter */}
-        <form onSubmit={submit} className="mt-4 flex gap-2.5 md:max-w-2xl">
-          <label className="flex-1 h-12 md:h-14 flex items-center gap-2.5 px-4 rounded-2xl bg-white border border-slate-200 focus-within:border-[#001DF3] shadow-[0_6px_20px_-14px_rgba(0,0,102,0.4)]">
-            <Search className="w-5 h-5 text-slate-400 shrink-0" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari lokasi atau nama perumahan"
-              aria-label="Cari lokasi atau nama perumahan"
-              className="w-full bg-transparent outline-none text-[15px] text-slate-800 placeholder:text-slate-400"
-            />
-          </label>
-          <button
-            type="submit"
-            aria-label="Cari dan filter properti"
-            className="w-12 h-12 md:w-14 md:h-14 shrink-0 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-[#001DF3] hover:border-[#001DF3] shadow-[0_6px_20px_-14px_rgba(0,0,102,0.4)]"
-          >
-            <SlidersHorizontal className="w-5 h-5" />
-          </button>
-        </form>
-
-        {/* Chip lokasi */}
-        <div className="mt-4 -mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {cities.map((c) => {
-            const on = c === city;
-            return (
-              <button
-                key={c}
-                onClick={() => setCity(c)}
-                aria-pressed={on}
-                className={`shrink-0 h-10 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-[13.5px] font-semibold border transition-colors ${
-                  on
-                    ? "bg-[#001DF3] text-white border-[#001DF3] shadow-[0_6px_14px_-6px_rgba(0,29,243,0.7)]"
-                    : "bg-white text-slate-700 border-slate-200 hover:border-[#001DF3]"
-                }`}
-              >
-                {c === "Semua" ? <Home className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
-                {c === "Semua" ? "Semua lokasi" : c}
-              </button>
-            );
-          })}
-        </div>
-
-        <PromoBanner items={items} />
-
-        {/* Properti pilihan */}
-        <div className="mt-8 md:mt-12 flex items-end justify-between gap-4">
-          <h2 className="text-[19px] md:text-[26px] font-extrabold text-[#000066] tracking-[-0.01em]">
-            {city === "Semua" ? "Properti pilihan" : `Rumah di ${city}`}
-          </h2>
-          <Link to={seeAll} className="shrink-0 text-[13.5px] md:text-[15px] font-bold text-[#001DF3] hover:text-[#000066]">
-            Lihat semua ({featured.length})
-          </Link>
-        </div>
-
-        <div className="mt-4 -mx-4 px-4 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {featured.slice(0, 8).map((item) => (
-            <div key={item.id} className="snap-start shrink-0 w-[68%] sm:w-[45%] md:w-auto">
-              <ListingCard item={item} />
-            </div>
-          ))}
-        </div>
-      </Container>
-    </section>
+          <div className="mt-5 -mx-4 px-4 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {featured.slice(0, 8).map((item) => (
+              <div key={item.id} className="snap-start shrink-0 w-[68%] sm:w-[45%] md:w-auto">
+                <ListingCard item={item} />
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+    </>
   );
 }
 
@@ -458,9 +515,6 @@ export function FloatingWhatsApp() {
 export default function AgentHome() {
   return (
     <div className="min-h-screen bg-white">
-      <div className="hidden lg:block sticky top-0 z-50">
-        <Header />
-      </div>
       <main>
         <AppHome />
         <Journey />
