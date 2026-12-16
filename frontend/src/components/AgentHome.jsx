@@ -101,7 +101,7 @@ function Finder() {
   return (
     <section className="bg-white pt-12 md:pt-20 pb-16 md:pb-24">
       <Container>
-        <h1 className="max-w-[17ch] text-[clamp(1.875rem,6vw,4.5rem)] font-extrabold text-[#000066] leading-[1.18] tracking-[-0.03em]">
+        <h1 className="max-w-[21ch] text-[clamp(1.875rem,6vw,4.5rem)] font-extrabold text-[#000066] leading-[1.18] tracking-[-0.03em]">
           Saya cari rumah di{" "}
           <Blank label="Pilih lokasi" value={cityValue} options={cityOptions} onChange={setCity} />, harga{" "}
           <Blank label="Pilih budget" value={budget} options={BUDGETS} onChange={setBudget} />.
