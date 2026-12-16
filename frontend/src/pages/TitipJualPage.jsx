@@ -152,7 +152,7 @@ export default function TitipJualPage() {
       </section>
 
       {/* Solusi */}
-      <section className="py-16 md:py-24 bg-[#001DF3]">
+      <section className="py-16 md:py-24 bg-[#001DF3] navy-decor">
         <Container>
           <SectionTitle
             light

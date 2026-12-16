@@ -131,7 +131,7 @@ function HomeHeader({ items }) {
   };
 
   return (
-    <header className="bg-[#001DF3] text-white pb-8 md:pb-10">
+    <header className="bg-[#001DF3] navy-decor text-white pb-8 md:pb-10">
       <h1 className="sr-only">Huniaja, agen properti untuk beli dan jual rumah</h1>
       {/* Link kecil di atas (desktop) */}
       <nav aria-label="Menu cepat" className="hidden md:block border-b border-white/10">
@@ -397,7 +397,7 @@ function Journey() {
 function Closing() {
   const home = useContent("home");
   return (
-    <section className="bg-[#001DF3] py-16 md:py-20">
+    <section className="bg-[#001DF3] navy-decor py-16 md:py-20">
       <Container className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
         <div className="max-w-xl">
           <h2 className="text-[28px] md:text-[40px] font-extrabold text-white leading-tight tracking-[-0.02em]">
