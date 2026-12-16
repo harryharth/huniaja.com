@@ -214,7 +214,7 @@ export function Select({ value, onChange, options, className = "" }) {
 
 export function Toggle({ checked, onChange, label }) {
   return (
-    <label className="inline-flex items-center gap-3 cursor-pointer select-none">
+    <label className="flex w-fit items-center gap-3 cursor-pointer select-none">
       <span className="relative">
         <input type="checkbox" className="sr-only peer" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
         <span className="block w-10 h-6 rounded-full bg-slate-300 peer-checked:bg-[#00B512] transition" />

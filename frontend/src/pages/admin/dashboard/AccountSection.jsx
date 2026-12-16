@@ -132,10 +132,20 @@ function AdminsPanel() {
           <TextInput value={f.name} onChange={set("name")} autoComplete="off" />
         </Field>
         <Field label="Email">
-          <TextInput type="email" value={f.email} onChange={set("email")} autoComplete="off" />
+          {/* type="text" + nama unik supaya Chrome tidak mengisi email login Anda di sini */}
+          <TextInput
+            type="text"
+            inputMode="email"
+            name="admin-baru-email"
+            value={f.email}
+            onChange={set("email")}
+            autoComplete="off"
+            data-lpignore="true"
+            placeholder="nama@email.com"
+          />
         </Field>
         <Field label="Password awal" hint="Minimal 8 karakter">
-          <TextInput type="password" value={f.password} onChange={set("password")} autoComplete="new-password" />
+          <TextInput type="password" name="admin-baru-password" value={f.password} onChange={set("password")} autoComplete="new-password" data-lpignore="true" />
         </Field>
       </div>
       <Button className="mt-4" variant="dark" icon={UserPlus} onClick={add} loading={adding} disabled={!f.email || f.password.length < 8}>
