@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageCircle, Search, ChevronDown, MapPin, Home, User } from "lucide-react";
+import { CheckCircle2, MessageCircle, Search, ChevronDown, User, Zap, Flame } from "lucide-react";
 import Footer from "./Footer";
 import ListingCard from "./ListingCard";
 import { newListings, LOGO_WHITE } from "../mock";
@@ -217,7 +217,44 @@ function HomeHeader({ items }) {
   );
 }
 
-/* ------------------------------ CHIP + LISTING ------------------------------ */
+/* --------------------------- LISTING BARU & POPULER --------------------------- */
+// Tanggal tayang: pakai created_at dari backend; kalau belum ada, dari folder upload foto (…/uploads/2026/10/…)
+const listedAt = (i) => {
+  if (i.created_at) return String(i.created_at);
+  const m = String(i.image || "").match(/uploads\/(\d{4})\/(\d{2})\//);
+  return m ? `${m[1]}-${m[2]}` : "";
+};
+
+// Angka DP dari teks promo, mis. "DP Rp5 juta" -> 5 (juta). Tidak ada -> tak terhingga
+const dpOf = (i) => {
+  const txt = (i.highlights || []).join(" ");
+  if (/DP 0%/i.test(txt)) return 0;
+  const m = txt.match(/DP\s*Rp\s?(\d+)\s*juta/i);
+  return m ? Number(m[1]) : Infinity;
+};
+
+// Judul bergaya referensi: miring, kapital, dengan ikon
+function SectionHeading({ children, Icon, iconClass }) {
+  return (
+    <h2 className="flex items-center gap-1.5 text-[20px] md:text-[26px] font-extrabold italic uppercase tracking-[-0.01em] text-[#001DF3]">
+      {children}
+      <Icon className={`w-6 h-6 md:w-7 md:h-7 ${iconClass}`} aria-hidden="true" />
+    </h2>
+  );
+}
+
+function CardRow({ list }) {
+  return (
+    <div className="mt-5 -mx-4 px-4 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {list.map((item) => (
+        <div key={item.id} className="snap-start shrink-0 w-[68%] sm:w-[45%] md:w-auto">
+          <ListingCard item={item} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function AppHome() {
   const [items, setItems] = useState(newListings);
   const [city, setCity] = useState("Semua");
@@ -232,59 +269,90 @@ function AppHome() {
     };
   }, []);
 
-  const cities = useMemo(() => ["Semua", ...Array.from(new Set(items.map((i) => i.city).filter(Boolean)))], [items]);
-  const featured = useMemo(() => {
+  const unique = useMemo(() => {
     const seen = new Set();
-    return items
-      .filter((i) => (seen.has(i.id) ? false : seen.add(i.id)))
-      .filter((i) => city === "Semua" || i.city === city)
-      .sort((a, b) => priceValueOf(a) - priceValueOf(b));
-  }, [items, city]);
+    return items.filter((i) => (seen.has(i.id) ? false : seen.add(i.id)));
+  }, [items]);
+
+  const cities = useMemo(() => ["Semua", ...Array.from(new Set(unique.map((i) => i.city).filter(Boolean)))], [unique]);
+
+  const newest = useMemo(
+    () =>
+      unique
+        .filter((i) => city === "Semua" || i.city === city)
+        .sort((a, b) => listedAt(b).localeCompare(listedAt(a)) || priceValueOf(a) - priceValueOf(b)),
+    [unique, city]
+  );
+
+  const popular = useMemo(
+    () => [...unique].sort((a, b) => dpOf(a) - dpOf(b) || priceValueOf(a) - priceValueOf(b)).slice(0, 4),
+    [unique]
+  );
 
   const seeAll = city === "Semua" ? "/cari-properti" : `/cari-properti?q=${encodeURIComponent(city)}`;
 
   return (
     <>
-      <HomeHeader items={items} />
-      <section className="bg-[#F4F7FE] pt-8 md:pt-12 pb-12 md:pb-16">
+      <HomeHeader items={unique} />
+
+      {/* LISTING BARU */}
+      <section className="bg-white pt-10 md:pt-14">
         <Container>
-          <div className="flex items-end justify-between gap-4">
-            <h2 className="text-[19px] md:text-[26px] font-extrabold text-[#000066] tracking-[-0.01em]">
-              {city === "Semua" ? "Properti pilihan" : `Rumah di ${city}`}
-            </h2>
-            <Link to={seeAll} className="shrink-0 text-[13.5px] md:text-[15px] font-bold text-[#001DF3] hover:text-[#000066]">
-              Lihat semua ({featured.length})
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <SectionHeading Icon={Zap} iconClass="text-[#00B512] fill-[#00B512]">
+              Listing baru
+            </SectionHeading>
+            <div className="-mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {cities.map((c) => {
+                const on = c === city;
+                return (
+                  <button
+                    key={c}
+                    onClick={() => setCity(c)}
+                    aria-pressed={on}
+                    className={`shrink-0 h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold border transition-colors ${
+                      on
+                        ? "bg-[#001DF3] text-white border-[#001DF3]"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-[#001DF3]"
+                    }`}
+                  >
+                    {c === "Semua" ? "Semua lokasi" : c}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">Proyek yang baru dipasarkan developer partner kami.</p>
+
+          <CardRow list={newest.slice(0, 4)} />
+
+          <div className="mt-5 flex justify-end">
+            <Link to={seeAll} className="text-[14px] font-bold text-[#001DF3] hover:text-[#000066]">
+              Lihat semua listing ({newest.length})
             </Link>
           </div>
+        </Container>
+      </section>
 
-          {/* Chip lokasi */}
-          <div className="mt-4 -mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {cities.map((c) => {
-              const on = c === city;
-              return (
-                <button
-                  key={c}
-                  onClick={() => setCity(c)}
-                  aria-pressed={on}
-                  className={`shrink-0 h-10 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13.5px] font-semibold border transition-colors ${
-                    on
-                      ? "bg-[#001DF3] text-white border-[#001DF3]"
-                      : "bg-white text-slate-700 border-slate-200 hover:border-[#001DF3]"
-                  }`}
+      {/* POPULER */}
+      <section className="bg-white pt-8 md:pt-10 pb-12 md:pb-16">
+        <Container>
+          <div className="rounded-[28px] md:rounded-[36px] bg-[#EEF1FF] p-4 md:p-7">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <SectionHeading Icon={Flame} iconClass="text-orange-500 fill-orange-400">
+                Populer
+              </SectionHeading>
+              <div className="flex items-center justify-between md:justify-end gap-4">
+                <p className="text-sm text-slate-600">Rumah dengan DP paling ringan untuk mulai punya rumah</p>
+                <Link
+                  to="/cari-properti"
+                  className="shrink-0 h-9 px-4 rounded-full bg-[#00B512] text-white text-[13px] font-bold inline-flex items-center hover:bg-[#009E0F] transition-colors"
                 >
-                  {c === "Semua" ? <Home className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
-                  {c === "Semua" ? "Semua lokasi" : c}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-5 -mx-4 px-4 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {featured.slice(0, 8).map((item) => (
-              <div key={item.id} className="snap-start shrink-0 w-[68%] sm:w-[45%] md:w-auto">
-                <ListingCard item={item} />
+                  Lihat semua
+                </Link>
               </div>
-            ))}
+            </div>
+            <CardRow list={popular} />
           </div>
         </Container>
       </section>
