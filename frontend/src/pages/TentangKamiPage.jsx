@@ -78,7 +78,7 @@ export default function TentangKamiPage() {
 
       {/* Nilai */}
       {values.length > 0 && (
-        <section className="py-16 md:py-24 bg-[#000066]">
+        <section className="py-16 md:py-24 bg-[#001DF3]">
           <Container>
             <SectionTitle light eyebrow="Yang kami pegang" title={c.values_title} />
             <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

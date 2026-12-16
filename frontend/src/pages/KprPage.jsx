@@ -48,7 +48,7 @@ export default function KprPage() {
             {DOCS.map(({ Icon, title, items }, i) => (
               <div key={`${i}-${title}`} className="rounded-2xl bg-white border border-slate-200 p-6 md:p-8">
                 <div className="flex items-center gap-3">
-                  <span className="w-11 h-11 rounded-xl bg-[#000066] text-white flex items-center justify-center">
+                  <span className="w-11 h-11 rounded-xl bg-[#001DF3] text-white flex items-center justify-center">
                     <Icon className="w-5 h-5" />
                   </span>
                   <h3 className="text-lg font-bold text-[#000066]">{title}</h3>

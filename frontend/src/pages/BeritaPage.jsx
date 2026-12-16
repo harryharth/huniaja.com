@@ -97,8 +97,8 @@ export default function BeritaPage() {
                 }}
                 className={`h-9 px-4 rounded-full text-sm font-semibold border whitespace-nowrap transition ${
                   cat === c
-                    ? "bg-[#000066] text-white border-[#000066]"
-                    : "bg-white text-slate-700 border-slate-300 hover:border-[#000066]"
+                    ? "bg-[#001DF3] text-white border-[#001DF3]"
+                    : "bg-white text-slate-700 border-slate-300 hover:border-[#001DF3]"
                 }`}
               >
                 {c}
@@ -109,7 +109,7 @@ export default function BeritaPage() {
           {featured && (
             <Link
               to={`/berita/${featured.slug}`}
-              className="mt-8 group grid grid-cols-1 lg:grid-cols-2 rounded-2xl overflow-hidden bg-[#000066]"
+              className="mt-8 group grid grid-cols-1 lg:grid-cols-2 rounded-2xl overflow-hidden bg-[#001DF3]"
             >
               <div className="aspect-[16/10] lg:aspect-auto overflow-hidden">
                 <img src={featured.image} alt="" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
@@ -156,7 +156,7 @@ export default function BeritaPage() {
             <div className="mt-10 text-center">
               <button
                 onClick={() => setShown((s) => s + PER_PAGE)}
-                className="h-12 px-6 rounded-lg border border-[#000066] text-[#000066] font-semibold hover:bg-[#000066] hover:text-white transition"
+                className="h-12 px-6 rounded-lg border border-[#001DF3] text-[#000066] font-semibold hover:bg-[#001DF3] hover:text-white transition"
               >
                 Muat lebih banyak
               </button>
