@@ -149,7 +149,7 @@ export function CtaBand({
   return (
     <section className="bg-white py-16 md:py-20">
       <Container>
-        <div className="relative overflow-hidden rounded-2xl bg-[#001DF3] navy-decor px-6 py-12 md:px-14 md:py-14 flex flex-col lg:flex-row lg:items-center gap-8 lg:justify-between">
+        <div className="relative overflow-hidden rounded-2xl bg-[#001DF3] px-6 py-12 md:px-14 md:py-14 flex flex-col lg:flex-row lg:items-center gap-8 lg:justify-between">
           <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#001DF3]/40 blur-3xl" />
           <div className="relative max-w-xl">
             <h2 className="text-2xl md:text-[32px] font-extrabold text-white leading-tight tracking-tight">

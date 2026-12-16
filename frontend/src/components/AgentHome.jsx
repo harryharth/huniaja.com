@@ -131,7 +131,7 @@ function HomeHeader({ items }) {
   };
 
   return (
-    <header className="bg-[#001DF3] navy-decor text-white pb-8 md:pb-10">
+    <header className="bg-[#001DF3] text-white pb-8 md:pb-10">
       <h1 className="sr-only">Huniaja, agen properti untuk beli dan jual rumah</h1>
       {/* Link kecil di atas (desktop) */}
       <nav aria-label="Menu cepat" className="hidden md:block border-b border-white/10">
@@ -397,13 +397,13 @@ function Journey() {
 function Closing() {
   const home = useContent("home");
   return (
-    <section className="bg-[#001DF3] navy-decor py-16 md:py-20">
+    <section className="bg-white border-t border-slate-200 py-16 md:py-20">
       <Container className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
         <div className="max-w-xl">
-          <h2 className="text-[28px] md:text-[40px] font-extrabold text-white leading-tight tracking-[-0.02em]">
+          <h2 className="text-[28px] md:text-[40px] font-extrabold text-[#000066] leading-tight tracking-[-0.02em]">
             {home.closing_title}
           </h2>
-          <p className="mt-3 text-[17px] text-white/75 leading-relaxed">{home.closing_text}</p>
+          <p className="mt-3 text-[17px] text-slate-600 leading-relaxed">{home.closing_text}</p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-5 shrink-0">
           <a
@@ -416,7 +416,7 @@ function Closing() {
           </a>
           <Link
             to="/titip-jual"
-            className="text-white font-semibold underline underline-offset-4 decoration-white/40 hover:decoration-white"
+            className="text-[#001DF3] font-semibold underline underline-offset-4 decoration-[#001DF3]/40 hover:decoration-[#001DF3]"
           >
             Mau jual rumah? Titip jual
           </Link>
