@@ -8,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { fetchProperties } from "../lib/publicApi";
 import { WA_URL } from "./ChatWidget";
 import { formatRupiah, monthlyInstallment, priceValueOf } from "../lib/format";
+import { useContent } from "../content/SiteContent";
 
 const Container = ({ className = "", children }) => (
   <div className={`max-w-7xl mx-auto px-4 md:px-6 ${className}`}>{children}</div>
@@ -35,18 +36,15 @@ const TOP_LINKS = [
   { to: "/kontak", label: "Kontak" },
 ];
 
-const PROMOS = [
-  { id: "gp-z-hauz-limo-3", title: "DP cuma Rp5 juta, bebas semua biaya", sub: "Z Hauz Limo 3, Limo Depok" },
-  { id: "gp-vertihauz-sawangan", title: "DP 0%, Rp5 juta langsung akad", sub: "Vertihauz Sawangan, Bojongsari Depok" },
-  { id: "gp-z-hauz-limo-2", title: "Diskon cicilan sampai Rp5 juta/bln", sub: "Z Hauz Limo 2, Limo Depok" },
-  { id: "gp-the-hauz-premiere", title: "Cluster 23 unit di Jakarta Selatan", sub: "The Hauz Premiere, Jagakarsa" },
-];
-
+// Slide banner diatur dari dashboard (Banner beranda); bawaannya ada di content/defaults.js
 function HeroBanner({ items }) {
+  const home = useContent("home");
   const track = useRef(null);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const slides = PROMOS.map((p) => ({ ...p, item: items.find((i) => i.id === p.id) })).filter((p) => p.item);
+  const slides = (home.slides || [])
+    .map((p, n) => ({ ...p, id: p.property_id, key: `${p.property_id}-${n}`, item: items.find((i) => i.id === p.property_id) }))
+    .filter((p) => p.item && p.title);
 
   const goTo = (i) => {
     const el = track.current;
@@ -75,13 +73,13 @@ function HeroBanner({ items }) {
         onScroll={onScroll}
         className="flex overflow-x-auto snap-x snap-mandatory rounded-[28px] md:rounded-[72px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {slides.map(({ id, title, sub, item }) => (
+        {slides.map(({ key, id, title, sub, image, item }) => (
           <Link
-            key={id}
+            key={key}
             to={`/properti/${id}`}
             className="snap-start shrink-0 w-full relative h-[190px] sm:h-[260px] md:h-[340px] overflow-hidden rounded-[28px] md:rounded-[72px] bg-[#000A8A] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-white"
           >
-            <img src={item.image} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            <img src={image || item.image} alt="" className="absolute inset-0 w-full h-full object-cover" />
             <div
               className="absolute inset-0"
               style={{
@@ -96,7 +94,7 @@ function HeroBanner({ items }) {
               <p className="mt-2 md:mt-3 text-white/85 text-[13px] sm:text-base md:text-lg">{sub}</p>
               <span className="mt-4 md:mt-6">
                 <span className="inline-flex items-center h-9 md:h-12 px-4 md:px-6 rounded-full bg-[#00B512] text-white text-[13px] md:text-[15px] font-bold">
-                  Lihat rumahnya
+                  {home.slide_button}
                 </span>
               </span>
             </div>
@@ -106,7 +104,7 @@ function HeroBanner({ items }) {
       <div className="mt-4 flex justify-center gap-1.5">
         {slides.map((s, i) => (
           <button
-            key={s.id}
+            key={s.key}
             onClick={() => goTo(i)}
             aria-label={`Promo ${i + 1}`}
             aria-current={i === active}
@@ -349,23 +347,18 @@ function AppHome() {
 }
 
 /* --------------------------- ALUR: CHAT SAMPAI KUNCI --------------------------- */
-const STEPS = [
-  { title: "Ceritakan kebutuhan", text: "Chat agen lewat WhatsApp: lokasi, budget, dan jumlah kamar yang Anda cari." },
-  { title: "Survei bareng agen", text: "Kami atur jadwal dan menemani Anda melihat rumahnya langsung." },
-  { title: "Urus KPR & dokumen", text: "Kami bandingkan program bank dan cek legalitas rumah sebelum Anda membayar." },
-  { title: "Akad & terima kunci", text: "Kami dampingi sampai tanda tangan akad dan serah terima kunci." },
-];
-
 function Journey() {
+  const home = useContent("home");
+  const STEPS = home.steps || [];
   return (
     <section className="bg-[#F2F4FB] py-16 md:py-24">
       <Container>
         <h2 className="max-w-[20ch] text-[28px] md:text-[40px] font-extrabold text-[#000066] leading-tight tracking-[-0.02em]">
-          Dari chat pertama sampai terima kunci
+          {home.journey_title}
         </h2>
         <ol className="mt-10 md:mt-14 grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-6">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="relative md:pr-4">
+            <li key={`${i}-${s.title}`} className="relative md:pr-4">
               {/* garis penghubung antar langkah */}
               <span
                 aria-hidden="true"
@@ -380,7 +373,7 @@ function Journey() {
                 <div className="md:mt-5">
                   <h3 className="text-lg font-extrabold text-[#000066]">{s.title}</h3>
                   <p className="mt-1.5 text-[15px] text-slate-600 leading-relaxed">{s.text}</p>
-                  {i === 2 && (
+                  {/KPR/i.test(s.title || "") && (
                     <Link
                       to="/kpr"
                       className="mt-2 inline-block text-[15px] font-bold text-[#001DF3] underline underline-offset-4 decoration-2 hover:text-[#000066]"
@@ -400,16 +393,15 @@ function Journey() {
 
 /* --------------------------------- PENUTUP --------------------------------- */
 function Closing() {
+  const home = useContent("home");
   return (
     <section className="bg-[#000066] py-16 md:py-20">
       <Container className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
         <div className="max-w-xl">
           <h2 className="text-[28px] md:text-[40px] font-extrabold text-white leading-tight tracking-[-0.02em]">
-            Belum ketemu yang pas?
+            {home.closing_title}
           </h2>
-          <p className="mt-3 text-[17px] text-white/75 leading-relaxed">
-            Ceritakan rumah yang Anda cari. Agen kami carikan dari jaringan developer dan pemilik, konsultasinya gratis.
-          </p>
+          <p className="mt-3 text-[17px] text-white/75 leading-relaxed">{home.closing_text}</p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-5 shrink-0">
           <a
@@ -418,7 +410,7 @@ function Closing() {
             rel="noopener noreferrer"
             className="h-12 px-6 rounded-lg bg-[#00B512] text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-[#009E0F] transition-colors"
           >
-            <MessageCircle className="w-5 h-5" /> Chat agen di WhatsApp
+            <MessageCircle className="w-5 h-5" /> {home.closing_button}
           </a>
           <Link
             to="/titip-jual"
@@ -445,10 +437,14 @@ const Row = ({ label, value, children }) => (
 );
 
 export function KprCalculator() {
+  const kpr = useContent("kpr");
   const [price, setPrice] = useState(750); // juta
   const [dp, setDp] = useState(20);
   const [years, setYears] = useState(15);
-  const [rate, setRate] = useState(7.5);
+  const [rate, setRate] = useState(() => {
+    const r = parseFloat(String(kpr.default_rate).replace(",", "."));
+    return Number.isFinite(r) && r >= 3 && r <= 13 ? r : 7.5;
+  });
 
   const priceRp = price * 1e6;
   const monthly = monthlyInstallment(priceRp, { dpPercent: dp, years, rate });
@@ -461,15 +457,11 @@ export function KprCalculator() {
         <div>
           <SectionTitle
             eyebrow="Simulasi KPR"
-            title="Hitung perkiraan cicilan sebelum survei"
-            desc="Gunakan simulasi ini untuk menentukan budget yang nyaman. Agen kami akan membantu membandingkan program KPR dari beberapa bank sesuai profil Anda."
+            title={kpr.calc_title}
+            desc={kpr.calc_desc}
           />
           <ul className="mt-6 space-y-3">
-            {[
-              "Bantu cek kelayakan dan kelengkapan dokumen KPR",
-              "Bandingkan suku bunga dan program dari beberapa bank",
-              "Dampingi sampai akad kredit dan serah terima",
-            ].map((t) => (
+            {(kpr.calc_points || []).map((t) => (
               <li key={t} className="flex items-start gap-3 text-[15px] text-slate-700">
                 <CheckCircle2 className="w-5 h-5 text-[#00B512] shrink-0 mt-0.5" />
                 {t}
