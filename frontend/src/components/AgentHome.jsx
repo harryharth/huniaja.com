@@ -163,7 +163,7 @@ function HomeHeader({ items }) {
           <form
             onSubmit={submit}
             role="search"
-            className="order-last md:order-none basis-full md:basis-auto md:flex-1 h-12 flex items-center rounded-full bg-white pl-1.5 pr-1.5 focus-within:ring-4 focus-within:ring-white/40"
+            className="order-last md:order-none basis-full md:basis-auto md:flex-1 h-12 flex items-center rounded-full bg-white pl-1.5 pr-1.5 shadow-sm"
           >
             <label className="relative shrink-0">
               <span className="sr-only">Jenis pencarian</span>
