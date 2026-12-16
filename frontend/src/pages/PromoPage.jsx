@@ -15,7 +15,7 @@ import { LOGO_BLUE } from "../mock";
 import { WA_URL } from "../components/ChatWidget";
 import { fetchProperty, submitLead } from "../lib/publicApi";
 import { useSettings } from "../content/SiteContent";
-import { initPixel, track, trackCustom } from "../lib/pixel";
+import { initPixel, track, trackCustom, initGoogleAds, gadsConversion } from "../lib/pixel";
 
 /* Landing page iklan: satu properti + kuis penyaring.
    Hanya calon pembeli HOT yang mendapat tombol WhatsApp; semua jawaban
@@ -125,6 +125,11 @@ export default function PromoPage() {
     }
   }, [p, settings.meta_pixel_id]);
 
+  // Google Ads (jika ID sudah diisi di dashboard)
+  useEffect(() => {
+    if (p) initGoogleAds(settings.gads_id);
+  }, [p, settings.gads_id]);
+
   useEffect(() => {
     if (p) document.title = `${p.title} – Cek Kelayakan | Huniaja`;
   }, [p]);
@@ -179,7 +184,10 @@ export default function PromoPage() {
       // Tetap tampilkan hasil; data gagal tersimpan tidak boleh menghalangi pembeli.
     }
     trackCustom("KuisSelesai", { suhu, properti: p.title });
-    if (suhu === "HOT") track("Lead", { content_name: p.title, content_category: "HOT" });
+    if (suhu === "HOT") {
+      track("Lead", { content_name: p.title, content_category: "HOT" });
+      gadsConversion(settings.gads_label);
+    }
     setResult({ suhu, info, cicilan });
     setSending(false);
   };
