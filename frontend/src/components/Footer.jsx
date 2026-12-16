@@ -56,7 +56,7 @@ export default function Footer() {
             className="mt-6 inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#00B512] text-white text-sm font-semibold hover:bg-[#009E0F] transition"
           >
             <MessageCircle className="w-4 h-4" />
-            WhatsApp {s.wa_display}
+            Konsultasi dengan agen
           </a>
         </div>
 
