@@ -93,6 +93,8 @@ export default function PropertyDetailPage() {
   const priceValue = priceValueOf(item);
   const monthly = priceValue ? monthlyInstallment(priceValue, { dpPercent: 20, years: 15, rate: 7.5 }) : 0;
   const facilities = Array.isArray(item.facilities) ? item.facilities.map(String).filter(Boolean) : [];
+  const highlights = Array.isArray(item.highlights) ? item.highlights.map(String).filter(Boolean) : [];
+  const access = Array.isArray(item.access) ? item.access.map(String).filter(Boolean) : [];
   const seen = new Set([item.id]);
   const related = allItems
     .filter((l) => l.city === item.city && !seen.has(l.id) && seen.add(l.id))
@@ -136,7 +138,9 @@ export default function PropertyDetailPage() {
   const details = [
     ["Tipe properti", item.type],
     ["Kondisi", item.condition],
+    ["Developer", item.developer],
     ["Kota", item.city],
+    ["Jumlah lantai", specs.lantai],
     ["Luas tanah", specs.lt],
     ["Luas bangunan", specs.lb],
     ["Kamar tidur", specs.kt],
@@ -249,6 +253,35 @@ export default function PropertyDetailPage() {
                   } kamar mandi, luas bangunan ${specs.lb || "-"} di atas tanah ${specs.lt || "-"}. Hubungi agen kami untuk jadwal survei dan informasi lengkap mengenai dokumen properti.`}
               </p>
             </section>
+
+            {highlights.length > 0 && (
+              <section className="mt-10 rounded-2xl border border-[#00B512]/30 bg-[#00B512]/5 p-6">
+                <h2 className="text-xl font-extrabold text-[#000066]">Keunggulan &amp; promo developer</h2>
+                <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {highlights.map((h) => (
+                    <li key={h} className="flex items-start gap-3 text-[15px] font-semibold text-slate-800">
+                      <CheckCircle2 className="w-5 h-5 text-[#00B512] shrink-0 mt-0.5" /> {h}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 text-xs text-slate-500">
+                  Promo dari {item.developer || "developer"} dan dapat berubah sewaktu-waktu. Konfirmasi ke agen Huniaja untuk info terbaru.
+                </p>
+              </section>
+            )}
+
+            {access.length > 0 && (
+              <section className="mt-10">
+                <h2 className="text-xl font-extrabold text-[#000066]">Akses lokasi</h2>
+                <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {access.map((a) => (
+                    <li key={a} className="flex items-center gap-3 text-[15px] text-slate-700">
+                      <MapPin className="w-5 h-5 text-[#001DF3] shrink-0" /> {a}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             <section className="mt-10">
               <h2 className="text-xl font-extrabold text-[#000066]">Detail</h2>
