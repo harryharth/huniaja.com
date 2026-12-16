@@ -13,7 +13,7 @@ export const SETTINGS = {
   fields: [
     { type: "group", label: "WhatsApp", desc: "Semua tombol WhatsApp di website memakai nomor ini." },
     { k: "wa_number", label: "Nomor WhatsApp", hint: "Contoh: 6285119833362 atau 085119833362. Tanpa spasi." },
-    { k: "wa_display", label: "Nomor yang ditampilkan", hint: "Cara nomor ditulis di website, mis. +62 851-1983-3362" },
+    { k: "wa_display", label: "Nomor yang ditampilkan", hint: "Saat ini tidak ditampilkan di website: pengunjung lewat Asisten Huniaja dulu, hanya yang HOT disambungkan ke WhatsApp." },
     { type: "group", label: "Kontak" },
     { k: "email", label: "Email" },
     { k: "hours", label: "Jam layanan" },
