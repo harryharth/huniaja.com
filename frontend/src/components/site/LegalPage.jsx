@@ -75,7 +75,7 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
                     key={to}
                     to={to}
                     className={`flex items-center gap-3 h-12 px-4 rounded-lg text-[15px] font-semibold whitespace-nowrap transition ${
-                      current ? "bg-[#000066] text-white" : "text-slate-700 hover:bg-slate-100"
+                      current ? "bg-[#001DF3] text-white" : "text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <Icon className={`w-5 h-5 ${current ? "text-[#00B512]" : "text-slate-400"}`} /> {label}
@@ -106,7 +106,7 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
               {sections.map(({ id, Icon, title: t, body }, i) => (
                 <article key={id} id={id} className="py-8">
                   <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-lg bg-[#000066] text-white flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-lg bg-[#001DF3] text-white flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </span>
                     <h2 className="text-xl md:text-2xl font-extrabold text-[#000066]">
