@@ -2,3 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /akun
+Disallow: /dashboard
+
+Sitemap: https://api.huniaja.com/api/sitemap.xml
