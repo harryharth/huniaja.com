@@ -1,71 +1,99 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check, Building2, Users, ClipboardList, LineChart, Megaphone, Wallet, Route } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
+import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 import { useAuth } from "../../context/AuthContext";
 import { useSeo } from "../../lib/seo";
 
-/* Halaman penjelasan untuk developer dan agen. Isinya hanya fitur yang sudah berjalan di dashboard. */
+/* Halaman penjelasan untuk developer dan agen, dengan gaya yang sama seperti beranda.
+   Isinya hanya fitur yang sudah berjalan di dashboard. */
 
-function RolePage({ role, title, desc, seoTitle, path, groups, steps, dashMenu }) {
+const GROUP_ICONS = { developer: [Building2, LineChart], agent: [Megaphone, Wallet] };
+
+function RolePage({ role, eyebrow, title, accent, desc, seoTitle, path, groups, steps, dashMenu }) {
   const { user } = useAuth();
   useSeo({ title: seoTitle, description: desc, path });
   const signedAs = user && user.role === role;
   const primary = signedAs
     ? { to: `/dashboard?menu=${dashMenu}`, label: "Buka dashboard" }
     : { to: `/login?daftar=${role}`, label: role === "developer" ? "Daftar sebagai developer" : "Daftar sebagai agen" };
+  const RoleIcon = role === "developer" ? Building2 : Users;
+  const icons = GROUP_ICONS[role] || [];
   return (
     <PageShell>
-      <section className="bg-[#F8FAFC] border-b border-slate-200/70">
-        <Container className="py-12 md:py-20">
-          <div className="max-w-3xl">
-            <h1 className="text-[34px] md:text-[50px] font-bold text-[#101828] leading-[1.05] tracking-[-0.035em]">{title}</h1>
-            <p className="mt-5 text-[17px] text-slate-600 leading-relaxed">{desc}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link to={primary.to} className="h-12 px-6 rounded-full bg-[#001DF3] text-white font-semibold inline-flex items-center hover:bg-[#0017C4]">{primary.label}</Link>
-              {!user && (
-                <Link to="/login" className="h-12 px-6 rounded-full bg-white border border-slate-300 text-[#101828] font-semibold inline-flex items-center hover:border-[#001DF3] hover:text-[#001DF3]">Sudah punya akun? Masuk</Link>
-              )}
-            </div>
+      <section className="hj-dots border-b border-slate-200/70">
+        <Container className="py-14 md:py-24">
+          <Heading level={1} Icon={RoleIcon} eyebrow={eyebrow} title={title} accent={accent} desc={desc} />
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <CtaPrimary to={primary.to}>{primary.label}</CtaPrimary>
+            {!user && <CtaLink to="/login">Sudah punya akun? Masuk</CtaLink>}
+          </div>
+          <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-slate-500">
+            {["Pendaftaran gratis", "Diverifikasi tim Huniaja", "Bisa dari HP"].map((t) => (
+              <li key={t} className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-[#00B512]" aria-hidden="true" />{t}</li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      <section className="py-16 md:py-24">
+        <Container>
+          <Heading Icon={ClipboardList} eyebrow="Fitur yang sudah berjalan" title="Semua yang Anda butuhkan," accent="di satu dashboard." />
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto">
+            {groups.map((g, gi) => {
+              const I = icons[gi] || ClipboardList;
+              return (
+                <section key={g.title} className="rounded-[24px] bg-white border border-slate-200 p-6 md:p-7 shadow-[0_24px_60px_-48px_rgba(16,24,40,0.5)]">
+                  <div className="flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] inline-flex items-center justify-center">
+                      <I className="w-[18px] h-[18px]" aria-hidden="true" />
+                    </span>
+                    <h3 className="text-[19px] font-bold text-[#101828]">{g.title}</h3>
+                  </div>
+                  <ul className="mt-5 space-y-3">
+                    {g.items.map((it) => (
+                      <li key={it} className="flex gap-3 text-[14.5px] text-slate-600 leading-relaxed">
+                        <Check className="w-4 h-4 text-[#00B512] shrink-0 mt-1" aria-hidden="true" />
+                        {it}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
           </div>
         </Container>
       </section>
 
-      <Container className="py-14 md:py-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-12">
-          {groups.map((g) => (
-            <section key={g.title}>
-              <h2 className="text-[20px] font-semibold text-[#101828]">{g.title}</h2>
-              <ul className="mt-4 space-y-3">
-                {g.items.map((it) => (
-                  <li key={it} className="flex gap-3 text-[15px] text-slate-700 leading-relaxed">
-                    <Check className="w-5 h-5 text-[#00B512] shrink-0 mt-0.5" aria-hidden="true" />
-                    {it}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-
-        <section className="mt-16">
-          <h2 className="text-[24px] md:text-[30px] font-bold text-[#101828] tracking-[-0.02em]">Cara mulai</h2>
-          <ol className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-px bg-slate-200 rounded-2xl overflow-hidden border border-slate-200">
+      <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
+        <Container>
+          <Heading Icon={Route} eyebrow="Cara mulai" title="Tiga langkah," accent="lalu mulai berjualan." />
+          <ol className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
             {steps.map((s, i) => (
-              <li key={s.title} className="bg-white p-6">
-                <span className="w-8 h-8 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] text-[14px] font-bold inline-flex items-center justify-center">{i + 1}</span>
-                <h3 className="mt-4 font-semibold text-[#101828]">{s.title}</h3>
-                <p className="mt-1 text-[14.5px] text-slate-600 leading-relaxed">{s.desc}</p>
+              <li key={s.title} className="rounded-2xl bg-white border border-slate-200/80 p-6 shadow-[0_18px_40px_-30px_rgba(16,24,40,0.45)]">
+                <span className="text-[30px] font-bold text-[#001DF3] tabular-nums hj-display">{String(i + 1).padStart(2, "0")}</span>
+                <h3 className="mt-3 text-[17px] font-bold text-[#101828]">{s.title}</h3>
+                <p className="mt-1.5 text-[14px] text-slate-500 leading-relaxed">{s.desc}</p>
               </li>
             ))}
           </ol>
-        </section>
+        </Container>
+      </section>
 
-        <div className="mt-14 rounded-[24px] bg-[#101828] text-white p-7 md:p-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <p className="text-[18px] md:text-[22px] font-semibold max-w-xl">Pendaftaran gratis. Akun diverifikasi tim Huniaja sebelum bisa digunakan penuh.</p>
-          <Link to={primary.to} className="h-12 px-6 rounded-full bg-white text-[#101828] font-semibold inline-flex items-center justify-center hover:bg-white/90 shrink-0">{primary.label}</Link>
-        </div>
-      </Container>
+      <section className="py-16 md:py-24">
+        <Container>
+          <div className="hj-dark-panel relative overflow-hidden max-w-5xl mx-auto rounded-[28px] px-6 py-12 md:px-12 md:py-14 text-center shadow-[0_40px_80px_-40px_rgba(0,29,243,0.55)]">
+            <div className="hj-grid-floor" aria-hidden="true" />
+            <div className="relative">
+              <Heading dark Icon={RoleIcon} eyebrow="Daftar gratis" title="Akun diverifikasi tim Huniaja" accent="sebelum dipakai penuh." />
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <CtaPrimary to={primary.to}>{primary.label}</CtaPrimary>
+                <CtaLink to="/kontak" dark>Tanya tim Huniaja</CtaLink>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
     </PageShell>
   );
 }
@@ -77,7 +105,9 @@ export function ForDeveloperPage() {
       dashMenu="proyek"
       path="/untuk-developer"
       seoTitle="Untuk Developer | Pasarkan dan Kelola Proyek Properti di Huniaja"
-      title="Pasarkan proyek dan kelola penjualan dari satu dashboard"
+      eyebrow="Untuk developer"
+      title="Pasarkan proyek dan kelola penjualan"
+      accent="dari satu dashboard."
       desc="Pasang proyek, atur harga dan stok unit, terima prospek dari pembeli dan agen, lalu pantau setiap booking sampai serah terima."
       groups={[
         {
@@ -115,7 +145,9 @@ export function ForAgentPage() {
       dashMenu="pemasaran"
       path="/untuk-agen"
       seoTitle="Untuk Agen | Pasarkan Proyek Properti dengan Link Referral di Huniaja"
-      title="Pasarkan proyek resmi dan pantau komisi Anda"
+      eyebrow="Untuk agen"
+      title="Pasarkan proyek resmi"
+      accent="dan pantau komisi Anda."
       desc="Ambil proyek dari developer terverifikasi, bagikan link referral, kelola prospek, dan lihat komisi yang tercatat jelas."
       groups={[
         {

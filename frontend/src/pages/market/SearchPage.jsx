@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
@@ -207,14 +207,14 @@ export default function SearchPage() {
 
   return (
     <PageShell>
-      <section className="bg-[#F8FAFC] border-b border-slate-200/70">
-        <Container className="py-8 md:py-10">
+      <section className="hj-dots border-b border-slate-200/70">
+        <Container className="py-10 md:py-14">
           <nav aria-label="Breadcrumb" className="text-[13px] text-slate-500">
             <Link to="/" className="hover:text-[#001DF3]">Beranda</Link> <span aria-hidden="true">/</span>{" "}
             <Link to="/cari-properti" className="hover:text-[#001DF3]">Cari properti</Link>
             {(cityName || catName) && <> <span aria-hidden="true">/</span> {cityName || catName}</>}
           </nav>
-          <h1 className="mt-2 text-[28px] md:text-[40px] font-bold text-[#101828] tracking-[-0.03em] leading-tight">{heading}</h1>
+          <h1 className="mt-3 text-[30px] md:text-[44px] font-bold text-[#101828] hj-display">{heading}</h1>
           <form
             role="search"
             className="mt-5 flex gap-2 max-w-2xl"
@@ -226,9 +226,9 @@ export default function SearchPage() {
             <label htmlFor="f-q" className="sr-only">Kata kunci</label>
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
-              <input id="f-q" value={qText} onChange={(e) => setQText(e.target.value)} placeholder="Nama properti, lokasi, atau developer" className="w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 outline-none focus:border-[#001DF3] text-[14px]" />
+              <input id="f-q" value={qText} onChange={(e) => setQText(e.target.value)} placeholder="Nama properti, lokasi, atau developer" className="w-full h-12 pl-11 pr-4 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 text-[14px] shadow-[0_18px_40px_-30px_rgba(0,29,243,0.5)]" />
             </div>
-            <button type="submit" className="h-12 px-6 rounded-full bg-[#001DF3] text-white font-semibold hover:bg-[#0017C4]">Cari</button>
+            <button type="submit" className="h-12 pl-5 pr-2 rounded-xl bg-[#001DF3] text-white font-semibold hover:bg-[#0017C4] inline-flex items-center gap-3">Cari<span className="w-8 h-8 rounded-lg bg-white text-[#001DF3] inline-flex items-center justify-center"><Search className="w-4 h-4" aria-hidden="true" /></span></button>
           </form>
         </Container>
       </section>
@@ -265,7 +265,7 @@ export default function SearchPage() {
             <div className="mt-8 rounded-2xl bg-slate-50 p-8 text-center">
               <p className="font-semibold text-[#101828]">Belum ada properti yang cocok</p>
               <p className="mt-1 text-[14px] text-slate-600">Coba longgarkan filter harga, luas, atau lokasi.</p>
-              <Link to="/cari-properti" className="mt-5 inline-flex h-11 px-5 rounded-full bg-[#001DF3] text-white font-semibold items-center">Lihat semua properti</Link>
+              <Link to="/cari-properti" className="mt-5 inline-flex h-11 px-5 rounded-xl bg-[#00B512] text-white font-semibold items-center hover:bg-[#009A10]">Lihat semua properti</Link>
             </div>
           ) : (
             <>
@@ -325,7 +325,7 @@ export default function SearchPage() {
               <button type="button" onClick={() => setOpen(false)} aria-label="Tutup filter" className="w-9 h-9 rounded-full border border-slate-200 inline-flex items-center justify-center"><X className="w-4 h-4" /></button>
             </div>
             {filterForm}
-            <button type="button" onClick={() => setOpen(false)} className="mt-5 w-full h-12 rounded-full bg-[#001DF3] text-white font-semibold">
+            <button type="button" onClick={() => setOpen(false)} className="mt-5 w-full h-12 rounded-xl bg-[#001DF3] text-white font-semibold">
               Lihat {data ? data.total : ""} properti
             </button>
           </div>
