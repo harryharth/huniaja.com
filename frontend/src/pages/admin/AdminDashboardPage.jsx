@@ -64,7 +64,7 @@ function useList(path) {
 
 function ServerNotice() {
   return (
-    <div className="mb-4 flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+    <div className="mb-4 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
       <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
       <p>
         Server belum diperbarui, jadi bagian ini belum bisa disimpan. Unggah versi server terbaru di Hostinger, lalu muat ulang
@@ -79,10 +79,10 @@ function Stat({ label, value, note, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="text-left bg-white rounded-xl border border-slate-200 p-4 md:p-5 hover:border-[#1C3AC6] transition"
+      className="text-left bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)] hover:border-[#1C3AC6] hover:-translate-y-0.5 transition"
     >
       <p className="text-[13px] font-semibold text-slate-500">{label}</p>
-      <p className="mt-1 text-[28px] leading-none font-extrabold text-[#0D1650] tabular-nums">{value}</p>
+      <p className="mt-2 text-[30px] md:text-[34px] leading-none font-extrabold text-[#0D1650] tracking-[-0.03em] tabular-nums">{value}</p>
       {note && <p className="mt-2 text-[12px] text-slate-500">{note}</p>}
     </button>
   );
@@ -170,7 +170,7 @@ function Overview({ me, props, subs, arts, go }) {
               {top.map((p, i) => (
                 <li key={p.id} className="py-2.5 flex items-center gap-3">
                   <span className="w-5 text-[13px] font-bold text-slate-400 tabular-nums">{i + 1}</span>
-                  <img src={p.image} alt="" className="w-12 h-9 rounded object-cover bg-slate-100" />
+                  <img src={p.image} alt="" className="w-12 h-9 rounded-lg object-cover bg-slate-100" />
                   <p className="flex-1 min-w-0 text-sm font-semibold text-slate-800 truncate">{p.title}</p>
                   <span className="text-[13px] text-slate-500 tabular-nums">{(Number(p.views) || 0).toLocaleString("id-ID")}×</span>
                 </li>
@@ -192,7 +192,7 @@ function Overview({ me, props, subs, arts, go }) {
               key={t}
               type="button"
               onClick={() => go(id, extra)}
-              className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 text-left hover:border-[#1C3AC6] transition"
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 p-3.5 text-left hover:border-[#1C3AC6] hover:bg-[#1C3AC6]/[0.03] transition"
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-slate-900">{t}</p>
@@ -222,8 +222,8 @@ function ContentPages({ store, setStore, page, setPage, onDirtyChange }) {
                 key={p.key}
                 type="button"
                 onClick={() => setPage(p.key)}
-                className={`shrink-0 lg:w-full h-10 px-3 rounded-lg text-left text-sm font-semibold flex items-center gap-2 transition ${
-                  on ? "bg-[#0D1650] text-white" : "text-slate-700 hover:bg-white"
+                className={`shrink-0 lg:w-full h-10 px-4 rounded-full text-left text-sm font-semibold flex items-center gap-2 transition ${
+                  on ? "bg-[#0D1650] text-white" : "bg-white lg:bg-transparent border border-slate-200 lg:border-transparent text-slate-700 hover:bg-white"
                 }`}
               >
                 <span className="flex-1">{p.label}</span>
@@ -352,8 +352,8 @@ function Dashboard() {
             type="button"
             onClick={() => go(id)}
             aria-current={on ? "page" : undefined}
-            className={`w-full h-10 px-3 rounded-lg flex items-center gap-3 text-sm font-semibold transition ${
-              on ? "bg-[#1C3AC6] text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            className={`w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition ${
+              on ? "bg-[#1C3AC6] text-white shadow-[0_8px_18px_-10px_rgba(28,58,198,0.8)]" : "text-slate-600 hover:bg-[#1C3AC6]/[0.06] hover:text-[#0D1650]"
             }`}
           >
             <Icon className="w-[18px] h-[18px]" />
@@ -371,10 +371,10 @@ function Dashboard() {
 
   const footer = (
     <div className="space-y-1 pt-3 border-t border-slate-200">
-      <a href="/" target="_blank" rel="noopener noreferrer" className="h-10 px-3 rounded-lg flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+      <a href="/" target="_blank" rel="noopener noreferrer" className="h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100">
         <ExternalLink className="w-[18px] h-[18px]" /> Lihat website
       </a>
-      <button type="button" onClick={logout} className="w-full h-10 px-3 rounded-lg flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+      <button type="button" onClick={logout} className="w-full h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100">
         <LogOut className="w-[18px] h-[18px]" /> Keluar
       </button>
       {me && me.email && <p className="px-3 pt-2 text-[12px] text-slate-400 truncate">{me.email}</p>}
@@ -383,32 +383,32 @@ function Dashboard() {
 
   return (
     <PropertiesCtx.Provider value={propsForPicker}>
-      <div className="min-h-screen bg-[#F4F6FB] text-slate-900">
+      <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
         {/* Desktop: menu samping */}
-        <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 bg-white border-r border-slate-200 flex-col px-3 py-5">
+        <aside className="hidden lg:flex fixed inset-y-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(13,22,80,0.4)] flex-col px-3 py-5">
           <Link to="/" className="px-3 mb-6 flex items-center gap-2">
             <img src={LOGO_BLUE} alt="Huniaja" className="h-7 w-auto" />
-            <span className="text-[11px] font-bold text-slate-400 mt-1">Admin</span>
+            <span className="ml-1 mt-0.5 rounded-full bg-[#1C3AC6]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#1C3AC6]">Admin</span>
           </Link>
           <div className="flex-1 overflow-y-auto">{navList}</div>
           {footer}
         </aside>
 
         {/* Ponsel: bilah atas + laci menu */}
-        <header className="lg:hidden sticky top-0 z-30 h-14 bg-white border-b border-slate-200 flex items-center gap-3 px-4">
-          <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu" className="w-9 h-9 -ml-1 rounded-lg flex items-center justify-center hover:bg-slate-100">
+        <header className="lg:hidden sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
+          <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu" className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#0D1650] hover:border-[#1C3AC6]">
             <Menu className="w-5 h-5" />
           </button>
           <img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />
-          <span className="ml-auto text-sm font-semibold text-slate-600">{(NAV.find((n) => n.id === menu) || NAV[0]).label}</span>
+          <span className="ml-auto rounded-full bg-[#1C3AC6]/[0.08] px-3 py-1 text-[13px] font-bold text-[#1C3AC6]">{(NAV.find((n) => n.id === menu) || NAV[0]).label}</span>
         </header>
         {drawer && (
           <div className="lg:hidden fixed inset-0 z-40">
-            <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-slate-900/40" onClick={() => setDrawer(false)} />
-            <div className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-white flex flex-col px-3 py-4">
+            <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-[#0A1033]/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
+            <div className="absolute inset-y-2 left-2 w-72 max-w-[85%] bg-white rounded-[24px] shadow-2xl flex flex-col px-3 py-4">
               <div className="flex items-center justify-between px-3 mb-5">
                 <img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />
-                <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-slate-100">
+                <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -418,7 +418,7 @@ function Dashboard() {
           </div>
         )}
 
-        <main className="lg:pl-60">
+        <main className="lg:pl-[264px]">
           <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 md:py-8">{body}</div>
         </main>
       </div>

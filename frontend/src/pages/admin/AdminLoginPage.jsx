@@ -51,7 +51,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen relative flex flex-col overflow-hidden bg-gradient-to-br from-white via-[#EEF2FF] to-[#E9F8EC]">
+    <div className="min-h-screen relative flex flex-col overflow-hidden hj-dots">
       {/* Mesh gradient blobs */}
       <div
         aria-hidden
