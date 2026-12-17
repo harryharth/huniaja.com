@@ -338,6 +338,13 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok(r.status === 200 && /^HJ-\d{6}-[0-9A-F]{6}$/.test(r.body.code) && r.body.stage === "booking_request" && r.body.buyer_id === "", "agent books for unregistered buyer");
   const tx1 = r.body.id;
   ok((await call("POST", "/api/tx", { unit_id: u1 }, BUY)).status === 409, "double booking blocked");
+  {
+    const ld = (await call("GET", "/api/leads", null, AGT)).body.find((l) => l.id === leadId);
+    ok(ld.status === "booked" && ld.transaction_id === tx1, "lead marked booked and linked");
+    const again = await call("POST", "/api/tx", { unit_id: u2, lead_id: leadId, buyer_name: "Lagi", buyer_email: "lagi@ex.com" }, AGT);
+    ok(again.status === 409 && /sudah punya booking/.test(again.body.detail), "lead cannot be booked twice");
+    ok((await call("POST", "/api/tx", { unit_id: u2, lead_id: leadId, buyer_name: "Lagi", buyer_email: "lagi@ex.com" }, AG2)).status === 404, "other agent cannot use lead");
+  }
   const both = await Promise.all([call("POST", "/api/tx", { unit_id: u2, type: "cash" }, BUY), call("POST", "/api/tx", { unit_id: u2, buyer_name: "Xena", buyer_email: "x2@ex.com" }, AG2)]);
   ok(both.filter((x) => x.status === 200).length === 1 && both.filter((x) => x.status === 409).length === 1, "concurrent booking: one wins " + JSON.stringify(both.map((x) => [x.status, x.body.detail])));
   ok((await call("GET", `/api/projects/${prj}`)).body.units.every((u) => u.status === "reserved"), "units reserved");

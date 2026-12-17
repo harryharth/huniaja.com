@@ -68,7 +68,7 @@ untuk unit yang sama tidak mungkin berhasil keduanya (yang kedua mendapat 409).
 
 | Metode | Rute | Keterangan |
 | --- | --- | --- |
-| POST | `/api/tx` | `{ unit_id, type: kpr\|cash\|land\|secondary, note?, ref?, lead_id? }`. Agen/developer menambah `buyer_name, buyer_email, buyer_phone` |
+| POST | `/api/tx` | `{ unit_id, type: kpr\|cash\|land\|secondary, note?, ref?, lead_id? }`. Agen/developer menambah `buyer_name, buyer_email, buyer_phone`. `lead_id` (agen/developer saja) harus prospek miliknya, untuk proyek yang sama, dan belum punya booking; prospek lalu berstatus `booked` dan terhubung ke transaksi |
 | GET | `/api/tx?q=&stage=&status=` | daftar sesuai peran |
 | GET | `/api/tx/:id` | detail lengkap: `flow` (tahap + waktu + pelaku), `events`, `payments`, `documents`, `appointments`, `commission`, pihak terlibat, `my_role`, `can` (hak akses) |
 | POST | `/api/tx/:id/advance` | developer: satu tahap maju. Admin: `{ to, note, force }` boleh lompat/koreksi, wajib catatan |
