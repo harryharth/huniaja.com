@@ -129,7 +129,7 @@ function SubmissionCard({ s, onChange, onDelete }) {
           </span>
         )}
         {email && (
-          <a href={`mailto:${email}`} className="inline-flex items-center gap-1.5 text-slate-700 hover:text-[#001DF3]">
+          <a href={`mailto:${email}`} className="inline-flex items-center gap-1.5 text-slate-700 hover:text-[#1C3AC6]">
             <Mail className="w-3.5 h-3.5 text-slate-400" /> {email}
           </a>
         )}

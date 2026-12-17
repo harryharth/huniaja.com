@@ -194,7 +194,7 @@ function PropertyForm({ initial, onCancel, onSaved }) {
 
       <div className="sticky bottom-0 z-10 mt-4 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200 md:rounded-xl flex items-center justify-end gap-2">
         {!isNew && p.status === "published" && (
-          <a href={`/properti/${p.id}`} target="_blank" rel="noopener noreferrer" className="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#001DF3] hover:underline">
+          <a href={`/properti/${p.id}`} target="_blank" rel="noopener noreferrer" className="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#1C3AC6] hover:underline">
             Lihat di website <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
@@ -335,7 +335,7 @@ export default function PropertiesSection({ items, setItems, reload, startNew })
               <button type="button" onClick={() => setEditing(p)} className="flex-1 min-w-0 text-left">
                 <p className="font-bold text-slate-900 truncate">{p.title}</p>
                 <p className="text-[13px] text-slate-500 truncate">{p.location}</p>
-                <p className="mt-0.5 text-[13px] font-semibold text-[#000066]">
+                <p className="mt-0.5 text-[13px] font-semibold text-[#0D1650]">
                   {p.price || rupiah(p.price_value)}
                   <span className="ml-2 font-normal text-slate-400">{Number(p.views) || 0}× dilihat</span>
                 </p>

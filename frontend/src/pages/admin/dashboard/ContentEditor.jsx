@@ -41,7 +41,7 @@ export function FieldsEditor({ fields, value, onChange }) {
         if (f.type === "group") {
           return (
             <div key={`g-${i}`} className={i === 0 ? "" : "pt-4 border-t border-slate-200"}>
-              <h3 className="text-[15px] font-bold text-[#000066]">{f.label}</h3>
+              <h3 className="text-[15px] font-bold text-[#0D1650]">{f.label}</h3>
               {f.desc && <p className="text-[13px] text-slate-500 mt-0.5">{f.desc}</p>}
             </div>
           );
@@ -195,7 +195,7 @@ export function ContentEditor({ schema, store, setStore, path, onDirtyChange }) 
           )}
         </div>
         {path && (
-          <a href={path} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#001DF3] hover:underline">
+          <a href={path} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1C3AC6] hover:underline">
             Lihat halaman <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
