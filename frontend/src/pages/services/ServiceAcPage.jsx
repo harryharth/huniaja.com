@@ -50,8 +50,8 @@ import { WA_URL, WA_DISPLAY } from "../../components/ChatWidget";
 
 const ACCENT = "#00B512";
 const ACCENT_SOFT = "#E7FBEA";
-const NAVY = "#0D1650";
-const BLUE = "#1C3AC6";
+const NAVY = "#101828";
+const BLUE = "#001DF3";
 
 const WA_MSG =
   "Halo Huniaja, saya tertarik dengan program Property Investment. Bisa dijadwalkan konsultasi gratis?";
