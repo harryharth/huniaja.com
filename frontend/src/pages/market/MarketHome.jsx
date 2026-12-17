@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
   ChevronDown, ChevronRight, Check, Store, Trees, Warehouse, Hotel, Briefcase, LandPlot, LayoutGrid,
-  Heart, CalendarCheck, LineChart, Link2, Megaphone, ClipboardList, Route, KeyRound,
+  Heart, CalendarCheck, LineChart, Link2, Megaphone, ClipboardList, Route, KeyRound, ArrowRight,
 } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
 import MarketCard, { useFavorites } from "../../components/market/MarketCard";
@@ -263,40 +263,97 @@ function SearchPanel({ cities, categories }) {
   );
 }
 
-/* Kartu kecil di hero: listing terbaru yang benar-benar tayang. */
-function LatestCard({ items }) {
+/* Etalase hero: satu kartu dengan foto listing yang berganti otomatis dan daftar listing terbaru. Semua data nyata. */
+function HeroShowcase({ slides, latest, totals }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || slides.length < 2) return undefined;
+    const t = setInterval(() => setI((n) => (n + 1) % slides.length), 4500);
+    return () => clearInterval(t);
+  }, [slides.length]);
+  const cur = slides[i] || slides[0];
   return (
-    <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_24px_60px_-34px_rgba(16,24,40,0.45)] overflow-hidden text-left">
-      <div className="h-7 bg-[#101828] flex items-center gap-1.5 px-3" aria-hidden="true">
-        <span className="w-2 h-2 rounded-full bg-white/40" />
-        <span className="w-2 h-2 rounded-full bg-white/40" />
-        <span className="w-2 h-2 rounded-full bg-white/40" />
-      </div>
-      <div className="p-4">
-        <div className="flex items-center justify-between">
-          <p className="text-[14px] font-bold text-[#101828]">Baru tayang</p>
-          <Link to="/cari-properti?sort=newest" className="text-[12px] font-medium text-slate-500 hover:text-[#001DF3]">Lihat semua</Link>
-        </div>
-        <ul className="mt-3 divide-y divide-slate-100">
-          {items.map((l) => (
-            <li key={l.id}>
-              <Link to={l.url} className="flex items-center gap-3 py-2.5 group">
-                <span className="w-10 h-10 rounded-lg bg-slate-100 overflow-hidden shrink-0">
-                  {l.image && <img src={fileUrl(l.image)} alt="" loading="lazy" className="w-full h-full object-cover" />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-semibold text-[#101828] truncate group-hover:text-[#001DF3]">{l.title}</span>
-                  <span className="block text-[12px] text-slate-500 truncate">{l.city || l.location}</span>
-                </span>
-                {l.price_from > 0 && (
-                  <span className="shrink-0 rounded-md bg-[#00B512]/10 text-[#008A0E] text-[11.5px] font-semibold px-2 py-1 tabular-nums">
-                    {shortRupiah(l.price_from)}
-                  </span>
-                )}
-              </Link>
-            </li>
+    <div className="relative mt-14 max-w-6xl mx-auto text-left">
+      <div className="pointer-events-none absolute -inset-x-10 -top-10 bottom-0 bg-[radial-gradient(ellipse_at_center,rgba(0,29,243,0.12),transparent_65%)]" aria-hidden="true" />
+      <div className="relative grid grid-cols-1 lg:grid-cols-[1.55fr_1fr] gap-3 rounded-[28px] bg-white p-3 border border-slate-200/80 shadow-[0_40px_90px_-50px_rgba(16,24,40,0.55)]">
+        {/* Foto besar berganti otomatis */}
+        <Link to={cur.url} className="group relative block overflow-hidden rounded-[20px] bg-slate-200 aspect-[16/11] lg:aspect-auto lg:min-h-[400px]" aria-label={`Lihat ${cur.title}`}>
+          {slides.map((s, n) => (
+            <img
+              key={s.id}
+              src={fileUrl(s.image)}
+              alt=""
+              loading={n === 0 ? "eager" : "lazy"}
+              className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1200ms] ease-out ${n === i ? "opacity-100 scale-100" : "opacity-0 scale-105"}`}
+            />
           ))}
-        </ul>
+          <span className="absolute inset-0 bg-gradient-to-t from-[#0A1033]/85 via-[#0A1033]/10 to-transparent" aria-hidden="true" />
+          <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[12px] font-semibold text-[#101828]">
+            <span className="relative flex w-2 h-2" aria-hidden="true">
+              <span className="absolute inline-flex w-full h-full rounded-full bg-[#00B512] opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex w-2 h-2 rounded-full bg-[#00B512]" />
+            </span>
+            Tayang sekarang
+          </span>
+          <span key={cur.id} className="absolute left-5 right-5 bottom-5 flex items-end justify-between gap-4 motion-safe:animate-[hj-rise_0.6s_ease-out]">
+            <span className="min-w-0">
+              <span className="block text-[22px] md:text-[26px] font-bold text-white leading-tight truncate">{cur.title}</span>
+              <span className="mt-1 inline-flex items-center gap-1 text-[13.5px] text-white/80"><MapPin className="w-3.5 h-3.5" aria-hidden="true" />{cur.city || cur.location}</span>
+            </span>
+            {cur.price_from > 0 && (
+              <span className="shrink-0 rounded-xl bg-white px-3.5 py-2 text-right">
+                <span className="block text-[11px] text-slate-500">Mulai</span>
+                <span className="block text-[16px] font-bold text-[#001DF3] tabular-nums leading-tight">{shortRupiah(cur.price_from)}</span>
+              </span>
+            )}
+          </span>
+          {slides.length > 1 && (
+            <span className="absolute top-5 right-5 flex gap-1.5" aria-hidden="true">
+              {slides.map((s, n) => (
+                <span key={s.id} className={`h-1.5 rounded-full transition-all duration-500 ${n === i ? "w-6 bg-white" : "w-1.5 bg-white/50"}`} />
+              ))}
+            </span>
+          )}
+        </Link>
+
+        {/* Panel kanan: listing terbaru dan angka ringkas */}
+        <div className="flex flex-col rounded-[20px] bg-[#F8FAFC] p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-[15px] font-bold text-[#101828]">Baru tayang</p>
+            <Link to="/cari-properti?sort=newest" className="text-[12.5px] font-semibold text-[#001DF3] inline-flex items-center gap-1">
+              Lihat semua <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {latest.map((l) => (
+              <li key={l.id}>
+                <Link to={l.url} className="flex items-center gap-3 rounded-xl bg-white p-2.5 border border-transparent hover:border-[#001DF3]/25 transition-colors group">
+                  <span className="w-12 h-12 rounded-lg bg-slate-100 overflow-hidden shrink-0">
+                    {l.image && <img src={fileUrl(l.image)} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold text-[#101828] truncate group-hover:text-[#001DF3]">{l.title}</span>
+                    <span className="block text-[12.5px] text-slate-500 truncate">{l.city || l.location}</span>
+                  </span>
+                  {l.price_from > 0 && <span className="shrink-0 text-[13px] font-bold text-[#101828] tabular-nums">{shortRupiah(l.price_from)}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {totals && (
+            <div className="mt-auto pt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-[#001DF3] text-white p-3.5">
+                <span className="block text-[26px] font-bold tabular-nums leading-none">{totals.listings}</span>
+                <span className="mt-1.5 block text-[12px] text-white/75">listing aktif</span>
+              </div>
+              <div className="rounded-xl bg-white border border-slate-200/80 p-3.5">
+                <span className="block text-[26px] font-bold text-[#101828] tabular-nums leading-none">{totals.cities}</span>
+                <span className="mt-1.5 block text-[12px] text-slate-500">kota</span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -335,10 +392,10 @@ export default function MarketHome() {
   });
 
   const categories = (home ? home.categories : []).filter((c) => c.slug !== "lainnya");
-  const tiles = categories.filter((c) => c.count > 0).concat(categories.filter((c) => !c.count)).slice(0, 6);
   const picks = home ? (home.featured.length ? home.featured : home.latest) : [];
   const latest = home ? home.latest.slice(0, 3) : [];
-  const hero = picks[0] || null;
+  // Foto etalase: listing dengan foto, maksimal 5.
+  const slides = picks.filter((p) => p.image).slice(0, 5);
   const totals = home ? home.totals : null;
   const activeRole = ROLES.find((r) => r.key === role) || ROLES[0];
   const strip = home ? [
@@ -371,67 +428,8 @@ export default function MarketHome() {
             ))}
           </ul>
 
-          {/* Komposisi data nyata: listing terbaru, jenis properti, listing pilihan */}
-          {home && picks.length > 0 && (
-            <div className="relative mt-14 grid grid-cols-1 lg:grid-cols-[1fr_1.05fr_1fr] gap-5 items-center max-w-6xl mx-auto">
-              <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full border border-[#001DF3]/10 hidden lg:block" aria-hidden="true" />
-              <div className="relative order-2 lg:order-1">
-                <LatestCard items={latest} />
-              </div>
-              {tiles.length > 0 && (
-                <div className="relative order-1 lg:order-2 rounded-t-[200px] rounded-b-[28px] bg-[#001DF3]/[0.06] border border-[#001DF3]/10 px-5 pt-10 pb-5">
-                  <p className="text-[13px] font-semibold text-[#001DF3]">Pilih jenis properti</p>
-                  <div className="mt-4 grid grid-cols-2 gap-3">
-                    {tiles.map((c) => {
-                      const I = catIcon(c.slug);
-                      return (
-                        <Link
-                          key={c.slug}
-                          to={`/cari-properti/kategori/${c.slug}`}
-                          className="rounded-2xl bg-white border border-slate-200/80 py-4 px-2 flex flex-col items-center gap-2 shadow-[0_10px_24px_-18px_rgba(16,24,40,0.5)] hover:border-[#001DF3]/40 transition"
-                        >
-                          <span className="w-9 h-9 rounded-lg bg-[#001DF3]/[0.07] text-[#001DF3] inline-flex items-center justify-center">
-                            <I className="w-[18px] h-[18px]" aria-hidden="true" />
-                          </span>
-                          <span className="text-[13.5px] font-semibold text-[#101828]">{c.name}</span>
-                          <span className="text-[11.5px] text-slate-500 tabular-nums">{c.count} listing</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-              <div className="relative order-3 flex flex-col gap-3 text-left">
-                {hero && (
-                  <Link to={hero.url} className="group block rounded-2xl overflow-hidden bg-white border border-slate-200/80 shadow-[0_24px_60px_-34px_rgba(16,24,40,0.45)]" aria-label={`Lihat ${hero.title}`}>
-                    <span className="block aspect-[16/10] bg-slate-200 overflow-hidden">
-                      {hero.image && <img src={fileUrl(hero.image)} alt="" className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700" />}
-                    </span>
-                    <span className="flex items-center justify-between gap-3 p-3.5">
-                      <span className="min-w-0">
-                        <span className="block text-[14px] font-semibold text-[#101828] truncate">{hero.title}</span>
-                        <span className="block text-[12px] text-slate-500 truncate">{hero.city || hero.location}</span>
-                      </span>
-                      {hero.price_from > 0 && <span className="shrink-0 text-[15px] font-bold text-[#001DF3] tabular-nums">{shortRupiah(hero.price_from)}</span>}
-                    </span>
-                  </Link>
-                )}
-                {totals && (
-                  <div className="rounded-2xl bg-white border border-slate-200/80 p-4 flex items-center gap-4 shadow-[0_24px_60px_-34px_rgba(16,24,40,0.45)]">
-                    <span className="w-12 h-12 rounded-full border-[5px] border-[#001DF3] border-r-[#00B512] shrink-0" aria-hidden="true" />
-                    <span>
-                      <span className="block text-[12px] text-slate-500">Listing aktif saat ini</span>
-                      <span className="block text-[22px] font-bold text-[#101828] tabular-nums leading-tight">{totals.listings}</span>
-                      <span className="block text-[12px] text-slate-500">di {totals.cities} kota</span>
-                    </span>
-                  </div>
-                )}
-                <p className="rounded-xl bg-white border border-slate-200/80 px-3.5 py-2.5 text-[12.5px] text-slate-600 inline-flex items-center gap-2">
-                  <History className="w-4 h-4 text-[#001DF3]" aria-hidden="true" /> Riwayat harga dan status unit tercatat
-                </p>
-              </div>
-            </div>
-          )}
+          {/* Etalase listing nyata */}
+          {home && slides.length > 0 && <HeroShowcase slides={slides} latest={latest} totals={totals} />}
 
           <div id="cari" className="mt-12 scroll-mt-24 max-w-6xl mx-auto text-left">
             <SearchPanel cities={cities} categories={categories} />
