@@ -27,16 +27,16 @@ const TREE_IMG =
   "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=1400&q=85";
 
 const impact = [
-  { value: "12", label: "Rumah Layak Huni direnovasi bulan pertama", color: "#1C3AC6" },
+  { value: "12", label: "Rumah Layak Huni direnovasi bulan pertama", color: "#001DF3" },
   { value: "48", label: "Anak menerima beasiswa perdana", color: "#00B512" },
-  { value: "3", label: "Desa binaan awal", color: "#0D1650" },
+  { value: "3", label: "Desa binaan awal", color: "#101828" },
   { value: "600+", label: "Pohon ditanam bersama warga", color: "#00B512" },
 ];
 
 const programs = [
   {
     Icon: Home,
-    color: "#1C3AC6",
+    color: "#001DF3",
     title: "Rumah Layak Huni",
     desc:
       "Kami merenovasi rumah keluarga kurang mampu di desa binaan — dari atap bocor sampai sanitasi. Karena tidak ada anak yang layak tidur di rumah yang bahaya.",
@@ -52,7 +52,7 @@ const programs = [
   },
   {
     Icon: HandHeart,
-    color: "#0D1650",
+    color: "#101828",
     title: "Bantuan Bencana Alam",
     desc:
       "Ketika banjir, gempa, atau erupsi terjadi, tim Huniaja Peduli turun ke lokasi dalam 48 jam — logistik, tempat tinggal sementara, dan pendampingan rekonstruksi.",
@@ -68,7 +68,7 @@ const programs = [
   },
   {
     Icon: Sparkles,
-    color: "#1C3AC6",
+    color: "#001DF3",
     title: "Edukasi Properti Gratis",
     desc:
       "Setiap bulan kami menggelar workshop KPR, cara cek legalitas, dan waspada penipuan properti — gratis, terbuka untuk siapa saja, offline & online.",
@@ -76,7 +76,7 @@ const programs = [
   },
   {
     Icon: UtensilsCrossed,
-    color: "#0D1650",
+    color: "#101828",
     title: "Makan & Sembako Gratis",
     desc:
       "Setiap Jumat pagi, tim relawan Huniaja Peduli membagikan 200 paket nasi kotak & sembako untuk warga kurang mampu di sekitar kantor pusat dan desa binaan.",
@@ -126,7 +126,7 @@ export default function CsrPage() {
             alt="Huniaja Peduli"
             className="w-full h-full object-cover opacity-40"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0D1650]/85 via-slate-900/70 to-[#1C3AC6]/70" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#101828]/85 via-slate-900/70 to-[#001DF3]/70" />
         </div>
         <div className="relative max-w-6xl mx-auto px-4 md:px-6 py-24 md:py-32">
           <span className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-widest">
@@ -172,7 +172,7 @@ export default function CsrPage() {
               DAMPAK NYATA
             </span>
             <h2 className="text-3xl md:text-5xl font-black text-slate-900 mt-4 leading-tight tracking-tight">
-              Angka yang <span className="text-[#1C3AC6]">bukan cuma angka</span>.
+              Angka yang <span className="text-[#001DF3]">bukan cuma angka</span>.
             </h2>
             <p className="text-sm md:text-base text-slate-500 mt-3 max-w-2xl mx-auto">
               Setiap digit di bawah ini adalah wajah, keluarga, dan mimpi yang
@@ -206,7 +206,7 @@ export default function CsrPage() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-14 items-center">
             <div className="md:col-span-6">
               <div className="relative">
-                <div className="absolute -inset-4 rounded-[36px] bg-gradient-to-br from-[#1C3AC6]/8 via-white to-[#00B512]/12 blur-2xl -z-10" />
+                <div className="absolute -inset-4 rounded-[36px] bg-gradient-to-br from-[#001DF3]/8 via-white to-[#00B512]/12 blur-2xl -z-10" />
                 <div className="rounded-[32px] overflow-hidden shadow-xl">
                   <img src={STORY_IMG} alt="Story" className="w-full h-80 md:h-[440px] object-cover" />
                 </div>
@@ -226,7 +226,7 @@ export default function CsrPage() {
               </div>
             </div>
             <div className="md:col-span-6">
-              <span className="inline-block bg-[#1C3AC6]/8 text-[#1C3AC6] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest">
+              <span className="inline-block bg-[#001DF3]/8 text-[#001DF3] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest">
                 CERITA YANG DIMULAI DARI SATU RUMAH
               </span>
               <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-4 leading-tight tracking-tight">
@@ -304,7 +304,7 @@ export default function CsrPage() {
         className="py-16 md:py-24 text-white relative overflow-hidden"
         style={{
           background:
-            "linear-gradient(135deg, #0D1650 0%, #1C3AC6 55%, #1C3AC6 100%)",
+            "linear-gradient(135deg, #101828 0%, #001DF3 55%, #001DF3 100%)",
         }}
       >
         <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-[#00B512]/20 blur-3xl pointer-events-none" />
@@ -350,7 +350,7 @@ export default function CsrPage() {
             </span>
             <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-4 leading-tight tracking-tight">
               Baru beberapa bulan.{" "}
-              <span className="text-[#1C3AC6]">Dan baru saja dimulai</span>.
+              <span className="text-[#001DF3]">Dan baru saja dimulai</span>.
             </h2>
           </div>
 
@@ -367,7 +367,7 @@ export default function CsrPage() {
                 >
                   <div className="md:w-1/2 pl-12 md:pl-0 md:px-8">
                     <div className={`bg-white rounded-2xl border border-slate-100 shadow-sm p-5 ${right ? "md:text-right" : ""}`}>
-                      <div className="text-[11px] font-black tracking-widest text-[#1C3AC6]">
+                      <div className="text-[11px] font-black tracking-widest text-[#001DF3]">
                         {t.year}
                       </div>
                       <p className="text-sm md:text-base text-slate-700 mt-1 leading-relaxed">
@@ -395,7 +395,7 @@ export default function CsrPage() {
             }}
           >
             <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/15 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#0D1650]/25 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#101828]/25 blur-3xl pointer-events-none" />
 
             <div className="relative grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-center">
               <div className="md:col-span-8">

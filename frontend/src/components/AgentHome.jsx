@@ -17,9 +17,9 @@ const Container = ({ className = "", children }) => (
 const SectionTitle = ({ eyebrow, title, desc, align = "left" }) => (
   <div className={align === "center" ? "text-center max-w-2xl mx-auto" : "max-w-2xl"}>
     {eyebrow && (
-      <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#1C3AC6]">{eyebrow}</p>
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#001DF3]">{eyebrow}</p>
     )}
-    <h2 className="mt-2 text-[26px] md:text-[38px] font-extrabold text-[#0D1650] leading-[1.1] tracking-[-0.03em]">
+    <h2 className="mt-2 text-[26px] md:text-[38px] font-extrabold text-[#101828] leading-[1.1] tracking-[-0.03em]">
       {title}
     </h2>
     {desc && <p className="mt-3 text-slate-600 leading-relaxed">{desc}</p>}
@@ -62,7 +62,7 @@ function HeroBanner({ items }) {
       <div
         ref={track}
         onScroll={onScroll}
-        className="flex overflow-x-auto snap-x snap-mandatory rounded-[24px] md:rounded-[36px] shadow-[0_30px_60px_-30px_rgba(13,22,80,0.55)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex overflow-x-auto snap-x snap-mandatory rounded-[24px] md:rounded-[36px] shadow-[0_30px_60px_-30px_rgba(16,24,40,0.55)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {slides.map(({ key, id, title, sub, image, item }) => (
           <Link
@@ -75,7 +75,7 @@ function HeroBanner({ items }) {
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(90deg, rgba(10,16,51,0.94) 0%, rgba(13,22,80,0.8) 42%, rgba(28,58,198,0.2) 75%, rgba(28,58,198,0) 100%)",
+                  "linear-gradient(90deg, rgba(10,16,51,0.94) 0%, rgba(16,24,40,0.8) 42%, rgba(0,29,243,0.2) 75%, rgba(0,29,243,0) 100%)",
               }}
             />
             <div className="relative h-full flex flex-col justify-center px-6 sm:px-10 md:px-14 lg:px-20 max-w-[78%] md:max-w-[64%] lg:max-w-[58%]">
@@ -99,7 +99,7 @@ function HeroBanner({ items }) {
             onClick={() => goTo(i)}
             aria-label={`Promo ${i + 1}`}
             aria-current={i === active}
-            className={`h-2 rounded-full transition-all ${i === active ? "w-6 bg-[#1C3AC6]" : "w-2 bg-[#0D1650]/20 hover:bg-[#0D1650]/40"}`}
+            className={`h-2 rounded-full transition-all ${i === active ? "w-6 bg-[#001DF3]" : "w-2 bg-[#101828]/20 hover:bg-[#101828]/40"}`}
           />
         ))}
       </div>
@@ -129,13 +129,13 @@ function HomeHeader({ items }) {
       <section className="hj-dots pb-10 md:pb-14">
       {/* Hero tengah */}
       <Container className="pt-12 md:pt-20 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#0D1650] shadow-[0_1px_2px_rgba(13,22,80,0.06)]">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#101828] shadow-[0_1px_2px_rgba(16,24,40,0.06)]">
           <span className="w-1.5 h-1.5 rounded-full bg-[#00B512]" />
           {home.hero_badge}
         </span>
-        <h1 className="hj-display mt-6 mx-auto max-w-4xl text-[36px] sm:text-[46px] md:text-[54px] lg:text-[64px] font-extrabold text-[#0D1650]">
+        <h1 className="hj-display mt-6 mx-auto max-w-4xl text-[36px] sm:text-[46px] md:text-[54px] lg:text-[64px] font-extrabold text-[#101828]">
           {home.hero_title}
-          <span className="block text-[#1C3AC6]">{home.hero_title_accent}</span>
+          <span className="block text-[#001DF3]">{home.hero_title_accent}</span>
         </h1>
         <p className="mt-5 mx-auto max-w-2xl text-[16px] md:text-[18px] text-slate-600 leading-relaxed">
           {home.hero_desc}
@@ -144,19 +144,19 @@ function HomeHeader({ items }) {
         <form
           onSubmit={submit}
           role="search"
-          className="mt-8 mx-auto max-w-2xl h-14 md:h-16 flex items-center rounded-full bg-white border border-slate-200 pl-2 pr-2 shadow-[0_18px_40px_-22px_rgba(13,22,80,0.45)] focus-within:border-[#1C3AC6]"
+          className="mt-8 mx-auto max-w-2xl h-14 md:h-16 flex items-center rounded-full bg-white border border-slate-200 pl-2 pr-2 shadow-[0_18px_40px_-22px_rgba(16,24,40,0.45)] focus-within:border-[#001DF3]"
         >
           <label className="relative shrink-0">
             <span className="sr-only">Jenis pencarian</span>
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value)}
-              className="appearance-none h-10 md:h-11 pl-4 pr-8 rounded-full bg-[#1C3AC6]/[0.08] text-[#1C3AC6] text-[14px] font-bold cursor-pointer outline-none"
+              className="appearance-none h-10 md:h-11 pl-4 pr-8 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] text-[14px] font-bold cursor-pointer outline-none"
             >
               <option value="beli">Beli</option>
               <option value="jual">Jual</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#1C3AC6]" />
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#001DF3]" />
           </label>
           <input
             value={query}
@@ -167,7 +167,7 @@ function HomeHeader({ items }) {
           />
           <button
             type="submit"
-            className="shrink-0 h-10 md:h-11 px-4 md:px-6 rounded-full bg-[#1C3AC6] text-white text-[14px] font-bold inline-flex items-center gap-2 hover:bg-[#152EA3] transition"
+            className="shrink-0 h-10 md:h-11 px-4 md:px-6 rounded-full bg-[#001DF3] text-white text-[14px] font-bold inline-flex items-center gap-2 hover:bg-[#0017C4] transition"
           >
             <Search className="w-4 h-4" />
             <span className="hidden sm:inline">Cari rumah</span>
@@ -286,8 +286,8 @@ function AppHome() {
                     aria-pressed={on}
                     className={`shrink-0 h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold border transition-colors ${
                       on
-                        ? "bg-[#1C3AC6] text-white border-[#1C3AC6]"
-                        : "bg-white text-slate-700 border-slate-200 hover:border-[#1C3AC6]"
+                        ? "bg-[#001DF3] text-white border-[#001DF3]"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-[#001DF3]"
                     }`}
                   >
                     {c === "Semua" ? "Semua lokasi" : c}
@@ -299,7 +299,7 @@ function AppHome() {
           <CardRow list={newest.slice(0, 4)} />
 
           <div className="mt-5 flex justify-end">
-            <Link to={seeAll} className="text-[14px] font-bold text-[#1C3AC6] hover:text-[#0D1650]">
+            <Link to={seeAll} className="text-[14px] font-bold text-[#001DF3] hover:text-[#101828]">
               Lihat semua listing ({newest.length})
             </Link>
           </div>
@@ -332,30 +332,30 @@ function Journey() {
   return (
     <section className="hj-dots border-y border-slate-200/70 py-16 md:py-24">
       <Container>
-        <h2 className="mx-auto text-center max-w-[22ch] text-[30px] md:text-[44px] font-extrabold text-[#0D1650] leading-[1.08] tracking-[-0.035em]">
+        <h2 className="mx-auto text-center max-w-[22ch] text-[30px] md:text-[44px] font-extrabold text-[#101828] leading-[1.08] tracking-[-0.035em]">
           {home.journey_title}
         </h2>
         <ol className="mt-10 md:mt-14 grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-6">
           {STEPS.map((s, i) => (
-            <li key={`${i}-${s.title}`} className="relative rounded-[22px] bg-white border border-slate-200/80 p-5 md:p-6 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)]">
+            <li key={`${i}-${s.title}`} className="relative rounded-[22px] bg-white border border-slate-200/80 p-5 md:p-6 shadow-[0_8px_24px_-18px_rgba(16,24,40,0.35)]">
               {/* garis penghubung antar kartu (desktop) */}
               <span
                 aria-hidden="true"
-                className={`hidden md:block absolute top-11 right-[-1.5rem] w-6 h-0.5 bg-[#1C3AC6]/25 ${
+                className={`hidden md:block absolute top-11 right-[-1.5rem] w-6 h-0.5 bg-[#001DF3]/25 ${
                   i === STEPS.length - 1 ? "md:hidden" : ""
                 }`}
               />
               <div className="flex md:block gap-4">
-                <span className="relative z-10 shrink-0 w-10 h-10 rounded-full bg-[#1C3AC6] text-white font-extrabold inline-flex items-center justify-center">
+                <span className="relative z-10 shrink-0 w-10 h-10 rounded-full bg-[#001DF3] text-white font-extrabold inline-flex items-center justify-center">
                   {i + 1}
                 </span>
                 <div className="md:mt-5">
-                  <h3 className="text-lg font-extrabold text-[#0D1650]">{s.title}</h3>
+                  <h3 className="text-lg font-extrabold text-[#101828]">{s.title}</h3>
                   <p className="mt-1.5 text-[15px] text-slate-600 leading-relaxed">{s.text}</p>
                   {/KPR/i.test(s.title || "") && (
                     <Link
                       to="/kpr"
-                      className="mt-2 inline-block text-[15px] font-bold text-[#1C3AC6] underline underline-offset-4 decoration-2 hover:text-[#0D1650]"
+                      className="mt-2 inline-block text-[15px] font-bold text-[#001DF3] underline underline-offset-4 decoration-2 hover:text-[#101828]"
                     >
                       Hitung simulasi KPR
                     </Link>
@@ -376,7 +376,7 @@ function Closing() {
   return (
     <section className="bg-white py-16 md:py-20">
       <Container>
-       <div className="hj-dark-panel rounded-[28px] md:rounded-[36px] px-6 py-12 md:px-14 md:py-16 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 shadow-[0_30px_60px_-30px_rgba(13,22,80,0.6)]">
+       <div className="hj-dark-panel rounded-[28px] md:rounded-[36px] px-6 py-12 md:px-14 md:py-16 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 shadow-[0_30px_60px_-30px_rgba(16,24,40,0.6)]">
         <div className="max-w-xl">
           <h2 className="text-[30px] md:text-[44px] font-extrabold text-white leading-[1.08] tracking-[-0.035em]">
             {home.closing_title}
@@ -411,7 +411,7 @@ const Row = ({ label, value, children }) => (
   <div>
     <div className="flex items-center justify-between text-sm">
       <span className="font-semibold text-slate-700">{label}</span>
-      <span className="font-bold text-[#0D1650]">{value}</span>
+      <span className="font-bold text-[#101828]">{value}</span>
     </div>
     <div className="mt-2">{children}</div>
   </div>
@@ -430,7 +430,7 @@ export function KprCalculator() {
   const priceRp = price * 1e6;
   const monthly = monthlyInstallment(priceRp, { dpPercent: dp, years, rate });
   const dpRp = (priceRp * dp) / 100;
-  const range = "w-full accent-[#1C3AC6] cursor-pointer";
+  const range = "w-full accent-[#001DF3] cursor-pointer";
 
   return (
     <section className="py-16 md:py-24 bg-[#F6F7F9]">
@@ -451,7 +451,7 @@ export function KprCalculator() {
           </ul>
         </div>
 
-        <div className="bg-white rounded-[28px] border border-slate-200 p-6 md:p-8 shadow-[0_24px_50px_-30px_rgba(13,22,80,0.45)]">
+        <div className="bg-white rounded-[28px] border border-slate-200 p-6 md:p-8 shadow-[0_24px_50px_-30px_rgba(16,24,40,0.45)]">
           <div className="space-y-6">
             <Row label="Harga properti" value={formatRupiah(priceRp)}>
               <input

@@ -307,6 +307,7 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   img.append("file", new Blob([Buffer.from([0x89, 0x50])], { type: "image/png" }), "foto.png");
   r = await call("POST", "/api/me/upload-image", img, DEV);
   ok(r.body.url.startsWith("/api/files/huniaja/uploads/dev/") && (await call("GET", r.body.url)).status === 200, "developer uploads public photo");
+  const photoUrl = r.body.url;
 
   // --- projects & units ---
   r = await call("POST", "/api/dev/projects", { name: "Griya Uji", location: "Limo, Depok", city: "Depok", commission_type: "percent", commission_value: 2, payment_methods: ["kpr", "cash"] }, DEV);
@@ -318,6 +319,13 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok((await call("POST", `/api/dev/projects/${prj}/units`, { code: "a-1", price: 1 }, DEV)).status === 409, "duplicate unit code");
   await call("PUT", `/api/dev/projects/${prj}`, { status: "published" }, DEV);
   ok((await call("GET", "/api/projects")).body.length === 0, "unverified project hidden");
+  // Publication requirements: photo, category, legal.
+  r = await call("PATCH", `/api/admin/projects/${prj}/verify`, { verification: "verified" }, SA);
+  ok(r.status === 422 && /foto/.test(r.body.detail) && /kategori/.test(r.body.detail), "verify blocked until listing complete");
+  ok((await call("PUT", `/api/dev/projects/${prj}`, { category: "kastil" }, DEV)).status === 400, "unknown category rejected");
+  await call("PUT", `/api/dev/projects/${prj}`, { category: "rumah", legal: "SHM", images: [photoUrl] }, DEV);
+  r = await call("GET", "/api/admin/projects", null, SA);
+  ok(r.body.find((p) => p.id === prj).publish_check.every((c) => c.ok), "publish checklist complete");
   ok((await call("PATCH", `/api/admin/projects/${prj}/verify`, { verification: "verified" }, SA)).body.ok, "admin verifies project");
   r = await call("GET", `/api/projects/${prj}`);
   ok(r.body.units.length === 2 && r.body.price_from === 800000000 && !("commission_value" in r.body), "public project detail hides commission");
@@ -466,6 +474,123 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok((await call("POST", `/api/tx/${tx2}/cancel`, { reason: "Batal" }, BUY)).status === 403, "buyer cannot cancel");
   ok((await call("POST", `/api/tx/${tx2}/cancel`, { reason: "Pembeli mundur" }, DEV)).body.ok, "developer cancels");
   ok((await call("GET", `/api/projects/${prj}`)).body.units.find((u) => u.id === u2).status === "available", "unit released");
+
+  // =====================================================================
+  // Phase 2: categories, search, home, SEO, history, marketing, listing docs, moderation
+  // =====================================================================
+  {
+    // categories
+    r = await call("GET", "/api/categories");
+    ok(r.body.length === 9 && r.body.map((c) => c.slug).join() === "rumah,tanah,apartemen,ruko,rukan,villa,gudang,komersial,lainnya", "nine default categories");
+    ok(r.body.find((c) => c.slug === "rumah").count === 1 + cols.properties.docs.filter((d) => d.status === "published" && !d.is_deleted && /^rumah$/i.test(d.type)).length, "category count from live listings");
+    ok((await call("POST", "/api/admin/categories", { name: "Kos-kosan" }, DEV)).status === 401, "non-admin cannot manage categories");
+    r = await call("POST", "/api/admin/categories", { name: "Kos-kosan" }, SA);
+    ok(r.body.slug === "kos-kosan" && r.body.active, "admin adds category");
+    const kos = r.body.id;
+    ok((await call("POST", "/api/admin/categories", { name: "Kos kosan" }, SA)).status === 409, "duplicate category slug");
+    await call("PUT", `/api/admin/categories/${kos}`, { active: false, name: "Kos" }, SA);
+    ok(!(await call("GET", "/api/categories")).body.some((c) => c.slug === "kos-kosan"), "inactive category hidden");
+    ok((await call("DELETE", "/api/admin/categories/cat_rumah", null, SA)).status === 409, "used category cannot be deleted");
+    ok((await call("DELETE", `/api/admin/categories/${kos}`, null, SA)).body.ok, "unused category deleted");
+
+    // public listing, SEO url, hidden internals
+    const pub = (await call("GET", `/api/projects/${prj}`)).body;
+    ok(pub.slug === "griya-uji" && pub.category === "rumah" && pub.category_name === "Rumah", "slug and category on detail");
+    ok((await call("GET", `/api/projects/griya-uji-${prj}`)).body.id === prj, "SEO url resolves");
+    ok(!("marketing_materials" in pub) && !("verified_by" in pub) && !("commission_value" in pub), "public detail hides internal fields");
+
+    // search: filters, sort, pagination, facets
+    r = await call("POST", "/api/dev/projects", { name: "Villa Puncak Uji", location: "Puncak, Bogor", city: "Bogor", category: "villa", legal: "SHM", images: [photoUrl] }, DEV);
+    const prj2 = r.body.id;
+    r = await call("POST", `/api/dev/projects/${prj2}/units`, { units: [{ code: "V1", price: 2000000000, lt: 300, lb: 200, kt: 4 }, { code: "V2", price: 1500000000, lt: 200, lb: 120, kt: 3 }] }, DEV);
+    const v1 = r.body[0].id;
+    await call("PUT", `/api/dev/projects/${prj2}`, { status: "published" }, DEV);
+    ok((await call("PATCH", `/api/admin/projects/${prj2}/verify`, { verification: "verified" }, SA)).body.ok, "second project verified");
+    r = await call("GET", "/api/search/projects");
+    ok(r.body.total === 2 && r.body.facets.cities.length === 2 && r.body.facets.categories.find((c) => c.slug === "villa").count === 1, "search all + facets");
+    ok((await call("GET", "/api/search/projects?city=bogor")).body.items[0].id === prj2, "filter by city slug");
+    ok((await call("GET", "/api/search/projects?category=rumah")).body.items.map((p) => p.id).join() === prj, "filter by category");
+    ok((await call("GET", "/api/search/projects?price_max=1600000000")).body.total === 2, "price filter matches cheaper units");
+    ok((await call("GET", "/api/search/projects?price_min=1600000000")).body.items.map((p) => p.id).join() === prj2, "price min");
+    ok((await call("GET", "/api/search/projects?lt_min=250&kt_min=4")).body.items[0].matched_units === 1, "land size and rooms filter");
+    ok((await call("GET", "/api/search/projects?lb_max=50")).body.total === 0, "building size filter");
+    ok((await call("GET", "/api/search/projects?q=puncak")).body.total === 1, "keyword search");
+    ok((await call("GET", "/api/search/projects?sort=price_desc")).body.items[0].id === prj2, "sort by price");
+    r = await call("GET", "/api/search/projects?per_page=1&page=2");
+    ok(r.body.items.length === 1 && r.body.pages === 2 && r.body.page === 2, "pagination");
+    ok(!r.body.items.some((p) => "commission_value" in p), "search hides commission");
+
+    // home & sitemap
+    await call("PATCH", `/api/admin/projects/${prj2}/feature`, { featured: true }, SA);
+    r = await call("GET", "/api/market/home");
+    ok(r.body.featured.some((l) => l.id === prj2) && r.body.featured_projects[0].id === prj2 && r.body.latest.length > 0 && r.body.developers.length === 1 && r.body.developers[0].projects === 2, "marketplace home from live data");
+    ok(r.body.totals.listings === 2 + cols.properties.docs.filter((d) => d.status === "published" && !d.is_deleted).length, "home counts projects and Huniaja listings");
+    ok(r.body.totals.projects === 2 && r.body.categories.length === 9, "home totals and categories");
+    r = await call("GET", "/api/search?kind=listing&per_page=48");
+    ok(r.body.total > 0 && r.body.items.every((l) => l.kind === "listing" && l.url.startsWith("/properti/")), "unified search includes Huniaja listings");
+    ok((await call("GET", "/api/search?q=puncak")).body.items[0].url === `/proyek/villa-puncak-uji-${prj2}`, "unified search finds projects with SEO url");
+    r = await call("GET", "/api/sitemap.xml");
+    const xml = r.body.toString();
+    ok(/application\/xml/.test(r.headers.get("content-type")) && xml.includes(`/proyek/griya-uji-${prj}`) && xml.includes("/cari-properti/lokasi/bogor") && xml.includes("/cari-properti/kategori/villa") && xml.includes("/properti/"), "sitemap lists listings and landing pages");
+
+    // unit history: price change + status from transactions
+    ok((await call("PUT", `/api/dev/units/${v1}`, { price: 1, status: "unavailable" }, AGT)).status === 403, "agent cannot change price or status");
+    ok((await call("PUT", `/api/dev/units/${v1}`, { price: 1900000000, reason: "Promo akhir tahun" }, DEV)).body.price === 1900000000, "developer changes price");
+    await call("PUT", `/api/dev/units/${v1}`, { status: "unavailable" }, DEV);
+    r = await call("GET", `/api/dev/units/${v1}/history`, null, DEV);
+    ok(r.body.prices.length === 2 && r.body.prices[0].new_price === 1900000000 && r.body.prices[0].note === "Promo akhir tahun", "price history");
+    ok(r.body.availability[0].to === "unavailable" && r.body.availability[0].from === "available", "availability history");
+    ok((await call("GET", `/api/dev/units/${v1}/history`, null, AGT)).status === 403, "agent cannot read unit history");
+    r = await call("GET", `/api/dev/units/${u1}/history`, null, DEV);
+    ok(["reserved", "booked", "sold"].every((s) => r.body.availability.some((h) => h.to === s && h.transaction_id === tx1)), "transaction moves recorded in unit history");
+    ok((await call("GET", `/api/dev/units/${u2}/history`, null, DEV)).body.availability.some((h) => h.to === "available" && /dibatalkan/.test(h.note)), "cancel recorded in unit history");
+
+    // agent marketing list, referral clicks, commission policy
+    r = await call("GET", "/api/agent/catalog", null, AGT);
+    ok(r.body.length === 2 && r.body.every((p) => p.in_marketing === false && "commission_value" in p), "agent catalog with commission policy");
+    ok((await call("POST", `/api/agent/marketing/${prj}`, {}, BUY)).status === 403, "buyer cannot add to marketing list");
+    ok((await call("POST", `/api/agent/marketing/${prj}`, {}, AGT)).body.added, "agent adds project to marketing list");
+    await call("PUT", `/api/dev/projects/${prj}`, { marketing_materials: [{ title: "Brosur", url: "https://contoh.id/brosur.pdf" }, { title: "Jahat", url: "javascript:alert(1)" }] }, DEV);
+    for (let i = 0; i < 3; i++) await call("POST", "/api/referrals/hit", { code: me.agent_code, project_id: `griya-uji-${prj}` });
+    ok((await call("POST", "/api/referrals/hit", { code: "AG000000", project_id: prj })).body.ok === false, "unknown referral code ignored");
+    r = await call("GET", "/api/agent/marketing", null, AGT);
+    ok(r.body.length === 1 && r.body[0].clicks === 3 && r.body[0].live && r.body[0].project.marketing_materials.length === 1, "marketing list with clicks and safe materials");
+    ok((await call("GET", "/api/agent/marketing", null, AG2)).body.length === 0, "marketing list is per agent");
+    r = await call("GET", `/api/dev/projects/${prj}/stats`, null, DEV);
+    ok(r.body.agents_marketing === 1 && r.body.referral_clicks === 3 && r.body.completed === 1 && r.body.units.sold === 1, "project performance");
+    ok((await call("GET", `/api/dev/projects/${prj}/stats`, null, AGT)).status === 403, "agent cannot read project stats");
+    ok((await call("DELETE", `/api/agent/marketing/${prj}`, null, AGT)).body.added === false, "agent removes from list");
+
+    // listing documents: private to owner developer and admins
+    const sf = new FormData();
+    sf.append("file", new Blob([Buffer.from("%PDF sertifikat")], { type: "application/pdf" }), "shm.pdf");
+    ok((await call("POST", `/api/dev/projects/${prj}/documents?type=sertifikat`, sf, AGT)).status === 403, "agent cannot upload listing document");
+    const sf2 = new FormData();
+    sf2.append("file", new Blob([Buffer.from("%PDF sertifikat")], { type: "application/pdf" }), "shm.pdf");
+    r = await call("POST", `/api/dev/projects/${prj}/documents?type=sertifikat`, sf2, DEV);
+    ok(r.body.status === "uploaded" && !("path" in r.body), "developer uploads listing document");
+    const pdoc = r.body.id;
+    ok((await call("GET", `/api/dev/projects/${prj}/documents/${pdoc}/download`, null, AGT)).status === 403, "agent cannot open listing document");
+    ok((await call("GET", `/api/dev/projects/${prj}/documents/${pdoc}/download`)).status === 401, "public cannot open listing document");
+    r = await call("GET", `/api/dev/projects/${prj}/documents/${pdoc}/download`, null, SA);
+    ok(r.status === 200 && r.headers.get("cache-control") === "private, no-store", "admin opens listing document");
+    ok((await call("GET", "/api/admin/projects", null, SA)).body.find((p) => p.id === prj).documents_pending === 1, "admin sees pending listing documents");
+    ok((await call("PATCH", `/api/admin/projects/${prj}/documents/${pdoc}`, { action: "reject" }, SA)).status === 400, "document reject needs reason");
+    ok((await call("PATCH", `/api/admin/projects/${prj}/documents/${pdoc}`, { action: "verify" }, SA)).body.ok, "admin verifies listing document");
+
+    // moderation: suspend hides everywhere; developer cannot lift it
+    ok((await call("PATCH", `/api/admin/projects/${prj2}/verify`, { verification: "suspended" }, SA)).status === 400, "suspend needs reason");
+    ok((await call("PATCH", `/api/admin/projects/${prj2}/verify`, { verification: "suspended", reason: "Laporan iklan menyesatkan" }, SA)).body.ok, "admin suspends listing");
+    ok((await call("GET", `/api/projects/${prj2}`)).status === 404 && (await call("GET", "/api/search/projects")).body.total === 1, "suspended listing hidden from public and search");
+    ok((await call("POST", `/api/agent/marketing/${prj2}`, {}, AGT)).status === 404, "suspended listing cannot be marketed");
+    await call("PUT", `/api/dev/projects/${prj2}`, { description: "Diperbaiki" }, DEV);
+    ok((await call("GET", "/api/admin/projects", null, SA)).body.find((p) => p.id === prj2).verification === "suspended", "developer edit does not lift suspension");
+    ok((await call("PATCH", `/api/admin/projects/${prj2}/verify`, { verification: "rejected", reason: "Lengkapi izin" }, SA)).body.ok, "admin rejects listing with reason");
+    await call("PUT", `/api/dev/projects/${prj2}`, { description: "Izin dilengkapi" }, DEV);
+    ok((await call("GET", "/api/admin/projects", null, SA)).body.find((p) => p.id === prj2).verification === "pending", "fixed listing returns to review");
+    ok((await call("DELETE", `/api/admin/projects/${prj2}`, { confirm: "Villa Puncak Uji" }, SA)).body.ok, "clean up second project");
+    ok(!(cols.property_prices.docs.some((d) => d.project_id === prj2)), "project delete clears its unit history");
+  }
 
   // --- complaints ---
   r = await call("POST", "/api/complaints", { subject: "Dokumen lama", body: "Verifikasi lambat", transaction_id: tx1 }, BUY2);

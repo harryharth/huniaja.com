@@ -33,10 +33,10 @@ export function Stat({ label, value, note, onClick }) {
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`text-left bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)] ${onClick ? "hover:border-[#1C3AC6] hover:-translate-y-0.5 transition" : ""}`}
+      className={`text-left bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5 shadow-[0_8px_24px_-18px_rgba(16,24,40,0.35)] ${onClick ? "hover:border-[#001DF3] hover:-translate-y-0.5 transition" : ""}`}
     >
       <p className="text-[13px] font-semibold text-slate-500">{label}</p>
-      <p className="mt-2 text-[26px] md:text-[30px] leading-none font-extrabold text-[#0D1650] tracking-[-0.03em] tabular-nums">{value}</p>
+      <p className="mt-2 text-[26px] md:text-[30px] leading-none font-extrabold text-[#101828] tracking-[-0.03em] tabular-nums">{value}</p>
       {note && <p className="mt-2 text-[12px] text-slate-500">{note}</p>}
     </Tag>
   );
@@ -74,17 +74,17 @@ export function TransactionsSection({ api, txId, openTx, tab, title = "Transaksi
             const st = TX_STATUS[t.status] || TX_STATUS.active;
             return (
               <li key={t.id}>
-                <button type="button" onClick={() => openTx(t.id)} className="w-full text-left bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5 hover:border-[#1C3AC6] transition flex flex-col md:flex-row md:items-center gap-3">
+                <button type="button" onClick={() => openTx(t.id)} className="w-full text-left bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5 hover:border-[#001DF3] transition flex flex-col md:flex-row md:items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-semibold text-slate-500">{t.code} · {t.type_label} · {fmtDate(t.booking_date)}</p>
-                    <p className="font-extrabold text-[#0D1650] truncate">{t.project_name}, unit {t.unit_code}</p>
+                    <p className="font-extrabold text-[#101828] truncate">{t.project_name}, unit {t.unit_code}</p>
                     <p className="text-[13px] text-slate-500 truncate">Pembeli: {t.buyer_name}</p>
                   </div>
                   <div className="md:w-56">
                     <div className="flex justify-between text-[12px] text-slate-500"><span className="truncate pr-2">{t.stage_label}</span><span>{t.status === "completed" ? 100 : t.progress}%</span></div>
                     <div className="mt-1 h-2 rounded-full bg-slate-200 overflow-hidden"><div className="h-full bg-[#00B512] rounded-full" style={{ width: `${t.status === "completed" ? 100 : t.progress}%` }} /></div>
                   </div>
-                  <p className="font-extrabold text-[#0D1650] tabular-nums md:w-40 md:text-right">{rupiah(t.value)}</p>
+                  <p className="font-extrabold text-[#101828] tabular-nums md:w-40 md:text-right">{rupiah(t.value)}</p>
                   <div className="flex items-center gap-2"><Badge tone={st.tone}>{st.label}</Badge><ChevronRight className="w-4 h-4 text-slate-400" /></div>
                 </button>
               </li>
@@ -152,7 +152,7 @@ export function LeadsSection({ api, role, projects = [] }) {
       )}
       <div className="flex gap-1.5 overflow-x-auto pb-3">
         {[["", "Semua"], ...Object.entries(LEAD_STATUS).map(([k, v]) => [k, v.label])].map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setFilter(k)} className={`shrink-0 h-9 px-3.5 rounded-full text-[13px] font-semibold ${filter === k ? "bg-[#0D1650] text-white" : "bg-white border border-slate-200 text-slate-600"}`}>{l}</button>
+          <button key={k} type="button" onClick={() => setFilter(k)} className={`shrink-0 h-9 px-3.5 rounded-full text-[13px] font-semibold ${filter === k ? "bg-[#101828] text-white" : "bg-white border border-slate-200 text-slate-600"}`}>{l}</button>
         ))}
       </div>
       {data === null ? (
@@ -168,7 +168,7 @@ export function LeadsSection({ api, role, projects = [] }) {
               <li key={l.id} className="bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5">
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="flex-1 min-w-[200px]">
-                    <p className="font-extrabold text-[#0D1650]">{l.name}</p>
+                    <p className="font-extrabold text-[#101828]">{l.name}</p>
                     <p className="text-[13px] text-slate-500">{l.project_name} · {fmtDateTime(l.created_at)} · {l.source === "referral" ? `link agen ${l.agent_code}` : l.source}</p>
                     <p className="text-[13px] mt-1">
                       <a className="font-semibold text-[#00B512]" href={`https://wa.me/${l.phone.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noopener noreferrer">{l.phone}</a>
@@ -256,10 +256,10 @@ export function CommissionsSection({ api, role }) {
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="flex-1 min-w-[200px]">
                     <p className="text-[12px] font-semibold text-slate-500">{c.transaction_code} · {c.agreement}</p>
-                    <p className="font-extrabold text-[#0D1650]">{c.project_name}, unit {c.unit_code}</p>
+                    <p className="font-extrabold text-[#101828]">{c.project_name}, unit {c.unit_code}</p>
                     {role !== "agent" && <p className="text-[13px] text-slate-500">Agen: {c.agent_name}</p>}
                   </div>
-                  <p className="text-[20px] font-extrabold text-[#0D1650] tabular-nums">{rupiah(c.amount)}</p>
+                  <p className="text-[20px] font-extrabold text-[#101828] tabular-nums">{rupiah(c.amount)}</p>
                   <Badge tone={st.tone}>{st.label}</Badge>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -327,9 +327,9 @@ export function NotificationsSection({ api, go }) {
             {items.map((n) => (
               <li key={n.id}>
                 <button type="button" onClick={() => open(n)} className="w-full py-3 flex items-start gap-3 text-left">
-                  <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.read ? "bg-transparent" : "bg-[#1C3AC6]"}`} />
+                  <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.read ? "bg-transparent" : "bg-[#001DF3]"}`} />
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm ${n.read ? "text-slate-600" : "font-bold text-[#0D1650]"}`}>{n.title}</p>
+                    <p className={`text-sm ${n.read ? "text-slate-600" : "font-bold text-[#101828]"}`}>{n.title}</p>
                     {n.body && <p className="text-[13px] text-slate-500">{n.body}</p>}
                     <p className="text-[11px] text-slate-400 mt-0.5">{fmtDateTime(n.at)} · {n.sender}{n.transaction_code ? ` · ${n.transaction_code}` : ""}</p>
                   </div>
@@ -366,7 +366,7 @@ export function useUnread(api) {
 
 export function BellButton({ count, onClick }) {
   return (
-    <button type="button" onClick={onClick} aria-label={`Notifikasi, ${count} belum dibaca`} className="relative w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#0D1650] hover:border-[#1C3AC6]">
+    <button type="button" onClick={onClick} aria-label={`Notifikasi, ${count} belum dibaca`} className="relative w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]">
       <Bell className="w-5 h-5" />
       {count > 0 && <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">{count > 99 ? "99+" : count}</span>}
     </button>
@@ -446,7 +446,7 @@ export function ComplaintsSection({ api, admin, transactions = [] }) {
               <li key={c.id} className="bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5">
                 <button type="button" onClick={() => setOpen(open === c.id ? "" : c.id)} className="w-full text-left flex flex-wrap items-start gap-3">
                   <div className="flex-1 min-w-[200px]">
-                    <p className="font-extrabold text-[#0D1650]">{c.subject}</p>
+                    <p className="font-extrabold text-[#101828]">{c.subject}</p>
                     <p className="text-[12px] text-slate-500">{admin ? `${c.user_name} (${c.user_role}) · ` : ""}{c.category}{c.transaction_code ? ` · ${c.transaction_code}` : ""} · {fmtDateTime(c.created_at)}</p>
                   </div>
                   <Badge tone={st.tone}>{st.label}</Badge>
@@ -455,7 +455,7 @@ export function ComplaintsSection({ api, admin, transactions = [] }) {
                   <div className="mt-3 space-y-2">
                     <p className="text-sm text-slate-700 whitespace-pre-line rounded-2xl bg-[#F5F6FA] p-3">{c.body}</p>
                     {(c.replies || []).map((r, i) => (
-                      <div key={i} className={`rounded-2xl p-3 text-sm ${r.from_admin ? "bg-[#1C3AC6]/[0.06]" : "bg-[#F5F6FA]"}`}>
+                      <div key={i} className={`rounded-2xl p-3 text-sm ${r.from_admin ? "bg-[#001DF3]/[0.06]" : "bg-[#F5F6FA]"}`}>
                         <p className="text-[12px] font-bold text-slate-500">{r.by} · {fmtDateTime(r.at)}</p>
                         <p className="whitespace-pre-line text-slate-700">{r.body}</p>
                       </div>

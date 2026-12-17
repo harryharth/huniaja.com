@@ -10,6 +10,9 @@ const COLS = [
     title: "Properti",
     links: [
       { to: "/cari-properti", label: "Cari Properti Dijual" },
+  { to: "/proyek", label: "Proyek Baru" },
+  { to: "/untuk-developer", label: "Untuk Developer" },
+  { to: "/untuk-agen", label: "Untuk Agen" },
       { to: "/titip-jual", label: "Titip Jual Properti" },
       { to: "/kpr", label: "Simulasi KPR" },
     ],
@@ -109,7 +112,7 @@ export default function Footer() {
                 rel="noopener noreferrer"
                 aria-label={`Huniaja di ${x.label}`}
                 title={x.label}
-                className="w-11 h-11 rounded-full border border-white/25 text-white flex items-center justify-center hover:bg-white hover:text-[#1C3AC6] transition"
+                className="w-11 h-11 rounded-full border border-white/25 text-white flex items-center justify-center hover:bg-white hover:text-[#001DF3] transition"
               >
                 <SocialIcon name={x.key} />
               </a>

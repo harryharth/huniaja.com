@@ -36,7 +36,7 @@ const TOPICS = [
     id: "jual",
     label: "Bantuan Jual",
     Icon: Tag,
-    color: "#0D1650",
+    color: "#101828",
     items: [
       { q: "Bagaimana cara pasang iklan?", a: "Buka menu Pasang Iklan, isi form (foto, harga, spesifikasi, dokumen). Tim kami verifikasi 1×24 jam sebelum tayang." },
       { q: "Berapa lama iklan bisa aktif?", a: "Iklan gratis aktif 90 hari, bisa diperpanjang otomatis. Paket HH Pro punya durasi & prioritas lebih tinggi." },
@@ -60,7 +60,7 @@ const TOPICS = [
     id: "legal",
     label: "Legalitas",
     Icon: FileText,
-    color: "#0D1650",
+    color: "#101828",
     items: [
       { q: "Sertifikat apa yang paling aman?", a: "SHM (Sertifikat Hak Milik) paling kuat. HGB juga sah untuk apartemen/komersial. Hindari girik tanpa proses balik nama." },
       { q: "Bagaimana cek keaslian sertifikat?", a: "Bisa langsung di kantor BPN atau via aplikasi Sentuh Tanahku. Tim kami juga menyediakan jasa cek + due-diligence." },
@@ -71,7 +71,7 @@ const TOPICS = [
     id: "akun",
     label: "Akun & Pembayaran",
     Icon: User,
-    color: "#1C3AC6",
+    color: "#001DF3",
     items: [
       { q: "Cara membuat akun?", a: "Klik 'Masuk/Daftar' di header, pilih tab Daftar, isi data atau langsung pakai Google." },
       { q: "Lupa password?", a: "Klik 'Lupa password?' di halaman Masuk. Link reset dikirim ke email, valid 1×24 jam." },
@@ -83,7 +83,7 @@ const TOPICS = [
     id: "layanan",
     label: "Layanan Rumah",
     Icon: Wrench,
-    color: "#1C3AC6",
+    color: "#001DF3",
     items: [
       { q: "Layanan apa saja yang tersedia?", a: "Potong Rumput, Home Cleaning, Service AC, dan Jaga Rumah — semua dilayani mitra terverifikasi Huniaja." },
       { q: "Area layanan?", a: "Saat ini Jabodetabek & Bogor Raya. Terus meluas ke kota besar lain." },
@@ -115,7 +115,7 @@ export default function PusatBantuanPage() {
       <Header />
 
       {/* Hero */}
-      <section className="bg-[#1C3AC6] text-white pt-12 md:pt-16 pb-12 md:pb-16">
+      <section className="bg-[#001DF3] text-white pt-12 md:pt-16 pb-12 md:pb-16">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <h1 className="text-3xl md:text-5xl font-black tracking-tight">
             Pusat Bantuan
@@ -134,7 +134,7 @@ export default function PusatBantuanPage() {
             <button
               onClick={() => setMobileMenuOpen((v) => !v)}
               data-testid="pb-mobile-menu-toggle"
-              className="w-full flex items-center gap-3 rounded-2xl p-2 pr-3 shadow-sm bg-[#1C3AC6] text-white"
+              className="w-full flex items-center gap-3 rounded-2xl p-2 pr-3 shadow-sm bg-[#001DF3] text-white"
             >
               <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-white/15">
                 <current.Icon className="w-5 h-5 text-white" strokeWidth={2.4} />
@@ -175,7 +175,7 @@ export default function PusatBantuanPage() {
                     data-testid={`pb-cat-${t.id}`}
                     className={`w-full group flex items-center gap-3 rounded-2xl p-2 pr-3 shadow-sm hover:shadow-md transition-all ${
                       isActive
-                        ? "bg-[#1C3AC6] text-white"
+                        ? "bg-[#001DF3] text-white"
                         : "bg-white border border-slate-200 text-slate-800 hover:border-slate-300"
                     }`}
                   >
@@ -251,7 +251,7 @@ export default function PusatBantuanPage() {
                   onChange={(e) => setQ(e.target.value)}
                   placeholder={`Cari di ${current.label.toLowerCase()}...`}
                   data-testid="pb-search"
-                  className="w-full h-11 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 outline-none pl-11 pr-4 text-sm transition"
+                  className="w-full h-11 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 outline-none pl-11 pr-4 text-sm transition"
                 />
               </div>
             </div>
@@ -281,7 +281,7 @@ export default function PusatBantuanPage() {
                     </span>
                     <ChevronDown
                       className={`w-5 h-5 shrink-0 text-slate-400 transition-transform mt-1 ${
-                        open ? "rotate-180 text-[#1C3AC6]" : ""
+                        open ? "rotate-180 text-[#001DF3]" : ""
                       }`}
                     />
                   </button>
@@ -298,7 +298,7 @@ export default function PusatBantuanPage() {
             <div
               className="rounded-3xl p-6 md:p-8 text-white mt-6"
               style={{
-                background: "linear-gradient(135deg, #0D1650 0%, #1C3AC6 100%)",
+                background: "linear-gradient(135deg, #101828 0%, #001DF3 100%)",
               }}
             >
               <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
@@ -318,7 +318,7 @@ export default function PusatBantuanPage() {
                   href={WA_URL()}
                   target="_blank"
                   rel="noreferrer"
-                  className="bg-white text-[#1C3AC6] hover:bg-slate-100 font-bold rounded-full px-6 py-3 text-sm shadow-lg inline-flex items-center justify-center transition"
+                  className="bg-white text-[#001DF3] hover:bg-slate-100 font-bold rounded-full px-6 py-3 text-sm shadow-lg inline-flex items-center justify-center transition"
                   data-testid="pb-wa-btn"
                 >
                   Chat WhatsApp

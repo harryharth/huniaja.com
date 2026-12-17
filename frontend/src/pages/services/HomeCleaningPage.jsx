@@ -25,7 +25,7 @@ const services = [
     tagline: "Rumah wangi tanpa harus menyapu sendiri",
     desc: "Vacuum HEPA, mop microfiber, chemical aman untuk anak & hewan. Regular, deep clean, atau setelah renovasi.",
     price: "Mulai Rp 150.000",
-    color: "#1C3AC6",
+    color: "#001DF3",
     tint: "#EEF2FF",
     features: ["Alat & chemical dibawa tim", "Aman untuk anak & pet", "Garansi puas — kalau kurang, ulang gratis"],
   },
@@ -55,7 +55,7 @@ const services = [
     tagline: "Tenang tinggalkan rumah — kami yang jaga",
     desc: "Cek berkala 3-7 hari sekali saat kamu mudik atau dinas luar kota. Foto kondisi + laporan lengkap via WhatsApp.",
     price: "Mulai Rp 250.000/minggu",
-    color: "#0D1650",
+    color: "#101828",
     tint: "#E5E5F0",
     features: ["Cek listrik, air, kebocoran", "Foto & laporan tiap kunjungan", "Response 15 menit kalau ada masalah"],
   },
@@ -117,7 +117,7 @@ export default function HomeServicePage() {
       <section className="relative bg-slate-900 text-white overflow-hidden">
         <div className="absolute inset-0">
           <img src={HERO_IMG} alt="Home Service" className="w-full h-full object-cover opacity-40" />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0D1650]/85 via-slate-900/70 to-[#1C3AC6]/70" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#101828]/85 via-slate-900/70 to-[#001DF3]/70" />
         </div>
         <div className="relative max-w-6xl mx-auto px-4 md:px-6 py-20 md:py-28">
           <span className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-widest">
@@ -157,7 +157,7 @@ export default function HomeServicePage() {
             </span>
             <h2 className="text-3xl md:text-5xl font-black text-slate-900 mt-4 leading-tight tracking-tight">
               Pilih yang kamu butuh —<br className="md:hidden"/>{" "}
-              <span className="text-[#1C3AC6]">atau ambil semuanya</span>.
+              <span className="text-[#001DF3]">atau ambil semuanya</span>.
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
@@ -207,7 +207,7 @@ export default function HomeServicePage() {
       <section className="bg-slate-50 py-16 md:py-20">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="text-center mb-12">
-            <span className="inline-block bg-[#1C3AC6]/8 text-[#1C3AC6] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest">
+            <span className="inline-block bg-[#001DF3]/8 text-[#001DF3] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest">
               KENAPA HUNIAJA
             </span>
             <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-4 tracking-tight">
@@ -217,8 +217,8 @@ export default function HomeServicePage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
             {whyUs.map((w) => (
               <div key={w.title} className="bg-white rounded-3xl p-5 md:p-6 border border-slate-100 shadow-sm">
-                <div className="w-11 h-11 rounded-2xl bg-[#1C3AC6]/10 flex items-center justify-center">
-                  <w.Icon className="w-5 h-5 text-[#1C3AC6]" strokeWidth={2.4} />
+                <div className="w-11 h-11 rounded-2xl bg-[#001DF3]/10 flex items-center justify-center">
+                  <w.Icon className="w-5 h-5 text-[#001DF3]" strokeWidth={2.4} />
                 </div>
                 <h3 className="font-black text-slate-900 mt-4 text-[15px] md:text-base">{w.title}</h3>
                 <p className="text-xs md:text-sm text-slate-600 mt-1.5 leading-relaxed">{w.desc}</p>
@@ -234,7 +234,7 @@ export default function HomeServicePage() {
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
               Kata mereka yang{" "}
-              <span className="text-[#1C3AC6]">sudah tenang</span>.
+              <span className="text-[#001DF3]">sudah tenang</span>.
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6">
@@ -260,7 +260,7 @@ export default function HomeServicePage() {
       <section className="bg-slate-50 py-16">
         <div className="max-w-5xl mx-auto px-4 md:px-6">
           <div className="relative rounded-[36px] p-8 md:p-14 text-white overflow-hidden shadow-2xl"
-            style={{ background: "linear-gradient(135deg, #1C3AC6 0%, #0D1650 100%)" }}>
+            style={{ background: "linear-gradient(135deg, #001DF3 0%, #101828 100%)" }}>
             <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#00B512]/20 blur-3xl pointer-events-none" />
             <div className="relative grid md:grid-cols-12 gap-6 items-center">
               <div className="md:col-span-8">
@@ -274,7 +274,7 @@ export default function HomeServicePage() {
               <div className="md:col-span-4">
                 <a href={WA_URL("Halo Huniaja, saya mau pesan Home Service.")}
                   target="_blank" rel="noopener noreferrer"
-                  className="w-full bg-white text-[#1C3AC6] hover:bg-slate-100 font-black rounded-full px-6 py-3.5 text-sm shadow-lg inline-flex items-center justify-center gap-2 transition">
+                  className="w-full bg-white text-[#001DF3] hover:bg-slate-100 font-black rounded-full px-6 py-3.5 text-sm shadow-lg inline-flex items-center justify-center gap-2 transition">
                   Chat WhatsApp <ArrowRight className="w-4 h-4" />
                 </a>
               </div>

@@ -1,0 +1,337 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { PageShell, Container } from "../../components/site/ui";
+import MarketCard, { useFavorites } from "../../components/market/MarketCard";
+import { CompareBar } from "./ProjectsPage";
+import { userApi, shortRupiah, rememberRef } from "../../lib/market";
+import { useSeo, SITE_URL } from "../../lib/seo";
+
+/* Pencarian properti: proyek developer + listing Huniaja dari /api/search.
+   Semua filter tersimpan di URL sehingga hasil bisa dibagikan dan diindeks.
+   /cari-properti/lokasi/:city dan /cari-properti/kategori/:category adalah halaman landing SEO. */
+
+const PRICE_STEPS = [300e6, 500e6, 750e6, 1e9, 1.5e9, 2e9, 3e9, 5e9, 10e9];
+const SORTS = [
+  { value: "newest", label: "Terbaru" },
+  { value: "price_asc", label: "Harga terendah" },
+  { value: "price_desc", label: "Harga tertinggi" },
+  { value: "popular", label: "Paling diminati" },
+];
+const FILTER_KEYS = ["q", "city", "category", "kind", "condition", "price_min", "price_max", "lt_min", "lb_min", "kt_min", "available", "developer"];
+// Old links (?type=Rumah&max=1500) from the previous search page keep working.
+const LEGACY_TYPE = { rumah: "rumah", apartemen: "apartemen", villa: "villa", ruko: "ruko", tanah: "tanah" };
+
+const field =
+  "w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-[14px] text-[#101828] outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15";
+
+function Label({ htmlFor, children }) {
+  return (
+    <label htmlFor={htmlFor} className="block text-[12.5px] font-semibold text-slate-600 mb-1">
+      {children}
+    </label>
+  );
+}
+
+export default function SearchPage() {
+  const { city: cityParam, category: catParam } = useParams();
+  const [sp, setSp] = useSearchParams();
+  const navigate = useNavigate();
+  const favs = useFavorites();
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [qText, setQText] = useState(sp.get("q") || "");
+
+  // Filters = path params (landing pages) + query string.
+  const filters = useMemo(() => {
+    const f = {};
+    FILTER_KEYS.forEach((k) => sp.get(k) && (f[k] = sp.get(k)));
+    if (cityParam) f.city = cityParam;
+    if (catParam) f.category = catParam;
+    const legacyType = (sp.get("type") || "").toLowerCase();
+    if (!f.category && LEGACY_TYPE[legacyType]) f.category = LEGACY_TYPE[legacyType];
+    if (!f.price_max && Number(sp.get("max")) > 0) f.price_max = String(Number(sp.get("max")) * 1e6);
+    return f;
+  }, [sp, cityParam, catParam]);
+  const sort = sp.get("sort") || "newest";
+  const page = Math.max(1, Number(sp.get("page")) || 1);
+  const key = JSON.stringify([filters, sort, page]);
+
+  useEffect(() => {
+    rememberRef();
+  }, []);
+  useEffect(() => setQText(sp.get("q") || ""), [sp]);
+
+  useEffect(() => {
+    let live = true;
+    setFailed(false);
+    userApi
+      .get("/search", { params: { ...filters, sort, page, per_page: 12 } })
+      .then((r) => live && setData(r.data))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  // Changing a filter goes back to page 1. Landing-page filters (city/category in the path)
+  // move into the query string so the base /cari-properti URL is used for combined filters.
+  const update = (patch) => {
+    const next = { ...filters, sort, ...patch };
+    delete next.page;
+    if (patch.page) next.page = patch.page;
+    const qs = new URLSearchParams(Object.entries(next).filter(([k, v]) => v && !(k === "sort" && v === "newest")));
+    const onlyCity = cityParam && Object.keys(patch).every((k) => k === "page" || k === "sort");
+    const onlyCat = catParam && Object.keys(patch).every((k) => k === "page" || k === "sort");
+    if (onlyCity || onlyCat) {
+      qs.delete(onlyCity ? "city" : "category");
+      setSp(qs);
+    } else {
+      navigate(`/cari-properti${qs.toString() ? `?${qs}` : ""}`);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const set = (k) => (e) => update({ [k]: e.target.value });
+
+  const facets = data ? data.facets : { cities: [], categories: [] };
+  const cityName = filters.city ? (facets.cities.find((c) => c.slug === filters.city || c.name.toLowerCase() === filters.city) || {}).name : "";
+  const catName = filters.category ? (facets.categories.find((c) => c.slug === filters.category) || {}).name : "";
+
+  const heading = catName && cityName ? `${catName} dijual di ${cityName}` : catName ? `${catName} dijual` : cityName ? `Properti dijual di ${cityName}` : "Cari properti dijual";
+  const path = cityParam ? `/cari-properti/lokasi/${cityParam}` : catParam ? `/cari-properti/kategori/${catParam}` : "/cari-properti";
+  useSeo({
+    title: `${heading} | Huniaja`,
+    description: `${heading}${data ? `: ${data.total} listing aktif` : ""} dari developer dan agen terverifikasi. Filter harga, luas tanah, luas bangunan, dan jumlah kamar di Huniaja.`,
+    path,
+    jsonLd: data
+      ? {
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: heading,
+          numberOfItems: data.total,
+          itemListElement: data.items.map((l, i) => ({ "@type": "ListItem", position: (data.page - 1) * data.per_page + i + 1, url: SITE_URL + l.url, name: l.title })),
+        }
+      : undefined,
+  });
+
+  const active = Object.keys(filters).filter((k) => k !== "q" || filters.q);
+  const filterForm = (
+    <div className="space-y-4">
+      <div>
+        <Label htmlFor="f-kind">Sumber listing</Label>
+        <select id="f-kind" className={field} value={filters.kind || ""} onChange={set("kind")}>
+          <option value="">Semua</option>
+          <option value="project">Proyek baru dari developer</option>
+          <option value="listing">Listing Huniaja</option>
+        </select>
+      </div>
+      <div>
+        <Label htmlFor="f-city">Lokasi</Label>
+        <select id="f-city" className={field} value={filters.city || ""} onChange={set("city")}>
+          <option value="">Semua lokasi</option>
+          {facets.cities.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <Label htmlFor="f-cat">Jenis properti</Label>
+        <select id="f-cat" className={field} value={filters.category || ""} onChange={set("category")}>
+          <option value="">Semua jenis</option>
+          {facets.categories.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <Label htmlFor="f-cond">Kondisi</Label>
+        <select id="f-cond" className={field} value={filters.condition || ""} onChange={set("condition")}>
+          <option value="">Semua kondisi</option>
+          <option value="baru">Baru</option>
+          <option value="second">Second</option>
+          <option value="lelang">Lelang</option>
+        </select>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Label htmlFor="f-pmin">Harga min.</Label>
+          <select id="f-pmin" className={field} value={filters.price_min || ""} onChange={set("price_min")}>
+            <option value="">Bebas</option>
+            {PRICE_STEPS.map((v) => <option key={v} value={v}>{shortRupiah(v)}</option>)}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="f-pmax">Harga maks.</Label>
+          <select id="f-pmax" className={field} value={filters.price_max || ""} onChange={set("price_max")}>
+            <option value="">Bebas</option>
+            {PRICE_STEPS.map((v) => <option key={v} value={v}>{shortRupiah(v)}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Label htmlFor="f-lt">Luas tanah min.</Label>
+          <select id="f-lt" className={field} value={filters.lt_min || ""} onChange={set("lt_min")}>
+            <option value="">Bebas</option>
+            {[60, 72, 90, 120, 150, 200, 300].map((v) => <option key={v} value={v}>{v} m²</option>)}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="f-lb">Luas bangunan min.</Label>
+          <select id="f-lb" className={field} value={filters.lb_min || ""} onChange={set("lb_min")}>
+            <option value="">Bebas</option>
+            {[36, 45, 60, 90, 120, 150, 200].map((v) => <option key={v} value={v}>{v} m²</option>)}
+          </select>
+        </div>
+      </div>
+      <div>
+        <Label htmlFor="f-kt">Kamar tidur</Label>
+        <select id="f-kt" className={field} value={filters.kt_min || ""} onChange={set("kt_min")}>
+          <option value="">Bebas</option>
+          {[1, 2, 3, 4, 5].map((v) => <option key={v} value={v}>{v}+ kamar</option>)}
+        </select>
+      </div>
+      <label className="flex items-center gap-2 text-[14px] text-[#101828] cursor-pointer">
+        <input type="checkbox" className="w-4 h-4 accent-[#001DF3]" checked={filters.available === "1"} onChange={(e) => update({ available: e.target.checked ? "1" : "" })} />
+        Hanya yang masih tersedia
+      </label>
+      {active.length > 0 && (
+        <Link to="/cari-properti" className="block text-center h-11 leading-[44px] rounded-full border border-slate-300 text-[14px] font-semibold text-[#101828] hover:border-[#001DF3] hover:text-[#001DF3]">
+          Hapus semua filter
+        </Link>
+      )}
+    </div>
+  );
+
+  return (
+    <PageShell>
+      <section className="hj-dots border-b border-slate-200/70">
+        <Container className="py-10 md:py-14">
+          <nav aria-label="Breadcrumb" className="text-[13px] text-slate-500">
+            <Link to="/" className="hover:text-[#001DF3]">Beranda</Link> <span aria-hidden="true">/</span>{" "}
+            <Link to="/cari-properti" className="hover:text-[#001DF3]">Cari properti</Link>
+            {(cityName || catName) && <> <span aria-hidden="true">/</span> {cityName || catName}</>}
+          </nav>
+          <h1 className="mt-3 text-[30px] md:text-[44px] font-bold text-[#101828] hj-display">{heading}</h1>
+          <form
+            role="search"
+            className="mt-5 flex gap-2 max-w-2xl"
+            onSubmit={(e) => {
+              e.preventDefault();
+              update({ q: qText.trim() });
+            }}
+          >
+            <label htmlFor="f-q" className="sr-only">Kata kunci</label>
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
+              <input id="f-q" value={qText} onChange={(e) => setQText(e.target.value)} placeholder="Nama properti, lokasi, atau developer" className="w-full h-12 pl-11 pr-4 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 text-[14px] shadow-[0_18px_40px_-30px_rgba(0,29,243,0.5)]" />
+            </div>
+            <button type="submit" className="h-12 pl-5 pr-2 rounded-xl bg-[#001DF3] text-white font-semibold hover:bg-[#0017C4] inline-flex items-center gap-3">Cari<span className="w-8 h-8 rounded-lg bg-white text-[#001DF3] inline-flex items-center justify-center"><Search className="w-4 h-4" aria-hidden="true" /></span></button>
+          </form>
+        </Container>
+      </section>
+
+      <Container className="py-8 md:py-10 grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8 items-start">
+        <aside className="hidden lg:block lg:sticky lg:top-24" aria-label="Filter">{filterForm}</aside>
+
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-[14px] text-slate-600" aria-live="polite">
+              {data ? <><b className="text-[#101828]">{data.total}</b> properti ditemukan</> : failed ? "" : "Memuat..."}
+            </p>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setOpen(true)} className="lg:hidden h-10 px-4 rounded-full border border-slate-300 text-[14px] font-semibold inline-flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" /> Filter{active.length ? ` (${active.length})` : ""}
+              </button>
+              <label htmlFor="f-sort" className="sr-only">Urutkan</label>
+              <select id="f-sort" value={sort} onChange={(e) => update({ sort: e.target.value })} className="h-10 rounded-full border border-slate-300 bg-white px-3 text-[14px] font-semibold text-[#101828]">
+                {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {failed ? (
+            <div className="mt-8 rounded-2xl bg-slate-50 p-8 text-center">
+              <p className="font-semibold text-[#101828]">Hasil pencarian belum bisa dimuat</p>
+              <p className="mt-1 text-[14px] text-slate-600">Periksa koneksi lalu muat ulang halaman.</p>
+            </div>
+          ) : !data ? (
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" aria-busy="true">
+              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="rounded-2xl border border-slate-200 bg-slate-50 aspect-[4/5] animate-pulse" />)}
+            </div>
+          ) : data.items.length === 0 ? (
+            <div className="mt-8 rounded-2xl bg-slate-50 p-8 text-center">
+              <p className="font-semibold text-[#101828]">Belum ada properti yang cocok</p>
+              <p className="mt-1 text-[14px] text-slate-600">Coba longgarkan filter harga, luas, atau lokasi.</p>
+              <Link to="/cari-properti" className="mt-5 inline-flex h-11 px-5 rounded-xl bg-[#00B512] text-white font-semibold items-center hover:bg-[#009A10]">Lihat semua properti</Link>
+            </div>
+          ) : (
+            <>
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                {data.items.map((l) => <MarketCard key={l.id} l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />)}
+              </div>
+              {data.pages > 1 && (
+                <nav aria-label="Halaman" className="mt-10 flex items-center justify-center gap-2">
+                  <button type="button" disabled={data.page <= 1} onClick={() => update({ page: String(data.page - 1) })} aria-label="Halaman sebelumnya" className="w-10 h-10 rounded-full border border-slate-300 inline-flex items-center justify-center disabled:opacity-40">
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  {Array.from({ length: data.pages }, (_, i) => i + 1)
+                    .filter((n) => n === 1 || n === data.pages || Math.abs(n - data.page) <= 1)
+                    .map((n, i, arr) => (
+                      <React.Fragment key={n}>
+                        {i > 0 && n - arr[i - 1] > 1 && <span className="text-slate-400" aria-hidden="true">…</span>}
+                        <button
+                          type="button"
+                          onClick={() => update({ page: String(n) })}
+                          aria-current={n === data.page ? "page" : undefined}
+                          className={`min-w-[40px] h-10 px-3 rounded-full text-[14px] font-semibold tabular-nums ${n === data.page ? "bg-[#001DF3] text-white" : "border border-slate-300 text-[#101828]"}`}
+                        >
+                          {n}
+                        </button>
+                      </React.Fragment>
+                    ))}
+                  <button type="button" disabled={data.page >= data.pages} onClick={() => update({ page: String(data.page + 1) })} aria-label="Halaman berikutnya" className="w-10 h-10 rounded-full border border-slate-300 inline-flex items-center justify-center disabled:opacity-40">
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </nav>
+              )}
+            </>
+          )}
+
+          {facets.cities.length > 0 && !cityParam && (
+            <section className="mt-14">
+              <h2 className="text-[18px] font-semibold text-[#101828]">Cari berdasarkan lokasi</h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {facets.cities.map((c) => (
+                  <li key={c.slug}>
+                    <Link to={`/cari-properti/lokasi/${c.slug}`} className="h-9 px-4 rounded-full border border-slate-200 text-[13.5px] text-[#101828] inline-flex items-center gap-1.5 hover:border-[#001DF3] hover:text-[#001DF3]">
+                      {c.name} <span className="text-slate-400 tabular-nums">{c.count}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </Container>
+
+      {open && (
+        <div className="lg:hidden fixed inset-0 z-[60] bg-[#101828]/40" onClick={() => setOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Filter" className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-[24px] bg-white p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-[17px] font-semibold text-[#101828]">Filter</p>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Tutup filter" className="w-9 h-9 rounded-full border border-slate-200 inline-flex items-center justify-center"><X className="w-4 h-4" /></button>
+            </div>
+            {filterForm}
+            <button type="button" onClick={() => setOpen(false)} className="mt-5 w-full h-12 rounded-xl bg-[#001DF3] text-white font-semibold">
+              Lihat {data ? data.total : ""} properti
+            </button>
+          </div>
+        </div>
+      )}
+      <CompareBar />
+    </PageShell>
+  );
+}

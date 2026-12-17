@@ -157,7 +157,7 @@ export default function PropertyDetailPage() {
         <Container className="pt-6">
           <Link
             to="/cari-properti"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#1C3AC6]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#001DF3]"
           >
             <ArrowLeft className="w-4 h-4" /> Kembali ke daftar properti
           </Link>
@@ -170,10 +170,10 @@ export default function PropertyDetailPage() {
               <img src={gallery[active]} alt={item.title} className="w-full h-full object-cover" />
               <div className="absolute top-4 left-4 flex gap-2">
                 {item.condition && (
-                  <span className="bg-[#1C3AC6] text-white text-xs font-bold px-3 py-1.5 rounded-full">{item.condition}</span>
+                  <span className="bg-[#001DF3] text-white text-xs font-bold px-3 py-1.5 rounded-full">{item.condition}</span>
                 )}
                 {item.verified !== false && (
-                  <span className="bg-white text-[#0D1650] text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center gap-1">
+                  <span className="bg-white text-[#101828] text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center gap-1">
                     <BadgeCheck className="w-3.5 h-3.5 text-[#00B512]" /> Terverifikasi
                   </span>
                 )}
@@ -213,17 +213,17 @@ export default function PropertyDetailPage() {
         {/* Isi */}
         <Container className="mt-8 pb-16 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10 items-start">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#1C3AC6]">{item.type} · Dijual</p>
-            <h1 className="mt-2 text-2xl md:text-[34px] font-extrabold text-[#0D1650] leading-tight">{item.title}</h1>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#001DF3]">{item.type} · Dijual</p>
+            <h1 className="mt-2 text-2xl md:text-[34px] font-extrabold text-[#101828] leading-tight">{item.title}</h1>
             <p className="mt-2 flex items-center gap-1.5 text-slate-600">
               <MapPin className="w-4 h-4" /> {item.location}
             </p>
             <div className="lg:hidden mt-4 flex items-end justify-between gap-4">
               <div>
-                <p className="text-2xl font-extrabold text-[#0D1650]">{formatRupiahShort(priceValue)}</p>
+                <p className="text-2xl font-extrabold text-[#101828]">{formatRupiahShort(priceValue)}</p>
                 {monthly > 0 && (
                   <p className="text-sm text-slate-600">
-                    Est. cicilan <span className="font-bold text-[#0D1650]">{formatRupiah(monthly)}</span>/bln
+                    Est. cicilan <span className="font-bold text-[#101828]">{formatRupiah(monthly)}</span>/bln
                   </p>
                 )}
               </div>
@@ -236,8 +236,8 @@ export default function PropertyDetailPage() {
               <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {specList.map(({ Icon, label, value }) => (
                   <div key={label} className="rounded-xl border border-slate-200 p-4">
-                    <Icon className="w-5 h-5 text-[#1C3AC6]" />
-                    <p className="mt-2 text-lg font-bold text-[#0D1650]">{value}</p>
+                    <Icon className="w-5 h-5 text-[#001DF3]" />
+                    <p className="mt-2 text-lg font-bold text-[#101828]">{value}</p>
                     <p className="text-xs text-slate-500">{label}</p>
                   </div>
                 ))}
@@ -245,7 +245,7 @@ export default function PropertyDetailPage() {
             )}
 
             <section className="mt-10">
-              <h2 className="text-xl font-extrabold text-[#0D1650]">Tentang properti ini</h2>
+              <h2 className="text-xl font-extrabold text-[#101828]">Tentang properti ini</h2>
               <p className="mt-3 text-[16px] text-slate-600 leading-relaxed">
                 {item.description ||
                   `${item.title} berlokasi di ${item.location}. ${item.type || "Properti"} dengan ${specs.kt || "-"} kamar tidur dan ${
@@ -256,7 +256,7 @@ export default function PropertyDetailPage() {
 
             {highlights.length > 0 && (
               <section className="mt-10 rounded-2xl border border-[#00B512]/30 bg-[#00B512]/5 p-6">
-                <h2 className="text-xl font-extrabold text-[#0D1650]">Keunggulan &amp; promo developer</h2>
+                <h2 className="text-xl font-extrabold text-[#101828]">Keunggulan &amp; promo developer</h2>
                 <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {highlights.map((h) => (
                     <li key={h} className="flex items-start gap-3 text-[15px] font-semibold text-slate-800">
@@ -272,11 +272,11 @@ export default function PropertyDetailPage() {
 
             {access.length > 0 && (
               <section className="mt-10">
-                <h2 className="text-xl font-extrabold text-[#0D1650]">Akses lokasi</h2>
+                <h2 className="text-xl font-extrabold text-[#101828]">Akses lokasi</h2>
                 <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {access.map((a) => (
                     <li key={a} className="flex items-center gap-3 text-[15px] text-slate-700">
-                      <MapPin className="w-5 h-5 text-[#1C3AC6] shrink-0" /> {a}
+                      <MapPin className="w-5 h-5 text-[#001DF3] shrink-0" /> {a}
                     </li>
                   ))}
                 </ul>
@@ -284,7 +284,7 @@ export default function PropertyDetailPage() {
             )}
 
             <section className="mt-10">
-              <h2 className="text-xl font-extrabold text-[#0D1650]">Detail</h2>
+              <h2 className="text-xl font-extrabold text-[#101828]">Detail</h2>
               <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 border-t border-slate-200">
                 {details.map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4 py-3 border-b border-slate-200 sm:odd:pr-6 sm:even:pl-6">
@@ -297,7 +297,7 @@ export default function PropertyDetailPage() {
 
             {facilities.length > 0 && (
               <section className="mt-10">
-                <h2 className="text-xl font-extrabold text-[#0D1650]">Fasilitas</h2>
+                <h2 className="text-xl font-extrabold text-[#101828]">Fasilitas</h2>
                 <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {facilities.map((f) => (
                     <li key={f} className="flex items-center gap-3 text-[15px] text-slate-700">
@@ -309,14 +309,14 @@ export default function PropertyDetailPage() {
             )}
 
             <section className="mt-10 rounded-2xl bg-[#F6F7F9] p-6 md:p-8">
-              <h2 className="text-xl font-extrabold text-[#0D1650]">Yang kami pastikan sebelum Anda membeli</h2>
+              <h2 className="text-xl font-extrabold text-[#101828]">Yang kami pastikan sebelum Anda membeli</h2>
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {CHECKS.map(({ Icon, title, desc }) => (
                   <div key={title}>
-                    <span className="w-10 h-10 rounded-lg bg-[#1C3AC6] text-white flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-lg bg-[#001DF3] text-white flex items-center justify-center">
                       <Icon className="w-5 h-5" />
                     </span>
-                    <p className="mt-3 font-bold text-[#0D1650]">{title}</p>
+                    <p className="mt-3 font-bold text-[#101828]">{title}</p>
                     <p className="mt-1 text-sm text-slate-600 leading-relaxed">{desc}</p>
                   </div>
                 ))}
@@ -327,10 +327,10 @@ export default function PropertyDetailPage() {
           {/* Kartu agen */}
           <aside className="lg:sticky lg:top-24 rounded-2xl border border-slate-200 p-6 shadow-sm">
             <p className="text-sm text-slate-500">Harga</p>
-            <p className="text-3xl font-extrabold text-[#0D1650] tracking-tight">{formatRupiahShort(priceValue)}</p>
+            <p className="text-3xl font-extrabold text-[#101828] tracking-tight">{formatRupiahShort(priceValue)}</p>
             {monthly > 0 && (
               <p className="mt-1 text-sm text-slate-600">
-                Est. cicilan <span className="font-bold text-[#0D1650]">{formatRupiah(monthly)}</span>/bln
+                Est. cicilan <span className="font-bold text-[#101828]">{formatRupiah(monthly)}</span>/bln
                 <span className="block text-xs text-slate-400">DP 20%, tenor 15 th, bunga 7,5% (estimasi)</span>
               </p>
             )}
@@ -341,14 +341,14 @@ export default function PropertyDetailPage() {
               <a href={waAsk} target="_blank" rel="noopener noreferrer" className={`${btn.outline} w-full`}>
                 <MessageCircle className="w-5 h-5" /> Tanya agen
               </a>
-              <Link to="/kpr" className="block text-center text-sm font-semibold text-[#1C3AC6] hover:underline pt-1">
+              <Link to="/kpr" className="block text-center text-sm font-semibold text-[#001DF3] hover:underline pt-1">
                 Hitung simulasi KPR lengkap
               </Link>
             </div>
             <div className="mt-6 pt-5 border-t border-slate-200 flex items-center gap-3">
-              <span className="w-11 h-11 rounded-full bg-[#1C3AC6] text-white font-extrabold flex items-center justify-center">H</span>
+              <span className="w-11 h-11 rounded-full bg-[#001DF3] text-white font-extrabold flex items-center justify-center">H</span>
               <div>
-                <p className="font-bold text-[#0D1650]">Agen Huniaja</p>
+                <p className="font-bold text-[#101828]">Agen Huniaja</p>
                 <p className="text-xs text-slate-500">Biasanya membalas dalam hitungan menit di jam kerja</p>
               </div>
             </div>
@@ -358,7 +358,7 @@ export default function PropertyDetailPage() {
         {related.length > 0 && (
           <section className="py-16 bg-[#F6F7F9]">
             <Container>
-              <h2 className="text-2xl font-extrabold text-[#0D1650]">Properti lain di {item.city}</h2>
+              <h2 className="text-2xl font-extrabold text-[#101828]">Properti lain di {item.city}</h2>
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {related.map((r) => (
                   <ListingCard key={r.id} item={r} />

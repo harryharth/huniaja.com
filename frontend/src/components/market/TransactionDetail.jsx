@@ -40,7 +40,7 @@ function Timeline({ flow }) {
           s.state === "done" ? (
             <span className="w-7 h-7 rounded-full bg-[#00B512] text-white flex items-center justify-center"><Check className="w-4 h-4" /></span>
           ) : s.state === "current" ? (
-            <span className="w-7 h-7 rounded-full bg-[#1C3AC6] text-white flex items-center justify-center ring-4 ring-[#1C3AC6]/15"><Circle className="w-2.5 h-2.5 fill-white" /></span>
+            <span className="w-7 h-7 rounded-full bg-[#001DF3] text-white flex items-center justify-center ring-4 ring-[#001DF3]/15"><Circle className="w-2.5 h-2.5 fill-white" /></span>
           ) : s.state === "cancelled" ? (
             <span className="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center"><XIcon className="w-4 h-4" /></span>
           ) : (
@@ -51,9 +51,9 @@ function Timeline({ flow }) {
             {!last && <span className={`absolute left-[13px] top-7 bottom-0 w-0.5 ${s.state === "done" ? "bg-[#00B512]" : "bg-slate-200"}`} aria-hidden />}
             <div className="relative shrink-0">{icon}</div>
             <div className="min-w-0 pt-0.5">
-              <p className={`text-sm font-bold ${s.state === "todo" ? "text-slate-400" : "text-[#0D1650]"}`}>
+              <p className={`text-sm font-bold ${s.state === "todo" ? "text-slate-400" : "text-[#101828]"}`}>
                 {s.label}
-                {s.state === "current" && <span className="ml-2 text-[11px] font-bold text-[#1C3AC6]">Sekarang</span>}
+                {s.state === "current" && <span className="ml-2 text-[11px] font-bold text-[#001DF3]">Sekarang</span>}
               </p>
               <p className="text-[12px] text-slate-500">
                 {s.at ? `${fmtDateTime(s.at)}${s.by ? `, ${s.by}` : ""}` : `Penanggung jawab: ${s.owner}`}
@@ -72,7 +72,7 @@ function Person({ label, p, extra }) {
   return (
     <div className="rounded-2xl border border-slate-200 p-3.5">
       <p className="text-[12px] text-slate-500">{label}</p>
-      <p className="font-bold text-[#0D1650] truncate">{p.name || "-"}</p>
+      <p className="font-bold text-[#101828] truncate">{p.name || "-"}</p>
       {extra && <p className="text-[12px] text-slate-500 truncate">{extra}</p>}
       {p.phone && <a href={`https://wa.me/${p.phone.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-[#00B512]">WhatsApp {p.phone}</a>}
       {p.pending_account && <p className="text-[12px] text-amber-700">Belum punya akun Huniaja</p>}
@@ -138,7 +138,7 @@ function Overview({ tx, api, reload }) {
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-2xl bg-[#F5F6FA] p-3">
               <p className="text-[12px] text-slate-500">Pembayaran</p>
-              <p className="font-bold text-[#0D1650]">{tx.sub_labels[tx.payment_status] || tx.payment_status}</p>
+              <p className="font-bold text-[#101828]">{tx.sub_labels[tx.payment_status] || tx.payment_status}</p>
               <p className="text-[12px] text-slate-500 tabular-nums">Sisa {rupiah(tx.outstanding)}</p>
             </div>
             {SUB_FIELDS.map(([f, label]) => (
@@ -148,7 +148,7 @@ function Overview({ tx, api, reload }) {
                   <select
                     value={tx[f]}
                     onChange={(e) => setSub(f, e.target.value)}
-                    className="mt-0.5 w-full bg-transparent font-bold text-[#0D1650] text-sm outline-none cursor-pointer"
+                    className="mt-0.5 w-full bg-transparent font-bold text-[#101828] text-sm outline-none cursor-pointer"
                     aria-label={`Ubah status ${label}`}
                   >
                     {tx.can.sub_status[f].map((v) => (
@@ -156,25 +156,25 @@ function Overview({ tx, api, reload }) {
                     ))}
                   </select>
                 ) : (
-                  <p className="font-bold text-[#0D1650]">{tx.sub_labels[tx[f]] || tx[f]}</p>
+                  <p className="font-bold text-[#101828]">{tx.sub_labels[tx[f]] || tx[f]}</p>
                 )}
                 {f === "financing_status" && tx.financing_bank && <p className="text-[12px] text-slate-500">{tx.financing_bank}</p>}
               </div>
             ))}
           </div>
           {tx.can.advance && (
-            <div className="mt-4 rounded-2xl border border-[#1C3AC6]/30 bg-[#1C3AC6]/[0.04] p-4 space-y-3">
+            <div className="mt-4 rounded-2xl border border-[#001DF3]/30 bg-[#001DF3]/[0.04] p-4 space-y-3">
               {admin ? (
                 <Field label="Pindah ke tahap" hint="Admin bisa melompat atau mengoreksi tahap, wajib dengan catatan.">
                   <Select value={to || (nextStage && nextStage.key) || ""} onChange={setTo} options={tx.flow.map((s) => ({ value: s.key, label: s.label }))} />
                 </Field>
               ) : (
-                <p className="text-sm text-[#0D1650]">Tahap berikutnya: <b>{nextStage ? nextStage.label : "-"}</b></p>
+                <p className="text-sm text-[#101828]">Tahap berikutnya: <b>{nextStage ? nextStage.label : "-"}</b></p>
               )}
               <TextArea rows={2} value={note} onChange={setNote} placeholder="Catatan untuk semua pihak (opsional)" />
               {admin && (
                 <label className="flex items-center gap-2 text-[13px] text-slate-600">
-                  <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="accent-[#1C3AC6]" /> Lewati pengecekan pembayaran/jadwal (wajib catatan)
+                  <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="accent-[#001DF3]" /> Lewati pengecekan pembayaran/jadwal (wajib catatan)
                 </label>
               )}
               <Button onClick={advance} loading={busy} icon={ChevronRight}>{admin && to ? "Pindahkan tahap" : "Lanjutkan tahap"}</Button>
@@ -196,10 +196,10 @@ function Overview({ tx, api, reload }) {
           <div className="flex gap-3">
             {tx.project && tx.project.image && <img src={fileUrl(tx.project.image)} alt="" className="w-24 h-16 rounded-xl object-cover bg-slate-100" />}
             <div className="min-w-0">
-              <p className="font-bold text-[#0D1650]">{tx.project_name}, unit {tx.unit_code}</p>
+              <p className="font-bold text-[#101828]">{tx.project_name}, unit {tx.unit_code}</p>
               <p className="text-[13px] text-slate-500">{tx.project && tx.project.location}</p>
               {tx.unit && <p className="text-[13px] text-slate-500">{[tx.unit.lt && `LT ${tx.unit.lt} m²`, tx.unit.lb && `LB ${tx.unit.lb} m²`, tx.unit.kt && `${tx.unit.kt} KT`].filter(Boolean).join(" · ")}</p>}
-              <p className="mt-1 font-extrabold text-[#1C3AC6] tabular-nums">{rupiah(tx.value)}</p>
+              <p className="mt-1 font-extrabold text-[#001DF3] tabular-nums">{rupiah(tx.value)}</p>
             </div>
           </div>
         </Panel>
@@ -208,7 +208,7 @@ function Overview({ tx, api, reload }) {
           <Panel title="Komisi agen">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="font-extrabold text-[#0D1650] tabular-nums">{rupiah(tx.commission.amount)}</p>
+                <p className="font-extrabold text-[#101828] tabular-nums">{rupiah(tx.commission.amount)}</p>
                 <p className="text-[12px] text-slate-500">{tx.commission.agreement}</p>
               </div>
               <Badge tone={(COMMISSION_STATUS[tx.commission.status] || {}).tone}>{(COMMISSION_STATUS[tx.commission.status] || {}).label}</Badge>
@@ -308,12 +308,12 @@ function Payments({ tx, api, reload }) {
         {[["Nilai transaksi", tx.value], ["Sudah terverifikasi", tx.paid_amount], ["Sisa", tx.outstanding]].map(([l, v]) => (
           <div key={l} className="bg-white rounded-[20px] border border-slate-200/80 p-4">
             <p className="text-[13px] text-slate-500">{l}</p>
-            <p className="text-[22px] font-extrabold text-[#0D1650] tabular-nums">{rupiah(v)}</p>
+            <p className="text-[22px] font-extrabold text-[#101828] tabular-nums">{rupiah(v)}</p>
           </div>
         ))}
       </div>
       {tx.developer && tx.developer.bank && tx.developer.bank.account && (
-        <p className="rounded-2xl bg-white border border-slate-200 p-4 text-sm text-[#0D1650]">
+        <p className="rounded-2xl bg-white border border-slate-200 p-4 text-sm text-[#101828]">
           Transfer ke rekening developer: <b>{tx.developer.bank.bank_name} {tx.developer.bank.account}</b> a.n. {tx.developer.bank.holder}. Huniaja tidak menerima atau menahan dana.
         </p>
       )}
@@ -328,11 +328,11 @@ function Payments({ tx, api, reload }) {
                 <li key={p.id} className="py-3 space-y-2">
                   <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
                     <div className="flex-1 min-w-[180px]">
-                      <p className="font-bold text-[#0D1650]">{p.description}</p>
+                      <p className="font-bold text-[#101828]">{p.description}</p>
                       <p className="text-[12px] text-slate-500">Ref {p.reference} · {p.invoice_number}{p.due_date ? ` · jatuh tempo ${fmtDate(p.due_date)}` : ""}</p>
                       {p.reject_reason && <p className="text-[12px] text-red-600">Alasan: {p.reject_reason}</p>}
                     </div>
-                    <p className="font-extrabold text-[#0D1650] tabular-nums">{rupiah(p.amount)}</p>
+                    <p className="font-extrabold text-[#101828] tabular-nums">{rupiah(p.amount)}</p>
                     <Badge tone={st.tone}>{st.label}</Badge>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -462,9 +462,9 @@ function Documents({ tx, api, reload }) {
               return (
                 <li key={d.id} className="py-3 space-y-2">
                   <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                    <FileText className="w-5 h-5 text-[#1C3AC6] mt-0.5" />
+                    <FileText className="w-5 h-5 text-[#001DF3] mt-0.5" />
                     <div className="flex-1 min-w-[180px]">
-                      <p className="font-bold text-[#0D1650]">{d.category_label} <span className="text-[12px] font-semibold text-slate-400">v{d.current_version}</span></p>
+                      <p className="font-bold text-[#101828]">{d.category_label} <span className="text-[12px] font-semibold text-slate-400">v{d.current_version}</span></p>
                       <p className="text-[12px] text-slate-500">{d.filename} · {d.uploaded_by} ({ROLE_LABEL[d.uploaded_by_role] || d.uploaded_by_role}) · {fmtDateTime(d.updated_at)}</p>
                       {d.reject_reason && <p className="text-[12px] text-red-600">Ditolak: {d.reject_reason}</p>}
                     </div>
@@ -507,19 +507,19 @@ function Documents({ tx, api, reload }) {
       )}
       {hist && (
         <Panel title={`Riwayat ${hist.doc.category_label}`} actions={<Button size="sm" variant="ghost" onClick={() => setHist(null)}>Tutup</Button>}>
-          <h3 className="text-sm font-bold text-[#0D1650]">Versi</h3>
+          <h3 className="text-sm font-bold text-[#101828]">Versi</h3>
           <ul className="mt-2 space-y-1.5 text-sm">
             {hist.versions.map((v) => (
               <li key={v.id} className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">v{v.version}</span>
                 <span className="text-slate-500">{v.filename}, {v.uploaded_by}, {fmtDateTime(v.at)}</span>
-                <button type="button" className="text-[#1C3AC6] font-semibold" onClick={() => open(hist.doc, v.version)}>Buka</button>
+                <button type="button" className="text-[#001DF3] font-semibold" onClick={() => open(hist.doc, v.version)}>Buka</button>
               </li>
             ))}
           </ul>
           {hist.access.length > 0 && (
             <>
-              <h3 className="mt-4 text-sm font-bold text-[#0D1650]">Riwayat akses</h3>
+              <h3 className="mt-4 text-sm font-bold text-[#101828]">Riwayat akses</h3>
               <ul className="mt-2 space-y-1 text-[12px] text-slate-600 max-h-48 overflow-y-auto">
                 {hist.access.map((l, i) => (
                   <li key={i}>{fmtDateTime(l.at)}: {DOC_ACTION[l.action.replace("document.", "")] || l.action.replace("document.", "")} oleh {l.by} ({ROLE_LABEL[l.role] || l.role})</li>
@@ -568,9 +568,9 @@ function Schedule({ tx, api, reload }) {
           <ul className="divide-y divide-slate-100 -my-2">
             {tx.appointments.map((a) => (
               <li key={a.id} className="py-3 flex flex-wrap items-start gap-3">
-                <CalendarClock className="w-5 h-5 text-[#1C3AC6] mt-0.5" />
+                <CalendarClock className="w-5 h-5 text-[#001DF3] mt-0.5" />
                 <div className="flex-1 min-w-[180px]">
-                  <p className="font-bold text-[#0D1650]">{a.kind_label}: {fmtDateTime(a.at)}</p>
+                  <p className="font-bold text-[#101828]">{a.kind_label}: {fmtDateTime(a.at)}</p>
                   <p className="text-[13px] text-slate-500">{[a.place, a.notary && `Notaris/PPAT ${a.notary}`, a.note].filter(Boolean).join(" · ")}</p>
                 </div>
                 <Badge tone={a.status === "done" ? "green" : a.status === "cancelled" ? "red" : "blue"}>{{ scheduled: "Terjadwal", done: "Selesai", cancelled: "Batal" }[a.status]}</Badge>
@@ -656,7 +656,7 @@ function Chat({ tx, api }) {
     <Panel title="Pesan transaksi" desc="Setiap percakapan hanya terlihat oleh pihak di dalamnya (dan admin). Riwayat tersimpan.">
       <div className="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1">
         {channels.map((c) => (
-          <button key={c.key} type="button" onClick={() => setCh(c.key)} className={`shrink-0 h-9 px-3.5 rounded-full text-[13px] font-semibold transition ${ch === c.key ? "bg-[#0D1650] text-white" : "bg-[#F5F6FA] text-slate-600 hover:bg-slate-200"}`}>
+          <button key={c.key} type="button" onClick={() => setCh(c.key)} className={`shrink-0 h-9 px-3.5 rounded-full text-[13px] font-semibold transition ${ch === c.key ? "bg-[#101828] text-white" : "bg-[#F5F6FA] text-slate-600 hover:bg-slate-200"}`}>
             {c.label}
           </button>
         ))}
@@ -671,10 +671,10 @@ function Chat({ tx, api }) {
             const mine = m.sender_role === tx.my_role;
             return (
               <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${mine ? "bg-[#1C3AC6] text-white" : "bg-white text-[#0D1650] border border-slate-200"}`}>
+                <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${mine ? "bg-[#001DF3] text-white" : "bg-white text-[#101828] border border-slate-200"}`}>
                   <p className={`text-[11px] font-bold ${mine ? "text-white/75" : "text-slate-500"}`}>{m.sender_name} · {ROLE_LABEL[m.sender_role] || m.sender_role}</p>
                   {m.body && <p className="text-sm whitespace-pre-line break-words">{m.body}</p>}
-                  {m.document_id && <p className={`text-[12px] font-semibold ${mine ? "text-white" : "text-[#1C3AC6]"}`}>📎 {docName(m.document_id)}</p>}
+                  {m.document_id && <p className={`text-[12px] font-semibold ${mine ? "text-white" : "text-[#001DF3]"}`}>📎 {docName(m.document_id)}</p>}
                   <p className={`text-[10px] mt-0.5 ${mine ? "text-white/60" : "text-slate-400"}`}>{fmtDateTime(m.at)}</p>
                 </div>
               </div>
@@ -736,13 +736,13 @@ export default function TransactionDetail({ api, id, onBack, initialTab, canDele
 
   return (
     <div>
-      <button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#1C3AC6]">
+      <button type="button" onClick={onBack} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#001DF3]">
         <ArrowLeft className="w-4 h-4" /> Semua transaksi
       </button>
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-5">
         <div>
           <p className="text-[13px] font-semibold text-slate-500">{tx.code} · dibooking {fmtDate(tx.booking_date)} · Anda: {ROLE_LABEL[tx.my_role]}</p>
-          <h1 className="text-[24px] md:text-[30px] font-extrabold text-[#0D1650] tracking-[-0.03em] leading-tight">{tx.project_name}, unit {tx.unit_code}</h1>
+          <h1 className="text-[24px] md:text-[30px] font-extrabold text-[#101828] tracking-[-0.03em] leading-tight">{tx.project_name}, unit {tx.unit_code}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge tone={st.tone}>{st.label}</Badge>
             <Badge tone="blue">{tx.stage_label}</Badge>
@@ -759,7 +759,7 @@ export default function TransactionDetail({ api, id, onBack, initialTab, canDele
       <div className="flex gap-1.5 overflow-x-auto pb-3 -mx-1 px-1 mb-2" role="tablist">
         {TABS.map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={`shrink-0 h-10 px-4 rounded-full text-sm font-semibold transition inline-flex items-center gap-1.5 ${tab === k ? "bg-[#1C3AC6] text-white" : "bg-white border border-slate-200 text-slate-600 hover:border-slate-300"}`}>
+            className={`shrink-0 h-10 px-4 rounded-full text-sm font-semibold transition inline-flex items-center gap-1.5 ${tab === k ? "bg-[#001DF3] text-white" : "bg-white border border-slate-200 text-slate-600 hover:border-slate-300"}`}>
             {k === "chat" && <MessageSquare className="w-4 h-4" />}
             {l}
             {k === "bayar" && tx.payments.some((p) => p.status === "submitted") && <span className="w-2 h-2 rounded-full bg-amber-400" />}

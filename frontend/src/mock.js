@@ -25,7 +25,7 @@ export const navLinks = [
 export const searchTabs = ["Beli", "Sewa", "Baru"];
 
 export const quickCategories = [
-  { label: "Beli Properti", icon: "Home", color: "bg-[#1C3AC6]" },
+  { label: "Beli Properti", icon: "Home", color: "bg-[#001DF3]" },
   { label: "Kerjasama", icon: "House", color: "bg-[#00B512]" },
 ];
 
@@ -43,7 +43,7 @@ export const propertyTypes = [
 ];
 
 export const promoCards = [
-  { title: "#BeliRumahJadiMudah", accent: "JadiMudah", bg: "bg-[#1C3AC6]" },
+  { title: "#BeliRumahJadiMudah", accent: "JadiMudah", bg: "bg-[#001DF3]" },
   { title: "BUKA PILIH SUKA", bg: "bg-[#00B512]" },
 ];
 

@@ -24,7 +24,7 @@ export default function DangerDelete({ title, desc, confirmText, buttonLabel = "
   return (
     <Panel title={title} desc={desc} className="mt-4">
       <p className="text-[13px] text-slate-600">
-        Ketik <span className="font-bold text-[#0D1650] break-all">{confirmText}</span> untuk mengonfirmasi. Tindakan ini tidak bisa dibatalkan.
+        Ketik <span className="font-bold text-[#101828] break-all">{confirmText}</span> untuk mengonfirmasi. Tindakan ini tidak bisa dibatalkan.
       </p>
       <div className="mt-3 flex flex-col md:flex-row gap-2">
         <TextInput value={typed} onChange={setTyped} placeholder={confirmText} className="flex-1" />

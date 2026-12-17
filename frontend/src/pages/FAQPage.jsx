@@ -24,7 +24,7 @@ export default function FAQPage() {
                 key={key}
                 onClick={() => setActive(key)}
                 className={`flex items-center gap-3 h-12 px-4 rounded-lg text-[15px] font-semibold whitespace-nowrap transition ${
-                  active === key ? "bg-[#1C3AC6] text-white" : "text-slate-700 hover:bg-slate-100"
+                  active === key ? "bg-[#001DF3] text-white" : "text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active === key ? "text-[#00B512]" : "text-slate-400"}`} /> {label}
@@ -33,7 +33,7 @@ export default function FAQPage() {
           </nav>
           {group && (
             <div>
-              <h2 className="text-2xl font-extrabold text-[#0D1650]">{group.label}</h2>
+              <h2 className="text-2xl font-extrabold text-[#101828]">{group.label}</h2>
               <div className="mt-4">
                 <FaqList items={group.items} />
               </div>

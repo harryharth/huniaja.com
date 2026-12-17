@@ -38,7 +38,7 @@ const partnerships = [
       "Leads berkualitas terverifikasi",
       "Report bulanan dengan ROAS jelas",
     ],
-    color: "#1C3AC6",
+    color: "#001DF3",
   },
   {
     Icon: Users,
@@ -62,7 +62,7 @@ const partnerships = [
       "Access properti off-market",
       "Property management pasca-akuisisi",
     ],
-    color: "#0D1650",
+    color: "#101828",
   },
 ];
 
@@ -71,7 +71,7 @@ const partnerStories = [
     name: "Bank Mitra Nusantara",
     role: "Bank Partner KPR",
     initial: "BMN",
-    color: "#1C3AC6",
+    color: "#001DF3",
     stat: "Rp 850M",
     statLabel: "Total disburse KPR",
     quote:
@@ -128,7 +128,7 @@ const timeline = [
     title: "Kenalan & Diskusi",
     desc: "Kami dengarkan tujuan, target, dan batasanmu. Bukan pitch produk - ini sesi memahami.",
     Icon: Mail,
-    color: "#1C3AC6",
+    color: "#001DF3",
   },
   {
     step: "02",
@@ -149,7 +149,7 @@ const timeline = [
     title: "Evaluasi & Tumbuh",
     desc: "Setiap 3 bulan, kita duduk bersama, review hasil, dan rancang chapter berikutnya. Kolaborasi jangka panjang, bukan one-off.",
     Icon: TrendingUp,
-    color: "#0D1650",
+    color: "#101828",
   },
 ];
 
@@ -197,7 +197,7 @@ export default function KerjasamaPage() {
           style={{ backgroundImage: `url(${HERO_IMG})` }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900/70 via-slate-900/60 to-slate-900" />
-        <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-[#1C3AC6]/40 blur-3xl pointer-events-none" />
+        <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-[#001DF3]/40 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-[#00B512]/25 blur-3xl pointer-events-none" />
 
         <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-16 md:pt-24 pb-20 md:pb-28">
@@ -257,12 +257,12 @@ export default function KerjasamaPage() {
       <section className="bg-white py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-4 md:px-6 text-center">
           <Quote
-            className="w-14 h-14 md:w-20 md:h-20 text-[#1C3AC6]/10 mx-auto"
+            className="w-14 h-14 md:w-20 md:h-20 text-[#001DF3]/10 mx-auto"
             strokeWidth={2.5}
           />
           <p className="text-2xl md:text-4xl font-black text-slate-900 leading-tight mt-6 tracking-tight">
             "Partnership terbaik dimulai dari{" "}
-            <span className="text-[#1C3AC6]">
+            <span className="text-[#001DF3]">
               rasa hormat
             </span>
             , dilanjutkan dengan{" "}
@@ -283,7 +283,7 @@ export default function KerjasamaPage() {
       <section className="bg-slate-50 py-16 md:py-24">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="text-center mb-12">
-            <span className="inline-block bg-white text-[#1C3AC6] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest border border-blue-100">
+            <span className="inline-block bg-white text-[#001DF3] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest border border-blue-100">
               MENGAPA HUNIAJA?
             </span>
             <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-4 leading-tight">
@@ -307,7 +307,7 @@ export default function KerjasamaPage() {
                 <div className="flex-1">
                   <div className="w-11 h-11 rounded-2xl bg-blue-50 flex items-center justify-center mb-3">
                     <w.Icon
-                      className="w-5 h-5 text-[#1C3AC6]"
+                      className="w-5 h-5 text-[#001DF3]"
                       strokeWidth={2}
                     />
                   </div>
@@ -385,15 +385,15 @@ export default function KerjasamaPage() {
 
       {/* Partner Stories - testimonials */}
       <section className="bg-slate-100 text-slate-900 py-16 md:py-24 relative overflow-hidden">
-        <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-[#1C3AC6]/10 blur-3xl pointer-events-none" />
+        <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-[#001DF3]/10 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-[#00B512]/10 blur-3xl pointer-events-none" />
 
         <div className="relative max-w-6xl mx-auto px-4 md:px-6">
           <div className="text-center mb-14">
-            <span className="inline-block bg-white border border-slate-200 text-[#0D1650] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest">
+            <span className="inline-block bg-white border border-slate-200 text-[#101828] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest">
               CERITA MEREKA
             </span>
-            <h2 className="text-3xl md:text-5xl font-black mt-4 leading-tight text-[#0D1650]">
+            <h2 className="text-3xl md:text-5xl font-black mt-4 leading-tight text-[#101828]">
               Bukan angka.<br className="md:hidden" />{" "}
               <span className="text-[#00B512]">Cerita orang.</span>
             </h2>
@@ -438,7 +438,7 @@ export default function KerjasamaPage() {
                     {s.initial}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-[#0D1650] truncate">{s.name}</div>
+                    <div className="text-sm font-bold text-[#101828] truncate">{s.name}</div>
                     <div className="text-xs text-slate-500 truncate">
                       {s.role}
                     </div>
@@ -459,7 +459,7 @@ export default function KerjasamaPage() {
             </span>
             <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-4 leading-tight">
               Empat langkah.<br className="md:hidden" />{" "}
-              <span className="text-[#1C3AC6]">Empat belas hari.</span>
+              <span className="text-[#001DF3]">Empat belas hari.</span>
             </h2>
             <p className="text-sm md:text-base text-slate-500 mt-3 max-w-2xl mx-auto">
               Dari kenalan pertama hingga kampanye pertama - kami tidak suka
@@ -468,7 +468,7 @@ export default function KerjasamaPage() {
           </div>
 
           <div className="relative">
-            <div className="hidden md:block absolute top-14 left-[12.5%] right-[12.5%] h-0.5 bg-gradient-to-r from-[#1C3AC6]/20 via-[#00B512]/30 to-[#0D1650]/20" />
+            <div className="hidden md:block absolute top-14 left-[12.5%] right-[12.5%] h-0.5 bg-gradient-to-r from-[#001DF3]/20 via-[#00B512]/30 to-[#101828]/20" />
             <div className="grid grid-cols-1 md:grid-cols-4 gap-5 md:gap-6 relative">
               {timeline.map((t) => (
                 <div
@@ -506,7 +506,7 @@ export default function KerjasamaPage() {
       <section id="form" className="bg-slate-50 py-16 md:py-24">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
           <div className="text-center mb-8">
-            <span className="inline-block bg-white text-[#1C3AC6] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest border border-blue-100">
+            <span className="inline-block bg-white text-[#001DF3] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest border border-blue-100">
               MULAI PERCAKAPAN
             </span>
             <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-4 leading-tight">
@@ -558,7 +558,7 @@ export default function KerjasamaPage() {
                   name="type"
                   value={form.type}
                   onChange={handle}
-                  className="mt-1 w-full rounded-full border border-slate-200 focus:border-[#1C3AC6] focus:ring-1 focus:ring-[#1C3AC6] outline-none px-4 py-3 text-sm text-slate-800 bg-white"
+                  className="mt-1 w-full rounded-full border border-slate-200 focus:border-[#001DF3] focus:ring-1 focus:ring-[#001DF3] outline-none px-4 py-3 text-sm text-slate-800 bg-white"
                 >
                   {partnerships.map((p) => (
                     <option key={p.title}>{p.title}</option>
@@ -572,7 +572,7 @@ export default function KerjasamaPage() {
                 rows={5}
                 value={form.message}
                 onChange={handle}
-                className="w-full rounded-2xl border border-slate-200 focus:border-[#1C3AC6] focus:ring-1 focus:ring-[#1C3AC6] outline-none px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400"
+                className="w-full rounded-2xl border border-slate-200 focus:border-[#001DF3] focus:ring-1 focus:ring-[#001DF3] outline-none px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400"
               />
               <div className="flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center pt-2">
                 <p className="text-xs text-slate-500">
@@ -599,11 +599,11 @@ export default function KerjasamaPage() {
 
       {/* Final CTA strip */}
       <section className="bg-slate-100 text-slate-900 py-14 md:py-20 relative overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#1C3AC6]/10 blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#001DF3]/10 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-[#00B512]/10 blur-3xl pointer-events-none" />
         <div className="relative max-w-5xl mx-auto px-4 md:px-6 text-center">
           <Star className="w-10 h-10 text-[#00B512] mx-auto fill-[#00B512]" />
-          <p className="text-2xl md:text-4xl font-black leading-tight mt-4 text-[#0D1650]">
+          <p className="text-2xl md:text-4xl font-black leading-tight mt-4 text-[#101828]">
             Ayo tumbuh bersama<br className="hidden md:block" />
             <span className="text-[#00B512]">Huniaja.com</span>
           </p>
@@ -614,7 +614,7 @@ export default function KerjasamaPage() {
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <a
               href="#form"
-              className="bg-white border border-slate-200 text-[#0D1650] hover:bg-[#1C3AC6] hover:text-white hover:border-[#1C3AC6] font-bold rounded-full px-6 py-3 text-sm shadow-md transition"
+              className="bg-white border border-slate-200 text-[#101828] hover:bg-[#001DF3] hover:text-white hover:border-[#001DF3] font-bold rounded-full px-6 py-3 text-sm shadow-md transition"
             >
               Ajukan via Form
             </a>
@@ -641,7 +641,7 @@ function Input(props) {
   return (
     <input
       {...props}
-      className="w-full rounded-full border border-slate-200 focus:border-[#1C3AC6] focus:ring-1 focus:ring-[#1C3AC6] outline-none px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400"
+      className="w-full rounded-full border border-slate-200 focus:border-[#001DF3] focus:ring-1 focus:ring-[#001DF3] outline-none px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400"
     />
   );
 }

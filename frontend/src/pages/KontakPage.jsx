@@ -47,7 +47,7 @@ export default function KontakPage() {
   };
 
   const input =
-    "w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] text-slate-900 outline-none focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 transition";
+    "w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] text-slate-900 outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 transition";
 
   return (
     <PageShell>
@@ -59,12 +59,12 @@ export default function KontakPage() {
             {CHANNELS.map(({ Icon, label, value, href, note }) => {
               const Inner = (
                 <>
-                  <span className="w-12 h-12 rounded-xl bg-[#1C3AC6] text-white flex items-center justify-center shrink-0">
+                  <span className="w-12 h-12 rounded-xl bg-[#001DF3] text-white flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" />
                   </span>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-500">{label}</p>
-                    <p className="text-[17px] font-bold text-[#0D1650] break-words">{value}</p>
+                    <p className="text-[17px] font-bold text-[#101828] break-words">{value}</p>
                     <p className="text-[13px] text-slate-500">{note}</p>
                   </div>
                 </>
@@ -75,7 +75,7 @@ export default function KontakPage() {
                   href={href}
                   target={href.startsWith("http") ? "_blank" : undefined}
                   rel="noopener noreferrer"
-                  className="flex items-center gap-4 rounded-2xl bg-white border border-slate-200 p-5 hover:border-[#1C3AC6] transition"
+                  className="flex items-center gap-4 rounded-2xl bg-white border border-slate-200 p-5 hover:border-[#001DF3] transition"
                 >
                   {Inner}
                 </a>
@@ -99,11 +99,11 @@ export default function KontakPage() {
                   key={key}
                   onClick={() => setTopic(key)}
                   className={`text-left rounded-xl border p-4 transition ${
-                    topic === key ? "border-[#1C3AC6] bg-[#1C3AC6]/5 ring-1 ring-[#1C3AC6]" : "border-slate-200 hover:border-slate-300"
+                    topic === key ? "border-[#001DF3] bg-[#001DF3]/5 ring-1 ring-[#001DF3]" : "border-slate-200 hover:border-slate-300"
                   }`}
                 >
-                  <Icon className={`w-5 h-5 ${topic === key ? "text-[#1C3AC6]" : "text-slate-400"}`} />
-                  <p className="mt-2 text-sm font-bold text-[#0D1650]">{key}</p>
+                  <Icon className={`w-5 h-5 ${topic === key ? "text-[#001DF3]" : "text-slate-400"}`} />
+                  <p className="mt-2 text-sm font-bold text-[#101828]">{key}</p>
                   <p className="text-xs text-slate-500">{desc}</p>
                 </button>
               ))}

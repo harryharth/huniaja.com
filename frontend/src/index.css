@@ -120,17 +120,17 @@ code {
 .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, .VIpgJd-yAWNEb-L7lbkb { display: none !important; }
 body { top: 0 !important; }
 .goog-text-highlight, font[style] { background: transparent !important; box-shadow: none !important; }
-/* Pemanis navy: gradasi halus dari biru (#1C3AC6) ke navy (#0D1650) */
+/* Pemanis navy: gradasi halus dari biru (#001DF3) ke navy (#101828) */
 .navy-decor {
-  background-image: linear-gradient(165deg, rgba(13, 22, 80, 0) 30%, rgba(13, 22, 80, 0.85) 100%);
+  background-image: linear-gradient(165deg, rgba(16,24,40, 0) 30%, rgba(16,24,40, 0.85) 100%);
   background-repeat: no-repeat;
 }
 
 /* ===== Gaya 2026 (selaras patnerku.com, versi biru tua Huniaja) =====
-   biru #1C3AC6 · biru gelap #152EA3 · navy #0D1650 · latar #F5F6FA · hijau WA #00B512 */
+   biru #001DF3 · biru gelap #0017C4 · navy #101828 · latar #F5F6FA · hijau WA #00B512 */
 .hj-dots {
   background-color: #F5F6FA;
-  background-image: radial-gradient(rgba(13, 22, 80, 0.13) 1px, transparent 1.2px);
+  background-image: radial-gradient(rgba(16,24,40, 0.13) 1px, transparent 1.2px);
   background-size: 22px 22px;
 }
 .hj-display {
@@ -139,8 +139,37 @@ body { top: 0 !important; }
 }
 .hj-dark-panel {
   background:
-    radial-gradient(60% 80% at 0% 0%, rgba(28, 58, 198, 0.55), transparent 60%),
+    radial-gradient(60% 80% at 0% 0%, rgba(0,29,243, 0.55), transparent 60%),
     radial-gradient(50% 70% at 100% 0%, rgba(56, 189, 248, 0.18), transparent 60%),
     #0A1033;
 }
 h1, h2 { text-wrap: balance; }
+
+/* Lantai grid berperspektif di bawah panel gelap */
+.hj-grid-floor {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -2px;
+  height: 45%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(127, 160, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(127, 160, 255, 0.16) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(420px) rotateX(58deg);
+  transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 90%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 90%);
+}
+
+/* Lajur lokasi dan jenis properti yang bergeser pelan */
+@keyframes hj-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.hj-marquee { animation: hj-marquee 45s linear infinite; }
+.hj-marquee:hover, .hj-marquee:focus-within { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .hj-marquee { animation: none; flex-wrap: wrap; width: auto; justify-content: center; }
+}

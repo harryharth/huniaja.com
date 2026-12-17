@@ -55,12 +55,12 @@ function LeadForm() {
   };
 
   const input =
-    "w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] text-slate-900 outline-none focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 transition";
+    "w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] text-slate-900 outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 transition";
 
   return (
     <form onSubmit={submit} className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-4">
       <div>
-        <h3 className="text-xl font-extrabold text-[#0D1650]">Mulai titip jual</h3>
+        <h3 className="text-xl font-extrabold text-[#101828]">Mulai titip jual</h3>
         <p className="mt-1 text-sm text-slate-500">Isi singkat, agen kami lanjutkan lewat WhatsApp.</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -143,7 +143,7 @@ export default function TitipJualPage() {
             {PAINS.map(({ Icon, title, desc }, i) => (
               <div key={`${i}-${title}`} className="rounded-2xl border border-slate-200 p-6">
                 <Icon className="w-6 h-6 text-slate-400" />
-                <h3 className="mt-4 text-lg font-bold text-[#0D1650]">{title}</h3>
+                <h3 className="mt-4 text-lg font-bold text-[#101828]">{title}</h3>
                 <p className="mt-2 text-[15px] text-slate-600 leading-relaxed">{desc}</p>
               </div>
             ))}
@@ -152,7 +152,7 @@ export default function TitipJualPage() {
       </section>
 
       {/* Solusi */}
-      <section className="py-16 md:py-24 bg-[#1C3AC6]">
+      <section className="py-16 md:py-24 bg-[#001DF3]">
         <Container>
           <SectionTitle
             light
@@ -162,7 +162,7 @@ export default function TitipJualPage() {
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-5">
             {OFFERS.map(({ Icon, title, desc }, i) => (
               <div key={`${i}-${title}`} className="rounded-2xl bg-white/5 border border-white/10 p-6 md:p-7 flex gap-5">
-                <span className="w-12 h-12 rounded-xl bg-[#1C3AC6] text-white flex items-center justify-center shrink-0">
+                <span className="w-12 h-12 rounded-xl bg-[#001DF3] text-white flex items-center justify-center shrink-0">
                   <Icon className="w-6 h-6" />
                 </span>
                 <div>

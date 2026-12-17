@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
       <div
         aria-hidden
         className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full blur-3xl opacity-40"
-        style={{ backgroundColor: "#1C3AC6" }}
+        style={{ backgroundColor: "#001DF3" }}
       />
       <div
         aria-hidden
@@ -66,14 +66,14 @@ export default function AdminLoginPage() {
       <div
         aria-hidden
         className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[360px] h-[360px] rounded-full blur-3xl opacity-20"
-        style={{ backgroundColor: "#0D1650" }}
+        style={{ backgroundColor: "#101828" }}
       />
       <div
         aria-hidden
         className="absolute inset-0 opacity-[0.05] pointer-events-none"
         style={{
           backgroundImage:
-            "radial-gradient(circle at 1px 1px, #0D1650 1px, transparent 0)",
+            "radial-gradient(circle at 1px 1px, #101828 1px, transparent 0)",
           backgroundSize: "24px 24px",
         }}
       />
@@ -105,19 +105,19 @@ export default function AdminLoginPage() {
             </span>
           </div>
 
-          <div className="relative bg-white/70 backdrop-blur-2xl border border-white shadow-[0_24px_70px_-20px_rgba(28,58,198,0.25)] rounded-[32px] p-7 md:p-9">
+          <div className="relative bg-white/70 backdrop-blur-2xl border border-white shadow-[0_24px_70px_-20px_rgba(0,29,243,0.25)] rounded-[32px] p-7 md:p-9">
             <div
               aria-hidden
               className="absolute -top-px left-8 right-8 h-px"
               style={{
                 background:
-                  "linear-gradient(90deg, transparent, rgba(28,58,198,0.5), rgba(0,181,18,0.5), transparent)",
+                  "linear-gradient(90deg, transparent, rgba(0,29,243,0.5), rgba(0,181,18,0.5), transparent)",
               }}
             />
 
             <div className="text-center">
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white shadow-sm border border-slate-100 mb-4">
-                <Lock className="w-5 h-5" style={{ color: "#1C3AC6" }} strokeWidth={2.5} />
+                <Lock className="w-5 h-5" style={{ color: "#001DF3" }} strokeWidth={2.5} />
               </div>
               <h1 className="text-2xl md:text-3xl font-black text-slate-900 leading-tight tracking-tight">
                 Admin Huniaja
@@ -136,7 +136,7 @@ export default function AdminLoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   data-testid="admin-email-input"
                   placeholder="Email admin"
-                  className="w-full h-12 rounded-2xl bg-white/80 border border-slate-200 focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 outline-none pl-11 pr-4 text-sm transition"
+                  className="w-full h-12 rounded-2xl bg-white/80 border border-slate-200 focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 outline-none pl-11 pr-4 text-sm transition"
                   required
                   autoFocus
                 />
@@ -149,7 +149,7 @@ export default function AdminLoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   data-testid="admin-password-input"
                   placeholder="Password"
-                  className="w-full h-12 rounded-2xl bg-white/80 border border-slate-200 focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 outline-none pl-11 pr-11 text-sm transition"
+                  className="w-full h-12 rounded-2xl bg-white/80 border border-slate-200 focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 outline-none pl-11 pr-11 text-sm transition"
                   required
                 />
                 <button
@@ -163,7 +163,7 @@ export default function AdminLoginPage() {
               </div>
 
               {error && (
-                <div className="bg-[#1C3AC6]/8 border border-[#1C3AC6]/20 text-[#1C3AC6] text-sm rounded-2xl px-4 py-3">
+                <div className="bg-[#001DF3]/8 border border-[#001DF3]/20 text-[#001DF3] text-sm rounded-2xl px-4 py-3">
                   {error}
                 </div>
               )}
@@ -172,10 +172,10 @@ export default function AdminLoginPage() {
                 type="submit"
                 disabled={loading || !password || !email}
                 data-testid="admin-login-submit"
-                className="w-full h-12 disabled:opacity-60 text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#1C3AC6]/20 hover:shadow-xl hover:shadow-[#1C3AC6]/30 hover:-translate-y-0.5 transition-all mt-2 flex items-center justify-center gap-2"
+                className="w-full h-12 disabled:opacity-60 text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#001DF3]/20 hover:shadow-xl hover:shadow-[#001DF3]/30 hover:-translate-y-0.5 transition-all mt-2 flex items-center justify-center gap-2"
                 style={{
                   background:
-                    "linear-gradient(135deg, #0D1650 0%, #1C3AC6 100%)",
+                    "linear-gradient(135deg, #101828 0%, #001DF3 100%)",
                 }}
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
@@ -186,7 +186,7 @@ export default function AdminLoginPage() {
 
             <p className="text-xs text-slate-500 text-center mt-6">
               Bukan admin?{" "}
-              <Link to="/login" className="text-[#1C3AC6] font-bold hover:underline">
+              <Link to="/login" className="text-[#001DF3] font-bold hover:underline">
                 Masuk sebagai pengguna
               </Link>
             </p>

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
-  Contact, Store, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
+  Contact, Store, Megaphone, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
 } from "lucide-react";
 import { LOGO_BLUE } from "../../mock";
 import { useAuth } from "../../context/AuthContext";
@@ -13,6 +13,7 @@ import {
 import ProjectManager from "../../components/market/ProjectManager";
 import { FavoritTab, RiwayatTab } from "../AkunPage";
 import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
+import { projectPath } from "../../lib/seo";
 
 /* Dashboard pembeli, agen, dan developer. Menu mengikuti peran akun; menu tersimpan di alamat (?menu=...). */
 
@@ -33,6 +34,7 @@ const ROLE_NAV = {
   ],
   agent: [
     { id: "katalog", label: "Katalog proyek", Icon: Store },
+    { id: "pemasaran", label: "Daftar pemasaran", Icon: Megaphone },
     { id: "prospek", label: "Prospek", Icon: Contact },
     { id: "pembeli", label: "Pembeli", Icon: Users },
     { id: "komisi", label: "Komisi", Icon: Wallet },
@@ -83,7 +85,7 @@ function Overview({ user, go }) {
       <PageHeader
         title={`${greet}, ${(user.name || "").split(" ")[0]}`}
         desc={role === "buyer" ? "Pantau proses pembelian properti Anda di sini." : role === "agent" ? `Kode agen Anda: ${user.agent_code || "-"}` : user.company_name || "Dashboard developer"}
-        actions={role === "buyer" ? <Link to="/proyek" className="h-11 px-5 rounded-full bg-[#1C3AC6] text-white text-sm font-bold inline-flex items-center">Cari proyek</Link> : null}
+        actions={role === "buyer" ? <Link to="/proyek" className="h-11 px-5 rounded-full bg-[#001DF3] text-white text-sm font-bold inline-flex items-center">Cari proyek</Link> : null}
       />
       <PendingBanner user={user} go={go} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -102,7 +104,7 @@ function Overview({ user, go }) {
         )}
       </div>
       <div className="mt-4 grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-start">
-        <Panel title="Transaksi terbaru" actions={<button type="button" onClick={() => go("transaksi")} className="text-sm font-semibold text-[#1C3AC6] hover:underline">Lihat semua</button>}>
+        <Panel title="Transaksi terbaru" actions={<button type="button" onClick={() => go("transaksi")} className="text-sm font-semibold text-[#001DF3] hover:underline">Lihat semua</button>}>
           {recent.length === 0 ? (
             <p className="text-sm text-slate-500">{role === "buyer" ? "Belum ada transaksi. Pilih unit di halaman proyek untuk booking." : "Belum ada transaksi."}</p>
           ) : (
@@ -139,7 +141,7 @@ function Overview({ user, go }) {
             {s.by_stage.length === 0 ? <p className="text-sm text-slate-500">Tidak ada transaksi berjalan.</p> : (
               <ul className="space-y-2">
                 {s.by_stage.map((b) => (
-                  <li key={b.key} className="flex justify-between text-sm"><span className="text-slate-600">{b.label}</span><span className="font-bold text-[#0D1650] tabular-nums">{b.count}</span></li>
+                  <li key={b.key} className="flex justify-between text-sm"><span className="text-slate-600">{b.label}</span><span className="font-bold text-[#101828] tabular-nums">{b.count}</span></li>
                 ))}
               </ul>
             )}
@@ -254,8 +256,8 @@ function Profile({ user, refresh }) {
             <ul className="mb-4 space-y-1.5">
               {docs.map((d) => (
                 <li key={d.id} className="flex items-center gap-2 text-sm">
-                  <FileText className="w-4 h-4 text-[#1C3AC6]" />
-                  <button type="button" className="font-semibold text-[#0D1650] hover:text-[#1C3AC6]" onClick={() => openProtected(userApi, `/verification-docs/${user.user_id}/${d.id}`).catch((e) => notify(e.message, "error"))}>
+                  <FileText className="w-4 h-4 text-[#001DF3]" />
+                  <button type="button" className="font-semibold text-[#101828] hover:text-[#001DF3]" onClick={() => openProtected(userApi, `/verification-docs/${user.user_id}/${d.id}`).catch((e) => notify(e.message, "error"))}>
                     {(DOC_KINDS[role].find((k) => k[0] === d.kind) || [0, d.kind])[1]}
                   </button>
                   <span className="text-slate-500 text-[12px]">{d.filename} · {fmtDateTime(d.at)}</span>
@@ -267,7 +269,7 @@ function Profile({ user, refresh }) {
             <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-11 rounded-xl border border-slate-300 px-3 text-sm" aria-label="Jenis dokumen">
               {DOC_KINDS[role].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
-            <label className="h-11 px-5 rounded-full bg-[#1C3AC6] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-[#152EA3] w-fit">
+            <label className="h-11 px-5 rounded-full bg-[#001DF3] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-[#0017C4] w-fit">
               <Upload className="w-4 h-4" /> Unggah dokumen
               <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={upload} />
             </label>
@@ -283,40 +285,154 @@ function Profile({ user, refresh }) {
 }
 
 /* ------------------------------ Agen: katalog ------------------------------ */
-function Catalog({ user }) {
+const commissionText = (p) => (p.commission_type === "percent" ? `${p.commission_value}%` : rupiah(p.commission_value));
+const referralUrl = (p, code) => `${window.location.origin}${projectPath(p)}?ref=${code}`;
+
+function useCopyReferral(user) {
   const notify = useNotify();
-  const { data } = useFetch(userApi, "/agent/catalog");
-  const copy = async (p) => {
-    const url = `${window.location.origin}/proyek/${p.id}?ref=${user.agent_code}`;
+  return async (p) => {
+    const url = referralUrl(p, user.agent_code);
     try {
       await navigator.clipboard.writeText(url);
-      notify("Link referral disalin. Prospek dari link ini tercatat atas nama Anda.");
+      notify("Link referral disalin. Kunjungan dan prospek dari link ini tercatat atas nama Anda.");
     } catch (e) {
       window.prompt("Salin link ini:", url);
     }
   };
+}
+
+// Agents see official prices, stock and the commission policy. They cannot change price or unit status.
+function Catalog({ user }) {
+  const notify = useNotify();
+  const { data, reload } = useFetch(userApi, "/agent/catalog");
+  const copy = useCopyReferral(user);
+  const [q, setQ] = useState("");
+  const [city, setCity] = useState("");
+  const [busy, setBusy] = useState("");
+  const add = async (p) => {
+    setBusy(p.id);
+    try {
+      await userApi.post(`/agent/marketing/${p.id}`);
+      notify("Ditambahkan ke daftar pemasaran Anda.");
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setBusy("");
+    }
+  };
+  const cities = [...new Set((data || []).map((p) => p.city).filter(Boolean))];
+  const shown = (data || []).filter((p) => (!city || p.city === city) && (!q || `${p.name} ${p.location} ${p.developer_name}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div>
-      <PageHeader title="Katalog proyek" desc="Proyek dari developer terverifikasi yang terbuka untuk agen. Bagikan link referral Anda ke calon pembeli." />
-      {data === null ? <Loading /> : data.length === 0 ? (
-        <Panel><Empty title="Belum ada proyek terbuka" desc="Proyek baru muncul di sini setelah diverifikasi Huniaja." /></Panel>
+      <PageHeader title="Katalog proyek" desc="Proyek dari developer terverifikasi yang terbuka untuk agen. Harga dan stok resmi dari developer." />
+      <div className="mb-4 flex flex-col sm:flex-row gap-2">
+        <TextInput value={q} onChange={setQ} placeholder="Cari nama proyek, lokasi, developer" className="flex-1" />
+        <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Filter kota" className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold">
+          <option value="">Semua kota</option>
+          {cities.map((c) => <option key={c}>{c}</option>)}
+        </select>
+      </div>
+      {data === null ? <Loading /> : shown.length === 0 ? (
+        <Panel><Empty title={data.length ? "Tidak ada yang cocok" : "Belum ada proyek terbuka"} desc={data.length ? "Ubah kata kunci atau kota." : "Proyek baru muncul di sini setelah diverifikasi Huniaja."} /></Panel>
       ) : (
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {data.map((p) => (
+          {shown.map((p) => (
             <li key={p.id} className="bg-white rounded-[20px] border border-slate-200/80 p-4 flex gap-3">
               <div className="w-24 h-20 rounded-xl overflow-hidden bg-slate-100 shrink-0">{p.images && p.images[0] && <img src={fileUrl(p.images[0])} alt="" className="w-full h-full object-cover" />}</div>
               <div className="min-w-0 flex-1">
-                <p className="font-extrabold text-[#0D1650] truncate">{p.name}</p>
+                <p className="font-extrabold text-[#101828] truncate">{p.name}</p>
                 <p className="text-[12px] text-slate-500 truncate">{p.developer_name} · {p.location}</p>
-                <p className="text-[12px] text-slate-500">{p.unit_available} unit tersedia · mulai {p.price_from_label || "-"}</p>
-                <p className="text-[12px] font-semibold text-[#007A0C]">Komisi {p.commission_type === "percent" ? `${p.commission_value}%` : rupiah(p.commission_value)}</p>
+                <p className="text-[12px] text-slate-500">{p.unit_available} dari {p.unit_total} unit tersedia · mulai {p.price_from_label || "-"}</p>
+                <p className="text-[12px] font-semibold text-[#007A0C]">Komisi {commissionText(p)}{p.booking_fee ? ` · Booking fee ${rupiah(p.booking_fee)}` : ""}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button size="sm" icon={Copy} onClick={() => copy(p)} disabled={!user.agent_code}>Salin link referral</Button>
-                  <a href={`/proyek/${p.id}`} target="_blank" rel="noopener noreferrer" className="h-9 px-3.5 rounded-full border border-slate-300 text-[13px] font-bold inline-flex items-center gap-1.5"><ExternalLink className="w-4 h-4" /> Buka</a>
+                  {p.in_marketing ? (
+                    <Badge tone="green">Di daftar pemasaran</Badge>
+                  ) : (
+                    <Button size="sm" onClick={() => add(p)} loading={busy === p.id} disabled={user.status !== "active"}>Tambah ke daftar pemasaran</Button>
+                  )}
+                  <Button size="sm" variant="outline" icon={Copy} onClick={() => copy(p)} disabled={!user.agent_code}>Salin link</Button>
+                  <a href={projectPath(p)} target="_blank" rel="noopener noreferrer" className="h-9 px-3.5 rounded-full border border-slate-300 text-[13px] font-bold inline-flex items-center gap-1.5"><ExternalLink className="w-4 h-4" /> Buka</a>
                 </div>
               </div>
             </li>
           ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function MarketingList({ user, go }) {
+  const notify = useNotify();
+  const { data, reload } = useFetch(userApi, "/agent/marketing");
+  const copy = useCopyReferral(user);
+  const remove = async (r) => {
+    try {
+      await userApi.delete(`/agent/marketing/${r.project_id}`);
+      notify("Proyek dihapus dari daftar pemasaran.");
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+  };
+  return (
+    <div>
+      <PageHeader title="Daftar pemasaran" desc="Proyek yang Anda pasarkan, lengkap dengan link referral, jumlah klik, prospek, dan materi dari developer." />
+      {data === null ? <Loading /> : data.length === 0 ? (
+        <Panel>
+          <Empty title="Belum ada proyek" desc="Pilih proyek dari katalog lalu tambahkan ke daftar pemasaran." />
+          <div className="mt-4 text-center"><Button onClick={() => go("katalog")}>Buka katalog</Button></div>
+        </Panel>
+      ) : (
+        <ul className="space-y-3">
+          {data.map((r) => {
+            const p = r.project;
+            if (!p) return null;
+            return (
+              <li key={r.project_id} className="bg-white rounded-[20px] border border-slate-200/80 p-4">
+                <div className="flex gap-3">
+                  <div className="w-24 h-20 rounded-xl overflow-hidden bg-slate-100 shrink-0">{p.images && p.images[0] && <img src={fileUrl(p.images[0])} alt="" className="w-full h-full object-cover" />}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-extrabold text-[#101828]">{p.name}</p>
+                      {!r.live && <Badge tone="red">Tidak tayang, berhenti bagikan</Badge>}
+                    </div>
+                    <p className="text-[12px] text-slate-500">{p.developer_name} · {p.location}</p>
+                    <p className="text-[12px] text-slate-500">{p.unit_available} dari {p.unit_total} unit tersedia{p.price_from ? ` · mulai ${rupiah(p.price_from)}` : ""}</p>
+                    <p className="text-[12px] font-semibold text-[#007A0C]">Komisi {commissionText(p)}</p>
+                  </div>
+                  <div className="hidden sm:grid grid-cols-2 gap-2 text-center shrink-0">
+                    <div className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-[18px] font-extrabold text-[#101828] tabular-nums">{r.clicks}</p><p className="text-[11px] text-slate-500">klik</p></div>
+                    <div className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-[18px] font-extrabold text-[#101828] tabular-nums">{r.leads}</p><p className="text-[11px] text-slate-500">prospek</p></div>
+                  </div>
+                </div>
+                <p className="sm:hidden mt-2 text-[12.5px] text-slate-600">{r.clicks} klik, {r.leads} prospek</p>
+                {r.live && (
+                  <>
+                    <div className="mt-3 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
+                      <code className="flex-1 truncate text-[12px] text-slate-600">{referralUrl(p, user.agent_code)}</code>
+                      <Button size="sm" icon={Copy} onClick={() => copy(p)} disabled={!user.agent_code}>Salin</Button>
+                    </div>
+                    {(p.brochure_url || (p.marketing_materials || []).length > 0) && (
+                      <div className="mt-3">
+                        <p className="text-[12px] font-bold text-slate-500">Materi pemasaran</p>
+                        <ul className="mt-1 flex flex-wrap gap-2">
+                          {p.brochure_url && <li><a href={fileUrl(p.brochure_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-slate-300 text-[12.5px] font-semibold hover:border-[#001DF3]"><FileText className="w-3.5 h-3.5" /> Brosur</a></li>}
+                          {(p.marketing_materials || []).map((m) => (
+                            <li key={m.url}><a href={m.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-slate-300 text-[12.5px] font-semibold hover:border-[#001DF3]"><FileText className="w-3.5 h-3.5" /> {m.title}</a></li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                )}
+                <div className="mt-3 flex justify-end">
+                  <Button size="sm" variant="ghost" onClick={() => remove(r)}>Hapus dari daftar</Button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
@@ -334,7 +450,7 @@ function Buyers({ go }) {
             {data.map((b) => (
               <li key={b.transaction_id} className="py-3 flex flex-wrap items-center gap-3">
                 <div className="flex-1 min-w-[200px]">
-                  <p className="font-bold text-[#0D1650]">{b.name}</p>
+                  <p className="font-bold text-[#101828]">{b.name}</p>
                   <p className="text-[12px] text-slate-500">{[b.phone, b.email].filter(Boolean).join(" · ")}</p>
                 </div>
                 <div className="text-[13px] text-slate-600">{b.project_name}, unit {b.unit_code}<span className="block text-[12px] text-slate-500">{b.stage}</span></div>
@@ -360,7 +476,7 @@ function Agents() {
             <tbody className="divide-y divide-slate-100">
               {data.map((a) => (
                 <tr key={a.user_id}>
-                  <td className="p-3"><p className="font-bold text-[#0D1650]">{a.name}</p><p className="text-[12px] text-slate-500">{a.agent_code}{a.agency ? ` · ${a.agency}` : ""}{a.phone ? ` · ${a.phone}` : ""}</p></td>
+                  <td className="p-3"><p className="font-bold text-[#101828]">{a.name}</p><p className="text-[12px] text-slate-500">{a.agent_code}{a.agency ? ` · ${a.agency}` : ""}{a.phone ? ` · ${a.phone}` : ""}</p></td>
                   <td className="tabular-nums">{a.leads}</td><td className="tabular-nums">{a.transactions}</td><td className="tabular-nums">{a.completed}</td>
                   <td className="p-3 text-right font-bold tabular-nums">{rupiah(a.value)}</td>
                 </tr>
@@ -394,7 +510,7 @@ function Report() {
               <tbody className="divide-y divide-slate-100">
                 {s.projects.map((p) => (
                   <tr key={p.id}>
-                    <td className="py-2.5 font-bold text-[#0D1650]">{p.name}</td>
+                    <td className="py-2.5 font-bold text-[#101828]">{p.name}</td>
                     <td><Badge tone={(PROJECT_VERIFY[p.verification] || {}).tone}>{(PROJECT_VERIFY[p.verification] || {}).label}</Badge></td>
                     <td className="tabular-nums">{p.views}</td><td className="tabular-nums">{p.leads}</td>
                     <td className="tabular-nums">{p.unit_available}/{p.unit_total}</td><td className="tabular-nums">{p.sold}</td>
@@ -478,6 +594,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "favorit") body = <UserFavorites />;
   else if (menu === "riwayat") body = <UserHistory />;
   else if (menu === "katalog") body = <Catalog user={user} />;
+  else if (menu === "pemasaran") body = <MarketingList user={user} go={go} />;
   else if (menu === "prospek") body = <LeadsSection api={userApi} role={user.role} projects={(devProjects.data || []).filter((p) => user.role !== "developer" || p.verification === "verified")} />;
   else if (menu === "pembeli") body = <Buyers go={go} />;
   else if (menu === "komisi") body = <CommissionsSection api={userApi} role={user.role} />;
@@ -492,11 +609,11 @@ function Dashboard({ user, refresh, logout }) {
         const on = id === menu;
         return (
           <button key={id} type="button" onClick={() => go(id)} aria-current={on ? "page" : undefined}
-            className={`w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition ${on ? "bg-[#1C3AC6] text-white shadow-[0_8px_18px_-10px_rgba(28,58,198,0.8)]" : "text-slate-600 hover:bg-[#1C3AC6]/[0.06] hover:text-[#0D1650]"}`}>
+            className={`w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition ${on ? "bg-[#001DF3] text-white shadow-[0_8px_18px_-10px_rgba(0,29,243,0.8)]" : "text-slate-600 hover:bg-[#001DF3]/[0.06] hover:text-[#101828]"}`}>
             <Icon className="w-[18px] h-[18px]" />
             <span className="flex-1 text-left">{label}</span>
             {id === "notifikasi" && unread > 0 && (
-              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#1C3AC6]" : "bg-red-600 text-white"}`}>{unread}</span>
+              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : "bg-red-600 text-white"}`}>{unread}</span>
             )}
           </button>
         );
@@ -511,18 +628,18 @@ function Dashboard({ user, refresh, logout }) {
     </div>
   );
   const roleTag = (
-    <span className="ml-1 mt-0.5 rounded-full bg-[#1C3AC6]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#1C3AC6]">{user.role_label || user.role}</span>
+    <span className="ml-1 mt-0.5 rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">{user.role_label || user.role}</span>
   );
 
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
-      <aside className="hidden lg:flex fixed inset-y-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(13,22,80,0.4)] flex-col px-3 py-5 z-20">
+      <aside className="hidden lg:flex fixed inset-y-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(16,24,40,0.4)] flex-col px-3 py-5 z-20">
         <Link to="/" className="px-3 mb-6 flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-7 w-auto" />{roleTag}</Link>
         <div className="flex-1 overflow-y-auto">{navList}</div>
         {footer}
       </aside>
       <header className="lg:hidden sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
-        <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu" className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#0D1650] hover:border-[#1C3AC6]"><Menu className="w-5 h-5" /></button>
+        <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu" className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]"><Menu className="w-5 h-5" /></button>
         <img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />
         <span className="ml-auto" />
         <BellButton count={unread} onClick={() => go("notifikasi")} />
@@ -555,7 +672,7 @@ export default function DashboardPage() {
   const { user, loading, refresh, logout } = useAuth();
   if (loading)
     return (
-      <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center"><Loader2 className="w-8 h-8 text-[#1C3AC6] animate-spin" /></div>
+      <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center"><Loader2 className="w-8 h-8 text-[#001DF3] animate-spin" /></div>
     );
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} replace />;
   return (

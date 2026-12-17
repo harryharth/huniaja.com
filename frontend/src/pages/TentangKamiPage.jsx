@@ -32,8 +32,8 @@ export default function TentangKamiPage() {
               className="w-full aspect-[4/5] object-cover rounded-2xl bg-slate-100"
             />
             <figcaption className="mt-4">
-              <p className="text-lg font-bold text-[#0D1650]">{c.founder_name}</p>
-              <p className="text-sm font-semibold text-[#1C3AC6]">{c.founder_role}</p>
+              <p className="text-lg font-bold text-[#101828]">{c.founder_name}</p>
+              <p className="text-sm font-semibold text-[#001DF3]">{c.founder_role}</p>
               {c.founder_quote && (
                 <p className="mt-3 flex gap-2 text-sm text-slate-600 leading-relaxed italic">
                   <Quote className="w-4 h-4 mt-0.5 shrink-0 text-[#00B512]" />
@@ -58,16 +58,16 @@ export default function TentangKamiPage() {
         <section className="py-16 md:py-24 bg-[#F6F7F9]">
           <Container>
             <SectionTitle eyebrow="Perjalanan" title={c.timeline_title} />
-            <ol className="mt-12 relative border-l-2 border-[#1C3AC6]/20 ml-3 space-y-10">
+            <ol className="mt-12 relative border-l-2 border-[#001DF3]/20 ml-3 space-y-10">
               {timeline.map((t, i) => (
                 <li key={`${i}-${t.year}`} className="pl-8 relative">
                   <span
                     className={`absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-4 border-[#F6F7F9] ${
-                      i === timeline.length - 1 ? "bg-[#00B512]" : "bg-[#1C3AC6]"
+                      i === timeline.length - 1 ? "bg-[#00B512]" : "bg-[#001DF3]"
                     }`}
                   />
-                  <p className="text-sm font-extrabold text-[#1C3AC6]">{t.year}</p>
-                  <h3 className="mt-1 text-xl font-bold text-[#0D1650]">{t.title}</h3>
+                  <p className="text-sm font-extrabold text-[#001DF3]">{t.year}</p>
+                  <h3 className="mt-1 text-xl font-bold text-[#101828]">{t.title}</h3>
                   <p className="mt-2 text-[15px] text-slate-600 leading-relaxed max-w-2xl">{t.desc}</p>
                 </li>
               ))}
@@ -78,7 +78,7 @@ export default function TentangKamiPage() {
 
       {/* Nilai */}
       {values.length > 0 && (
-        <section className="py-16 md:py-24 bg-[#1C3AC6]">
+        <section className="py-16 md:py-24 bg-[#001DF3]">
           <Container>
             <SectionTitle light eyebrow="Yang kami pegang" title={c.values_title} />
             <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -86,7 +86,7 @@ export default function TentangKamiPage() {
                 const Icon = VALUE_ICONS[i % VALUE_ICONS.length];
                 return (
                   <div key={`${i}-${title}`} className="rounded-2xl bg-white/5 border border-white/10 p-6">
-                    <span className="w-11 h-11 rounded-xl bg-[#1C3AC6] text-white flex items-center justify-center">
+                    <span className="w-11 h-11 rounded-xl bg-[#001DF3] text-white flex items-center justify-center">
                       <Icon className="w-5 h-5" />
                     </span>
                     <h3 className="mt-5 text-lg font-bold text-white">{title}</h3>

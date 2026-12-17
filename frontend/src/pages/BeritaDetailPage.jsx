@@ -86,7 +86,7 @@ function ShareRow({ title }) {
       <button
         type="button"
         onClick={copy}
-        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#1C3AC6] hover:text-[#0D1650] transition"
+        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#001DF3] hover:text-[#101828] transition"
       >
         {copied ? <Check className="w-4 h-4 text-[#00B512]" /> : <Link2 className="w-4 h-4" />}
         {copied ? "Link tersalin" : "Salin link"}
@@ -96,7 +96,7 @@ function ShareRow({ title }) {
         target="_blank"
         rel="noopener noreferrer"
         data-wa-direct
-        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#1C3AC6] hover:text-[#0D1650] transition"
+        className="h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 hover:border-[#001DF3] hover:text-[#101828] transition"
       >
         <MessageCircle className="w-4 h-4" /> Bagikan ke teman
       </a>
@@ -107,7 +107,7 @@ function ShareRow({ title }) {
 function Block({ block, id }) {
   if (block.type === "heading") {
     return (
-      <h2 id={id} className="scroll-mt-24 pt-6 text-[22px] md:text-[26px] font-extrabold text-[#0D1650] leading-snug tracking-tight">
+      <h2 id={id} className="scroll-mt-24 pt-6 text-[22px] md:text-[26px] font-extrabold text-[#101828] leading-snug tracking-tight">
         {block.text}
       </h2>
     );
@@ -117,7 +117,7 @@ function Block({ block, id }) {
       <ul className="space-y-2.5">
         {(block.items || []).map((item, idx) => (
           <li key={idx} className="flex gap-3 text-[17px] text-slate-700 leading-[1.75]">
-            <span className="mt-[11px] w-1.5 h-1.5 rounded-full bg-[#1C3AC6] shrink-0" />
+            <span className="mt-[11px] w-1.5 h-1.5 rounded-full bg-[#001DF3] shrink-0" />
             <span>{item}</span>
           </li>
         ))}
@@ -126,7 +126,7 @@ function Block({ block, id }) {
   }
   if (block.type === "quote") {
     return (
-      <blockquote className="border-l-[3px] border-[#00B512] pl-5 py-1 text-[19px] text-[#0D1650] font-semibold leading-relaxed">
+      <blockquote className="border-l-[3px] border-[#00B512] pl-5 py-1 text-[19px] text-[#101828] font-semibold leading-relaxed">
         {block.text}
       </blockquote>
     );
@@ -188,7 +188,7 @@ export default function BeritaDetailPage() {
 
   const toc = headings.length > 1 && (
     <nav aria-label="Daftar isi">
-      <p className="flex items-center gap-2 text-sm font-bold text-[#0D1650]">
+      <p className="flex items-center gap-2 text-sm font-bold text-[#101828]">
         <ListOrdered className="w-4 h-4" /> Daftar isi
       </p>
       <ol className="mt-3 space-y-0.5 border-l border-slate-200">
@@ -198,8 +198,8 @@ export default function BeritaDetailPage() {
               href={`#${h.id}`}
               className={`-ml-px block border-l-2 pl-3 py-1.5 text-[14px] leading-snug transition ${
                 active === h.id
-                  ? "border-[#1C3AC6] text-[#1C3AC6] font-semibold"
-                  : "border-transparent text-slate-600 hover:text-[#0D1650]"
+                  ? "border-[#001DF3] text-[#001DF3] font-semibold"
+                  : "border-transparent text-slate-600 hover:text-[#101828]"
               }`}
             >
               {h.text}
@@ -215,7 +215,7 @@ export default function BeritaDetailPage() {
       <ReadingProgress />
 
       {/* Kepala artikel */}
-      <section className="bg-[#1C3AC6]">
+      <section className="bg-[#001DF3]">
         <Container className="pt-8 pb-12 md:pt-10 md:pb-16">
           <nav aria-label="Lokasi halaman" className="flex items-center gap-1.5 text-sm text-white/70">
             <Link to="/berita" className="inline-flex items-center gap-1.5 hover:text-white transition" data-testid="berita-detail-back">
@@ -237,7 +237,7 @@ export default function BeritaDetailPage() {
             )}
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-full bg-white text-[#0D1650] font-extrabold flex items-center justify-center">
+                <span className="w-10 h-10 rounded-full bg-white text-[#101828] font-extrabold flex items-center justify-center">
                   {article.author?.initial || "H"}
                 </span>
                 <span className="leading-tight">
@@ -273,7 +273,7 @@ export default function BeritaDetailPage() {
 
               {toc && (
                 <details className="lg:hidden mt-6 rounded-xl border border-slate-200 px-4 py-3 group">
-                  <summary className="cursor-pointer list-none flex items-center justify-between text-sm font-bold text-[#0D1650]">
+                  <summary className="cursor-pointer list-none flex items-center justify-between text-sm font-bold text-[#101828]">
                     <span className="flex items-center gap-2">
                       <ListOrdered className="w-4 h-4" /> Daftar isi ({headings.length} bagian)
                     </span>
@@ -283,7 +283,7 @@ export default function BeritaDetailPage() {
                     {headings.map((h, n) => (
                       <li key={h.id} className="flex gap-2">
                         <span className="text-slate-400 w-5 shrink-0">{n + 1}.</span>
-                        <a href={`#${h.id}`} className="text-slate-700 hover:text-[#1C3AC6]">
+                        <a href={`#${h.id}`} className="text-slate-700 hover:text-[#001DF3]">
                           {h.text}
                         </a>
                       </li>
@@ -300,7 +300,7 @@ export default function BeritaDetailPage() {
 
               {/* Penutup: tanya agen lewat asisten */}
               <div className="mt-12 rounded-2xl bg-[#F3F5FF] p-6 md:p-8">
-                <h2 className="text-xl md:text-2xl font-extrabold text-[#0D1650] leading-snug">
+                <h2 className="text-xl md:text-2xl font-extrabold text-[#101828] leading-snug">
                   Masih ada yang membingungkan?
                 </h2>
                 <p className="mt-2 text-slate-600 leading-relaxed max-w-xl">
@@ -311,7 +311,7 @@ export default function BeritaDetailPage() {
                   type="button"
                   onClick={askAgent}
                   data-testid="berita-detail-wa-btn"
-                  className="mt-5 h-12 px-6 rounded-full bg-[#1C3AC6] text-white font-semibold inline-flex items-center gap-2 hover:bg-[#152EA3] transition"
+                  className="mt-5 h-12 px-6 rounded-full bg-[#001DF3] text-white font-semibold inline-flex items-center gap-2 hover:bg-[#0017C4] transition"
                 >
                   <MessageCircle className="w-5 h-5" /> Tanya asisten Huniaja
                 </button>
@@ -338,14 +338,14 @@ export default function BeritaDetailPage() {
               <div className="sticky top-24 space-y-8">
                 {toc}
                 <div className="rounded-xl border border-slate-200 p-5">
-                  <p className="text-sm font-bold text-[#0D1650]">Punya rencana beli atau jual?</p>
+                  <p className="text-sm font-bold text-[#101828]">Punya rencana beli atau jual?</p>
                   <p className="mt-1.5 text-[13px] text-slate-600 leading-relaxed">
                     Jawab beberapa pertanyaan singkat, kami carikan yang cocok.
                   </p>
                   <button
                     type="button"
                     onClick={askAgent}
-                    className="mt-4 w-full h-10 rounded-full bg-[#1C3AC6] text-white text-sm font-semibold hover:bg-[#152EA3] transition"
+                    className="mt-4 w-full h-10 rounded-full bg-[#001DF3] text-white text-sm font-semibold hover:bg-[#0017C4] transition"
                   >
                     Mulai konsultasi
                   </button>
@@ -361,8 +361,8 @@ export default function BeritaDetailPage() {
         <section className="bg-slate-50 border-t border-slate-200">
           <Container className="py-12 md:py-16">
             <div className="flex items-end justify-between gap-4">
-              <h2 className="text-2xl md:text-[28px] font-extrabold text-[#0D1650] tracking-tight">Baca juga</h2>
-              <Link to="/berita" className="text-sm font-semibold text-[#1C3AC6] hover:underline">
+              <h2 className="text-2xl md:text-[28px] font-extrabold text-[#101828] tracking-tight">Baca juga</h2>
+              <Link to="/berita" className="text-sm font-semibold text-[#001DF3] hover:underline">
                 Semua panduan
               </Link>
             </div>
@@ -378,8 +378,8 @@ export default function BeritaDetailPage() {
                     <img src={a.image} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                   </div>
                   <div className="p-5 flex flex-col flex-1">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#1C3AC6]">{a.category}</p>
-                    <h3 className="mt-2 text-lg font-bold text-[#0D1650] leading-snug line-clamp-2">{a.title}</h3>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#001DF3]">{a.category}</p>
+                    <h3 className="mt-2 text-lg font-bold text-[#101828] leading-snug line-clamp-2">{a.title}</h3>
                     <p className="mt-auto pt-4 flex items-center gap-3 text-xs text-slate-500">
                       {a.date}
                       {a.read && (

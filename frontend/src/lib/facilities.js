@@ -60,11 +60,11 @@ export const FACILITIES = {
 };
 
 export const CATEGORY_META = {
-  "Fasilitas Properti": { color: "#1C3AC6" },
+  "Fasilitas Properti": { color: "#001DF3" },
   "Utilitas": { color: "#00B512" },
   "Keamanan & Cluster": { color: "#00B512" },
-  "Interior": { color: "#0D1650" },
-  "Dekat Dengan": { color: "#0D1650" },
+  "Interior": { color: "#101828" },
+  "Dekat Dengan": { color: "#101828" },
 };
 
 /** Given an array of facility names, return { category: [names] } */

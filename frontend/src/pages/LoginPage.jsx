@@ -14,7 +14,7 @@ const ROLES = [
 ];
 
 const inputCls =
-  "w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition";
+  "w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition";
 
 function IconInput({ Icon, ...rest }) {
   return (
@@ -103,7 +103,7 @@ export default function LoginPage() {
         <Link to="/" className="flex items-center gap-2">
           <img src={LOGO_BLUE} alt="Huniaja" className="h-8 md:h-9" />
         </Link>
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-[#1C3AC6] font-semibold transition">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-[#001DF3] font-semibold transition">
           <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
         </Link>
       </header>
@@ -111,7 +111,7 @@ export default function LoginPage() {
       <main className="relative z-10 flex-1 flex items-start md:items-center justify-center">
         <div className="w-full mx-auto px-4 md:px-6 py-6 md:py-12 flex justify-center">
           <div className="w-full max-w-md">
-            <div className="bg-white rounded-[32px] shadow-[0_30px_60px_-30px_rgba(13,22,80,0.45)] border border-slate-100 p-6 sm:p-8 md:p-10">
+            <div className="bg-white rounded-[32px] shadow-[0_30px_60px_-30px_rgba(16,24,40,0.45)] border border-slate-100 p-6 sm:p-8 md:p-10">
               <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-slate-100" role="tablist">
                 {[
                   ["login", "Masuk"],
@@ -126,7 +126,7 @@ export default function LoginPage() {
                       setMode(k);
                       setError("");
                     }}
-                    className={`h-10 rounded-full text-sm font-bold transition ${mode === k ? "bg-white text-[#0D1650] shadow" : "text-slate-500 hover:text-slate-800"}`}
+                    className={`h-10 rounded-full text-sm font-bold transition ${mode === k ? "bg-white text-[#101828] shadow" : "text-slate-500 hover:text-slate-800"}`}
                   >
                     {l}
                   </button>
@@ -135,7 +135,7 @@ export default function LoginPage() {
 
               {mode === "login" ? (
                 <form onSubmit={submitLogin} className="mt-7 space-y-3">
-                  <h1 className="text-2xl font-extrabold text-[#0D1650] tracking-[-0.02em]">Masuk ke Huniaja</h1>
+                  <h1 className="text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">Masuk ke Huniaja</h1>
                   <p className="text-sm text-slate-500 pb-2">Untuk pembeli, agen, developer, dan admin.</p>
                   <IconInput Icon={Mail} type="email" autoComplete="email" placeholder="Email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} data-testid="pw-login-email" />
                   <div className="relative">
@@ -154,19 +154,19 @@ export default function LoginPage() {
                     </button>
                   </div>
                   {error && <p className="text-[13px] text-red-600 font-semibold text-center" role="alert">{error}</p>}
-                  <button type="submit" disabled={busy} data-testid="pw-login-submit" className="w-full h-12 rounded-full bg-[#1C3AC6] hover:bg-[#152EA3] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition">
+                  <button type="submit" disabled={busy} data-testid="pw-login-submit" className="w-full h-12 rounded-full bg-[#001DF3] hover:bg-[#0017C4] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition">
                     {busy ? "Masuk..." : "Masuk"}
                   </button>
                   <p className="text-[13px] text-slate-500 text-center pt-2">
                     Belum punya akun?{" "}
-                    <button type="button" onClick={() => setMode("register")} className="font-bold text-[#1C3AC6] hover:underline">
+                    <button type="button" onClick={() => setMode("register")} className="font-bold text-[#001DF3] hover:underline">
                       Daftar gratis
                     </button>
                   </p>
                 </form>
               ) : (
                 <form onSubmit={submitRegister} className="mt-7 space-y-3">
-                  <h1 className="text-2xl font-extrabold text-[#0D1650] tracking-[-0.02em]">Buat akun</h1>
+                  <h1 className="text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">Buat akun</h1>
                   <p className="text-sm text-slate-500">Saya mendaftar sebagai:</p>
                   <div className="grid grid-cols-3 gap-2" role="radiogroup">
                     {ROLES.map(({ value, label, Icon }) => (
@@ -176,9 +176,9 @@ export default function LoginPage() {
                         role="radio"
                         aria-checked={reg.role === value}
                         onClick={() => setReg({ ...reg, role: value })}
-                        className={`rounded-2xl border p-3 text-center transition ${reg.role === value ? "border-[#1C3AC6] bg-[#1C3AC6]/[0.06] text-[#0D1650]" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}
+                        className={`rounded-2xl border p-3 text-center transition ${reg.role === value ? "border-[#001DF3] bg-[#001DF3]/[0.06] text-[#101828]" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}
                       >
-                        <Icon className={`w-5 h-5 mx-auto ${reg.role === value ? "text-[#1C3AC6]" : "text-slate-400"}`} />
+                        <Icon className={`w-5 h-5 mx-auto ${reg.role === value ? "text-[#001DF3]" : "text-slate-400"}`} />
                         <span className="block mt-1 text-[13px] font-bold">{label}</span>
                       </button>
                     ))}
@@ -191,14 +191,14 @@ export default function LoginPage() {
                   <IconInput Icon={Phone} type="tel" inputMode="tel" placeholder="Nomor HP / WhatsApp" value={reg.phone} onChange={set("phone")} autoComplete="tel" />
                   <IconInput Icon={Lock} type="password" placeholder="Password (minimal 8 karakter)" value={reg.password} onChange={set("password")} autoComplete="new-password" />
                   <label className="flex items-start gap-2.5 pt-1 text-[12px] text-slate-600 leading-relaxed cursor-pointer">
-                    <input type="checkbox" checked={reg.consent} onChange={set("consent")} className="mt-0.5 w-4 h-4 accent-[#1C3AC6]" />
+                    <input type="checkbox" checked={reg.consent} onChange={set("consent")} className="mt-0.5 w-4 h-4 accent-[#001DF3]" />
                     <span>
-                      Saya menyetujui <Link to="/syarat-ketentuan" target="_blank" className="text-[#1C3AC6] font-semibold hover:underline">Syarat &amp; Ketentuan</Link> dan{" "}
-                      <Link to="/kebijakan-privasi" target="_blank" className="text-[#1C3AC6] font-semibold hover:underline">Kebijakan Privasi</Link>, termasuk penggunaan data saya untuk proses transaksi properti.
+                      Saya menyetujui <Link to="/syarat-ketentuan" target="_blank" className="text-[#001DF3] font-semibold hover:underline">Syarat &amp; Ketentuan</Link> dan{" "}
+                      <Link to="/kebijakan-privasi" target="_blank" className="text-[#001DF3] font-semibold hover:underline">Kebijakan Privasi</Link>, termasuk penggunaan data saya untuk proses transaksi properti.
                     </span>
                   </label>
                   {error && <p className="text-[13px] text-red-600 font-semibold text-center" role="alert">{error}</p>}
-                  <button type="submit" disabled={busy} className="w-full h-12 rounded-full bg-[#1C3AC6] hover:bg-[#152EA3] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition">
+                  <button type="submit" disabled={busy} className="w-full h-12 rounded-full bg-[#001DF3] hover:bg-[#0017C4] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition">
                     {busy ? "Mendaftar..." : "Daftar"}
                   </button>
                 </form>

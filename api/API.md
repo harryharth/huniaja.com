@@ -141,3 +141,42 @@ Kategori pribadi (`ktp`, `npwp`, `kk`, `slip_gaji`, `dokumen_kpr`) tidak terliha
 
 Notifikasi dan pesan disimpan di database dan diambil ulang oleh website setiap 8–30 detik
 (polling). Belum ada push/WebSocket, email, atau WhatsApp otomatis.
+
+## Phase 2: marketplace, pencarian, SEO, moderasi listing
+
+Satu sumber data: proyek developer (`projects` + `property_units`) dan listing Huniaja (`properties`) digabung jadi satu bentuk listing saat dibaca. Tidak ada salinan data.
+
+### Kategori
+- `GET /api/categories`: kategori aktif + jumlah listing tayang. Sembilan kategori bawaan dibuat otomatis (rumah, tanah, apartemen, ruko, rukan, villa, gudang, komersial, lainnya).
+- `GET|POST /api/admin/categories`, `PUT|DELETE /api/admin/categories/:id` (admin). Slug tidak bisa diubah. Hapus ditolak (409) jika masih dipakai proyek; gunakan `active: false`.
+
+### Pencarian dan beranda
+- `GET /api/search`: proyek + listing Huniaja. `GET /api/search/projects`: proyek saja.
+  Parameter: `q, city` (nama atau slug), `category, developer, kind` (project|listing), `condition` (baru|second|lelang), `price_min, price_max, lt_min, lt_max, lb_min, lb_max, kt_min, available=1, sort` (newest|price_asc|price_desc|popular), `page, per_page` (maks 48).
+  Hasil: `{items, total, page, pages, per_page, facets:{cities, categories}}`. Filter luas/kamar/harga dicocokkan per unit; unit tanpa data luas tidak lolos filter luas.
+- `GET /api/market/home`: `featured, recommended, latest, featured_projects, categories, locations, developers, totals`. Semua dihitung dari database.
+- `GET /api/sitemap.xml`: halaman statis, `/proyek/<slug>-<id>`, `/properti/<id>`, `/cari-properti/lokasi/<kota>`, `/cari-properti/kategori/<slug>`. Dirujuk dari `robots.txt`.
+- `GET /api/projects/:id` menerima id biasa atau URL SEO `nama-proyek-prj_xxx`. Data publik tidak memuat komisi, materi pemasaran, atau catatan moderasi.
+
+### Proyek (developer)
+- Field baru: `category` (wajib untuk tayang), `brochure_url`, `marketing_materials: [{title, url}]` (hanya https atau file Huniaja), `slug` (otomatis), `featured` (admin).
+- Unit: `specification`. `PUT /api/dev/units/:id` menerima `reason` untuk catatan perubahan harga.
+- `GET /api/dev/units/:id/history`: `{unit, prices, availability}`. Perubahan status dari booking, konfirmasi, batal, dan selesai ikut tercatat (dengan `transaction_id`).
+- `GET /api/dev/projects/:id/stats`: kunjungan, wishlist, prospek, booking, selesai, batal, nilai penjualan, konversi, agen pemasar, klik referral, unit per status.
+- `GET /api/dev/projects` kini menyertakan `publish_check` (daftar syarat tayang).
+- Dokumen legal proyek (privat, pemilik + admin): `GET|POST /api/dev/projects/:id/documents?type=sertifikat|pbg|izin_lokasi|siteplan|akta_perusahaan|lainnya`, `GET .../documents/:did/download` (dicatat di audit log).
+
+### Agen
+- `GET /api/agent/catalog`: menyertakan `in_marketing`, kebijakan komisi.
+- `GET /api/agent/marketing`, `POST|DELETE /api/agent/marketing/:projectId`: daftar pemasaran pribadi, klik referral, prospek, materi (hanya saat proyek tayang).
+- Agen tidak bisa mengubah harga atau status unit (403).
+- `POST /api/referrals/hit {code, project_id}`: dipanggil halaman proyek saat dibuka dengan `?ref=`. Dibatasi 60/jam per IP.
+
+### Moderasi (admin)
+- `GET /api/admin/projects`: `publish_check`, `documents_pending`, `category`.
+- `PATCH /api/admin/projects/:id/verify {verification, reason}`: `verified | rejected | pending | suspended`. Alasan wajib untuk `rejected` dan `suspended`. `verified` ditolak (422) bila syarat tayang belum lengkap. Proyek yang ditolak kembali ke `pending` saat developer menyimpan perbaikan; `suspended` hanya bisa dibuka admin.
+- `PATCH /api/admin/projects/:id/feature {featured}`.
+- `PATCH /api/admin/projects/:id/documents/:did {action: verify|reject, reason}`.
+
+### Koleksi baru
+`property_categories, property_documents, property_prices, property_availability, agent_developer_partnerships, agent_referrals`. Indeks dibuat otomatis saat server mulai (`app.js`, daftar INDEXES).

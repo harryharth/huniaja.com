@@ -119,8 +119,8 @@ export default function LangSwitcher({ className = "", dark = false }) {
         aria-label="Pilih bahasa"
         className={
           dark
-            ? "h-10 md:h-11 px-3 rounded-full border-2 border-white/80 text-white text-sm font-bold inline-flex items-center gap-1.5 hover:bg-white hover:text-[#1C3AC6] transition"
-            : "h-10 px-3 rounded-lg border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-[#1C3AC6] hover:text-[#1C3AC6] transition"
+            ? "h-10 md:h-11 px-3 rounded-full border-2 border-white/80 text-white text-sm font-bold inline-flex items-center gap-1.5 hover:bg-white hover:text-[#001DF3] transition"
+            : "h-10 px-3 rounded-lg border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-[#001DF3] hover:text-[#001DF3] transition"
         }
       >
         <Globe className="w-4 h-4" />
@@ -139,7 +139,7 @@ export default function LangSwitcher({ className = "", dark = false }) {
                 aria-selected={l.code === lang}
                 onClick={() => choose(l.code)}
                 className={`w-full px-3.5 py-2.5 text-left text-sm flex items-center gap-2 hover:bg-slate-50 ${
-                  l.code === lang ? "font-bold text-[#1C3AC6]" : "text-slate-700"
+                  l.code === lang ? "font-bold text-[#001DF3]" : "text-slate-700"
                 }`}
               >
                 <span className="flex-1" dir={l.code === "ar" ? "rtl" : undefined}>{l.label}</span>

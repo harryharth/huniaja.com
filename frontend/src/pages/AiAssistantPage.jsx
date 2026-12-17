@@ -26,7 +26,7 @@ const capabilities = [
     title: "Cari Properti Cerdas",
     tagline: "Bilang butuhmu — biar AI yang cari.",
     desc: "Ketik dalam bahasa sehari-hari: 'rumah 3 kamar dekat sekolah anak, bujet 800 juta, area Depok.' AI kami paham konteks, bukan sekadar keyword.",
-    color: "#1C3AC6",
+    color: "#001DF3",
     tint: "#EEF2FF",
     example: "Contoh: 'Rumah untuk keluarga muda dengan work-from-home space, dekat cafe & jogging track'",
   },
@@ -44,7 +44,7 @@ const capabilities = [
     title: "Simulasi KPR Instant",
     tagline: "Angka realistis dari 5 bank mitra.",
     desc: "AI hitung cicilan dari harga properti pilihan langsung ke 5 bank (BTN, BSI, Mandiri, BCA, BJB). Lengkap dengan DP minimum, tenor optimal, dan estimasi approval berdasarkan profilmu.",
-    color: "#0D1650",
+    color: "#101828",
     tint: "#E5E5F0",
     example: "Contoh: 'Cicilan paling optimal: BSI Syariah, 20 tahun, Rp 3,8jt/bulan. Approval rate 87%.'",
   },
@@ -102,7 +102,7 @@ export default function AiAssistantPage() {
       <section className="relative bg-slate-900 text-white overflow-hidden">
         <div className="absolute inset-0">
           <img src={HERO_IMG} alt="AI Assistant" className="w-full h-full object-cover opacity-30" />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0D1650]/90 via-slate-900/85 to-[#1C3AC6]/70" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#101828]/90 via-slate-900/85 to-[#001DF3]/70" />
         </div>
         <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-[#00B512]/25 blur-3xl pointer-events-none" />
 
@@ -184,7 +184,7 @@ export default function AiAssistantPage() {
       {/* Story */}
       <section className="bg-white py-16 md:py-20">
         <div className="max-w-4xl mx-auto px-4 md:px-6 text-center">
-          <span className="inline-block bg-[#1C3AC6]/8 text-[#1C3AC6] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest">
+          <span className="inline-block bg-[#001DF3]/8 text-[#001DF3] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest">
             KENAPA AI ASSISTANT ADA
           </span>
           <h2 className="text-3xl md:text-5xl font-black text-slate-900 mt-4 leading-tight tracking-tight">
@@ -221,7 +221,7 @@ export default function AiAssistantPage() {
               3 KEMAMPUAN UTAMA
             </span>
             <h2 className="text-3xl md:text-5xl font-black text-slate-900 mt-4 tracking-tight leading-tight">
-              Cari <span className="text-[#1C3AC6]">·</span> Bandingkan{" "}
+              Cari <span className="text-[#001DF3]">·</span> Bandingkan{" "}
               <span className="text-[#00B512]">·</span> Simulasi KPR
             </h2>
           </div>
@@ -264,14 +264,14 @@ export default function AiAssistantPage() {
             </span>
             <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-4 tracking-tight">
               Kamu dapat waktu, energi, dan{" "}
-              <span className="text-[#1C3AC6]">ketenangan pikiran</span>.
+              <span className="text-[#001DF3]">ketenangan pikiran</span>.
             </h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
             {benefits.map((b) => (
               <div key={b.title} className="bg-slate-50 rounded-3xl p-5 md:p-6 border border-slate-100">
-                <div className="w-11 h-11 rounded-2xl bg-[#1C3AC6]/10 flex items-center justify-center">
-                  <b.Icon className="w-5 h-5 text-[#1C3AC6]" strokeWidth={2.4} />
+                <div className="w-11 h-11 rounded-2xl bg-[#001DF3]/10 flex items-center justify-center">
+                  <b.Icon className="w-5 h-5 text-[#001DF3]" strokeWidth={2.4} />
                 </div>
                 <h3 className="font-black text-slate-900 mt-4 text-[15px]">{b.title}</h3>
                 <p className="text-xs md:text-sm text-slate-600 mt-1.5 leading-relaxed">{b.desc}</p>
@@ -283,7 +283,7 @@ export default function AiAssistantPage() {
 
       {/* Use Cases */}
       <section className="bg-slate-900 text-white py-16 md:py-24 relative overflow-hidden">
-        <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-[#1C3AC6]/30 blur-3xl pointer-events-none" />
+        <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-[#001DF3]/30 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-[#00B512]/20 blur-3xl pointer-events-none" />
 
         <div className="relative max-w-6xl mx-auto px-4 md:px-6">
@@ -329,7 +329,7 @@ export default function AiAssistantPage() {
           <div
             className="relative rounded-[36px] p-8 md:p-14 text-white overflow-hidden shadow-2xl"
             style={{
-              background: "linear-gradient(135deg, #1C3AC6 0%, #0D1650 100%)",
+              background: "linear-gradient(135deg, #001DF3 0%, #101828 100%)",
             }}
           >
             <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#00B512]/25 blur-3xl pointer-events-none" />
@@ -353,7 +353,7 @@ export default function AiAssistantPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="ai-assistant-cta-wa"
-                  className="w-full bg-white text-[#1C3AC6] hover:bg-slate-100 font-black rounded-full px-6 py-3.5 text-sm shadow-lg inline-flex items-center justify-center gap-2 transition"
+                  className="w-full bg-white text-[#001DF3] hover:bg-slate-100 font-black rounded-full px-6 py-3.5 text-sm shadow-lg inline-flex items-center justify-center gap-2 transition"
                 >
                   <MessageCircle className="w-4 h-4" /> Coba Sekarang
                 </a>

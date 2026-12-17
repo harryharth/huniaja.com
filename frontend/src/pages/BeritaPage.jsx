@@ -70,7 +70,7 @@ export default function BeritaPage() {
         title="Belajar dulu, baru melangkah. Panduan dari agen untuk pembeli dan penjual."
         desc="Kumpulan artikel praktis seputar KPR, legalitas, dan tips jual beli rumah, ditulis dengan bahasa yang mudah dipahami."
       >
-        <label className="mt-8 flex items-center gap-3 bg-white rounded-full border border-slate-200 shadow-[0_8px_24px_-16px_rgba(13,22,80,0.35)] px-5 h-[52px] max-w-xl focus-within:border-[#1C3AC6]">
+        <label className="mt-8 flex items-center gap-3 bg-white rounded-full border border-slate-200 shadow-[0_8px_24px_-16px_rgba(16,24,40,0.35)] px-5 h-[52px] max-w-xl focus-within:border-[#001DF3]">
           <Search className="w-5 h-5 text-slate-400" />
           <input
             value={q}
@@ -97,8 +97,8 @@ export default function BeritaPage() {
                 }}
                 className={`h-9 px-4 rounded-full text-sm font-semibold border whitespace-nowrap transition ${
                   cat === c
-                    ? "bg-[#1C3AC6] text-white border-[#1C3AC6]"
-                    : "bg-white text-slate-700 border-slate-300 hover:border-[#1C3AC6]"
+                    ? "bg-[#001DF3] text-white border-[#001DF3]"
+                    : "bg-white text-slate-700 border-slate-300 hover:border-[#001DF3]"
                 }`}
               >
                 {c}
@@ -109,7 +109,7 @@ export default function BeritaPage() {
           {featured && (
             <Link
               to={`/berita/${featured.slug}`}
-              className="mt-8 group grid grid-cols-1 lg:grid-cols-2 rounded-2xl overflow-hidden bg-[#1C3AC6]"
+              className="mt-8 group grid grid-cols-1 lg:grid-cols-2 rounded-2xl overflow-hidden bg-[#001DF3]"
             >
               <div className="aspect-[16/10] lg:aspect-auto overflow-hidden">
                 <img src={featured.image} alt="" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
@@ -140,8 +140,8 @@ export default function BeritaPage() {
                     <img src={a.image} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                   </div>
                   <div className="p-5 flex flex-col flex-1">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#1C3AC6]">{a.category}</p>
-                    <h3 className="mt-2 text-lg font-bold text-[#0D1650] leading-snug line-clamp-2">{a.title}</h3>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#001DF3]">{a.category}</p>
+                    <h3 className="mt-2 text-lg font-bold text-[#101828] leading-snug line-clamp-2">{a.title}</h3>
                     {a.excerpt && <p className="mt-2 text-sm text-slate-600 leading-relaxed line-clamp-2 flex-1">{a.excerpt}</p>}
                     <div className="mt-4">
                       <Meta a={a} />
@@ -156,7 +156,7 @@ export default function BeritaPage() {
             <div className="mt-10 text-center">
               <button
                 onClick={() => setShown((s) => s + PER_PAGE)}
-                className="h-12 px-6 rounded-full border border-[#1C3AC6] text-[#0D1650] font-semibold hover:bg-[#1C3AC6] hover:text-white transition"
+                className="h-12 px-6 rounded-full border border-[#001DF3] text-[#101828] font-semibold hover:bg-[#001DF3] hover:text-white transition"
               >
                 Muat lebih banyak
               </button>

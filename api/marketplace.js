@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Huniaja marketplace: developers, agents and buyers transact on one shared record.
  *
  *   projects ─┬─ property_units (Available/Reserved/Booked/Sold/Unavailable)
@@ -323,7 +323,14 @@ function register(h) {
     };
     s("name", 150); s("location", 200); s("city", 80); s("address", 300); s("description", 5000);
     s("legal", 120); s("promo", 500); s("specification", 3000); s("map_url", 500); s("video_url", 500); s("tour_url", 500);
-    s("property_type", 60);
+    s("property_type", 60); s("category", 40); s("brochure_url", 500);
+    if (out.brochure_url && !/^(https:\/\/|\/api\/files\/)/.test(out.brochure_url)) out.brochure_url = "";
+    // Marketing kit for agents: [{ title, url }] (brochures, price lists, photo folders).
+    if (b.marketing_materials !== undefined) {
+      out.marketing_materials = (Array.isArray(b.marketing_materials) ? b.marketing_materials : [])
+        .map((m) => ({ title: str(m && m.title).trim().slice(0, 120), url: str(m && m.url).trim().slice(0, 500) }))
+        .filter((m) => m.title && /^(https:\/\/|\/api\/files\/)/.test(m.url)).slice(0, 20);
+    }
     if (b.facilities !== undefined) out.facilities = strList(b.facilities).map((x) => x.slice(0, 80)).slice(0, 40);
     if (b.images !== undefined) out.images = strList(b.images).filter((x) => /^(https:\/\/|\/api\/files\/)/.test(x)).slice(0, 30);
     if (b.payment_methods !== undefined) {
@@ -347,8 +354,57 @@ function register(h) {
     for (const k of ["lt", "lb", "kt", "km", "floors", "price"]) if (b[k] !== undefined) out[k] = Math.max(0, num(b[k]));
     if (b.facing !== undefined) out.facing = str(b.facing).trim().slice(0, 30);
     if (b.note !== undefined) out.note = str(b.note).trim().slice(0, 500);
+    if (b.specification !== undefined) out.specification = str(b.specification).trim().slice(0, 1000);
     if (!partial && (!out.code || !out.price)) throw new HttpError(422, "Kode unit dan harga wajib diisi");
     return out;
+  }
+
+  // --- categories ------------------------------------------------------------
+  const DEFAULT_CATEGORIES = [
+    ["rumah", "Rumah"], ["tanah", "Tanah"], ["apartemen", "Apartemen"], ["ruko", "Ruko"], ["rukan", "Rukan"],
+    ["villa", "Villa"], ["gudang", "Gudang"], ["komersial", "Properti komersial"], ["lainnya", "Properti lainnya"],
+  ];
+  // Projects made before categories existed only carry a free-text type.
+  const TYPE_TO_CAT = { rumah: "rumah", townhouse: "rumah", apartemen: "apartemen", ruko: "ruko", rukan: "rukan", "tanah / kavling": "tanah", tanah: "tanah", villa: "villa", gudang: "gudang" };
+  const categoryOf = (p) => p.category || TYPE_TO_CAT[str(p.property_type).toLowerCase()] || "lainnya";
+  const slugify = (s) => str(s).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+  let categoriesReady = false;
+  async function loadCategories(includeInactive) {
+    if (!categoriesReady) {
+      for (const [slug, name] of DEFAULT_CATEGORIES) {
+        if (!(await col("property_categories").findOne({ slug }, NO_ID))) {
+          await col("property_categories").insertOne({ id: "cat_" + slug, slug, name, description: "", active: true, order: DEFAULT_CATEGORIES.findIndex((c) => c[0] === slug) + 1, created_at: nowIso(), updated_at: nowIso() });
+        }
+      }
+      categoriesReady = true;
+    }
+    const list = await col("property_categories").find(includeInactive ? {} : { active: true }, NO_ID).sort({ order: 1 }).toArray();
+    return list;
+  }
+  async function checkCategory(slug) {
+    if (!slug) return;
+    const cats = await loadCategories(false);
+    if (!cats.some((c) => c.slug === slug)) throw new HttpError(400, "Kategori properti tidak dikenal");
+  }
+
+  // --- unit history (prices and availability) -----------------------------------
+  const byOf = (ctx) => (ctx && ctx.actor && (ctx.actor.name || ctx.actor.email || ctx.actor.id)) || "Sistem";
+  async function logUnit(ctx, unit, change, note, txId) {
+    const base = { unit_id: unit.id, unit_code: unit.code, project_id: unit.project_id, by: byOf(ctx), note: str(note).slice(0, 300), at: nowIso() };
+    if (change.price !== undefined && Number(change.price) !== Number(unit.price || 0)) {
+      await col("property_prices").insertOne({ id: uuid(), ...base, old_price: unit.price || 0, new_price: Number(change.price) });
+    }
+    if (change.status !== undefined && change.status !== unit.status) {
+      await col("property_availability").insertOne({ id: uuid(), ...base, from: unit.status || "", to: change.status, transaction_id: txId || "" });
+    }
+  }
+  // Every status change outside a plain edit goes through here so the history stays complete.
+  async function moveUnit(ctx, unitId, to, note, extra = {}, guard = {}, txId = "") {
+    const u = await col("property_units").findOne({ id: unitId, ...guard }, NO_ID);
+    if (!u) return false;
+    await col("property_units").updateOne({ id: unitId, ...guard }, { $set: { status: to, updated_at: nowIso(), ...extra } });
+    await logUnit(ctx, u, { status: to }, note, txId);
+    return true;
   }
 
   async function refreshProjectSummary(projectId) {
@@ -372,19 +428,24 @@ function register(h) {
 
   route("GET", "/api/dev/projects", async (ctx) => {
     const a = await requireUser(ctx, ["developer"]);
-    return col("projects").find({ developer_id: a.id, is_deleted: { $ne: true } }, NO_ID).sort({ created_at: -1 }).toArray();
+    const list = await col("projects").find({ developer_id: a.id, is_deleted: { $ne: true } }, NO_ID).sort({ created_at: -1 }).toArray();
+    // The developer sees the same publication checklist the admin uses.
+    return Promise.all(list.map(async (p) => ({ ...p, publish_check: await publishCheck(p) })));
   });
 
   route("POST", "/api/dev/projects", async (ctx) => {
     const a = await requireUser(ctx, ["developer"], { verified: true });
     const p = projectIn(await readJson(ctx.req));
+    await checkCategory(p.category);
     const dev = await col("developers").findOne({ user_id: a.id }, NO_ID);
     const rec = {
       id: "prj_" + hex(6), developer_id: a.id, developer_name: (dev && dev.company_name) || a.name,
       payment_methods: ["kpr", "cash"], commission_type: "percent", commission_value: 0, booking_fee: 0, open_to_agents: true,
-      facilities: [], images: [], ...p, status: "draft", verification: "pending", verification_reason: "",
-      unit_total: 0, unit_available: 0, price_from: 0, price_to: 0, views: 0, created_at: nowIso(), updated_at: nowIso(),
+      facilities: [], images: [], marketing_materials: [], ...p, slug: slugify(p.name), status: "draft", verification: "pending", verification_reason: "",
+      featured: false, unit_total: 0, unit_available: 0, price_from: 0, price_to: 0, views: 0, created_at: nowIso(), updated_at: nowIso(),
     };
+    // Left empty unless chosen (or implied by the old type field): the publish checklist asks for it.
+    rec.category = rec.category || TYPE_TO_CAT[str(rec.property_type).toLowerCase()] || "";
     await col("projects").insertOne({ ...rec });
     await audit(ctx, "project.created", "projects", rec.id, null, rec);
     await notify(["admin"], { title: "Proyek baru menunggu verifikasi", body: `${rec.name} oleh ${rec.developer_name}`, link: "/admin/dashboard?menu=projects" });
@@ -397,13 +458,17 @@ function register(h) {
     const before = await ownProject(a, ctx.params.id);
     const b = await readJson(ctx.req);
     const set = projectIn(b, true);
+    if (set.category !== undefined) await checkCategory(set.category);
+    if (set.name) set.slug = slugify(set.name);
     if (b.status !== undefined) {
       if (!["draft", "published", "archived"].includes(b.status)) throw new HttpError(400, "Status proyek tidak valid");
       set.status = b.status;
     }
     // Changing listing details sends a verified project back to review (admins excepted).
-    const material = ["name", "location", "legal", "description", "images", "specification"].some((k) => k in set && JSON.stringify(set[k]) !== JSON.stringify(before[k]));
+    // A rejected project goes back to review once the developer saves a fix; a suspended one waits for an admin.
+    const material = ["name", "location", "legal", "description", "images", "specification", "category"].some((k) => k in set && JSON.stringify(set[k]) !== JSON.stringify(before[k]));
     if (!isAdmin(a) && material && before.verification === "verified") set.verification = "pending";
+    if (!isAdmin(a) && before.verification === "rejected") set.verification = "pending";
     set.updated_at = nowIso();
     await col("projects").updateOne({ id: before.id }, { $set: set });
     const after = await col("projects").findOne({ id: before.id }, NO_ID);
@@ -434,6 +499,7 @@ function register(h) {
       codes.add(u.code.toLowerCase());
       const rec = { id: "unit_" + hex(6), project_id: p.id, developer_id: p.developer_id, ...u, status: "available", transaction_id: "", created_at: nowIso(), updated_at: nowIso() };
       await col("property_units").insertOne({ ...rec });
+      await logUnit(ctx, { ...rec, price: 0, status: "" }, { price: rec.price, status: "available" }, "Unit ditambahkan");
       created.push(rec);
     }
     await refreshProjectSummary(p.id);
@@ -461,6 +527,7 @@ function register(h) {
     }
     set.updated_at = nowIso();
     await col("property_units").updateOne({ id: unit.id }, { $set: set });
+    await logUnit(ctx, unit, { price: set.price, status: set.status }, str(b.reason || b.history_note).slice(0, 300));
     await refreshProjectSummary(unit.project_id);
     const after = await col("property_units").findOne({ id: unit.id }, NO_ID);
     await audit(ctx, "unit.updated", "property_units", unit.id, unit, after);
@@ -475,6 +542,7 @@ function register(h) {
     await ownProject(a, unit.project_id);
     if (!["available", "unavailable"].includes(unit.status)) throw new HttpError(409, "Unit sedang dalam transaksi, tidak bisa dihapus");
     await col("property_units").updateOne({ id: unit.id }, { $set: { is_deleted: true, updated_at: nowIso() } });
+    await logUnit(ctx, unit, { status: "deleted" }, "Unit dihapus");
     await refreshProjectSummary(unit.project_id);
     await audit(ctx, "unit.deleted", "property_units", unit.id, unit, null);
     return { ok: true };
@@ -487,6 +555,18 @@ function register(h) {
     facing: u.facing || "", price: u.price, price_label: formatPrice(u.price), status: u.status, note: u.note || "",
   });
 
+  // Fields the public may see. Commission terms, marketing kit and moderation notes stay internal.
+  const publicProject = (p) => {
+    const out = { ...p, category: categoryOf(p), slug: p.slug || slugify(p.name), price_from_label: p.price_from ? formatPrice(p.price_from) : "" };
+    for (const k of ["commission_type", "commission_value", "marketing_materials", "verified_by", "verification_reason", "featured_by"]) delete out[k];
+    return out;
+  };
+  // Accepts "prj_abc123" or an SEO URL piece such as "griya-asri-prj_abc123".
+  const projectIdOf = (raw) => {
+    const m = /(prj_[0-9a-f]+)$/i.exec(str(raw));
+    return m ? m[1] : str(raw);
+  };
+
   route("GET", "/api/projects", async (ctx) => {
     const q = ctx.query.get("q");
     const city = ctx.query.get("city");
@@ -494,17 +574,17 @@ function register(h) {
     if (city && city !== "Semua") query.city = city;
     if (q) query.$or = [{ name: iregex(q) }, { location: iregex(q) }, { developer_name: iregex(q) }];
     const list = await col("projects").find(query, NO_ID).sort({ created_at: -1 }).limit(200).toArray();
-    return list.map((p) => ({ ...p, price_from_label: p.price_from ? formatPrice(p.price_from) : "", commission_value: undefined, commission_type: undefined }));
+    return list.map(publicProject);
   });
 
   route("GET", "/api/projects/:id", async (ctx) => {
-    const p = await col("projects").findOne({ id: ctx.params.id, ...publicProjectQuery }, NO_ID);
+    const p = await col("projects").findOne({ id: projectIdOf(ctx.params.id), ...publicProjectQuery }, NO_ID);
     if (!p) throw new HttpError(404, "Proyek tidak ditemukan");
     await col("projects").updateOne({ id: p.id }, { $inc: { views: 1 } });
     const units = await col("property_units").find({ project_id: p.id, is_deleted: { $ne: true } }, NO_ID).sort({ code: 1 }).toArray();
-    delete p.commission_type;
-    delete p.commission_value;
-    return { ...p, units: units.map(publicUnit) };
+    const cats = await loadCategories(true);
+    const cat = cats.find((c) => c.slug === categoryOf(p));
+    return { ...publicProject(p), category_name: cat ? cat.name : "", units: units.map(publicUnit) };
   });
 
   // Agent referral code → public agent card.
@@ -518,36 +598,80 @@ function register(h) {
 
   // Projects an agent may market (with commission info).
   route("GET", "/api/agent/catalog", async (ctx) => {
-    await requireUser(ctx, ["agent"]);
+    const a = await requireUser(ctx, ["agent"]);
     const list = await col("projects").find({ ...publicProjectQuery, open_to_agents: { $ne: false } }, NO_ID).sort({ created_at: -1 }).toArray();
-    return list.map((p) => ({ ...p, price_from_label: p.price_from ? formatPrice(p.price_from) : "" }));
+    const mine = await col("agent_developer_partnerships").find({ agent_id: a.id, status: "active" }, NO_ID).toArray();
+    return list.map((p) => ({
+      ...p, category: categoryOf(p), slug: p.slug || slugify(p.name), price_from_label: p.price_from ? formatPrice(p.price_from) : "",
+      in_marketing: mine.some((m) => m.project_id === p.id), verified_by: undefined, verification_reason: undefined, featured_by: undefined,
+    }));
   });
 
   // --- admin: project verification -------------------------------------------
+  // What a listing needs before it may be approved for the public catalog.
+  async function publishCheck(p) {
+    const units = await col("property_units").find({ project_id: p.id, is_deleted: { $ne: true } }, NO_ID).toArray();
+    const dev = await col("users").findOne({ user_id: p.developer_id }, { projection: { _id: 0, status: 1 } });
+    const items = [
+      ["developer", "Developer sudah terverifikasi", !!dev && (dev.status || "active") === "active"],
+      ["name", "Nama dan lokasi proyek", !!(p.name && p.location)],
+      ["city", "Kota diisi", !!p.city],
+      ["category", "Kategori properti dipilih", !!p.category],
+      ["photo", "Minimal 1 foto", (p.images || []).length > 0],
+      ["legal", "Legalitas tanah diisi", !!p.legal],
+      ["units", "Minimal 1 unit dengan harga", units.some((u) => u.price > 0)],
+    ];
+    return items.map(([key, label, ok]) => ({ key, label, ok }));
+  }
+
   route("GET", "/api/admin/projects", async (ctx) => {
     await requireAdmin(ctx);
     const query = { is_deleted: { $ne: true } };
     if (ctx.query.get("verification")) query.verification = ctx.query.get("verification");
-    return col("projects").find(query, NO_ID).sort({ created_at: -1 }).limit(500).toArray();
+    const list = await col("projects").find(query, NO_ID).sort({ created_at: -1 }).limit(500).toArray();
+    const docs = await col("property_documents").find({}, { projection: { _id: 0, project_id: 1, status: 1 } }).toArray();
+    for (const p of list) {
+      p.publish_check = await publishCheck(p);
+      p.documents_pending = docs.filter((d) => d.project_id === p.id && d.status === "uploaded").length;
+      p.category = categoryOf(p);
+    }
+    return list;
   });
 
+  // verified = approved for the catalog, rejected = needs fixing, suspended = taken down by an admin.
   route("PATCH", "/api/admin/projects/:id/verify", async (ctx) => {
     await requireAdmin(ctx);
     const b = await readJson(ctx.req);
     const v = str(b.verification);
-    if (!["verified", "rejected", "pending"].includes(v)) throw new HttpError(400, "Status verifikasi tidak valid");
+    if (!["verified", "rejected", "pending", "suspended"].includes(v)) throw new HttpError(400, "Status verifikasi tidak valid");
     const reason = str(b.reason).trim().slice(0, 500);
-    if (v === "rejected" && !reason) throw new HttpError(400, "Tulis alasan penolakan");
+    if (["rejected", "suspended"].includes(v) && !reason) throw new HttpError(400, v === "rejected" ? "Tulis alasan penolakan" : "Tulis alasan penonaktifan");
     const p = await col("projects").findOne({ id: ctx.params.id }, NO_ID);
     if (!p) throw new HttpError(404, "Proyek tidak ditemukan");
+    if (v === "verified") {
+      const missing = (await publishCheck({ ...p, category: p.category || "" })).filter((c) => !c.ok);
+      if (missing.length) throw new HttpError(422, `Belum memenuhi syarat tayang: ${missing.map((c) => c.label.toLowerCase()).join(", ")}`);
+    }
     const set = { verification: v, verification_reason: reason, verified_by: ctx.adminEmail, verified_at: nowIso() };
     await col("projects").updateOne({ id: p.id }, { $set: set });
     await audit(ctx, "project.verification_changed", "projects", p.id, { verification: p.verification }, set);
+    const word = { verified: "terverifikasi", rejected: "ditolak", pending: "ditinjau ulang", suspended: "dinonaktifkan" }[v];
     await notify([p.developer_id], {
-      title: `Proyek ${p.name}: ${v === "verified" ? "terverifikasi" : v === "rejected" ? "ditolak" : "ditinjau ulang"}`,
-      body: reason, link: "/dashboard?menu=proyek", kind: v === "verified" ? "success" : "warning",
+      title: `Proyek ${p.name}: ${word}`, body: reason, link: "/dashboard?menu=proyek", kind: v === "verified" ? "success" : "warning",
     });
     return { ok: true };
+  });
+
+  // Featured listings appear first on the marketplace home.
+  route("PATCH", "/api/admin/projects/:id/feature", async (ctx) => {
+    await requireAdmin(ctx);
+    const b = await readJson(ctx.req);
+    const p = await col("projects").findOne({ id: ctx.params.id }, NO_ID);
+    if (!p) throw new HttpError(404, "Proyek tidak ditemukan");
+    const set = { featured: b.featured === true, featured_by: ctx.adminEmail, featured_at: nowIso() };
+    await col("projects").updateOne({ id: p.id }, { $set: set });
+    await audit(ctx, "project.featured_changed", "projects", p.id, { featured: !!p.featured }, set);
+    return { ok: true, featured: set.featured };
   });
 
   // =========================================================================
@@ -811,6 +935,7 @@ function register(h) {
       throw e;
     }
     await col("property_units").updateOne({ id: unit.id }, { $set: { transaction_id: tx.id } });
+    await logUnit(ctx, { ...unit, status: "available" }, { status: "reserved" }, `Booking ${tx.code}`, tx.id);
     await refreshProjectSummary(p.id);
     if (lead) await col("leads").updateOne({ id: lead.id }, { $set: { status: "booked", transaction_id: tx.id, updated_at: nowIso() } });
 
@@ -934,7 +1059,7 @@ function register(h) {
 
     // Unit status follows the transaction.
     if (to === "booking_confirmed") {
-      await col("property_units").updateOne({ id: tx.unit_id }, { $set: { status: "booked", updated_at: nowIso() } });
+      await moveUnit(ctx, tx.unit_id, "booked", `Booking ${tx.code} dikonfirmasi`, {}, {}, tx.id);
       if (tx.agent_id && !(await col("commissions").findOne({ transaction_id: tx.id }, NO_ID))) {
         const p = await col("projects").findOne({ id: tx.project_id }, NO_ID);
         const basis = (p && p.commission_type) || "percent";
@@ -951,7 +1076,7 @@ function register(h) {
         await notify([tx.agent_id], { title: `Komisi potensial ${formatPrice(amount)}`, body: `${tx.code} ${tx.project_name}`, tx });
       }
     }
-    if (to === "completed") await col("property_units").updateOne({ id: tx.unit_id }, { $set: { status: "sold", updated_at: nowIso() } });
+    if (to === "completed") await moveUnit(ctx, tx.unit_id, "sold", `Transaksi ${tx.code} selesai`, {}, {}, tx.id);
     await refreshProjectSummary(tx.project_id);
     await audit(ctx, "transaction.stage_changed", "transactions", tx.id, { stage: tx.stage }, set);
     const after = { ...tx, ...set };
@@ -1000,7 +1125,7 @@ function register(h) {
     if (reason.length < 3) throw new HttpError(400, "Tulis alasan pembatalan");
     const set = { status: "cancelled", cancel_reason: reason, cancelled_at: nowIso(), updated_at: nowIso() };
     await col("transactions").updateOne({ id: tx.id }, { $set: set });
-    await col("property_units").updateOne({ id: tx.unit_id }, { $set: { status: "available", transaction_id: "", updated_at: nowIso() } });
+    await moveUnit(ctx, tx.unit_id, "available", `Transaksi ${tx.code} dibatalkan: ${reason}`, { transaction_id: "" }, {}, tx.id);
     await col("commissions").updateOne({ transaction_id: tx.id, status: { $ne: "paid" } }, { $set: { status: "cancelled", updated_at: nowIso() } });
     await refreshProjectSummary(tx.project_id);
     await addEvent(ctx, tx, { kind: "cancel", from: tx.stage, to: "cancelled", note: reason });
@@ -1628,6 +1753,417 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
   });
 
   // =========================================================================
+  // Phase 2: categories, search, marketplace home, SEO, listing documents,
+  // agent marketing lists, referral clicks, unit history, project performance.
+  // =========================================================================
+
+  // --- categories ---------------------------------------------------------------
+  route("GET", "/api/categories", async () => {
+    const cats = await loadCategories(false);
+    const catalog = await publicCatalog({ withProperties: true });
+    return cats.map((c) => ({ id: c.id, slug: c.slug, name: c.name, description: c.description || "", count: catalog.filter((l) => l.category === c.slug).length }));
+  });
+
+  route("GET", "/api/admin/categories", async (ctx) => {
+    await requireAdmin(ctx);
+    const cats = await loadCategories(true);
+    const projects = await col("projects").find({ is_deleted: { $ne: true } }, { projection: { _id: 0, category: 1, property_type: 1 } }).toArray();
+    return cats.map((c) => ({ ...c, projects: projects.filter((p) => categoryOf(p) === c.slug).length }));
+  });
+
+  function categoryIn(b, partial) {
+    const out = {};
+    if (b.name !== undefined) out.name = str(b.name).trim().slice(0, 60);
+    if (b.description !== undefined) out.description = str(b.description).trim().slice(0, 300);
+    if (b.order !== undefined) out.order = Math.max(0, int(b.order, 0));
+    if (b.active !== undefined) out.active = b.active !== false;
+    if (!partial && !out.name) throw new HttpError(422, "Nama kategori wajib diisi");
+    if (out.name !== undefined && out.name.length < 2) throw new HttpError(422, "Nama kategori terlalu pendek");
+    return out;
+  }
+
+  route("POST", "/api/admin/categories", async (ctx) => {
+    await requireAdmin(ctx);
+    await loadCategories(true);
+    const b = await readJson(ctx.req);
+    const c = categoryIn(b);
+    const slug = slugify(b.slug || c.name);
+    if (!slug) throw new HttpError(422, "Slug kategori tidak valid");
+    if (await col("property_categories").findOne({ slug }, NO_ID)) throw new HttpError(409, "Kategori dengan nama/slug itu sudah ada");
+    const all = await col("property_categories").find({}, NO_ID).toArray();
+    const rec = { id: "cat_" + hex(5), slug, description: "", active: true, order: all.length + 1, ...c, created_at: nowIso(), updated_at: nowIso() };
+    await col("property_categories").insertOne({ ...rec });
+    await audit(ctx, "category.created", "property_categories", rec.id, null, rec);
+    return rec;
+  });
+
+  route("PUT", "/api/admin/categories/:id", async (ctx) => {
+    await requireAdmin(ctx);
+    const before = await col("property_categories").findOne({ id: ctx.params.id }, NO_ID);
+    if (!before) throw new HttpError(404, "Kategori tidak ditemukan");
+    const set = { ...categoryIn(await readJson(ctx.req), true), updated_at: nowIso() };
+    // The slug never changes: it is part of public URLs and stored on projects.
+    await col("property_categories").updateOne({ id: before.id }, { $set: set });
+    const after = await col("property_categories").findOne({ id: before.id }, NO_ID);
+    await audit(ctx, "category.updated", "property_categories", before.id, before, after);
+    return after;
+  });
+
+  route("DELETE", "/api/admin/categories/:id", async (ctx) => {
+    await requireAdmin(ctx);
+    const c = await col("property_categories").findOne({ id: ctx.params.id }, NO_ID);
+    if (!c) throw new HttpError(404, "Kategori tidak ditemukan");
+    const projects = await col("projects").find({ is_deleted: { $ne: true } }, { projection: { _id: 0, category: 1, property_type: 1 } }).toArray();
+    const used = projects.filter((p) => categoryOf(p) === c.slug).length;
+    if (used) throw new HttpError(409, `Kategori ini dipakai ${used} proyek. Nonaktifkan saja agar tidak dipilih lagi.`);
+    await col("property_categories").deleteOne({ id: c.id });
+    await audit(ctx, "category.deleted", "property_categories", c.id, c, null);
+    return { ok: true };
+  });
+
+  // --- search -----------------------------------------------------------------
+  const SORTS = {
+    newest: (a, b) => String(b.created_at).localeCompare(String(a.created_at)),
+    price_asc: (a, b) => (a.match_price || Infinity) - (b.match_price || Infinity),
+    price_desc: (a, b) => (b.match_price || 0) - (a.match_price || 0),
+    popular: (a, b) => (b.views || 0) - (a.views || 0),
+  };
+
+  // The public catalog has two sources in the same database:
+  //  - marketplace projects (developer-managed, with units), and
+  //  - Huniaja's own listings (`properties`, managed in the admin dashboard).
+  // Both are turned into one listing shape. A listing has "variants" (units, or the property itself)
+  // that the size, room and price filters are checked against.
+  const rangeOf = (v) => {
+    const nums = String(v == null ? "" : v).match(/\d+(?:[.,]\d+)?/g);
+    if (!nums) return [0, 0];
+    const vals = nums.map((x) => Number(x.replace(",", "."))).filter((x) => x > 0);
+    return vals.length ? [Math.min(...vals), Math.max(...vals)] : [0, 0];
+  };
+  const span = (list, k) => {
+    const vals = list.map((x) => x[k]).filter((x) => x > 0);
+    return vals.length ? [Math.min(...vals), Math.max(...vals)] : [0, 0];
+  };
+
+  function listingFromProject(p, units) {
+    const live = units.filter((u) => u.status !== "unavailable");
+    return {
+      ...publicProject(p), kind: "project", condition: "Baru", title: p.name, url: `/proyek/${p.slug || slugify(p.name)}-${p.id}`,
+      image: (p.images || [])[0] || "", by: p.developer_name, verified: true,
+      lt: span(live, "lt"), lb: span(live, "lb"), kt: span(live, "kt"), km: span(live, "km"),
+      variants: units.map((u) => ({ price: u.price, lt: u.lt || 0, lb: u.lb || 0, kt: u.kt || 0, status: u.status })),
+    };
+  }
+  function listingFromProperty(d) {
+    const s = d.specs || {};
+    const kt = rangeOf(s.kt), km = rangeOf(s.km), lt = rangeOf(s.lt), lb = rangeOf(s.lb);
+    return {
+      kind: "listing", id: d.id, title: d.title, name: d.title, url: `/properti/${d.id}`, location: d.location || "", city: d.city || "",
+      category: TYPE_TO_CAT[str(d.type).toLowerCase()] || "lainnya", condition: d.condition || "", image: d.image || "",
+      price_from: d.price_value || 0, price_from_label: d.price || "", by: d.developer || "Huniaja", verified: d.verified === true,
+      developer_id: "", featured: d.tier === "featured" || d.tier === "premium", views: d.views || 0, created_at: d.created_at || "", updated_at: d.updated_at || "",
+      unit_available: null, lt, lb, kt, km,
+      variants: [{ price: d.price_value || 0, lt: lt[1], lb: lb[1], kt: kt[1], status: "available" }],
+    };
+  }
+
+  async function publicCatalog({ withProperties = false } = {}) {
+    const projects = await col("projects").find(publicProjectQuery, NO_ID).limit(5000).toArray();
+    const ids = projects.map((p) => p.id);
+    const units = ids.length ? await col("property_units").find({ project_id: { $in: ids }, is_deleted: { $ne: true } }, NO_ID).toArray() : [];
+    const byProject = new Map();
+    units.forEach((u) => byProject.set(u.project_id, [...(byProject.get(u.project_id) || []), u]));
+    const list = projects.map((p) => listingFromProject(p, byProject.get(p.id) || []));
+    if (withProperties) {
+      const props = await col("properties").find({ is_deleted: { $ne: true }, status: "published" }, NO_ID).limit(5000).toArray();
+      props.forEach((d) => list.push(listingFromProperty(d)));
+    }
+    return list;
+  }
+
+  // One search for buyers, agents and landing pages. Filters on size, rooms and price match variants,
+  // so a project shows when at least one of its units fits.
+  function runSearch(catalog, qp) {
+    const n = (k) => (qp(k) === "" || qp(k) == null ? null : num(qp(k)));
+    const q = str(qp("q")).trim().toLowerCase();
+    const city = str(qp("city")).trim().toLowerCase();
+    const category = str(qp("category")).trim();
+    const developer = str(qp("developer")).trim();
+    const kind = str(qp("kind")).trim();
+    const condition = str(qp("condition")).trim().toLowerCase();
+    const avail = qp("available") === "1";
+    const f = { pmin: n("price_min"), pmax: n("price_max"), ltmin: n("lt_min"), ltmax: n("lt_max"), lbmin: n("lb_min"), lbmax: n("lb_max"), kt: n("kt_min") };
+    const unitFilter = Object.values(f).some((v) => v !== null) || avail;
+    // A unit without a size or room count does not match a filter on that field.
+    const known = (v, min, max) => (min === null && max === null) || (v > 0 && (min === null || v >= min) && (max === null || v <= max));
+    const fits = (u) =>
+      (f.pmin === null || u.price >= f.pmin) && (f.pmax === null || u.price <= f.pmax) &&
+      known(u.lt || 0, f.ltmin, f.ltmax) && known(u.lb || 0, f.lbmin, f.lbmax) && known(u.kt || 0, f.kt, null) &&
+      (!avail || u.status === "available");
+    const out = [];
+    for (const l of catalog) {
+      if (kind && l.kind !== kind) continue;
+      if (condition && str(l.condition).toLowerCase() !== condition) continue;
+      if (q && !`${l.title} ${l.location} ${l.city} ${l.by} ${l.address || ""}`.toLowerCase().includes(q)) continue;
+      if (city && str(l.city).toLowerCase() !== city && slugify(l.city) !== city) continue;
+      if (category && l.category !== category) continue;
+      if (developer && l.developer_id !== developer) continue;
+      const matched = unitFilter ? l.variants.filter(fits) : l.variants;
+      if (unitFilter && !matched.length) continue;
+      const prices = matched.map((u) => u.price).filter((x) => x > 0);
+      const { variants, ...rest } = l;
+      out.push({ ...rest, matched_units: matched.length, match_price: prices.length ? Math.min(...prices) : l.price_from || 0 });
+    }
+    return out;
+  }
+
+  // /api/search covers projects and Huniaja listings; /api/search/projects only marketplace projects.
+  for (const [path, withProperties] of [["/api/search", true], ["/api/search/projects", false]]) route("GET", path, async (ctx) => {
+    const qp = (k) => ctx.query.get(k);
+    const catalog = await publicCatalog({ withProperties });
+    const items = runSearch(catalog, qp);
+    items.sort(SORTS[qp("sort")] || SORTS.newest);
+    const per = Math.min(48, Math.max(1, int(qp("per_page"), 12)));
+    const pages = Math.max(1, Math.ceil(items.length / per));
+    const page = Math.min(pages, Math.max(1, int(qp("page"), 1)));
+    // Facets come from the whole catalog so the filter lists stay stable.
+    const cities = new Map();
+    catalog.forEach((l) => l.city && cities.set(l.city, (cities.get(l.city) || 0) + 1));
+    const cats = await loadCategories(false);
+    return {
+      items: items.slice((page - 1) * per, page * per), total: items.length, page, pages, per_page: per,
+      facets: {
+        cities: [...cities.entries()].map(([name, count]) => ({ name, slug: slugify(name), count })).sort((a, b) => b.count - a.count),
+        categories: cats.map((c) => ({ slug: c.slug, name: c.name, count: catalog.filter((l) => l.category === c.slug).length })),
+      },
+    };
+  });
+
+  // --- marketplace home ------------------------------------------------------------
+  // Every number and card here comes from the database; empty sections stay empty.
+  route("GET", "/api/market/home", async () => {
+    const catalog = await publicCatalog({ withProperties: true });
+    const all = catalog.map(({ variants, ...l }) => l);
+    const projects = all.filter((l) => l.kind === "project");
+    const byNew = all.slice().sort(SORTS.newest);
+    const featured = all.filter((l) => l.featured).sort(SORTS.newest);
+    // Recommended: still available, ranked by interest (views), excluding what is already featured.
+    const recommended = all.filter((l) => !l.featured && (l.kind === "listing" || l.unit_available > 0)).sort(SORTS.popular).slice(0, 6);
+    const cities = new Map();
+    all.forEach((l) => {
+      if (!l.city) return;
+      const c = cities.get(l.city) || { name: l.city, slug: slugify(l.city), count: 0, image: "" };
+      c.count++;
+      c.image = c.image || l.image || "";
+      cities.set(l.city, c);
+    });
+    // Only developer accounts verified by Huniaja with at least one live project.
+    const devIds = [...new Set(projects.map((p) => p.developer_id))];
+    const devs = devIds.length ? await col("developers").find({ user_id: { $in: devIds } }, NO_ID).toArray() : [];
+    const cats = await loadCategories(false);
+    return {
+      featured: featured.slice(0, 6), recommended, latest: byNew.slice(0, 8),
+      featured_projects: projects.slice().sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || SORTS.popular(a, b)).slice(0, 6),
+      categories: cats.map((c) => ({ slug: c.slug, name: c.name, count: all.filter((l) => l.category === c.slug).length })),
+      locations: [...cities.values()].sort((a, b) => b.count - a.count).slice(0, 8),
+      developers: devIds.map((id) => {
+        const d = devs.find((x) => x.user_id === id) || {};
+        const mine = projects.filter((p) => p.developer_id === id);
+        return { id, name: d.company_name || mine[0].developer_name, logo: d.logo_url || "", projects: mine.length, units_available: mine.reduce((s, p) => s + (p.unit_available || 0), 0) };
+      }).sort((a, b) => b.projects - a.projects).slice(0, 12),
+      totals: { listings: all.length, projects: projects.length, units_available: projects.reduce((s, p) => s + (p.unit_available || 0), 0), developers: devIds.length, cities: cities.size },
+    };
+  });
+
+  // --- sitemap (referenced from www.huniaja.com/robots.txt) ---------------------------
+  const SITE = "https://www.huniaja.com";
+  route("GET", "/api/sitemap.xml", async () => {
+    const catalog = await publicCatalog({ withProperties: true });
+    const cats = await loadCategories(false);
+    const day = (d) => (d ? String(d).slice(0, 10) : "");
+    const urls = [
+      ["/", ""], ["/cari-properti", ""], ["/proyek", ""], ["/untuk-developer", ""], ["/untuk-agen", ""], ["/kpr", ""], ["/titip-jual", ""],
+      ["/berita", ""], ["/tentang-kami", ""], ["/kontak", ""], ["/faq", ""],
+      ...catalog.map((l) => [l.url, day(l.updated_at)]),
+      ...[...new Set(catalog.map((l) => l.city).filter(Boolean))].map((c) => [`/cari-properti/lokasi/${slugify(c)}`, ""]),
+      ...cats.filter((c) => catalog.some((l) => l.category === c.slug)).map((c) => [`/cari-properti/kategori/${c.slug}`, ""]),
+    ];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+      .map(([u, d]) => `  <url><loc>${esc(SITE + u)}</loc>${d ? `<lastmod>${esc(d)}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`;
+    return { raw: Buffer.from(xml, "utf8"), headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } };
+  });
+
+  // --- listing documents (private: owner developer and admins only) ---------------------
+  const PROJECT_DOC_TYPES = {
+    sertifikat: "Sertifikat tanah (SHM/HGB)", pbg: "PBG / IMB", izin_lokasi: "Izin lokasi / KKPR", siteplan: "Siteplan disahkan",
+    akta_perusahaan: "Akta / NIB perusahaan", lainnya: "Dokumen lainnya",
+  };
+
+  async function projectForDocs(ctx, id) {
+    const a = await actor(ctx);
+    if (!isAdmin(a) && a.role !== "developer") throw new HttpError(403, "Dokumen proyek hanya untuk developer pemilik dan admin");
+    const p = await ownProject(a, id);
+    return { a, p };
+  }
+
+  route("GET", "/api/dev/projects/:id/documents", async (ctx) => {
+    const { p } = await projectForDocs(ctx, ctx.params.id);
+    const docs = await col("property_documents").find({ project_id: p.id }, NO_ID).sort({ created_at: -1 }).toArray();
+    return { types: Object.entries(PROJECT_DOC_TYPES).map(([key, label]) => ({ key, label })), items: docs.map((d) => ({ ...d, path: undefined })) };
+  });
+
+  route("POST", "/api/dev/projects/:id/documents", async (ctx) => {
+    const { a, p } = await projectForDocs(ctx, ctx.params.id);
+    if (!isAdmin(a) && a.status !== "active") throw new HttpError(403, "Akun Anda belum diverifikasi");
+    const type = str(ctx.query.get("type"));
+    if (!PROJECT_DOC_TYPES[type]) throw new HttpError(400, "Jenis dokumen tidak valid");
+    const file = await readPrivateFile(ctx);
+    const path = `private/project/${p.id}/${hex(12)}`;
+    await col("private_blobs").insertOne({ path, data: file.data, content_type: file.contentType, size: file.data.length, project_id: p.id, owner: p.developer_id, created_at: nowIso() });
+    const doc = {
+      id: "pdoc_" + hex(6), project_id: p.id, developer_id: p.developer_id, type, title: PROJECT_DOC_TYPES[type], filename: file.filename,
+      content_type: file.contentType, size: file.data.length, path, status: "uploaded", reason: "", note: str(ctx.query.get("note")).slice(0, 300),
+      uploaded_by: a.name || a.email, created_at: nowIso(), updated_at: nowIso(),
+    };
+    await col("property_documents").insertOne({ ...doc });
+    await audit(ctx, "project_document.uploaded", "property_documents", doc.id, null, { project_id: p.id, type, filename: file.filename, size: file.data.length });
+    if (!isAdmin(a)) await notify(["admin"], { title: `Dokumen proyek diunggah: ${doc.title}`, body: p.name, link: "/admin/dashboard?menu=projects", kind: "action" });
+    return { ...doc, path: undefined };
+  });
+
+  route("GET", "/api/dev/projects/:id/documents/:did/download", async (ctx) => {
+    const { p } = await projectForDocs(ctx, ctx.params.id);
+    const d = await col("property_documents").findOne({ id: ctx.params.did, project_id: p.id }, NO_ID);
+    if (!d) throw new HttpError(404, "Dokumen tidak ditemukan");
+    await audit(ctx, "project_document.downloaded", "property_documents", d.id, null, { project_id: p.id });
+    return sendBlob(d.path, d.filename);
+  });
+
+  route("PATCH", "/api/admin/projects/:id/documents/:did", async (ctx) => {
+    await requireAdmin(ctx);
+    const d = await col("property_documents").findOne({ id: ctx.params.did, project_id: ctx.params.id }, NO_ID);
+    if (!d) throw new HttpError(404, "Dokumen tidak ditemukan");
+    const b = await readJson(ctx.req);
+    if (!["verify", "reject"].includes(b.action)) throw new HttpError(400, "Aksi tidak valid");
+    const reason = str(b.reason).trim().slice(0, 300);
+    if (b.action === "reject" && !reason) throw new HttpError(400, "Tulis alasan penolakan");
+    const set = { status: b.action === "verify" ? "verified" : "rejected", reason, checked_by: ctx.adminEmail, checked_at: nowIso(), updated_at: nowIso() };
+    await col("property_documents").updateOne({ id: d.id }, { $set: set });
+    await audit(ctx, `project_document.${b.action}`, "property_documents", d.id, { status: d.status }, set);
+    await notify([d.developer_id], { title: `Dokumen ${d.title} ${set.status === "verified" ? "diverifikasi" : "ditolak"}`, body: reason, link: "/dashboard?menu=proyek", kind: set.status === "verified" ? "success" : "warning" });
+    return { ok: true };
+  });
+
+  // --- unit history & project performance -------------------------------------------
+  route("GET", "/api/dev/units/:id/history", async (ctx) => {
+    const a = await actor(ctx);
+    if (!isAdmin(a)) await requireUser(ctx, ["developer"]);
+    const unit = await col("property_units").findOne({ id: ctx.params.id }, NO_ID);
+    if (!unit) throw new HttpError(404, "Unit tidak ditemukan");
+    await ownProject(a, unit.project_id);
+    const [prices, availability] = await Promise.all([
+      col("property_prices").find({ unit_id: unit.id }, NO_ID).sort({ at: -1 }).toArray(),
+      col("property_availability").find({ unit_id: unit.id }, NO_ID).sort({ at: -1 }).toArray(),
+    ]);
+    return { unit: { id: unit.id, code: unit.code, status: unit.status, price: unit.price }, prices, availability };
+  });
+
+  route("GET", "/api/dev/projects/:id/stats", async (ctx) => {
+    const a = await actor(ctx);
+    if (!isAdmin(a)) await requireUser(ctx, ["developer"]);
+    const p = await ownProject(a, ctx.params.id);
+    const [units, leads, txs, favs, partners, clicks] = await Promise.all([
+      col("property_units").find({ project_id: p.id, is_deleted: { $ne: true } }, NO_ID).toArray(),
+      col("leads").find({ project_id: p.id }, NO_ID).toArray(),
+      col("transactions").find({ project_id: p.id }, NO_ID).toArray(),
+      col("user_favorites").countDocuments({ property_id: p.id }),
+      col("agent_developer_partnerships").countDocuments({ project_id: p.id, status: "active" }),
+      col("agent_referrals").find({ project_id: p.id }, NO_ID).toArray(),
+    ]);
+    const byStatus = {};
+    UNIT_STATUS.forEach((s) => (byStatus[s] = units.filter((u) => u.status === s).length));
+    const live = txs.filter((t) => t.status !== "cancelled");
+    return {
+      views: p.views || 0, wishlist: favs, leads: leads.length, leads_from_agents: leads.filter((l) => l.agent_id).length,
+      bookings: txs.length, active: txs.filter((t) => t.status === "active").length, completed: txs.filter((t) => t.status === "completed").length,
+      cancelled: txs.filter((t) => t.status === "cancelled").length, sales_value: live.reduce((s, t) => s + (t.value || 0), 0),
+      conversion_rate: leads.length ? Math.round((txs.filter((t) => t.lead_id).length / leads.length) * 1000) / 10 : 0,
+      agents_marketing: partners, referral_clicks: clicks.reduce((s, c) => s + (c.clicks || 0), 0), units: byStatus, unit_total: units.length,
+    };
+  });
+
+  // --- agent marketing list & referral clicks ------------------------------------------
+  // Adding a project to the list records an agent–developer partnership for that project.
+  route("GET", "/api/agent/marketing", async (ctx) => {
+    const a = await requireUser(ctx, ["agent"]);
+    const rows = await col("agent_developer_partnerships").find({ agent_id: a.id, status: "active" }, NO_ID).sort({ created_at: -1 }).toArray();
+    const ids = rows.map((r) => r.project_id);
+    const projects = ids.length ? await col("projects").find({ id: { $in: ids } }, NO_ID).toArray() : [];
+    const clicks = await col("agent_referrals").find({ agent_id: a.id }, NO_ID).toArray();
+    const leads = await col("leads").find({ agent_id: a.id }, NO_ID).toArray();
+    return rows.map((r) => {
+      const p = projects.find((x) => x.id === r.project_id);
+      // A project that is no longer public stays listed, flagged, so the agent knows to stop sharing it.
+      const live = !!p && p.status === "published" && p.verification === "verified" && !p.is_deleted && p.open_to_agents !== false;
+      return {
+        project_id: r.project_id, added_at: r.created_at, live,
+        project: p ? { id: p.id, name: p.name, slug: p.slug || slugify(p.name), location: p.location, city: p.city, images: (p.images || []).slice(0, 1),
+          price_from: p.price_from, unit_available: p.unit_available, unit_total: p.unit_total, developer_name: p.developer_name,
+          commission_type: p.commission_type, commission_value: p.commission_value, booking_fee: p.booking_fee,
+          marketing_materials: live ? p.marketing_materials || [] : [], brochure_url: live ? p.brochure_url || "" : "" } : null,
+        clicks: clicks.filter((c) => c.project_id === r.project_id).reduce((s, c) => s + (c.clicks || 0), 0),
+        leads: leads.filter((l) => l.project_id === r.project_id).length,
+      };
+    });
+  });
+
+  route("POST", "/api/agent/marketing/:projectId", async (ctx) => {
+    const a = await requireUser(ctx, ["agent"], { verified: true });
+    const p = await col("projects").findOne({ id: ctx.params.projectId, ...publicProjectQuery, open_to_agents: { $ne: false } }, NO_ID);
+    if (!p) throw new HttpError(404, "Proyek tidak tersedia untuk dipasarkan");
+    const cur = await col("agent_developer_partnerships").findOne({ agent_id: a.id, project_id: p.id }, NO_ID);
+    if (cur && cur.status === "active") return { ok: true, added: true };
+    if (cur) await col("agent_developer_partnerships").updateOne({ id: cur.id }, { $set: { status: "active", updated_at: nowIso() } });
+    else {
+      await col("agent_developer_partnerships").insertOne({
+        id: "adp_" + hex(6), agent_id: a.id, developer_id: p.developer_id, project_id: p.id, status: "active",
+        commission_type: p.commission_type, commission_value: p.commission_value, created_at: nowIso(), updated_at: nowIso(),
+      });
+      await notify([p.developer_id], { title: `Agen baru memasarkan ${p.name}`, body: a.name || "", link: "/dashboard?menu=agen" });
+    }
+    await audit(ctx, "agent_marketing.added", "agent_developer_partnerships", p.id, null, { agent_id: a.id, project_id: p.id });
+    return { ok: true, added: true };
+  });
+
+  route("DELETE", "/api/agent/marketing/:projectId", async (ctx) => {
+    const a = await requireUser(ctx, ["agent"]);
+    await col("agent_developer_partnerships").updateOne({ agent_id: a.id, project_id: ctx.params.projectId }, { $set: { status: "removed", updated_at: nowIso() } });
+    await audit(ctx, "agent_marketing.removed", "agent_developer_partnerships", ctx.params.projectId, null, { agent_id: a.id });
+    return { ok: true, added: false };
+  });
+
+  // Counts visits through an agent's link (one per visitor per project per day, kept by the browser).
+  route("POST", "/api/referrals/hit", async (ctx) => {
+    limiter.hit("refhit:" + ipOf(ctx.req), 60, 3600 * 1000);
+    const b = await readJson(ctx.req);
+    const ag = await agentByCode(b.code);
+    const p = await col("projects").findOne({ id: projectIdOf(b.project_id), ...publicProjectQuery }, { projection: { _id: 0, id: 1 } });
+    if (!ag || !p) return { ok: false };
+    const day = nowIso().slice(0, 10);
+    const key = { agent_id: ag.user_id, project_id: p.id, day };
+    const bump = () => col("agent_referrals").updateOne(key, { $inc: { clicks: 1 }, $set: { updated_at: nowIso() } });
+    if (await col("agent_referrals").findOne(key, NO_ID)) await bump();
+    else {
+      try {
+        await col("agent_referrals").insertOne({ id: uuid(), ...key, agent_code: ag.agent_code, clicks: 1, created_at: nowIso(), updated_at: nowIso() });
+      } catch (e) {
+        await bump(); // another visit created today's row first (unique index)
+      }
+    }
+    return { ok: true };
+  });
+
+  // =========================================================================
   // Permanent removal (super admin): test, spam or mistaken data.
   // The caller must repeat the code/name to confirm. The audit log keeps a copy of the main record.
   // =========================================================================
@@ -1643,7 +2179,7 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     }
     await col("transactions").deleteOne({ id: tx.id });
     if (tx.unit_id) {
-      await col("property_units").updateOne({ id: tx.unit_id, transaction_id: tx.id }, { $set: { status: "available", transaction_id: "", updated_at: nowIso() } });
+      await moveUnit(null, tx.unit_id, "available", `Transaksi ${tx.code} dihapus admin`, { transaction_id: "" }, { transaction_id: tx.id });
       if (tx.project_id) await refreshProjectSummary(tx.project_id);
     }
   }
@@ -1670,6 +2206,8 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     await col("property_units").deleteMany({ project_id: p.id });
     await col("leads").deleteMany({ project_id: p.id });
     await col("user_favorites").deleteMany({ property_id: p.id });
+    for (const c of ["property_documents", "property_prices", "property_availability", "agent_developer_partnerships", "agent_referrals"]) await col(c).deleteMany({ project_id: p.id });
+    await col("private_blobs").deleteMany({ project_id: p.id });
     await col("projects").deleteOne({ id: p.id });
     await audit(ctx, "project.deleted", "projects", p.id, { name: p.name, developer_name: p.developer_name, unit_total: p.unit_total }, null);
     return { ok: true };
@@ -1684,6 +2222,7 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
   };
   hooks.afterUserDelete = async (userId) => {
     for (const c of ["developers", "agents", "user_favorites", "notifications", "complaints"]) await col(c).deleteMany({ user_id: userId });
+    for (const c of ["agent_developer_partnerships", "agent_referrals"]) await col(c).deleteMany({ agent_id: userId });
     await col("private_blobs").deleteMany({ owner: userId });
   };
 

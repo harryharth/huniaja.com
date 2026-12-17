@@ -7,16 +7,25 @@ import { useAuth } from "../context/AuthContext";
 import LangSwitcher from "./LangSwitcher";
 
 export const NAV_ITEMS = [
-  { to: "/cari-properti", label: "Beli Properti" },
-  { to: "/proyek", label: "Proyek Baru" },
-  { to: "/pasang-iklan", label: "Titip Jual" },
-  { to: "/kpr", label: "Simulasi KPR" },
-  { to: "/berita", label: "Panduan" },
+  { to: "/", label: "Beranda", end: true },
+  { to: "/cari-properti", label: "Cari Properti" },
+  { to: "/untuk-developer", label: "Untuk Developer" },
+  { to: "/untuk-agen", label: "Untuk Agen" },
   { to: "/tentang-kami", label: "Tentang Kami", wide: true },
 ];
 
-// Menu di HP & tablet: semua halaman penting, termasuk Kontak
-const MENU_ITEMS = [...NAV_ITEMS, { to: "/kontak", label: "Kontak" }];
+// Menu di HP & tablet: menu utama + halaman lain yang tetap tersedia
+const MENU_ITEMS = [
+  ...NAV_ITEMS,
+  { to: "/proyek", label: "Proyek Baru" },
+  { to: "/titip-jual", label: "Titip Jual" },
+  { to: "/kpr", label: "Simulasi KPR" },
+  { to: "/berita", label: "Panduan" },
+  { to: "/kontak", label: "Kontak" },
+];
+
+const DASH_LABEL = { buyer: "Dashboard Pembeli", agent: "Dashboard Agen", developer: "Dashboard Developer" };
+const dashLabel = (user) => DASH_LABEL[user.role] || "Dashboard";
 
 export default function Header() {
   const { user } = useAuth();
@@ -27,7 +36,7 @@ export default function Header() {
 
   const linkClass = ({ isActive }) =>
     `h-9 px-3.5 rounded-full inline-flex items-center text-[14px] font-semibold transition ${
-      isActive ? "bg-[#1C3AC6]/[0.08] text-[#1C3AC6]" : "text-slate-700 hover:text-[#0D1650] hover:bg-slate-100"
+      isActive ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:text-[#101828] hover:bg-slate-100"
     }`;
 
   return (
@@ -39,7 +48,7 @@ export default function Header() {
 
         <nav className="hidden lg:flex items-center gap-1 mx-auto">
           {NAV_ITEMS.map((n) => (
-            <NavLink key={n.to} to={n.to} className={(s) => `${linkClass(s)} ${n.wide ? "hidden xl:inline-flex" : ""}`}>
+            <NavLink key={n.to} to={n.to} end={n.end} className={(s) => `${linkClass(s)} ${n.wide ? "hidden xl:inline-flex" : ""}`}>
               {n.label}
             </NavLink>
           ))}
@@ -47,22 +56,22 @@ export default function Header() {
 
         <div className="hidden lg:flex items-center gap-2">
           <LangSwitcher />
-          <Link
-            to={user ? "/dashboard" : "/login"}
-            className="text-[14px] font-semibold text-slate-700 hover:text-[#0D1650] inline-flex items-center gap-1.5 px-2"
-          >
-            <User className="w-4 h-4" />
-            {user ? "Dashboard" : "Masuk"}
-          </Link>
-          <a
-            href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="h-10 px-5 rounded-full bg-[#0D1650] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[#1C3AC6] transition"
-          >
-            <MessageCircle className="w-4 h-4" />
-            Hubungi Agen
-          </a>
+          {user ? (
+            <Link to="/dashboard" className="h-10 px-5 rounded-full bg-[#101828] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[#001DF3] transition">
+              <User className="w-4 h-4" />
+              {dashLabel(user)}
+            </Link>
+          ) : (
+            <>
+              <Link to="/login" className="text-[14px] font-semibold text-slate-700 hover:text-[#101828] inline-flex items-center gap-1.5 px-2">
+                <User className="w-4 h-4" />
+                Masuk
+              </Link>
+              <Link to="/login?daftar" className="h-10 px-5 rounded-full bg-[#001DF3] text-white text-sm font-bold inline-flex items-center hover:bg-[#0017C4] transition">
+                Daftar
+              </Link>
+            </>
+          )}
         </div>
 
         {/* HP & tablet: bahasa, tombol hubungi (tablet), tombol menu */}
@@ -72,14 +81,14 @@ export default function Header() {
             href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden md:inline-flex h-10 px-4 rounded-full bg-[#0D1650] text-white text-sm font-bold items-center gap-2 hover:bg-[#1C3AC6] transition"
+            className="hidden md:inline-flex h-10 px-4 rounded-full bg-[#101828] text-white text-sm font-bold items-center gap-2 hover:bg-[#001DF3] transition"
           >
             <MessageCircle className="w-4 h-4" />
             Hubungi Agen
           </a>
           <button
             onClick={() => setOpen((v) => !v)}
-            className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#0D1650] hover:border-[#1C3AC6] transition"
+            className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3] transition"
             aria-label={open ? "Tutup menu" : "Buka menu"}
             aria-expanded={open}
           >
@@ -90,14 +99,14 @@ export default function Header() {
 
       {open && (
         <div className="lg:hidden absolute inset-x-0 top-full px-4 md:px-6 pt-2 pb-4">
-          <nav className="max-w-xl md:ml-auto rounded-[24px] bg-white border border-slate-200 shadow-[0_24px_50px_-24px_rgba(13,22,80,0.45)] p-2">
+          <nav className="max-w-xl md:ml-auto rounded-[24px] bg-white border border-slate-200 shadow-[0_24px_50px_-24px_rgba(16,24,40,0.45)] p-2">
             {MENU_ITEMS.map((n) => (
               <NavLink
                 key={n.to}
-                to={n.to}
+                to={n.to} end={n.end}
                 className={({ isActive }) =>
                   `flex items-center h-12 px-4 rounded-2xl text-[15px] font-semibold transition ${
-                    isActive ? "bg-[#1C3AC6]/[0.08] text-[#1C3AC6]" : "text-[#0D1650] hover:bg-slate-50"
+                    isActive ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-[#101828] hover:bg-slate-50"
                   }`
                 }
               >
@@ -107,10 +116,10 @@ export default function Header() {
             <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
               <Link
                 to={user ? "/dashboard" : "/login"}
-                className="h-12 rounded-full border border-slate-300 text-[#0D1650] text-sm font-bold inline-flex items-center justify-center gap-2"
+                className="h-12 rounded-full border border-slate-300 text-[#101828] text-sm font-bold inline-flex items-center justify-center gap-2"
               >
                 <User className="w-4 h-4" />
-                {user ? "Dashboard" : "Masuk"}
+                {user ? dashLabel(user) : "Masuk / Daftar"}
               </Link>
               <a
                 href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}

@@ -1234,6 +1234,23 @@ const INDEXES = [
   ["audit_logs", { at: -1 }],
   ["audit_logs", { entity: 1, entity_id: 1 }],
   ["audit_logs", { actor_id: 1 }],
+  // Phase 2
+  ["projects", { status: 1, verification: 1 }],
+  ["projects", { city: 1 }],
+  ["projects", { category: 1 }],
+  ["property_units", { project_id: 1, status: 1 }],
+  ["property_categories", { slug: 1 }, { unique: true }],
+  ["property_categories", { id: 1 }, { unique: true }],
+  ["property_prices", { unit_id: 1, at: -1 }],
+  ["property_prices", { project_id: 1 }],
+  ["property_availability", { unit_id: 1, at: -1 }],
+  ["property_availability", { project_id: 1 }],
+  ["property_documents", { id: 1 }, { unique: true }],
+  ["property_documents", { project_id: 1 }],
+  ["agent_developer_partnerships", { agent_id: 1, project_id: 1 }, { unique: true }],
+  ["agent_developer_partnerships", { project_id: 1, status: 1 }],
+  ["agent_referrals", { agent_id: 1, project_id: 1, day: 1 }, { unique: true }],
+  ["agent_referrals", { project_id: 1 }],
 ];
 
 async function ensureIndexes(db) {

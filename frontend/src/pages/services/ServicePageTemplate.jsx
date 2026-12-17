@@ -355,7 +355,7 @@ export default function ServicePageTemplate({ config }) {
       {/* ================= FINAL CTA ================= */}
       <section
         className="py-14 md:py-20 text-white"
-        style={{ backgroundColor: "#0D1650" }}
+        style={{ backgroundColor: "#101828" }}
       >
         <div className="max-w-4xl mx-auto px-4 md:px-6 text-center">
           <img

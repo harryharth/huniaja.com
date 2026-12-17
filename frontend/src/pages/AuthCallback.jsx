@@ -46,14 +46,14 @@ export default function AuthCallback() {
   return (
     <div className="min-h-screen bg-white flex items-center justify-center">
       <div className="text-center">
-        <Loader2 className="w-8 h-8 text-[#1C3AC6] animate-spin mx-auto" />
+        <Loader2 className="w-8 h-8 text-[#001DF3] animate-spin mx-auto" />
         <p className="mt-4 text-sm text-slate-600">
           {error || "Memverifikasi akun Google-mu..."}
         </p>
         {error && (
           <button
             onClick={() => navigate("/login", { replace: true })}
-            className="mt-6 text-sm font-semibold text-[#1C3AC6] hover:underline"
+            className="mt-6 text-sm font-semibold text-[#001DF3] hover:underline"
           >
             Kembali ke halaman masuk
           </button>
