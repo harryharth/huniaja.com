@@ -1,201 +1,208 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Mail, Lock, Eye, EyeOff, User, Phone, Building2, Home, BadgeCheck } from "lucide-react";
 import { LOGO_BLUE } from "../mock";
 import { useAuth } from "../context/AuthContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-// REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-function startGoogleLogin() {
-  const redirectUrl = window.location.origin + "/auth/callback";
-  window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(
-    redirectUrl
-  )}`;
+const ROLES = [
+  { value: "buyer", label: "Pembeli", desc: "Cari, booking, dan pantau proses rumah", Icon: Home },
+  { value: "agent", label: "Agen", desc: "Pasarkan proyek dan dapatkan komisi", Icon: BadgeCheck },
+  { value: "developer", label: "Developer", desc: "Kelola proyek, unit, dan transaksi", Icon: Building2 },
+];
+
+const inputCls =
+  "w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition";
+
+function IconInput({ Icon, ...rest }) {
+  return (
+    <div className="relative">
+      <Icon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <input {...rest} className={inputCls} />
+    </div>
+  );
 }
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { user, loading, refresh } = useAuth();
-  const [pwForm, setPwForm] = useState({ email: "", password: "" });
-  const [pwLoading, setPwLoading] = useState(false);
-  const [pwError, setPwError] = useState("");
+  const [mode, setMode] = useState(params.get("daftar") !== null ? "register" : "login");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [showPw, setShowPw] = useState(false);
+  const [login, setLogin] = useState({ email: "", password: "" });
+  const [reg, setReg] = useState({
+    role: ["buyer", "agent", "developer"].includes(params.get("daftar")) ? params.get("daftar") : "buyer",
+    name: "", email: "", phone: "", password: "", company_name: "", agency: "", consent: false,
+  });
+  const next = params.get("next") && params.get("next").startsWith("/") ? params.get("next") : "/dashboard";
 
   useEffect(() => {
-    if (!loading && user) navigate("/akun", { replace: true });
-  }, [loading, user, navigate]);
+    if (!loading && user) navigate(next, { replace: true });
+  }, [loading, user, navigate, next]);
 
-  const submitPassword = async (e) => {
+  const submitLogin = async (e) => {
     e.preventDefault();
-    if (!pwForm.email.trim() || !pwForm.password) {
-      setPwError("Email & password wajib diisi.");
-      return;
-    }
-    setPwLoading(true);
-    setPwError("");
-    const email = pwForm.email.trim().toLowerCase();
-    const password = pwForm.password;
+    if (!login.email.trim() || !login.password) return setError("Email dan password wajib diisi.");
+    setBusy(true);
+    setError("");
+    const email = login.email.trim().toLowerCase();
     try {
-      await axios.post(
-        `${API}/auth/login`,
-        { email, password },
-        { withCredentials: true }
-      );
+      await axios.post(`${API}/auth/login`, { email, password: login.password }, { withCredentials: true });
       await refresh();
-      navigate("/akun", { replace: true });
+      navigate(next, { replace: true });
     } catch (err) {
-      // Fallback: try admin login. Keeps a single "Masuk" entry-point for both
-      // regular users and admins — the same form auto-routes to the right dashboard.
-      try {
-        const { data } = await axios.post(`${API}/admin/login`, {
-          email,
-          password,
-        });
-        if (data?.token) {
-          localStorage.setItem("huniaja_admin_token", data.token);
-          navigate("/admin/dashboard", { replace: true });
-          return;
+      if (err.response && err.response.status === 429) {
+        setError(err.response.data.detail);
+      } else {
+        // Same form also signs admins in and sends them to their dashboard.
+        try {
+          const { data } = await axios.post(`${API}/admin/login`, { email, password: login.password });
+          if (data && data.token) {
+            localStorage.setItem("huniaja_admin_token", data.token);
+            navigate("/admin/dashboard", { replace: true });
+            return;
+          }
+        } catch (_) {
+          /* fall through */
         }
-      } catch (_) {
-        /* fall through to error handling below */
+        const d = err.response && err.response.data && err.response.data.detail;
+        setError(typeof d === "string" ? d : "Email atau password salah.");
       }
-      const detail = err.response?.data?.detail;
-      setPwError(typeof detail === "string" ? detail : "Email atau password salah.");
     } finally {
-      setPwLoading(false);
+      setBusy(false);
     }
   };
 
-  return (
-    <div className="min-h-screen relative flex flex-col overflow-hidden bg-white">
-      {/* Brand ambient blobs (blue + green only) */}
-      <div
-        aria-hidden
-        className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full blur-3xl opacity-25 bg-[#1C3AC6]"
-      />
-      <div
-        aria-hidden
-        className="absolute -bottom-40 -right-24 w-[540px] h-[540px] rounded-full blur-3xl opacity-20 bg-[#00B512]"
-      />
+  const submitRegister = async (e) => {
+    e.preventDefault();
+    if (reg.password.length < 8) return setError("Password minimal 8 karakter.");
+    if (!reg.consent) return setError("Centang persetujuan Kebijakan Privasi dan Syarat & Ketentuan.");
+    setBusy(true);
+    setError("");
+    try {
+      await axios.post(`${API}/auth/register`, { ...reg, email: reg.email.trim().toLowerCase() }, { withCredentials: true });
+      await refresh();
+      navigate(next, { replace: true });
+    } catch (err) {
+      const d = err.response && err.response.data && err.response.data.detail;
+      setError(typeof d === "string" ? d : "Pendaftaran gagal. Coba lagi.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
+  const set = (k) => (e) => setReg({ ...reg, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+
+  return (
+    <div className="min-h-screen relative flex flex-col overflow-hidden hj-dots">
       <header className="relative z-10 max-w-6xl w-full mx-auto flex items-center justify-between px-4 md:px-6 py-5">
         <Link to="/" className="flex items-center gap-2">
           <img src={LOGO_BLUE} alt="Huniaja" className="h-8 md:h-9" />
         </Link>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-[#1C3AC6] font-semibold transition"
-        >
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-[#1C3AC6] font-semibold transition">
           <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
         </Link>
       </header>
 
-      <main className="relative z-10 flex-1 flex items-center justify-center">
-        <div className="w-full mx-auto px-4 md:px-6 py-10 md:py-14 flex justify-center">
-          {/* Login card — centered */}
+      <main className="relative z-10 flex-1 flex items-start md:items-center justify-center">
+        <div className="w-full mx-auto px-4 md:px-6 py-6 md:py-12 flex justify-center">
           <div className="w-full max-w-md">
-            <div className="bg-white rounded-[36px] shadow-2xl border border-slate-100 p-8 md:p-10">
-              <h2 className="text-xl md:text-2xl font-black text-slate-900">
-                Masuk / Daftar
-              </h2>
-              <p className="text-sm text-slate-500 mt-2">
-                Satu klik dengan Google — tanpa password, tanpa ribet.
-              </p>
-
-              <button
-                type="button"
-                onClick={startGoogleLogin}
-                data-testid="google-login-button"
-                className="mt-7 w-full flex items-center justify-center gap-3 bg-white border border-slate-200 hover:border-[#1C3AC6] hover:bg-[#1C3AC6]/5 text-slate-900 font-bold rounded-full px-5 h-12 text-sm transition shadow-sm"
-              >
-                <svg viewBox="0 0 48 48" className="w-5 h-5" aria-hidden>
-                  <path fill="#EA4335" d="M24 9.5c3.5 0 6.5 1.3 8.9 3.5l6.6-6.6C35.5 2.7 30.2.5 24 .5 14.9.5 7.1 5.7 3.2 13.3l7.7 6c1.9-5.6 7.1-9.8 13.1-9.8z" />
-                  <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.2-.4-4.7H24v9h12.7c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.5-4.1 7.1-10.2 7.1-17.4z" />
-                  <path fill="#FBBC05" d="M10.9 28.7c-.5-1.5-.8-3.1-.8-4.7s.3-3.2.8-4.7l-7.7-6C1.5 16.6.5 20.2.5 24s1 7.4 2.7 10.7l7.7-6z" />
-                  <path fill="#34A853" d="M24 47.5c6.2 0 11.5-2 15.3-5.6l-7.6-5.9c-2.1 1.4-4.8 2.2-7.7 2.2-6 0-11.2-4.1-13.1-9.8l-7.7 6C7.1 42.3 14.9 47.5 24 47.5z" />
-                </svg>
-                Lanjutkan dengan Google
-              </button>
-
-              <div className="mt-6 flex items-center gap-3">
-                <div className="flex-1 h-px bg-slate-200" />
-                <span className="text-[11px] tracking-widest text-slate-400 font-bold">
-                  ATAU MASUK DENGAN EMAIL
-                </span>
-                <div className="flex-1 h-px bg-slate-200" />
-              </div>
-
-              <form onSubmit={submitPassword} className="mt-5 space-y-3">
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    value={pwForm.email}
-                    onChange={(e) => setPwForm({ ...pwForm, email: e.target.value })}
-                    placeholder="Email"
-                    data-testid="pw-login-email"
-                    className="w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 focus:border-[#1C3AC6] outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
-                  />
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    type={showPw ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={pwForm.password}
-                    onChange={(e) => setPwForm({ ...pwForm, password: e.target.value })}
-                    placeholder="Password"
-                    data-testid="pw-login-password"
-                    className="w-full h-12 pl-11 pr-11 rounded-full bg-white border border-slate-200 focus:border-[#1C3AC6] outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
-                  />
+            <div className="bg-white rounded-[32px] shadow-[0_30px_60px_-30px_rgba(13,22,80,0.45)] border border-slate-100 p-6 sm:p-8 md:p-10">
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-slate-100" role="tablist">
+                {[
+                  ["login", "Masuk"],
+                  ["register", "Daftar"],
+                ].map(([k, l]) => (
                   <button
+                    key={k}
                     type="button"
-                    onClick={() => setShowPw((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 flex items-center justify-center"
+                    role="tab"
+                    aria-selected={mode === k}
+                    onClick={() => {
+                      setMode(k);
+                      setError("");
+                    }}
+                    className={`h-10 rounded-full text-sm font-bold transition ${mode === k ? "bg-white text-[#0D1650] shadow" : "text-slate-500 hover:text-slate-800"}`}
                   >
-                    {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {l}
                   </button>
-                </div>
-                {pwError && (
-                  <p className="text-xs text-[#1C3AC6] font-semibold text-center">
-                    {pwError}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  disabled={pwLoading}
-                  data-testid="pw-login-submit"
-                  className="w-full h-12 rounded-full bg-[#1C3AC6] hover:bg-[#0017c2] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition"
-                >
-                  {pwLoading ? "Masuk..." : "Masuk"}
-                </button>
-              </form>
-
-              <div className="mt-6 flex items-center gap-3">
-                <div className="flex-1 h-px bg-slate-200" />
-                <span className="text-[11px] tracking-widest text-slate-400 font-bold">
-                  ATAU
-                </span>
-                <div className="flex-1 h-px bg-slate-200" />
+                ))}
               </div>
 
-              <Link
-                to="/admin/login"
-                className="mt-6 block text-center text-xs text-slate-500 hover:text-[#1C3AC6] font-semibold"
-              >
-                Masuk sebagai Admin →
-              </Link>
-
-              <p className="text-[11px] text-slate-400 text-center mt-6 leading-relaxed">
-                Dengan masuk, kamu menyetujui{" "}
-                <Link to="/syarat-ketentuan" className="text-[#1C3AC6] hover:underline">
-                  Syarat &amp; Ketentuan
-                </Link>{" "}
-                Huniaja.
-              </p>
+              {mode === "login" ? (
+                <form onSubmit={submitLogin} className="mt-7 space-y-3">
+                  <h1 className="text-2xl font-extrabold text-[#0D1650] tracking-[-0.02em]">Masuk ke Huniaja</h1>
+                  <p className="text-sm text-slate-500 pb-2">Untuk pembeli, agen, developer, dan admin.</p>
+                  <IconInput Icon={Mail} type="email" autoComplete="email" placeholder="Email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} data-testid="pw-login-email" />
+                  <div className="relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <input
+                      type={showPw ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder="Password"
+                      value={login.password}
+                      onChange={(e) => setLogin({ ...login, password: e.target.value })}
+                      data-testid="pw-login-password"
+                      className={`${inputCls} pr-11`}
+                    />
+                    <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Sembunyikan password" : "Tampilkan password"} className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 flex items-center justify-center">
+                      {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {error && <p className="text-[13px] text-red-600 font-semibold text-center" role="alert">{error}</p>}
+                  <button type="submit" disabled={busy} data-testid="pw-login-submit" className="w-full h-12 rounded-full bg-[#1C3AC6] hover:bg-[#152EA3] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition">
+                    {busy ? "Masuk..." : "Masuk"}
+                  </button>
+                  <p className="text-[13px] text-slate-500 text-center pt-2">
+                    Belum punya akun?{" "}
+                    <button type="button" onClick={() => setMode("register")} className="font-bold text-[#1C3AC6] hover:underline">
+                      Daftar gratis
+                    </button>
+                  </p>
+                </form>
+              ) : (
+                <form onSubmit={submitRegister} className="mt-7 space-y-3">
+                  <h1 className="text-2xl font-extrabold text-[#0D1650] tracking-[-0.02em]">Buat akun</h1>
+                  <p className="text-sm text-slate-500">Saya mendaftar sebagai:</p>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup">
+                    {ROLES.map(({ value, label, Icon }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={reg.role === value}
+                        onClick={() => setReg({ ...reg, role: value })}
+                        className={`rounded-2xl border p-3 text-center transition ${reg.role === value ? "border-[#1C3AC6] bg-[#1C3AC6]/[0.06] text-[#0D1650]" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}
+                      >
+                        <Icon className={`w-5 h-5 mx-auto ${reg.role === value ? "text-[#1C3AC6]" : "text-slate-400"}`} />
+                        <span className="block mt-1 text-[13px] font-bold">{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[12px] text-slate-500 pb-1">{ROLES.find((r) => r.value === reg.role).desc}.{reg.role !== "buyer" && " Akun diverifikasi tim Huniaja sebelum bisa bertransaksi."}</p>
+                  {reg.role === "developer" && <IconInput Icon={Building2} placeholder="Nama perusahaan (PT/CV)" value={reg.company_name} onChange={set("company_name")} autoComplete="organization" />}
+                  <IconInput Icon={User} placeholder={reg.role === "developer" ? "Nama penanggung jawab" : "Nama lengkap"} value={reg.name} onChange={set("name")} autoComplete="name" />
+                  {reg.role === "agent" && <IconInput Icon={Building2} placeholder="Kantor agen (opsional)" value={reg.agency} onChange={set("agency")} />}
+                  <IconInput Icon={Mail} type="email" placeholder="Email" value={reg.email} onChange={set("email")} autoComplete="email" />
+                  <IconInput Icon={Phone} type="tel" inputMode="tel" placeholder="Nomor HP / WhatsApp" value={reg.phone} onChange={set("phone")} autoComplete="tel" />
+                  <IconInput Icon={Lock} type="password" placeholder="Password (minimal 8 karakter)" value={reg.password} onChange={set("password")} autoComplete="new-password" />
+                  <label className="flex items-start gap-2.5 pt-1 text-[12px] text-slate-600 leading-relaxed cursor-pointer">
+                    <input type="checkbox" checked={reg.consent} onChange={set("consent")} className="mt-0.5 w-4 h-4 accent-[#1C3AC6]" />
+                    <span>
+                      Saya menyetujui <Link to="/syarat-ketentuan" target="_blank" className="text-[#1C3AC6] font-semibold hover:underline">Syarat &amp; Ketentuan</Link> dan{" "}
+                      <Link to="/kebijakan-privasi" target="_blank" className="text-[#1C3AC6] font-semibold hover:underline">Kebijakan Privasi</Link>, termasuk penggunaan data saya untuk proses transaksi properti.
+                    </span>
+                  </label>
+                  {error && <p className="text-[13px] text-red-600 font-semibold text-center" role="alert">{error}</p>}
+                  <button type="submit" disabled={busy} className="w-full h-12 rounded-full bg-[#1C3AC6] hover:bg-[#152EA3] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition">
+                    {busy ? "Mendaftar..." : "Daftar"}
+                  </button>
+                </form>
+              )}
             </div>
           </div>
         </div>

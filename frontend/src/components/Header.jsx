@@ -8,10 +8,11 @@ import LangSwitcher from "./LangSwitcher";
 
 export const NAV_ITEMS = [
   { to: "/cari-properti", label: "Beli Properti" },
+  { to: "/proyek", label: "Proyek Baru" },
   { to: "/pasang-iklan", label: "Titip Jual" },
   { to: "/kpr", label: "Simulasi KPR" },
   { to: "/berita", label: "Panduan" },
-  { to: "/tentang-kami", label: "Tentang Kami" },
+  { to: "/tentang-kami", label: "Tentang Kami", wide: true },
 ];
 
 // Menu di HP & tablet: semua halaman penting, termasuk Kontak
@@ -38,7 +39,7 @@ export default function Header() {
 
         <nav className="hidden lg:flex items-center gap-1 mx-auto">
           {NAV_ITEMS.map((n) => (
-            <NavLink key={n.to} to={n.to} className={linkClass}>
+            <NavLink key={n.to} to={n.to} className={(s) => `${linkClass(s)} ${n.wide ? "hidden xl:inline-flex" : ""}`}>
               {n.label}
             </NavLink>
           ))}
@@ -47,11 +48,11 @@ export default function Header() {
         <div className="hidden lg:flex items-center gap-2">
           <LangSwitcher />
           <Link
-            to={user ? "/akun" : "/login"}
+            to={user ? "/dashboard" : "/login"}
             className="text-[14px] font-semibold text-slate-700 hover:text-[#0D1650] inline-flex items-center gap-1.5 px-2"
           >
             <User className="w-4 h-4" />
-            {user ? "Akun Saya" : "Masuk"}
+            {user ? "Dashboard" : "Masuk"}
           </Link>
           <a
             href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
@@ -105,11 +106,11 @@ export default function Header() {
             ))}
             <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
               <Link
-                to={user ? "/akun" : "/login"}
+                to={user ? "/dashboard" : "/login"}
                 className="h-12 rounded-full border border-slate-300 text-[#0D1650] text-sm font-bold inline-flex items-center justify-center gap-2"
               >
                 <User className="w-4 h-4" />
-                {user ? "Akun Saya" : "Masuk"}
+                {user ? "Dashboard" : "Masuk"}
               </Link>
               <a
                 href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}

@@ -222,7 +222,7 @@ function FieldRow({ label, value, mono }) {
   );
 }
 
-function FavoritTab({ loading, favorites }) {
+export function FavoritTab({ loading, favorites }) {
   if (loading) {
     return (
       <div className="py-14 text-center">
@@ -245,14 +245,14 @@ function FavoritTab({ loading, favorites }) {
       {favorites.map((p) => (
         <Link
           key={p.id}
-          to={`/properti/${p.id}`}
+          to={p.kind === "project" ? `/proyek/${p.id}` : `/properti/${p.id}`}
           data-testid={`favorite-card-${p.id}`}
           className="group rounded-3xl border border-slate-100 hover:border-[#1C3AC6]/30 hover:shadow-lg overflow-hidden bg-white transition"
         >
           <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
             {p.image ? (
               <img
-                src={p.image}
+                src={p.image && p.image.startsWith("/api/") ? `${process.env.REACT_APP_BACKEND_URL}${p.image}` : p.image}
                 alt={p.title}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform"
               />
@@ -284,7 +284,7 @@ function FavoritTab({ loading, favorites }) {
   );
 }
 
-function RiwayatTab({ loading, submissions }) {
+export function RiwayatTab({ loading, submissions }) {
   if (loading) {
     return (
       <div className="py-14 text-center">

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { KeyRound, Trash2, UserPlus } from "lucide-react";
 import { adminApi } from "../adminApi";
-import { Badge, Button, Field, IconButton, Loading, PageHeader, Panel, TextInput, errMsg, useNotify } from "./ui";
+import { Badge, Button, Field, IconButton, Loading, PageHeader, Panel, Select, TextInput, errMsg, useNotify } from "./ui";
 import { fmtDate } from "./SubmissionsSection";
 
 function PasswordForm() {
@@ -49,7 +49,7 @@ function PasswordForm() {
 function AdminsPanel() {
   const notify = useNotify();
   const [list, setList] = useState(null);
-  const [f, setF] = useState({ name: "", email: "", password: "" });
+  const [f, setF] = useState({ name: "", email: "", password: "", role: "admin" });
   const [adding, setAdding] = useState(false);
   const [ask, setAsk] = useState("");
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
@@ -71,7 +71,7 @@ function AdminsPanel() {
     setAdding(true);
     try {
       await adminApi.post("/admin/admins", f);
-      setF({ name: "", email: "", password: "" });
+      setF({ name: "", email: "", password: "", role: "admin" });
       notify("Admin ditambahkan. Berikan email dan password-nya ke orang tersebut secara langsung.");
       load();
     } catch (e) {
@@ -105,7 +105,7 @@ function AdminsPanel() {
               </span>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-slate-900 truncate">
-                  {a.name || a.email} {a.me && <Badge tone="blue">Anda</Badge>}
+                  {a.name || a.email} <Badge tone={a.role === "super_admin" ? "blue" : "slate"}>{a.role === "super_admin" ? "Super admin" : "Admin"}</Badge> {a.me && <Badge tone="green">Anda</Badge>}
                 </p>
                 <p className="text-[13px] text-slate-500 truncate">
                   {a.name ? a.email : ""}
@@ -127,7 +127,8 @@ function AdminsPanel() {
       )}
 
       <h3 className="text-sm font-bold text-slate-900">Tambah admin</h3>
-      <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <p className="mt-1 text-[13px] text-slate-500">Super admin bisa mengelola admin dan melihat log aktivitas. Admin biasa mengelola konten, verifikasi, dan transaksi.</p>
+      <div className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3">
         <Field label="Nama">
           <TextInput value={f.name} onChange={set("name")} autoComplete="off" />
         </Field>
@@ -147,63 +148,13 @@ function AdminsPanel() {
         <Field label="Password awal" hint="Minimal 8 karakter">
           <TextInput type="password" name="admin-baru-password" value={f.password} onChange={set("password")} autoComplete="new-password" data-lpignore="true" />
         </Field>
+        <Field label="Peran">
+          <Select value={f.role} onChange={set("role")} options={[{ value: "admin", label: "Admin" }, { value: "super_admin", label: "Super admin" }]} />
+        </Field>
       </div>
       <Button className="mt-4" variant="dark" icon={UserPlus} onClick={add} loading={adding} disabled={!f.email || f.password.length < 8}>
         Tambah admin
       </Button>
-    </Panel>
-  );
-}
-
-function VisitorsPanel() {
-  const notify = useNotify();
-  const [list, setList] = useState(null);
-  const [ask, setAsk] = useState("");
-  useEffect(() => {
-    adminApi
-      .get("/admin/users")
-      .then((r) => setList(r.data || []))
-      .catch(() => setList([]));
-  }, []);
-  const remove = async (u) => {
-    try {
-      await adminApi.delete(`/admin/users/${u.user_id}`);
-      setList((l) => l.filter((x) => x.user_id !== u.user_id));
-      notify("Akun pengunjung dihapus.");
-    } catch (e) {
-      notify(errMsg(e), "error");
-    }
-    setAsk("");
-  };
-  return (
-    <Panel title="Akun pengunjung" desc="Pengunjung yang mendaftar di website untuk menyimpan properti favorit.">
-      {!list ? (
-        <Loading />
-      ) : list.length === 0 ? (
-        <p className="text-sm text-slate-500">Belum ada pengunjung yang mendaftar.</p>
-      ) : (
-        <ul className="divide-y divide-slate-200">
-          {list.map((u) => (
-            <li key={u.user_id} className="py-2.5 flex items-center gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-900 truncate">{u.name || u.email}</p>
-                <p className="text-[12px] text-slate-500 truncate">
-                  {u.email}
-                  {u.created_at ? `, daftar ${fmtDate(u.created_at)}` : ""}
-                </p>
-              </div>
-              {ask === u.user_id ? (
-                <span className="inline-flex items-center gap-1">
-                  <Button size="sm" variant="danger" onClick={() => remove(u)}>Hapus</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setAsk("")}>Batal</Button>
-                </span>
-              ) : (
-                <IconButton icon={Trash2} label="Hapus akun" onClick={() => setAsk(u.user_id)} className="hover:text-red-600" />
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
     </Panel>
   );
 }
@@ -214,7 +165,6 @@ export default function AccountSection() {
       <PageHeader title="Akun admin" desc="Kelola siapa saja yang bisa masuk ke dashboard, dan ganti password Anda." />
       <AdminsPanel />
       <PasswordForm />
-      <VisitorsPanel />
     </div>
   );
 }

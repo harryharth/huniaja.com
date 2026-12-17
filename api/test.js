@@ -71,6 +71,11 @@ function collection() {
       return {};
     },
     async deleteOne(q) { const i = docs.findIndex((x) => matches(x, q)); if (i >= 0) docs.splice(i, 1); return { deletedCount: i >= 0 ? 1 : 0 }; },
+    async updateMany(q, u) {
+      const list = docs.filter((x) => matches(x, q));
+      list.forEach((d) => Object.assign(d, u.$set || {}));
+      return { matchedCount: list.length };
+    },
     async deleteMany(q) { for (let i = docs.length - 1; i >= 0; i--) if (matches(docs[i], q)) docs.splice(i, 1); return {}; },
     async countDocuments(q) { return docs.filter((d) => matches(d, q)).length; },
   };
@@ -259,6 +264,237 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   const pr = await fetch(`http://127.0.0.1:${s2.address().port}/api/`, { headers: { Origin: "https://huniajacom-abc123-harry-harth.vercel.app" } });
   ok(pr.headers.get("access-control-allow-origin") === "https://huniajacom-abc123-harry-harth.vercel.app", "preview cors");
   s2.close();
+
+  // =====================================================================
+  // Marketplace (Tahap 1-6)
+  // =====================================================================
+  r = await call("POST", "/api/admin/login", { email: "admin@huniaja.com", password: "darurat99" });
+  const SA = { Authorization: "Bearer " + r.body.token };
+  const cookieOf = (res) => ({ Cookie: res.headers.get("set-cookie").split(";")[0] });
+  const reg = (b) => call("POST", "/api/auth/register", { password: "rahasia123", consent: true, phone: "081234567890", ...b });
+
+  // --- registration & roles ---
+  ok((await reg({ name: "Tanpa Setuju", email: "x@ex.com", consent: false })).status === 400, "register needs consent");
+  ok((await reg({ name: "Dev", email: "dev@ex.com", role: "developer" })).status === 400, "developer needs company");
+  r = await reg({ name: "Pembeli Satu", email: "Buyer1@Ex.com" });
+  ok(r.status === 200 && r.body.user.role === "buyer" && r.body.user.status === "active" && !("password_hash" in r.body.user), "buyer registers active");
+  const BUY = cookieOf(r);
+  ok((await reg({ name: "Dupe", email: "buyer1@ex.com" })).status === 409, "duplicate email");
+  r = await reg({ name: "Dev Satu", email: "dev1@ex.com", role: "developer", company_name: "PT Uji Properti" });
+  ok(r.body.user.status === "pending", "developer pending");
+  const DEV = cookieOf(r);
+  r = await reg({ name: "Agen Satu", email: "agen1@ex.com", role: "agent", agency: "Mandiri" });
+  const AGT = cookieOf(r);
+  const me = (await call("GET", "/api/auth/me", null, AGT)).body;
+  ok(me.role === "agent" && /^AG[0-9A-F]{6}$/.test(me.agent_code), "agent code issued");
+  r = await reg({ name: "Agen Dua", email: "agen2@ex.com", role: "agent" });
+  const AG2 = cookieOf(r);
+  ok((await call("POST", "/api/dev/projects", { name: "P", location: "L" }, DEV)).status === 403, "pending developer blocked");
+  ok((await call("GET", "/api/dev/projects", null, BUY)).status === 403, "buyer cannot use developer api");
+  ok((await call("GET", "/api/notifications", null, SA)).body.unread >= 3, "admin notified of signups");
+
+  // --- verification by admin ---
+  r = await call("GET", "/api/admin/users?status=pending", null, SA);
+  ok(r.body.length === 3 && r.body.find((u) => u.role === "developer").developer.company_name === "PT Uji Properti", "pending list with profile");
+  const devId = r.body.find((u) => u.email === "dev1@ex.com").user_id;
+  const agId = r.body.find((u) => u.email === "agen1@ex.com").user_id;
+  const ag2Id = r.body.find((u) => u.email === "agen2@ex.com").user_id;
+  ok((await call("PATCH", `/api/admin/users/${devId}/verify`, { status: "rejected" }, SA)).status === 400, "reject needs reason");
+  for (const id of [devId, agId, ag2Id]) await call("PATCH", `/api/admin/users/${id}/verify`, { status: "active" }, SA);
+  ok((await call("GET", "/api/notifications", null, DEV)).body.items[0].title === "Status verifikasi akun", "user notified of verification");
+
+  const img = new FormData();
+  img.append("file", new Blob([Buffer.from([0x89, 0x50])], { type: "image/png" }), "foto.png");
+  r = await call("POST", "/api/me/upload-image", img, DEV);
+  ok(r.body.url.startsWith("/api/files/huniaja/uploads/dev/") && (await call("GET", r.body.url)).status === 200, "developer uploads public photo");
+
+  // --- projects & units ---
+  r = await call("POST", "/api/dev/projects", { name: "Griya Uji", location: "Limo, Depok", city: "Depok", commission_type: "percent", commission_value: 2, payment_methods: ["kpr", "cash"] }, DEV);
+  ok(r.status === 200 && r.body.verification === "pending" && r.body.status === "draft", "project created pending");
+  const prj = r.body.id;
+  r = await call("POST", `/api/dev/projects/${prj}/units`, { units: [{ code: "A-1", price: 800000000, kt: 2 }, { code: "A-2", price: 850000000 }] }, DEV);
+  ok(r.body.length === 2, "units created");
+  const [u1, u2] = r.body.map((u) => u.id);
+  ok((await call("POST", `/api/dev/projects/${prj}/units`, { code: "a-1", price: 1 }, DEV)).status === 409, "duplicate unit code");
+  await call("PUT", `/api/dev/projects/${prj}`, { status: "published" }, DEV);
+  ok((await call("GET", "/api/projects")).body.length === 0, "unverified project hidden");
+  ok((await call("PATCH", `/api/admin/projects/${prj}/verify`, { verification: "verified" }, SA)).body.ok, "admin verifies project");
+  r = await call("GET", `/api/projects/${prj}`);
+  ok(r.body.units.length === 2 && r.body.price_from === 800000000 && !("commission_value" in r.body), "public project detail hides commission");
+  ok((await call("GET", "/api/agent/catalog", null, AGT)).body[0].commission_value === 2, "agent sees commission");
+
+  // --- leads via referral ---
+  ok((await call("POST", `/api/projects/${prj}/leads`, { name: "Calon", phone: "0812345678901" })).status === 400, "lead needs consent");
+  r = await call("POST", `/api/projects/${prj}/leads`, { name: "Calon A", phone: "0812345678901", consent: true, ref: me.agent_code });
+  ok(r.body.ok, "public lead with referral");
+  r = await call("GET", "/api/leads", null, AGT);
+  ok(r.body.length === 1 && r.body[0].source === "referral", "agent sees referred lead");
+  const leadId = r.body[0].id;
+  ok((await call("GET", "/api/leads", null, AG2)).body.length === 0, "other agent cannot see lead");
+  ok((await call("PATCH", `/api/leads/${leadId}`, { status: "contacted", note: "Sudah ditelepon" }, AGT)).body.ok, "agent updates lead");
+
+  // --- booking & double booking ---
+  r = await call("POST", "/api/tx", { unit_id: u1, type: "kpr", lead_id: leadId, buyer_name: "Pembeli Baru", buyer_email: "baru@ex.com", buyer_phone: "081299998888" }, AGT);
+  ok(r.status === 200 && /^HJ-\d{6}-[0-9A-F]{6}$/.test(r.body.code) && r.body.stage === "booking_request" && r.body.buyer_id === "", "agent books for unregistered buyer");
+  const tx1 = r.body.id;
+  ok((await call("POST", "/api/tx", { unit_id: u1 }, BUY)).status === 409, "double booking blocked");
+  const both = await Promise.all([call("POST", "/api/tx", { unit_id: u2, type: "cash" }, BUY), call("POST", "/api/tx", { unit_id: u2, buyer_name: "Xena", buyer_email: "x2@ex.com" }, AG2)]);
+  ok(both.filter((x) => x.status === 200).length === 1 && both.filter((x) => x.status === 409).length === 1, "concurrent booking: one wins " + JSON.stringify(both.map((x) => [x.status, x.body.detail])));
+  ok((await call("GET", `/api/projects/${prj}`)).body.units.every((u) => u.status === "reserved"), "units reserved");
+  r = await reg({ name: "Pembeli Baru", email: "baru@ex.com" });
+  const BUY2 = cookieOf(r);
+  r = await call("GET", `/api/tx/${tx1}`, null, BUY2);
+  ok(r.status === 200 && r.body.my_role === "buyer" && r.body.agent.agent_code === me.agent_code, "buyer linked after register");
+  ok((await call("GET", `/api/tx/${tx1}`, null, BUY)).status === 403, "other buyer blocked from transaction");
+  ok((await call("GET", `/api/tx/${tx1}`, null, AG2)).status === 403, "other agent blocked from transaction");
+
+  // --- stages & gates ---
+  ok((await call("POST", `/api/tx/${tx1}/advance`, {}, AGT)).status === 403, "agent cannot advance");
+  ok((await call("POST", `/api/tx/${tx1}/advance`, { to: "completed" }, DEV)).status === 403, "developer cannot skip");
+  for (let i = 0; i < 4; i++) await call("POST", `/api/tx/${tx1}/advance`, { note: "lanjut" }, DEV);
+  r = await call("GET", `/api/tx/${tx1}`, null, DEV);
+  ok(r.body.stage === "payment_verification" && r.body.commission.status === "potential" && r.body.commission.amount === 16000000, "commission on booking confirmed");
+  ok((await call("GET", `/api/projects/${prj}`)).body.units.find((u) => u.id === u1).status === "booked", "unit booked");
+  ok((await call("POST", `/api/tx/${tx1}/advance`, {}, DEV)).status === 409, "gate: booking fee not verified");
+
+  // --- payments ---
+  ok((await call("POST", `/api/tx/${tx1}/payments`, { kind: "booking_fee", amount: 5000000 }, BUY2)).status === 403, "buyer cannot bill");
+  r = await call("POST", `/api/tx/${tx1}/payments`, { kind: "booking_fee", amount: 5000000, due_date: "2026-12-31" }, DEV);
+  ok(/^PAY-/.test(r.body.reference) && /^INV\//.test(r.body.invoice_number) && r.body.status === "pending", "bill created");
+  const pay1 = r.body.id;
+  const pf = new FormData();
+  pf.append("file", new Blob([Buffer.from("%PDF-1.4 bukti")], { type: "application/pdf" }), "bukti.pdf");
+  ok((await call("POST", `/api/tx/${tx1}/payments/${pay1}/proof`, pf, BUY2)).body.ok, "buyer uploads proof");
+  r = await call("GET", `/api/tx/${tx1}`, null, BUY2);
+  ok(r.body.payment_status === "waiting" && r.body.payments[0].status === "submitted", "proof is not paid yet");
+  ok((await call("PATCH", `/api/tx/${tx1}/payments/${pay1}`, { action: "verify" }, AGT)).status === 403, "agent cannot verify payment");
+  ok((await call("PATCH", `/api/tx/${tx1}/payments/${pay1}`, { action: "verify" }, DEV)).body.ok, "developer verifies payment");
+  r = await call("GET", `/api/tx/${tx1}/payments/${pay1}/invoice`, null, BUY2);
+  ok(r.status === 200 && /KWITANSI/.test(r.body.toString()) && /tidak menyimpan atau menahan dana/.test(r.body.toString()), "receipt html");
+  ok((await call("GET", `/api/tx/${tx1}/payments/${pay1}/invoice`, null, AGT)).status === 403, "agent no invoice");
+  ok((await call("POST", `/api/tx/${tx1}/advance`, {}, DEV)).body.stage === "financing_process", "passes gate after verification");
+
+  // --- documents ---
+  const kf = new FormData();
+  kf.append("file", new Blob([Buffer.from([0xff, 0xd8, 0xff, 1])], { type: "image/jpeg" }), "ktp.jpg");
+  r = await call("POST", `/api/tx/${tx1}/documents?category=ktp`, kf, BUY2);
+  ok(r.body.current_version === 1, "buyer uploads KTP");
+  const ktp = r.body.id;
+  const kf2 = new FormData();
+  kf2.append("file", new Blob([Buffer.from([0xff, 0xd8, 0xff, 2])], { type: "image/jpeg" }), "ktp2.jpg");
+  ok((await call("POST", `/api/tx/${tx1}/documents?category=ktp`, kf2, BUY2)).body.current_version === 2, "new version");
+  const kf3 = new FormData();
+  kf3.append("file", new Blob([Buffer.from([1])], { type: "image/jpeg" }), "k.jpg");
+  ok((await call("POST", `/api/tx/${tx1}/documents?category=ktp`, kf3, AGT)).status === 403, "agent cannot upload KTP");
+  r = await call("GET", `/api/tx/${tx1}`, null, AGT);
+  ok(!r.body.documents.some((d) => d.category === "ktp"), "KTP hidden from agent");
+  ok((await call("GET", `/api/tx/${tx1}/documents/${ktp}/download`, null, AGT)).status === 404, "agent cannot download KTP");
+  r = await call("GET", `/api/tx/${tx1}/documents/${ktp}/download?v=1`, null, DEV);
+  ok(r.status === 200 && r.body[3] === 1 && r.headers.get("cache-control") === "private, no-store", "developer downloads version 1");
+  ok((await call("GET", `/api/files/private/tx/${tx1}/x`)).status === 404, "private files not public");
+  ok((await call("PATCH", `/api/tx/${tx1}/documents/${ktp}`, { action: "reject" }, DEV)).status === 400, "reject needs reason");
+  ok((await call("PATCH", `/api/tx/${tx1}/documents/${ktp}`, { action: "reject", reason: "Buram" }, DEV)).body.ok, "reject with reason");
+  r = await call("GET", `/api/tx/${tx1}/documents/${ktp}/versions`, null, BUY2);
+  ok(r.body.versions.length === 2 && r.body.access.some((l) => l.action === "document.downloaded"), "versions + access log");
+  const bad2 = new FormData();
+  bad2.append("file", new Blob(["<html>"], { type: "text/html" }), "x.html");
+  ok((await call("POST", `/api/tx/${tx1}/documents?category=lainnya`, bad2, DEV)).status === 400, "reject html document");
+
+  // --- sub-statuses, appointment, chat ---
+  ok((await call("PATCH", `/api/tx/${tx1}/status`, { field: "financing_status", value: "approved", bank: "BTN", note: "SP3K terbit" }, DEV)).body.ok, "kpr status");
+  ok((await call("PATCH", `/api/tx/${tx1}/status`, { field: "financing_status", value: "approved" }, BUY2)).status === 403, "buyer cannot set status");
+  ok((await call("POST", `/api/tx/${tx1}/appointments`, { kind: "akad", at: "2027-01-10T10:00:00+07:00", place: "Kantor Notaris" }, DEV)).body.status === "scheduled", "akad scheduled");
+  ok((await call("POST", `/api/tx/${tx1}/messages`, { channel: "buyer_developer", body: "Halo" }, AGT)).status === 403, "agent not in buyer-developer chat");
+  ok((await call("POST", `/api/tx/${tx1}/messages`, { channel: "buyer_agent", body: "Halo agen" }, BUY2)).body.id, "buyer chats agent");
+  ok((await call("GET", `/api/tx/${tx1}/messages?channel=buyer_agent`, null, DEV)).status === 403, "developer cannot read buyer-agent chat");
+  ok((await call("GET", `/api/tx/${tx1}/messages?channel=buyer_agent`, null, AGT)).body[0].body === "Halo agen", "agent reads chat");
+  ok((await call("GET", `/api/tx/${tx1}/messages?channel=buyer_agent`, null, SA)).body.length === 1, "admin can read chats");
+
+  // --- same status for all parties ---
+  const views = await Promise.all([BUY2, AGT, DEV, SA].map((c) => call("GET", `/api/tx/${tx1}`, null, c)));
+  ok(views.every((v) => v.body.stage === views[0].body.stage && v.body.payment_status === views[0].body.payment_status && v.body.financing_status === "approved"), "all parties see same status");
+  ok(views[0].body.commission === null && views[1].body.commission, "buyer does not see commission");
+
+  // --- commission ---
+  const comId = views[2].body.commission.id;
+  ok((await call("PATCH", `/api/commissions/${comId}`, { action: "approve" }, AGT)).status === 403, "agent cannot approve own commission");
+  ok((await call("PATCH", `/api/commissions/${comId}`, { action: "set_amount", amount: 15000000 }, DEV)).status === 400, "amount change needs reason");
+  ok((await call("PATCH", `/api/commissions/${comId}`, { action: "set_amount", amount: 15000000, reason: "Kesepakatan baru" }, DEV)).body.ok, "amount changed");
+  ok((await call("PATCH", `/api/commissions/${comId}`, { action: "pay" }, DEV)).status === 409, "pay before approve blocked");
+  await call("PATCH", `/api/commissions/${comId}`, { action: "approve" }, DEV);
+  ok((await call("PATCH", `/api/commissions/${comId}`, { action: "pay" }, DEV)).body.ok, "commission paid");
+  r = await call("GET", "/api/commissions", null, AGT);
+  ok(r.body[0].status === "paid" && r.body[0].amount === 15000000 && r.body[0].history.length === 4, "commission history");
+
+  // --- finish the transaction (final payment gate) ---
+  let guard = 0;
+  while (guard++ < 20) {
+    const t = (await call("GET", `/api/tx/${tx1}`, null, DEV)).body;
+    if (t.stage === "final_payment") break;
+    const adv = await call("POST", `/api/tx/${tx1}/advance`, {}, DEV);
+    if (adv.status !== 200) throw new Error("advance failed at " + t.stage + ": " + JSON.stringify(adv.body));
+  }
+  ok((await call("POST", `/api/tx/${tx1}/advance`, {}, DEV)).status === 409, "gate: not paid off before handover");
+  r = await call("POST", `/api/tx/${tx1}/payments`, { kind: "final", amount: 795000000 }, DEV);
+  const pf2 = new FormData();
+  pf2.append("file", new Blob([Buffer.from("%PDF lunas")], { type: "application/pdf" }), "lunas.pdf");
+  await call("POST", `/api/tx/${tx1}/payments/${r.body.id}/proof`, pf2, BUY2);
+  await call("PATCH", `/api/tx/${tx1}/payments/${r.body.id}`, { action: "verify" }, DEV);
+  ok((await call("GET", `/api/tx/${tx1}`, null, BUY2)).body.payment_status === "paid_off", "paid off");
+  await call("POST", `/api/tx/${tx1}/advance`, {}, DEV);
+  r = await call("POST", `/api/tx/${tx1}/advance`, { note: "Kunci diserahkan" }, DEV);
+  ok(r.body.status === "completed" && r.body.handover_status === "done", "transaction completed");
+  ok((await call("GET", `/api/projects/${prj}`)).body.units.find((u) => u.id === u1).status === "sold", "unit sold");
+  r = await call("GET", `/api/tx/${tx1}`, null, BUY2);
+  ok(r.body.flow.every((s) => s.state === "done") && r.body.events.length > 20, "full timeline");
+
+  // --- cancel releases unit ---
+  const tx2 = both.find((x) => x.status === 200).body.id;
+  ok((await call("POST", `/api/tx/${tx2}/cancel`, { reason: "Batal" }, BUY)).status === 403, "buyer cannot cancel");
+  ok((await call("POST", `/api/tx/${tx2}/cancel`, { reason: "Pembeli mundur" }, DEV)).body.ok, "developer cancels");
+  ok((await call("GET", `/api/projects/${prj}`)).body.units.find((u) => u.id === u2).status === "available", "unit released");
+
+  // --- complaints ---
+  r = await call("POST", "/api/complaints", { subject: "Dokumen lama", body: "Verifikasi lambat", transaction_id: tx1 }, BUY2);
+  ok(r.body.status === "open" && r.body.transaction_code, "complaint created");
+  ok((await call("POST", `/api/complaints/${r.body.id}/replies`, { body: "Kami cek" }, SA)).body.ok, "admin replies");
+  ok((await call("GET", "/api/complaints", null, BUY2)).body[0].status === "in_progress", "complaint in progress");
+  ok((await call("GET", "/api/complaints", null, BUY)).body.length === 0, "complaints private");
+
+  // --- notifications ---
+  r = await call("GET", "/api/notifications", null, BUY2);
+  ok(r.body.unread > 3 && r.body.items.every((n) => n.at && n.sender), "buyer notifications");
+  await call("POST", "/api/notifications/read", {}, BUY2);
+  ok((await call("GET", "/api/notifications", null, BUY2)).body.unread === 0, "mark all read");
+
+  // --- analytics ---
+  r = await call("GET", "/api/admin/analytics", null, SA);
+  ok(r.body.completed === 1 && r.body.cancelled === 1 && r.body.users.developers === 1 && r.body.by_developer[0].label === "Dev Satu", "admin analytics");
+  ok((await call("GET", "/api/admin/analytics?city=Jakarta", null, SA)).body.total_transactions === 0, "analytics filter");
+  r = await call("GET", "/api/me/stats", null, DEV);
+  ok(r.body.projects[0].sold === 1 && r.body.commission.paid === 15000000, "developer stats");
+  ok((await call("GET", "/api/dev/agents", null, DEV)).body.length >= 1, "developer agents list");
+
+  // --- audit log ---
+  r = await call("GET", `/api/admin/audit-logs?entity=transactions&entity_id=${tx1}`, null, SA);
+  ok(r.body.some((l) => l.action === "transaction.stage_changed" && l.before && l.after && l.ip !== undefined), "audit trail for transaction");
+  ok(!JSON.stringify((await call("GET", "/api/admin/audit-logs?action=user.registered", null, SA)).body).includes("password_hash"), "audit hides password hash");
+  await call("POST", "/api/admin/admins", { email: "staf@huniaja.com", password: "stafpass123", role: "admin" }, SA);
+  r = await call("POST", "/api/admin/login", { email: "staf@huniaja.com", password: "stafpass123" });
+  const ST = { Authorization: "Bearer " + r.body.token };
+  ok((await call("GET", "/api/admin/audit-logs", null, ST)).status === 403, "normal admin cannot read audit log");
+  ok((await call("POST", "/api/admin/admins", { email: "x@huniaja.com", password: "12345678" }, ST)).status === 403, "normal admin cannot add admins");
+  ok((await call("GET", "/api/admin/analytics", null, ST)).status === 200, "normal admin sees analytics");
+  ok((await call("DELETE", "/api/admin/audit-logs")).status === 405, "audit log cannot be deleted");
+
+  // --- security ---
+  ok((await call("GET", "/api/status")).status === 401, "status list needs admin");
+  for (let i = 0; i < 10; i++) await call("POST", "/api/auth/login", { email: "korban@ex.com", password: "salah" + i });
+  ok((await call("POST", "/api/auth/login", { email: "korban@ex.com", password: "x" })).status === 429, "login brute force limited");
+  ok((await call("GET", "/api/meta")).body.stages.length === 20, "meta stages");
+  ok((await call("POST", `/api/admin/users`, { email: "s@ex.com", password: "123456" }, ST)).body.ok, "admin creates user");
+  const sid = (await call("GET", "/api/admin/users?q=s%40ex.com", null, ST)).body[0].user_id;
+  ok((await call("DELETE", `/api/admin/users/${sid}`, null, ST)).status === 403, "only super admin deletes users");
 
   server.close();
   console.log(`OK â€” ${n} checks passed`);

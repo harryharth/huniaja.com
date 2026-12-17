@@ -12,7 +12,10 @@ tidak perlu diubah. Frontend membaca alamat ini dari variabel Vercel
 - `server.js`: file utama. Langsung menyala (Hostinger mewajibkan server
   siap dalam 3 detik), lalu menyambung ke database di belakang dan mencoba lagi
   setiap 15 detik kalau gagal.
-- `app.js`: semua rute API.
+- `app.js`: rute website lama, login, admin, dan pengguna.
+- `marketplace.js`: marketplace (proyek, unit, prospek, transaksi, pembayaran,
+  dokumen, komisi, notifikasi, pesan, pengaduan, analitik, log aktivitas).
+- `API.md` dan `DATABASE.md`: dokumentasi rute dan isi database.
 - `greenpark_seed.json`: 14 listing Greenpark, dimasukkan otomatis kalau
   database masih kosong.
 - `test.js`: tes lokal dengan database tiruan (`node test.js`, tanpa npm install).
@@ -45,7 +48,7 @@ Teks halaman yang diubah dari dashboard disimpan di koleksi `site_content`
 
 ## Cara update backend
 
-1. Zip isi folder ini: `package.json`, `server.js`, `app.js`, `greenpark_seed.json`.
+1. Zip isi folder ini: `package.json`, `server.js`, `app.js`, `marketplace.js`, `greenpark_seed.json`.
 2. hPanel, lalu api.huniaja.com, lalu Penempatan, lalu Membangun ulang.
 3. Pilih "Upload file baru", pilih zip-nya, lalu klik "Simpan dan deploy ulang".
 
@@ -53,6 +56,10 @@ Setelan build: Node 22.x, package manager npm, tanpa build command,
 entry file `server.js`.
 
 ## Belum tersedia
+
+- Payment gateway, tanda tangan elektronik, email transaksi, dan WhatsApp
+  Business API (perlu akun milik Huniaja; lihat `DATABASE.md`).
+- Backup otomatis database (Atlas paket gratis tidak punya backup).
 
 - Login Google untuk pengunjung (dulu lewat layanan Emergent). Login email dan
   password tetap jalan.

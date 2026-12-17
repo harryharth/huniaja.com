@@ -1,0 +1,566 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
+  Contact, Store, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
+} from "lucide-react";
+import { LOGO_BLUE } from "../../mock";
+import { useAuth } from "../../context/AuthContext";
+import { ToastProvider, Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextArea, TextInput, useNotify } from "../admin/dashboard/ui";
+import {
+  TransactionsSection, LeadsSection, CommissionsSection, NotificationsSection, ComplaintsSection, Stat, useFetch, useUnread, BellButton,
+} from "../../components/market/Sections";
+import ProjectManager from "../../components/market/ProjectManager";
+import { FavoritTab, RiwayatTab } from "../AkunPage";
+import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
+
+/* Dashboard pembeli, agen, dan developer. Menu mengikuti peran akun; menu tersimpan di alamat (?menu=...). */
+
+const COMMON_TOP = [
+  { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
+  { id: "transaksi", label: "Transaksi", Icon: ArrowLeftRight },
+];
+const COMMON_BOTTOM = [
+  { id: "notifikasi", label: "Notifikasi", Icon: Bell },
+  { id: "bantuan", label: "Bantuan", Icon: LifeBuoy },
+  { id: "profil", label: "Profil & verifikasi", Icon: UserRound },
+];
+const ROLE_NAV = {
+  buyer: [
+    { id: "favorit", label: "Favorit", Icon: Heart },
+    { id: "bandingkan", label: "Bandingkan", Icon: Scale },
+    { id: "riwayat", label: "Riwayat pengajuan", Icon: ClipboardList },
+  ],
+  agent: [
+    { id: "katalog", label: "Katalog proyek", Icon: Store },
+    { id: "prospek", label: "Prospek", Icon: Contact },
+    { id: "pembeli", label: "Pembeli", Icon: Users },
+    { id: "komisi", label: "Komisi", Icon: Wallet },
+  ],
+  developer: [
+    { id: "proyek", label: "Proyek & unit", Icon: Building2 },
+    { id: "prospek", label: "Prospek", Icon: Contact },
+    { id: "agen", label: "Agen mitra", Icon: Users },
+    { id: "pembeli", label: "Pembeli", Icon: UserRound },
+    { id: "komisi", label: "Komisi agen", Icon: Wallet },
+    { id: "laporan", label: "Laporan", Icon: BarChart3 },
+  ],
+};
+
+function PendingBanner({ user, go }) {
+  if (user.role === "buyer" || user.status === "active") return null;
+  const st = USER_STATUS[user.status] || USER_STATUS.pending;
+  return (
+    <div className={`mb-5 flex gap-3 rounded-2xl border p-4 text-sm ${user.status === "pending" ? "border-amber-300 bg-amber-50 text-amber-900" : "border-red-200 bg-red-50 text-red-800"}`}>
+      <AlertTriangle className="w-5 h-5 shrink-0" />
+      <div>
+        <p className="font-bold">Status akun: {st.label}</p>
+        <p className="mt-0.5">
+          {user.status === "pending"
+            ? "Lengkapi profil dan unggah dokumen verifikasi. Setelah tim Huniaja memverifikasi, Anda bisa membuat proyek, booking, dan transaksi."
+            : user.status_reason || "Hubungi tim Huniaja untuk informasi lebih lanjut."}
+        </p>
+        {user.status === "pending" && (
+          <button type="button" onClick={() => go("profil")} className="mt-2 font-bold underline">Lengkapi profil</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Ringkasan ------------------------------ */
+function Overview({ user, go }) {
+  const { data: s } = useFetch(userApi, "/me/stats");
+  const { data: txs } = useFetch(userApi, "/tx");
+  if (!s) return <Loading />;
+  if (Array.isArray(s)) return <Panel><Empty title="Ringkasan belum bisa dimuat" desc="Server sedang tidak bisa dihubungi. Muat ulang halaman sebentar lagi." /></Panel>;
+  const hour = new Date().getHours();
+  const greet = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 19 ? "Selamat sore" : "Selamat malam";
+  const recent = (txs || []).slice(0, 5);
+  const role = user.role;
+  return (
+    <div>
+      <PageHeader
+        title={`${greet}, ${(user.name || "").split(" ")[0]}`}
+        desc={role === "buyer" ? "Pantau proses pembelian properti Anda di sini." : role === "agent" ? `Kode agen Anda: ${user.agent_code || "-"}` : user.company_name || "Dashboard developer"}
+        actions={role === "buyer" ? <Link to="/proyek" className="h-11 px-5 rounded-full bg-[#1C3AC6] text-white text-sm font-bold inline-flex items-center">Cari proyek</Link> : null}
+      />
+      <PendingBanner user={user} go={go} />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat label="Transaksi berjalan" value={s.active} note={`${s.total_transactions} total`} onClick={() => go("transaksi")} />
+        <Stat label="Selesai" value={s.completed} note={s.avg_days_to_complete ? `rata-rata ${s.avg_days_to_complete} hari` : ""} onClick={() => go("transaksi")} />
+        {role === "buyer" ? (
+          <>
+            <Stat label="Menunggu verifikasi bayar" value={s.pending_payment_verification} onClick={() => go("transaksi")} />
+            <Stat label="Notifikasi baru" value={s.unread_notifications} onClick={() => go("notifikasi")} />
+          </>
+        ) : (
+          <>
+            <Stat label="Prospek" value={s.leads} note={`konversi ${s.conversion_rate}%`} onClick={() => go("prospek")} />
+            <Stat label={role === "agent" ? "Komisi disetujui" : "Komisi harus dibayar"} value={rupiah((s.commission || {}).approved)} note={`potensial ${rupiah((s.commission || {}).potential)}`} onClick={() => go("komisi")} />
+          </>
+        )}
+      </div>
+      <div className="mt-4 grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-start">
+        <Panel title="Transaksi terbaru" actions={<button type="button" onClick={() => go("transaksi")} className="text-sm font-semibold text-[#1C3AC6] hover:underline">Lihat semua</button>}>
+          {recent.length === 0 ? (
+            <p className="text-sm text-slate-500">{role === "buyer" ? "Belum ada transaksi. Pilih unit di halaman proyek untuk booking." : "Belum ada transaksi."}</p>
+          ) : (
+            <ul className="-my-2 divide-y divide-slate-100">
+              {recent.map((t) => (
+                <li key={t.id}>
+                  <button type="button" onClick={() => go("transaksi", { tx: t.id })} className="w-full py-2.5 flex items-center gap-3 text-left">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">{t.project_name}, unit {t.unit_code}</p>
+                      <p className="text-[12px] text-slate-500 truncate">{t.code} · {t.stage_label}</p>
+                    </div>
+                    <Badge tone={(TX_STATUS[t.status] || {}).tone}>{(TX_STATUS[t.status] || {}).label}</Badge>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        {s.stuck && s.stuck.length > 0 ? (
+          <Panel title="Perlu perhatian" desc="Transaksi tanpa perubahan lebih dari 14 hari.">
+            <ul className="-my-2 divide-y divide-slate-100">
+              {s.stuck.map((t) => (
+                <li key={t.id}>
+                  <button type="button" onClick={() => go("transaksi", { tx: t.id })} className="w-full py-2.5 text-left">
+                    <p className="text-sm font-semibold text-slate-900">{t.code}, {t.project_name}</p>
+                    <p className="text-[12px] text-amber-700">{t.stage}, {t.days} hari</p>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ) : (
+          <Panel title="Tahap transaksi berjalan">
+            {s.by_stage.length === 0 ? <p className="text-sm text-slate-500">Tidak ada transaksi berjalan.</p> : (
+              <ul className="space-y-2">
+                {s.by_stage.map((b) => (
+                  <li key={b.key} className="flex justify-between text-sm"><span className="text-slate-600">{b.label}</span><span className="font-bold text-[#0D1650] tabular-nums">{b.count}</span></li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Profil ------------------------------ */
+const DOC_KINDS = {
+  developer: [["nib", "NIB / izin usaha"], ["akta", "Akta perusahaan"], ["npwp", "NPWP perusahaan"], ["ktp_direktur", "KTP direktur"], ["lainnya", "Lainnya"]],
+  agent: [["ktp", "KTP"], ["sertifikat", "Sertifikat agen / AREBI"], ["kartu_kantor", "Kartu kantor agensi"], ["lainnya", "Lainnya"]],
+};
+
+function Profile({ user, refresh }) {
+  const notify = useNotify();
+  const { data, reload } = useFetch(userApi, "/me/profile");
+  const [f, setF] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState("");
+
+  useEffect(() => {
+    if (data && data.user) setF({ name: data.user.name, phone: data.user.phone, developer: data.developer || {}, agent: data.agent || {} });
+  }, [data]);
+
+  if (!f) return <Loading />;
+  const role = user.role;
+  const prof = role === "developer" ? f.developer : f.agent;
+  const setP = (k) => (v) => setF((x) => ({ ...x, [role]: { ...x[role], [k]: v } }));
+  const save = async () => {
+    setBusy(true);
+    try {
+      const body = { name: f.name, phone: f.phone };
+      if (role === "developer") body.developer = f.developer;
+      if (role === "agent") body.agent = f.agent;
+      await userApi.put("/me/profile", body);
+      notify("Profil disimpan.");
+      refresh();
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const upload = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      await uploadTo(userApi, `/me/verification-docs?kind=${encodeURIComponent(kind || DOC_KINDS[role][0][0])}`, file);
+      notify("Dokumen terkirim ke tim Huniaja.");
+      reload();
+    } catch (err) {
+      notify(errText(err), "error");
+    }
+  };
+  const logoutAll = async () => {
+    await userApi.post("/auth/logout-all").catch(() => {});
+    window.location.href = "/login";
+  };
+  const st = USER_STATUS[user.status] || USER_STATUS.active;
+  const docs = (prof && prof.verification_docs) || [];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Profil & verifikasi" actions={<Badge tone={st.tone}>{st.label}</Badge>} />
+      <PendingBanner user={user} go={() => {}} />
+      <Panel title="Data akun">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Field label="Nama"><TextInput value={f.name} onChange={(v) => setF({ ...f, name: v })} /></Field>
+          <Field label="Nomor HP"><TextInput type="tel" value={f.phone} onChange={(v) => setF({ ...f, phone: v })} /></Field>
+          <Field label="Email"><TextInput value={user.email} disabled /></Field>
+          <Field label="Peran"><TextInput value={user.role_label || role} disabled /></Field>
+        </div>
+      </Panel>
+      {role === "developer" && (
+        <Panel title="Data perusahaan" desc="Rekening dipakai pembeli untuk transfer. Huniaja tidak menerima dana.">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <Field label="Nama perusahaan"><TextInput value={prof.company_name || ""} onChange={setP("company_name")} /></Field>
+            <Field label="NIB"><TextInput value={prof.nib || ""} onChange={setP("nib")} /></Field>
+            <Field label="NPWP perusahaan"><TextInput value={prof.npwp || ""} onChange={setP("npwp")} /></Field>
+            <Field label="Telepon kantor"><TextInput value={prof.phone || ""} onChange={setP("phone")} /></Field>
+            <Field label="Alamat kantor" className="md:col-span-2"><TextInput value={prof.address || ""} onChange={setP("address")} /></Field>
+            <Field label="Website"><TextInput value={prof.website || ""} onChange={setP("website")} /></Field>
+            <div />
+            <Field label="Bank"><TextInput value={prof.bank_name || ""} onChange={setP("bank_name")} /></Field>
+            <Field label="Nomor rekening"><TextInput value={prof.bank_account || ""} onChange={setP("bank_account")} /></Field>
+            <Field label="Atas nama"><TextInput value={prof.bank_holder || ""} onChange={setP("bank_holder")} /></Field>
+            <Field label="Tentang perusahaan" className="md:col-span-2"><TextArea value={prof.about || ""} onChange={setP("about")} /></Field>
+          </div>
+        </Panel>
+      )}
+      {role === "agent" && (
+        <Panel title="Data agen" desc={`Kode agen Anda: ${prof.agent_code || "-"}. Rekening dipakai developer untuk membayar komisi.`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <Field label="Kantor / agensi"><TextInput value={prof.agency || ""} onChange={setP("agency")} /></Field>
+            <Field label="Area kerja"><TextInput value={prof.area || ""} onChange={setP("area")} placeholder="Contoh: Depok, Jakarta Selatan" /></Field>
+            <Field label="Bank"><TextInput value={prof.bank_name || ""} onChange={setP("bank_name")} /></Field>
+            <Field label="Nomor rekening"><TextInput value={prof.bank_account || ""} onChange={setP("bank_account")} /></Field>
+            <Field label="Atas nama"><TextInput value={prof.bank_holder || ""} onChange={setP("bank_holder")} /></Field>
+          </div>
+        </Panel>
+      )}
+      <Button onClick={save} loading={busy}>Simpan profil</Button>
+
+      {DOC_KINDS[role] && (
+        <Panel title="Dokumen verifikasi" desc="Hanya bisa dilihat Anda dan admin Huniaja.">
+          {docs.length > 0 && (
+            <ul className="mb-4 space-y-1.5">
+              {docs.map((d) => (
+                <li key={d.id} className="flex items-center gap-2 text-sm">
+                  <FileText className="w-4 h-4 text-[#1C3AC6]" />
+                  <button type="button" className="font-semibold text-[#0D1650] hover:text-[#1C3AC6]" onClick={() => openProtected(userApi, `/verification-docs/${user.user_id}/${d.id}`).catch((e) => notify(e.message, "error"))}>
+                    {(DOC_KINDS[role].find((k) => k[0] === d.kind) || [0, d.kind])[1]}
+                  </button>
+                  <span className="text-slate-500 text-[12px]">{d.filename} · {fmtDateTime(d.at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+            <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-11 rounded-xl border border-slate-300 px-3 text-sm" aria-label="Jenis dokumen">
+              {DOC_KINDS[role].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+            <label className="h-11 px-5 rounded-full bg-[#1C3AC6] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-[#152EA3] w-fit">
+              <Upload className="w-4 h-4" /> Unggah dokumen
+              <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={upload} />
+            </label>
+          </div>
+        </Panel>
+      )}
+      <Panel title="Keamanan">
+        <p className="text-sm text-slate-600">Keluar dari semua perangkat jika Anda merasa akun dipakai orang lain.</p>
+        <Button className="mt-3" variant="outline" icon={LogOut} onClick={logoutAll}>Keluar dari semua perangkat</Button>
+      </Panel>
+    </div>
+  );
+}
+
+/* ------------------------------ Agen: katalog ------------------------------ */
+function Catalog({ user }) {
+  const notify = useNotify();
+  const { data } = useFetch(userApi, "/agent/catalog");
+  const copy = async (p) => {
+    const url = `${window.location.origin}/proyek/${p.id}?ref=${user.agent_code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      notify("Link referral disalin. Prospek dari link ini tercatat atas nama Anda.");
+    } catch (e) {
+      window.prompt("Salin link ini:", url);
+    }
+  };
+  return (
+    <div>
+      <PageHeader title="Katalog proyek" desc="Proyek dari developer terverifikasi yang terbuka untuk agen. Bagikan link referral Anda ke calon pembeli." />
+      {data === null ? <Loading /> : data.length === 0 ? (
+        <Panel><Empty title="Belum ada proyek terbuka" desc="Proyek baru muncul di sini setelah diverifikasi Huniaja." /></Panel>
+      ) : (
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {data.map((p) => (
+            <li key={p.id} className="bg-white rounded-[20px] border border-slate-200/80 p-4 flex gap-3">
+              <div className="w-24 h-20 rounded-xl overflow-hidden bg-slate-100 shrink-0">{p.images && p.images[0] && <img src={fileUrl(p.images[0])} alt="" className="w-full h-full object-cover" />}</div>
+              <div className="min-w-0 flex-1">
+                <p className="font-extrabold text-[#0D1650] truncate">{p.name}</p>
+                <p className="text-[12px] text-slate-500 truncate">{p.developer_name} · {p.location}</p>
+                <p className="text-[12px] text-slate-500">{p.unit_available} unit tersedia · mulai {p.price_from_label || "-"}</p>
+                <p className="text-[12px] font-semibold text-[#007A0C]">Komisi {p.commission_type === "percent" ? `${p.commission_value}%` : rupiah(p.commission_value)}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" icon={Copy} onClick={() => copy(p)} disabled={!user.agent_code}>Salin link referral</Button>
+                  <a href={`/proyek/${p.id}`} target="_blank" rel="noopener noreferrer" className="h-9 px-3.5 rounded-full border border-slate-300 text-[13px] font-bold inline-flex items-center gap-1.5"><ExternalLink className="w-4 h-4" /> Buka</a>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Buyers({ go }) {
+  const { data } = useFetch(userApi, "/dev/buyers");
+  return (
+    <div>
+      <PageHeader title="Pembeli" desc="Pembeli dari transaksi Anda." />
+      {data === null ? <Loading /> : data.length === 0 ? <Panel><Empty title="Belum ada pembeli" /></Panel> : (
+        <Panel>
+          <ul className="-my-2 divide-y divide-slate-100">
+            {data.map((b) => (
+              <li key={b.transaction_id} className="py-3 flex flex-wrap items-center gap-3">
+                <div className="flex-1 min-w-[200px]">
+                  <p className="font-bold text-[#0D1650]">{b.name}</p>
+                  <p className="text-[12px] text-slate-500">{[b.phone, b.email].filter(Boolean).join(" · ")}</p>
+                </div>
+                <div className="text-[13px] text-slate-600">{b.project_name}, unit {b.unit_code}<span className="block text-[12px] text-slate-500">{b.stage}</span></div>
+                <Button size="sm" variant="outline" onClick={() => go("transaksi", { tx: b.transaction_id })}>{b.transaction_code}</Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+function Agents() {
+  const { data } = useFetch(userApi, "/dev/agents");
+  return (
+    <div>
+      <PageHeader title="Agen mitra" desc="Agen yang membawa prospek atau transaksi untuk proyek Anda." />
+      {data === null ? <Loading /> : data.length === 0 ? <Panel><Empty title="Belum ada agen" desc="Aktifkan 'Buka untuk dipasarkan agen' di proyek supaya tampil di katalog agen." /></Panel> : (
+        <div className="overflow-x-auto bg-white rounded-[20px] border border-slate-200/80">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead><tr className="text-left text-[12px] text-slate-500 border-b border-slate-100"><th className="p-3">Agen</th><th>Prospek</th><th>Transaksi</th><th>Selesai</th><th className="text-right p-3">Nilai</th></tr></thead>
+            <tbody className="divide-y divide-slate-100">
+              {data.map((a) => (
+                <tr key={a.user_id}>
+                  <td className="p-3"><p className="font-bold text-[#0D1650]">{a.name}</p><p className="text-[12px] text-slate-500">{a.agent_code}{a.agency ? ` · ${a.agency}` : ""}{a.phone ? ` · ${a.phone}` : ""}</p></td>
+                  <td className="tabular-nums">{a.leads}</td><td className="tabular-nums">{a.transactions}</td><td className="tabular-nums">{a.completed}</td>
+                  <td className="p-3 text-right font-bold tabular-nums">{rupiah(a.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Report() {
+  const { data: s } = useFetch(userApi, "/me/stats");
+  if (!s) return <Loading />;
+  if (Array.isArray(s)) return <Panel><Empty title="Laporan belum bisa dimuat" /></Panel>;
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Laporan" desc="Kinerja proyek dan penjualan Anda." />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat label="Nilai transaksi" value={rupiah(s.total_value)} note="tidak termasuk yang batal" />
+        <Stat label="Nilai terjual (selesai)" value={rupiah(s.completed_value)} />
+        <Stat label="Prospek" value={s.leads} note={`konversi ${s.conversion_rate}%`} />
+        <Stat label="Agen terlibat" value={s.agents || 0} />
+      </div>
+      <Panel title="Per proyek">
+        {!s.projects || s.projects.length === 0 ? <p className="text-sm text-slate-500">Belum ada proyek.</p> : (
+          <div className="overflow-x-auto -mx-5 md:-mx-6 px-5 md:px-6">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead><tr className="text-left text-[12px] text-slate-500"><th className="py-2">Proyek</th><th>Status</th><th>Dilihat</th><th>Prospek</th><th>Unit tersedia</th><th>Terjual</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {s.projects.map((p) => (
+                  <tr key={p.id}>
+                    <td className="py-2.5 font-bold text-[#0D1650]">{p.name}</td>
+                    <td><Badge tone={(PROJECT_VERIFY[p.verification] || {}).tone}>{(PROJECT_VERIFY[p.verification] || {}).label}</Badge></td>
+                    <td className="tabular-nums">{p.views}</td><td className="tabular-nums">{p.leads}</td>
+                    <td className="tabular-nums">{p.unit_available}/{p.unit_total}</td><td className="tabular-nums">{p.sold}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+      <Panel title="Per jenis transaksi">
+        {s.by_type.length === 0 ? <p className="text-sm text-slate-500">Belum ada transaksi.</p> : (
+          <ul className="space-y-2">{s.by_type.map((t) => <li key={t.key} className="flex justify-between text-sm"><span>{t.label} ({t.count})</span><span className="font-bold tabular-nums">{rupiah(t.value)}</span></li>)}</ul>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+function UserFavorites() {
+  const { data } = useFetch(userApi, "/user/favorites");
+  return (
+    <div>
+      <PageHeader title="Favorit" desc="Properti dan proyek yang Anda simpan." />
+      <Panel><FavoritTab loading={data === null} favorites={data || []} /></Panel>
+    </div>
+  );
+}
+function UserHistory() {
+  const { data } = useFetch(userApi, "/user/submissions");
+  return (
+    <div>
+      <PageHeader title="Riwayat pengajuan" desc="Konsultasi, pesan, dan formulir yang pernah Anda kirim." />
+      <Panel><RiwayatTab loading={data === null} submissions={data || []} /></Panel>
+    </div>
+  );
+}
+
+/* ------------------------------ kerangka ------------------------------ */
+function Dashboard({ user, refresh, logout }) {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [drawer, setDrawer] = useState(false);
+  const unread = useUnread(userApi);
+  const nav = [...COMMON_TOP, ...(ROLE_NAV[user.role] || []), ...COMMON_BOTTOM];
+  const menu = nav.some((n) => n.id === params.get("menu")) ? params.get("menu") : "home";
+  const txId = params.get("tx") || "";
+  const devProjects = useFetch(userApi, user.role === "developer" ? "/dev/projects" : user.role === "agent" ? "/agent/catalog" : "/projects");
+  const myTx = useFetch(userApi, "/tx");
+
+  const go = useCallback(
+    (id, extra = {}) => {
+      if (id === "bandingkan") return navigate("/bandingkan");
+      const next = { menu: id };
+      if (extra.tx) next.tx = extra.tx;
+      setParams(next);
+      setDrawer(false);
+      window.scrollTo(0, 0);
+    },
+    [setParams, navigate]
+  );
+  const goLink = (link) => {
+    if (link.startsWith("/dashboard")) {
+      const u = new URL(link, window.location.origin);
+      setParams(Object.fromEntries(u.searchParams.entries()));
+      window.scrollTo(0, 0);
+    } else navigate(link);
+  };
+  const doLogout = async () => {
+    await logout();
+    navigate("/", { replace: true });
+  };
+
+  let body;
+  if (menu === "home") body = <Overview user={user} go={go} />;
+  else if (menu === "transaksi")
+    body = <TransactionsSection api={userApi} txId={txId} tab={params.get("tab") || ""} openTx={(id) => go("transaksi", { tx: id })} />;
+  else if (menu === "notifikasi") body = <NotificationsSection api={userApi} go={goLink} />;
+  else if (menu === "bantuan") body = <ComplaintsSection api={userApi} transactions={myTx.data || []} />;
+  else if (menu === "profil") body = <Profile user={user} refresh={refresh} />;
+  else if (menu === "favorit") body = <UserFavorites />;
+  else if (menu === "riwayat") body = <UserHistory />;
+  else if (menu === "katalog") body = <Catalog user={user} />;
+  else if (menu === "prospek") body = <LeadsSection api={userApi} role={user.role} projects={(devProjects.data || []).filter((p) => user.role !== "developer" || p.verification === "verified")} />;
+  else if (menu === "pembeli") body = <Buyers go={go} />;
+  else if (menu === "komisi") body = <CommissionsSection api={userApi} role={user.role} />;
+  else if (menu === "agen") body = <Agents />;
+  else if (menu === "laporan") body = <Report />;
+  else if (menu === "proyek")
+    body = <ProjectManager api={userApi} canCreate={user.status === "active"} pendingNote={<PendingBanner user={user} go={go} />} />;
+
+  const navList = (
+    <nav className="space-y-0.5">
+      {nav.map(({ id, label, Icon }) => {
+        const on = id === menu;
+        return (
+          <button key={id} type="button" onClick={() => go(id)} aria-current={on ? "page" : undefined}
+            className={`w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition ${on ? "bg-[#1C3AC6] text-white shadow-[0_8px_18px_-10px_rgba(28,58,198,0.8)]" : "text-slate-600 hover:bg-[#1C3AC6]/[0.06] hover:text-[#0D1650]"}`}>
+            <Icon className="w-[18px] h-[18px]" />
+            <span className="flex-1 text-left">{label}</span>
+            {id === "notifikasi" && unread > 0 && (
+              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#1C3AC6]" : "bg-red-600 text-white"}`}>{unread}</span>
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
+  const footer = (
+    <div className="space-y-1 pt-3 border-t border-slate-200">
+      <Link to="/" className="h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"><ExternalLink className="w-[18px] h-[18px]" /> Ke website</Link>
+      <button type="button" onClick={doLogout} className="w-full h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"><LogOut className="w-[18px] h-[18px]" /> Keluar</button>
+      <p className="px-3 pt-2 text-[12px] text-slate-400 truncate">{user.email}</p>
+    </div>
+  );
+  const roleTag = (
+    <span className="ml-1 mt-0.5 rounded-full bg-[#1C3AC6]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#1C3AC6]">{user.role_label || user.role}</span>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
+      <aside className="hidden lg:flex fixed inset-y-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(13,22,80,0.4)] flex-col px-3 py-5 z-20">
+        <Link to="/" className="px-3 mb-6 flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-7 w-auto" />{roleTag}</Link>
+        <div className="flex-1 overflow-y-auto">{navList}</div>
+        {footer}
+      </aside>
+      <header className="lg:hidden sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
+        <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu" className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#0D1650] hover:border-[#1C3AC6]"><Menu className="w-5 h-5" /></button>
+        <img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />
+        <span className="ml-auto" />
+        <BellButton count={unread} onClick={() => go("notifikasi")} />
+      </header>
+      {drawer && (
+        <div className="lg:hidden fixed inset-0 z-40">
+          <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-[#0A1033]/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-y-2 left-2 w-72 max-w-[85%] bg-white rounded-[24px] shadow-2xl flex flex-col px-3 py-4">
+            <div className="flex items-center justify-between px-3 mb-5">
+              <span className="flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />{roleTag}</span>
+              <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto">{navList}</div>
+            {footer}
+          </div>
+        </div>
+      )}
+      <main className="lg:pl-[264px]">
+        <div className="hidden lg:flex max-w-6xl mx-auto px-8 pt-6 justify-end items-center gap-3">
+          {user.status === "active" && user.role !== "buyer" && <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#007A0C]"><ShieldCheck className="w-4 h-4" /> Terverifikasi</span>}
+          <BellButton count={unread} onClick={() => go("notifikasi")} />
+        </div>
+        <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 lg:pt-2 pb-28 lg:pb-10">{body}</div>
+      </main>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  const { user, loading, refresh, logout } = useAuth();
+  if (loading)
+    return (
+      <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center"><Loader2 className="w-8 h-8 text-[#1C3AC6] animate-spin" /></div>
+    );
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} replace />;
+  return (
+    <ToastProvider>
+      <Dashboard user={user} refresh={refresh} logout={logout} />
+    </ToastProvider>
+  );
+}

@@ -1,0 +1,336 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { MapPin, ShieldCheck, Heart, Scale, Video, Map as MapIcon, Check, X, Loader2, BadgeCheck } from "lucide-react";
+import { PageShell, Container, btn } from "../../components/site/ui";
+import { useAuth } from "../../context/AuthContext";
+import { userApi, rupiah, fileUrl, rememberRef, installment, errText, UNIT_STATUS, TX_TYPES } from "../../lib/market";
+import { toggleCompare, useCompare, CompareBar } from "./ProjectsPage";
+
+/* Halaman proyek: unit & ketersediaan, simulasi cicilan, daftar minat, booking. */
+
+const tone = { green: "bg-[#00B512]/10 text-[#007A0C]", amber: "bg-amber-100 text-amber-800", blue: "bg-[#1C3AC6]/10 text-[#1C3AC6]", slate: "bg-slate-100 text-slate-500" };
+const field = "w-full h-11 rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15";
+
+function Simulator({ price }) {
+  const [dp, setDp] = useState(10);
+  const [years, setYears] = useState(15);
+  const [rate, setRate] = useState(7.5);
+  const loan = price * (1 - dp / 100);
+  const monthly = installment(loan, rate, years);
+  return (
+    <div className="rounded-[24px] bg-white border border-slate-200/80 p-5 md:p-6">
+      <h3 className="text-[17px] font-extrabold text-[#0D1650]">Simulasi cicilan KPR</h3>
+      <p className="text-[13px] text-slate-500 mt-0.5">Perkiraan dengan bunga tetap. Angka akhir mengikuti bank.</p>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <label className="text-[12px] font-semibold text-slate-600">DP (%)<input type="number" min="0" max="90" value={dp} onChange={(e) => setDp(Math.min(90, Math.max(0, Number(e.target.value))))} className={`${field} mt-1`} /></label>
+        <label className="text-[12px] font-semibold text-slate-600">Tenor (thn)<input type="number" min="1" max="30" value={years} onChange={(e) => setYears(Math.min(30, Math.max(1, Number(e.target.value))))} className={`${field} mt-1`} /></label>
+        <label className="text-[12px] font-semibold text-slate-600">Bunga (%)<input type="number" step="0.1" min="0" max="20" value={rate} onChange={(e) => setRate(Number(e.target.value))} className={`${field} mt-1`} /></label>
+      </div>
+      <div className="mt-4 rounded-2xl hj-dark-panel text-white p-4">
+        <p className="text-[12px] text-white/70">Cicilan per bulan sekitar</p>
+        <p className="text-[26px] font-extrabold tabular-nums">{rupiah(monthly)}</p>
+        <p className="text-[12px] text-white/70 mt-1">DP {rupiah(price * dp / 100)}, pinjaman {rupiah(loan)}</p>
+      </div>
+    </div>
+  );
+}
+
+function BookingDialog({ project, unit, user, refCode, onClose }) {
+  const navigate = useNavigate();
+  const [type, setType] = useState((project.payment_methods || ["kpr"])[0] || "kpr");
+  const [buyer, setBuyer] = useState({ buyer_name: "", buyer_email: "", buyer_phone: "" });
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const forOther = user.role !== "buyer";
+  const pending = user.role !== "buyer" && user.status !== "active";
+
+  const submit = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      const { data } = await userApi.post("/tx", { unit_id: unit.id, type, note, ref: refCode, ...(forOther ? buyer : {}) });
+      navigate(`/dashboard?menu=transaksi&tx=${data.id}`);
+    } catch (e) {
+      setErr(errText(e, "Booking gagal. Coba lagi."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Booking unit">
+      <button type="button" aria-label="Tutup" onClick={onClose} className="absolute inset-0 bg-[#0A1033]/50 backdrop-blur-[2px]" />
+      <div className="relative w-full sm:max-w-lg bg-white rounded-t-[28px] sm:rounded-[28px] p-6 md:p-7 max-h-[92vh] overflow-y-auto">
+        <button type="button" onClick={onClose} aria-label="Tutup" className="absolute right-4 top-4 w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center"><X className="w-5 h-5" /></button>
+        <p className="text-[13px] font-semibold text-slate-500">{project.name}</p>
+        <h2 className="text-[22px] font-extrabold text-[#0D1650]">Booking unit {unit.code}</h2>
+        <p className="mt-1 text-[#1C3AC6] font-extrabold text-lg tabular-nums">{unit.price_label}</p>
+        {pending ? (
+          <p className="mt-5 rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">Akun Anda masih menunggu verifikasi tim Huniaja, jadi belum bisa membuat booking.</p>
+        ) : (
+          <div className="mt-5 space-y-4">
+            <label className="block text-[13px] font-semibold text-slate-700">Cara pembayaran
+              <select value={type} onChange={(e) => setType(e.target.value)} className={`${field} mt-1.5`}>
+                {TX_TYPES.filter((t) => !project.payment_methods || !project.payment_methods.length || project.payment_methods.includes(t.value)).map((t) => (
+                  <option key={t.value} value={t.value}>{t.label}</option>
+                ))}
+              </select>
+            </label>
+            {forOther && (
+              <div className="space-y-3 rounded-2xl bg-slate-50 p-4">
+                <p className="text-[13px] font-bold text-[#0D1650]">Data pembeli</p>
+                <input className={field} placeholder="Nama pembeli" value={buyer.buyer_name} onChange={(e) => setBuyer({ ...buyer, buyer_name: e.target.value })} />
+                <input className={field} type="email" placeholder="Email pembeli" value={buyer.buyer_email} onChange={(e) => setBuyer({ ...buyer, buyer_email: e.target.value })} />
+                <input className={field} type="tel" placeholder="Nomor HP pembeli" value={buyer.buyer_phone} onChange={(e) => setBuyer({ ...buyer, buyer_phone: e.target.value })} />
+                <p className="text-[12px] text-slate-500">Pembeli bisa memantau transaksi setelah mendaftar dengan email yang sama.</p>
+              </div>
+            )}
+            <label className="block text-[13px] font-semibold text-slate-700">Catatan (opsional)
+              <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} h-auto py-2.5 mt-1.5`} />
+            </label>
+            <div className="rounded-2xl border border-slate-200 p-4 text-[13px] text-slate-600 leading-relaxed">
+              Unit langsung dikunci untuk Anda. Developer akan mengonfirmasi booking dan mengirim tagihan booking fee
+              {project.booking_fee ? ` (${rupiah(project.booking_fee)})` : ""}. Pembayaran ke rekening developer, bukan ke Huniaja.
+            </div>
+            {err && <p className="text-sm font-semibold text-red-600" role="alert">{err}</p>}
+            <button type="button" onClick={submit} disabled={busy} className={`${btn.primary} w-full disabled:opacity-60`}>
+              {busy && <Loader2 className="w-4 h-4 animate-spin" />} Booking sekarang
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ProjectDetailPage() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const [p, setP] = useState(null);
+  const [missing, setMissing] = useState(false);
+  const [photo, setPhoto] = useState(0);
+  const [onlyAvail, setOnlyAvail] = useState(true);
+  const [booking, setBooking] = useState(null);
+  const [lead, setLead] = useState({ name: "", phone: "", email: "", note: "", consent: false });
+  const [leadState, setLeadState] = useState("");
+  const [fav, setFav] = useState(false);
+  const [refAgent, setRefAgent] = useState(null);
+  const compare = useCompare();
+  const refCode = useMemo(() => rememberRef(), []);
+
+  const load = () =>
+    userApi
+      .get(`/projects/${id}`)
+      .then((r) => setP(r.data))
+      .catch(() => setMissing(true));
+
+  useEffect(() => {
+    load();
+    if (refCode) userApi.get(`/agents/${refCode}`).then((r) => setRefAgent(r.data)).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  useEffect(() => {
+    if (user) userApi.get("/user/favorites").then((r) => setFav((r.data || []).some((x) => x.id === id))).catch(() => {});
+  }, [user, id]);
+
+  // Stock changes often: refresh unit status every 20 seconds while the page is open.
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!document.hidden) userApi.get(`/projects/${id}`).then((r) => setP(r.data)).catch(() => {});
+    }, 20000);
+    return () => clearInterval(t);
+  }, [id]);
+
+  const toggleFav = async () => {
+    if (!user) return (window.location.href = `/login?next=/proyek/${id}`);
+    const { data } = await userApi.post(`/user/favorites/${id}`);
+    setFav(data.favorited);
+  };
+
+  const sendLead = async (e) => {
+    e.preventDefault();
+    setLeadState("sending");
+    try {
+      await userApi.post(`/projects/${id}/leads`, { ...lead, ref: refCode });
+      setLeadState("sent");
+    } catch (err) {
+      setLeadState(errText(err, "Gagal mengirim. Coba lagi."));
+    }
+  };
+
+  if (missing)
+    return (
+      <PageShell>
+        <Container className="py-24 text-center">
+          <h1 className="text-2xl font-extrabold text-[#0D1650]">Proyek tidak ditemukan</h1>
+          <p className="mt-2 text-slate-500">Mungkin sudah tidak dipasarkan atau sedang ditinjau.</p>
+          <Link to="/proyek" className={`${btn.primary} mt-6`}>Lihat proyek lain</Link>
+        </Container>
+      </PageShell>
+    );
+  if (!p)
+    return (
+      <PageShell>
+        <div className="py-32 flex justify-center text-slate-400"><Loader2 className="w-7 h-7 animate-spin" /></div>
+      </PageShell>
+    );
+
+  const images = (p.images || []).map(fileUrl);
+  const units = p.units.filter((u) => !onlyAvail || u.status === "available");
+  const startBooking = (u) => {
+    if (!user) return (window.location.href = `/login?next=/proyek/${id}`);
+    setBooking(u);
+  };
+
+  return (
+    <PageShell>
+      <section className="hj-dots border-b border-slate-200/70">
+        <Container className="py-8 md:py-12">
+          <Link to="/proyek" className="text-[13px] font-semibold text-slate-500 hover:text-[#1C3AC6]">← Semua proyek</Link>
+          {refAgent && (
+            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[13px] text-[#0D1650]">
+              <BadgeCheck className="w-4 h-4 text-[#00B512]" /> Dibantu agen <b>{refAgent.name}</b>{refAgent.agency ? `, ${refAgent.agency}` : ""}
+            </p>
+          )}
+          <div className="mt-4 grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6 lg:gap-10 items-start">
+            <div>
+              <div className="rounded-[28px] overflow-hidden bg-slate-200 aspect-[16/10]">
+                {images[photo] ? <img src={images[photo]} alt={p.name} className="w-full h-full object-cover" /> : null}
+              </div>
+              {images.length > 1 && (
+                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                  {images.map((src, i) => (
+                    <button key={src} type="button" onClick={() => setPhoto(i)} className={`shrink-0 w-20 h-14 rounded-xl overflow-hidden border-2 ${i === photo ? "border-[#1C3AC6]" : "border-transparent"}`}>
+                      <img src={src} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div>
+              <p className="text-[13px] font-semibold text-slate-600 inline-flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-[#00B512]" /> {p.developer_name}, developer terverifikasi</p>
+              <h1 className="hj-display mt-2 text-[30px] md:text-[44px] font-extrabold text-[#0D1650]">{p.name}</h1>
+              <p className="mt-2 text-slate-600 inline-flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {p.location}</p>
+              <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2">
+                <div>
+                  <p className="text-[12px] text-slate-500">Harga mulai</p>
+                  <p className="text-[28px] font-extrabold text-[#1C3AC6] tabular-nums">{p.price_from ? rupiah(p.price_from) : "-"}</p>
+                </div>
+                <p className="text-sm font-semibold text-[#0D1650] pb-1.5">{p.unit_available} dari {p.unit_total} unit tersedia</p>
+              </div>
+              {p.promo && <p className="mt-4 rounded-2xl bg-[#00B512]/10 text-[#065F0D] text-sm font-semibold px-4 py-3">{p.promo}</p>}
+              <div className="mt-5 flex flex-wrap gap-2">
+                <a href="#unit" className={btn.primary}>Pilih unit</a>
+                <button type="button" onClick={toggleFav} className={btn.outline} aria-pressed={fav}>
+                  <Heart className={`w-4 h-4 ${fav ? "fill-red-500 text-red-500" : ""}`} /> {fav ? "Tersimpan" : "Simpan"}
+                </button>
+                <button type="button" onClick={() => toggleCompare(p.id)} className={btn.outline} aria-pressed={compare.includes(p.id)}>
+                  <Scale className="w-4 h-4" /> {compare.includes(p.id) ? "Dibandingkan" : "Bandingkan"}
+                </button>
+              </div>
+              <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-2xl bg-white border border-slate-200 p-3"><dt className="text-[12px] text-slate-500">Legalitas</dt><dd className="font-bold text-[#0D1650]">{p.legal || "-"}</dd></div>
+                <div className="rounded-2xl bg-white border border-slate-200 p-3"><dt className="text-[12px] text-slate-500">Pembayaran</dt><dd className="font-bold text-[#0D1650]">{(p.payment_methods || []).map((m) => (TX_TYPES.find((t) => t.value === m) || {}).label).join(", ")}</dd></div>
+              </dl>
+              <div className="mt-4 flex flex-wrap gap-4 text-[13px] font-semibold">
+                {p.map_url && <a href={p.map_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#1C3AC6] hover:underline"><MapIcon className="w-4 h-4" /> Lihat peta</a>}
+                {p.video_url && <a href={p.video_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#1C3AC6] hover:underline"><Video className="w-4 h-4" /> Video</a>}
+                {p.tour_url && <a href={p.tour_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#1C3AC6] hover:underline"><Video className="w-4 h-4" /> Virtual tour</a>}
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <Container className="py-10 md:py-14 grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-8 lg:gap-10 items-start">
+        <div className="space-y-10 min-w-0">
+          <section id="unit" className="scroll-mt-24">
+            <div className="flex items-end justify-between gap-3 flex-wrap">
+              <div>
+                <h2 className="text-[24px] md:text-[30px] font-extrabold text-[#0D1650] tracking-[-0.02em]">Unit & ketersediaan</h2>
+                <p className="text-sm text-slate-500 mt-1">Status diperbarui otomatis. Unit yang sedang dipesan tidak bisa dibooking orang lain.</p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" checked={onlyAvail} onChange={(e) => setOnlyAvail(e.target.checked)} className="w-4 h-4 accent-[#1C3AC6]" /> Hanya yang tersedia
+              </label>
+            </div>
+            {units.length === 0 ? (
+              <p className="mt-6 rounded-2xl bg-slate-50 p-6 text-center text-slate-500">Belum ada unit tersedia saat ini.</p>
+            ) : (
+              <ul className="mt-5 divide-y divide-slate-200 rounded-[24px] border border-slate-200 bg-white overflow-hidden">
+                {units.map((u) => {
+                  const st = UNIT_STATUS[u.status] || UNIT_STATUS.unavailable;
+                  return (
+                    <li key={u.id} className="p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-extrabold text-[#0D1650]">Unit {u.code} {u.type && <span className="font-semibold text-slate-500">· {u.type}</span>}</p>
+                        <p className="text-[13px] text-slate-500 mt-0.5">
+                          {[u.lt && `LT ${u.lt} m²`, u.lb && `LB ${u.lb} m²`, u.kt && `${u.kt} KT`, u.km && `${u.km} KM`, u.facing && `Hadap ${u.facing}`].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                      <p className="font-extrabold text-[#1C3AC6] tabular-nums">{u.price_label}</p>
+                      <span className={`text-[12px] font-bold rounded-full px-2.5 py-1 w-fit ${tone[st.tone]}`}>{st.label}</span>
+                      {u.status === "available" && (
+                        <button type="button" onClick={() => startBooking(u)} className="h-10 px-5 rounded-full bg-[#1C3AC6] text-white text-sm font-bold hover:bg-[#152EA3]">Booking</button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {p.description && (
+            <section>
+              <h2 className="text-[22px] font-extrabold text-[#0D1650]">Tentang proyek</h2>
+              <p className="mt-3 text-slate-600 leading-relaxed whitespace-pre-line">{p.description}</p>
+            </section>
+          )}
+          {p.facilities && p.facilities.length > 0 && (
+            <section>
+              <h2 className="text-[22px] font-extrabold text-[#0D1650]">Fasilitas</h2>
+              <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {p.facilities.map((f) => (
+                  <li key={f} className="flex items-center gap-2 text-slate-700"><Check className="w-4 h-4 text-[#00B512]" /> {f}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {p.specification && (
+            <section>
+              <h2 className="text-[22px] font-extrabold text-[#0D1650]">Spesifikasi bangunan</h2>
+              <p className="mt-3 text-slate-600 leading-relaxed whitespace-pre-line">{p.specification}</p>
+            </section>
+          )}
+        </div>
+
+        <aside className="space-y-5 lg:sticky lg:top-24">
+          <Simulator price={p.price_from || 0} />
+          <form onSubmit={sendLead} className="rounded-[24px] bg-white border border-slate-200/80 p-5 md:p-6 space-y-3">
+            <h3 className="text-[17px] font-extrabold text-[#0D1650]">Tanya atau jadwalkan survei</h3>
+            {leadState === "sent" ? (
+              <p className="rounded-2xl bg-[#00B512]/10 text-[#065F0D] p-4 text-sm font-semibold">Terima kasih. Tim {refAgent ? "agen" : "developer"} akan menghubungi Anda.</p>
+            ) : (
+              <>
+                <input required className={field} placeholder="Nama" value={lead.name} onChange={(e) => setLead({ ...lead, name: e.target.value })} />
+                <input required className={field} type="tel" placeholder="Nomor HP / WhatsApp" value={lead.phone} onChange={(e) => setLead({ ...lead, phone: e.target.value })} />
+                <input className={field} type="email" placeholder="Email (opsional)" value={lead.email} onChange={(e) => setLead({ ...lead, email: e.target.value })} />
+                <textarea rows={2} className={`${field} h-auto py-2.5`} placeholder="Pertanyaan atau jadwal survei" value={lead.note} onChange={(e) => setLead({ ...lead, note: e.target.value })} />
+                <label className="flex items-start gap-2 text-[12px] text-slate-600 cursor-pointer">
+                  <input type="checkbox" checked={lead.consent} onChange={(e) => setLead({ ...lead, consent: e.target.checked })} className="mt-0.5 w-4 h-4 accent-[#1C3AC6]" />
+                  <span>Saya setuju data ini dibagikan ke developer{refAgent ? " dan agen" : ""} untuk dihubungi, sesuai <Link to="/kebijakan-privasi" className="text-[#1C3AC6] font-semibold">Kebijakan Privasi</Link>.</span>
+                </label>
+                {leadState && leadState !== "sending" && <p className="text-sm text-red-600 font-semibold" role="alert">{leadState}</p>}
+                <button type="submit" disabled={leadState === "sending" || !lead.consent} className={`${btn.primary} w-full disabled:opacity-50`}>Kirim</button>
+              </>
+            )}
+          </form>
+        </aside>
+      </Container>
+      {booking && user && <BookingDialog project={p} unit={booking} user={user} refCode={refCode} onClose={() => { setBooking(null); load(); }} />}
+      <CompareBar />
+    </PageShell>
+  );
+}
