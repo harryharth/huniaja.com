@@ -86,3 +86,29 @@ Tidak ada saldo, dompet, atau rekening penampung: Huniaja tidak memegang dana.
 - Tanda tangan elektronik (Privy / VIDA / PrivyID): dokumen ditandatangani di notaris lalu diunggah.
 - Email transaksi: notifikasi hanya di dalam website.
 - WhatsApp Business API: tombol WhatsApp membuka chat biasa.
+
+## Phase 2 (marketplace & listing)
+
+Tabel di spesifikasi dipetakan ke koleksi yang sudah ada agar tidak ada data ganda:
+
+| Spesifikasi | Koleksi MongoDB |
+|---|---|
+| property_projects / developer_projects | `projects` (+ field `category`, `slug`, `featured`, `brochure_url`, `marketing_materials`) |
+| property_units | `property_units` (+ `specification`) |
+| property_media | `projects.images` |
+| property_facilities | `projects.facilities` |
+| property_locations | `projects.location`, `city`, `address`, `map_url` |
+| wishlists / wishlist_items | `user_favorites` (proyek dan listing) |
+
+Koleksi baru:
+
+| Koleksi | Isi | Indeks |
+|---|---|---|
+| `property_categories` | id, slug (unik, tetap), name, description, active, order | slug unik, id unik |
+| `property_documents` | dokumen legal proyek (privat), status uploaded/verified/rejected, alasan, pemeriksa | id unik, project_id |
+| `property_prices` | riwayat harga unit: old_price, new_price, by, note, at | unit_id+at, project_id |
+| `property_availability` | riwayat status unit: from, to, by, note, transaction_id, at | unit_id+at, project_id |
+| `agent_developer_partnerships` | proyek yang dipasarkan agen (status active/removed) | agent_id+project_id unik |
+| `agent_referrals` | klik link referral per agen/proyek/hari | agent_id+project_id+day unik |
+
+Migrasi: tidak perlu skrip. Kategori bawaan dibuat otomatis saat pertama dibaca; indeks dibuat saat server mulai. Proyek lama tanpa `category` tetap tampil; kategorinya diturunkan dari `property_type`, tetapi proyek baru wajib memilih kategori sebelum diverifikasi.
