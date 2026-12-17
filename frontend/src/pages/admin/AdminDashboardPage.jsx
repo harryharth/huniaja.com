@@ -16,6 +16,14 @@ import {
   Plus,
   ChevronRight,
   AlertTriangle,
+  UserCheck,
+  Building2,
+  ArrowLeftRight,
+  Wallet,
+  LifeBuoy,
+  BarChart3,
+  ScrollText,
+  Bell,
 } from "lucide-react";
 import { adminApi, getToken, clearToken } from "./adminApi";
 import { LOGO_BLUE } from "../../mock";
@@ -26,17 +34,28 @@ import PropertiesSection from "./dashboard/PropertiesSection";
 import SubmissionsSection, { STATUS, TYPE_LABEL, fmtDate, nameOf } from "./dashboard/SubmissionsSection";
 import ArticlesSection from "./dashboard/ArticlesSection";
 import AccountSection from "./dashboard/AccountSection";
+import { UsersSection, AnalyticsSection, AuditLogSection } from "./dashboard/MarketAdmin";
+import ProjectManager from "../../components/market/ProjectManager";
+import { TransactionsSection, CommissionsSection, ComplaintsSection, NotificationsSection, useUnread, BellButton } from "../../components/market/Sections";
 
 /* Dashboard admin Huniaja. Menu disimpan di alamat (?menu=...) supaya tetap di tempat saat halaman dimuat ulang. */
 
 const NAV = [
   { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
-  { id: "submissions", label: "Pengajuan", Icon: Inbox },
+  { id: "users", label: "Pengguna & verifikasi", Icon: UserCheck, group: "Marketplace" },
+  { id: "projects", label: "Proyek developer", Icon: Building2 },
+  { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight },
+  { id: "commissions", label: "Komisi", Icon: Wallet },
+  { id: "complaints", label: "Pengaduan", Icon: LifeBuoy },
+  { id: "analytics", label: "Analitik", Icon: BarChart3 },
+  { id: "notifications", label: "Notifikasi", Icon: Bell },
+  { id: "submissions", label: "Pengajuan", Icon: Inbox, group: "Website" },
   { id: "properties", label: "Properti", Icon: Home },
   { id: "banner", label: "Banner beranda", Icon: GalleryHorizontalEnd },
   { id: "articles", label: "Artikel", Icon: Newspaper },
   { id: "content", label: "Konten halaman", Icon: FileText },
   { id: "settings", label: "Pengaturan", Icon: Settings },
+  { id: "audit", label: "Log aktivitas", Icon: ScrollText, superOnly: true },
   { id: "account", label: "Akun admin", Icon: Users },
 ];
 
@@ -279,6 +298,7 @@ function Dashboard() {
       dirty.current = false;
       const next = { menu: id };
       if (extra.page) next.page = extra.page;
+      if (extra.tx) next.tx = extra.tx;
       setStartNew(extra.new ? id : "");
       setParams(next);
       setDrawer(false);
@@ -298,6 +318,19 @@ function Dashboard() {
   };
 
   const newSubs = subs.items.filter((s) => s.status === "new").length;
+  const unread = useUnread(adminApi);
+  const isSuper = !me || me.role === "super_admin";
+  const goLink = (link) => {
+    if (link.startsWith("/admin/dashboard")) {
+      const u = new URL(link, window.location.origin);
+      setParams(Object.fromEntries(u.searchParams.entries()));
+      window.scrollTo(0, 0);
+    } else if (link.startsWith("/dashboard")) {
+      // Links written for users point at a transaction; open it here.
+      const u = new URL(link, window.location.origin);
+      go("transactions", { tx: u.searchParams.get("tx") || "" });
+    } else navigate(link);
+  };
   const propsForPicker = useMemo(() => props.items, [props.items]);
 
   let body;
@@ -340,13 +373,24 @@ function Dashboard() {
         <ContentEditor schema={SETTINGS} store={store} setStore={setStore} path="/kontak" onDirtyChange={setDirty} />
       </div>
     );
+  else if (menu === "users") body = <UsersSection />;
+  else if (menu === "projects") body = <ProjectManager api={adminApi} admin />;
+  else if (menu === "transactions")
+    body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
+  else if (menu === "commissions") body = <CommissionsSection api={adminApi} role="admin" />;
+  else if (menu === "complaints") body = <ComplaintsSection api={adminApi} admin />;
+  else if (menu === "analytics") body = <AnalyticsSection />;
+  else if (menu === "notifications") body = <NotificationsSection api={adminApi} go={goLink} />;
+  else if (menu === "audit") body = isSuper ? <AuditLogSection /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka log aktivitas.</p></Panel>;
   else body = <AccountSection />;
 
   const navList = (
     <nav className="space-y-0.5">
-      {NAV.map(({ id, label, Icon }) => {
+      {NAV.filter((n) => !n.superOnly || isSuper).map(({ id, label, Icon, group }) => {
         const on = id === menu;
         return (
+          <React.Fragment key={id}>
+          {group && <p className="px-3.5 pt-4 pb-1 text-[11px] font-bold text-slate-400">{group}</p>}
           <button
             key={id}
             type="button"
@@ -363,7 +407,13 @@ function Dashboard() {
                 {newSubs}
               </span>
             )}
+            {id === "notifications" && unread > 0 && (
+              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#1C3AC6]" : "bg-red-600 text-white"}`}>
+                {unread}
+              </span>
+            )}
           </button>
+          </React.Fragment>
         );
       })}
     </nav>
@@ -400,7 +450,8 @@ function Dashboard() {
             <Menu className="w-5 h-5" />
           </button>
           <img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />
-          <span className="ml-auto rounded-full bg-[#1C3AC6]/[0.08] px-3 py-1 text-[13px] font-bold text-[#1C3AC6]">{(NAV.find((n) => n.id === menu) || NAV[0]).label}</span>
+          <span className="ml-auto" />
+          <BellButton count={unread} onClick={() => go("notifications")} />
         </header>
         {drawer && (
           <div className="lg:hidden fixed inset-0 z-40">
