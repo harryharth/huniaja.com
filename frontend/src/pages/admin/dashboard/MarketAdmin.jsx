@@ -71,7 +71,7 @@ export function UsersSection() {
               <li key={u.user_id} className="bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5">
                 <div className="flex flex-wrap items-start gap-3">
                   <button type="button" onClick={() => { setOpen(isOpen ? "" : u.user_id); setReason(""); }} className="flex-1 min-w-[220px] text-left">
-                    <p className="font-extrabold text-[#0D1650]">{u.name || u.email}</p>
+                    <p className="font-extrabold text-[#101828]">{u.name || u.email}</p>
                     <p className="text-[12px] text-slate-500">{u.email}{u.phone ? ` · ${u.phone}` : ""} · daftar {fmtDateTime(u.created_at)}</p>
                     {u.developer && <p className="text-[12px] text-slate-600">{u.developer.company_name}</p>}
                     {u.agent && <p className="text-[12px] text-slate-600">{u.agent.agent_code}{u.agent.agency ? ` · ${u.agent.agency}` : ""}</p>}
@@ -94,7 +94,7 @@ export function UsersSection() {
                         {Object.entries(prof)
                           .filter(([k, v]) => v && typeof v !== "object" && !["id", "user_id", "created_at", "updated_at"].includes(k))
                           .map(([k, v]) => (
-                            <div key={k} className="flex gap-2"><dt className="text-slate-500 shrink-0">{fieldLabel(k)}:</dt><dd className="text-[#0D1650] font-semibold break-all">{String(v)}</dd></div>
+                            <div key={k} className="flex gap-2"><dt className="text-slate-500 shrink-0">{fieldLabel(k)}:</dt><dd className="text-[#101828] font-semibold break-all">{String(v)}</dd></div>
                           ))}
                       </dl>
                     )}
@@ -136,11 +136,11 @@ function Breakdown({ title, rows, total }) {
           {rows.slice(0, 10).map((r) => (
             <li key={r.key}>
               <div className="flex justify-between gap-3 text-sm">
-                <span className="truncate text-[#0D1650] font-semibold">{r.label}</span>
+                <span className="truncate text-[#101828] font-semibold">{r.label}</span>
                 <span className="tabular-nums text-slate-600 shrink-0">{r.count} trx · {shortRupiah(r.value)}</span>
               </div>
               <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-[#1C3AC6] rounded-full" style={{ width: `${total ? Math.max(2, (r.value / total) * 100) : 0}%` }} />
+                <div className="h-full bg-[#001DF3] rounded-full" style={{ width: `${total ? Math.max(2, (r.value / total) * 100) : 0}%` }} />
               </div>
             </li>
           ))}
@@ -212,7 +212,7 @@ export function AnalyticsSection() {
               <ul className="-my-2 divide-y divide-slate-100">
                 {s.stuck.map((t) => (
                   <li key={t.id} className="py-2.5 flex justify-between gap-3 text-sm">
-                    <a className="font-semibold text-[#0D1650] hover:text-[#1C3AC6]" href={`/admin/dashboard?menu=transactions&tx=${t.id}`}>{t.code}, {t.project_name}</a>
+                    <a className="font-semibold text-[#101828] hover:text-[#001DF3]" href={`/admin/dashboard?menu=transactions&tx=${t.id}`}>{t.code}, {t.project_name}</a>
                     <span className="text-amber-700 shrink-0">{t.stage}, {t.days} hari</span>
                   </li>
                 ))}
@@ -256,7 +256,7 @@ export function AuditLogSection() {
                 <li key={key} className="py-2.5">
                   <button type="button" onClick={() => setOpen(open === key ? "" : key)} className="w-full text-left flex flex-wrap gap-x-3 gap-y-0.5 items-baseline">
                     <span className="text-[12px] text-slate-500 tabular-nums w-36 shrink-0">{fmtDateTime(l.at)}</span>
-                    <span className="text-sm font-bold text-[#0D1650]">{l.action}</span>
+                    <span className="text-sm font-bold text-[#101828]">{l.action}</span>
                     <span className="text-[12px] text-slate-500">{l.entity} {l.entity_id}</span>
                     <span className="text-[12px] text-slate-600 ml-auto">{l.actor_email || l.actor_id} ({ROLE_LABEL[l.actor_role] || l.actor_role}) · {l.ip}</span>
                   </button>

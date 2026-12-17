@@ -99,7 +99,7 @@ function SubmissionCard({ s, onChange, onDelete }) {
   };
 
   return (
-    <article className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)] p-4 md:p-5">
+    <article className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(16,24,40,0.35)] p-4 md:p-5">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <div className="flex-1 min-w-[200px]">
           <div className="flex flex-wrap items-center gap-2">
@@ -129,7 +129,7 @@ function SubmissionCard({ s, onChange, onDelete }) {
           </span>
         )}
         {email && (
-          <a href={`mailto:${email}`} className="inline-flex items-center gap-1.5 text-slate-700 hover:text-[#1C3AC6]">
+          <a href={`mailto:${email}`} className="inline-flex items-center gap-1.5 text-slate-700 hover:text-[#001DF3]">
             <Mail className="w-3.5 h-3.5 text-slate-400" /> {email}
           </a>
         )}
@@ -260,7 +260,7 @@ export default function SubmissionsSection({ items, setItems, reload, loading })
       </div>
       <div className="space-y-3">
         {list.length === 0 && (
-          <div className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)]">
+          <div className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(16,24,40,0.35)]">
             <Empty
               title={items.length ? "Tidak ada pengajuan di filter ini" : "Belum ada pengajuan"}
               desc={items.length ? "Ubah filter untuk melihat yang lain." : "Pesan dari form Kontak, Titip Jual dan Karir akan muncul di sini."}

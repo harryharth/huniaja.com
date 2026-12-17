@@ -172,9 +172,9 @@ function ArticleForm({ initial, onCancel, onSaved, taken }) {
           </Panel>
         </div>
       </div>
-      <div className="sticky bottom-0 z-10 mt-4 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200/80 md:rounded-[20px] md:shadow-[0_12px_30px_-20px_rgba(13,22,80,0.45)] flex items-center justify-end gap-2">
+      <div className="sticky bottom-0 z-10 mt-4 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200/80 md:rounded-[20px] md:shadow-[0_12px_30px_-20px_rgba(16,24,40,0.45)] flex items-center justify-end gap-2">
         {!isNew && a.status === "published" && (
-          <a href={`/berita/${a.slug}`} target="_blank" rel="noopener noreferrer" className="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#1C3AC6] hover:underline">
+          <a href={`/berita/${a.slug}`} target="_blank" rel="noopener noreferrer" className="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#001DF3] hover:underline">
             Lihat di website <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
@@ -236,7 +236,7 @@ export default function ArticlesSection({ items, setItems, startNew }) {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari judul artikel" className={`${inputCls} h-10 pl-9`} />
       </label>
-      <div className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)] divide-y divide-slate-200">
+      <div className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(16,24,40,0.35)] divide-y divide-slate-200">
         {list.length === 0 && (
           <Empty
             title={q ? "Tidak ada yang cocok" : "Belum ada artikel"}

@@ -41,7 +41,7 @@ export function FieldsEditor({ fields, value, onChange }) {
         if (f.type === "group") {
           return (
             <div key={`g-${i}`} className={i === 0 ? "" : "pt-4 border-t border-slate-200"}>
-              <h3 className="text-[15px] font-bold text-[#0D1650]">{f.label}</h3>
+              <h3 className="text-[15px] font-bold text-[#101828]">{f.label}</h3>
               {f.desc && <p className="text-[13px] text-slate-500 mt-0.5">{f.desc}</p>}
             </div>
           );
@@ -181,7 +181,7 @@ export function ContentEditor({ schema, store, setStore, path, onDirtyChange }) 
       </Panel>
 
       {/* Bilah simpan menempel di bawah layar */}
-      <div className="sticky bottom-0 z-10 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200/80 md:rounded-[20px] md:shadow-[0_12px_30px_-20px_rgba(13,22,80,0.45)] flex flex-wrap items-center gap-3">
+      <div className="sticky bottom-0 z-10 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200/80 md:rounded-[20px] md:shadow-[0_12px_30px_-20px_rgba(16,24,40,0.45)] flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[160px] text-[13px]">
           {dirty ? (
             <span className="font-semibold text-amber-700">Ada perubahan yang belum disimpan</span>
@@ -195,7 +195,7 @@ export function ContentEditor({ schema, store, setStore, path, onDirtyChange }) 
           )}
         </div>
         {path && (
-          <a href={path} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1C3AC6] hover:underline">
+          <a href={path} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#001DF3] hover:underline">
             Lihat halaman <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
