@@ -94,7 +94,7 @@ export default function AkunPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#1C3AC6] animate-spin" />
+        <Loader2 className="w-8 h-8 text-[#001DF3] animate-spin" />
       </div>
     );
   }
@@ -105,7 +105,7 @@ export default function AkunPage() {
       <Header />
 
       {/* Hero */}
-      <section className="bg-[#1C3AC6] text-white pt-12 md:pt-16 pb-24 md:pb-32 relative overflow-hidden">
+      <section className="bg-[#001DF3] text-white pt-12 md:pt-16 pb-24 md:pb-32 relative overflow-hidden">
         <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/10 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-[#00B512]/25 blur-3xl pointer-events-none" />
         <div className="relative max-w-5xl mx-auto px-4 md:px-6 flex items-center gap-4 md:gap-6">
@@ -148,7 +148,7 @@ export default function AkunPage() {
                   data-testid={`akun-tab-${tabItem.key}`}
                   className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 py-4 md:py-5 text-sm font-bold transition ${
                     active
-                      ? "text-[#1C3AC6] border-b-2 border-[#1C3AC6] bg-[#1C3AC6]/5"
+                      ? "text-[#001DF3] border-b-2 border-[#001DF3] bg-[#001DF3]/5"
                       : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
                   }`}
                 >
@@ -196,7 +196,7 @@ function ProfilTab({ user, onLogout }) {
         <Button
           onClick={onLogout}
           data-testid="akun-logout-button"
-          className="bg-white border border-slate-200 hover:border-[#1C3AC6] hover:bg-[#1C3AC6]/5 text-slate-900 rounded-full font-bold px-6 h-11 text-sm"
+          className="bg-white border border-slate-200 hover:border-[#001DF3] hover:bg-[#001DF3]/5 text-slate-900 rounded-full font-bold px-6 h-11 text-sm"
         >
           <LogOut className="w-4 h-4 mr-2" /> Keluar dari akun
         </Button>
@@ -226,7 +226,7 @@ export function FavoritTab({ loading, favorites }) {
   if (loading) {
     return (
       <div className="py-14 text-center">
-        <Loader2 className="w-6 h-6 text-[#1C3AC6] animate-spin mx-auto" />
+        <Loader2 className="w-6 h-6 text-[#001DF3] animate-spin mx-auto" />
       </div>
     );
   }
@@ -247,7 +247,7 @@ export function FavoritTab({ loading, favorites }) {
           key={p.id}
           to={p.kind === "project" ? `/proyek/${p.id}` : `/properti/${p.id}`}
           data-testid={`favorite-card-${p.id}`}
-          className="group rounded-3xl border border-slate-100 hover:border-[#1C3AC6]/30 hover:shadow-lg overflow-hidden bg-white transition"
+          className="group rounded-3xl border border-slate-100 hover:border-[#001DF3]/30 hover:shadow-lg overflow-hidden bg-white transition"
         >
           <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
             {p.image ? (
@@ -273,7 +273,7 @@ export function FavoritTab({ loading, favorites }) {
               </div>
             )}
             {p.price && (
-              <div className="text-[#1C3AC6] font-black text-base mt-2">
+              <div className="text-[#001DF3] font-black text-base mt-2">
                 {p.price}
               </div>
             )}
@@ -288,7 +288,7 @@ export function RiwayatTab({ loading, submissions }) {
   if (loading) {
     return (
       <div className="py-14 text-center">
-        <Loader2 className="w-6 h-6 text-[#1C3AC6] animate-spin mx-auto" />
+        <Loader2 className="w-6 h-6 text-[#001DF3] animate-spin mx-auto" />
       </div>
     );
   }
@@ -311,11 +311,11 @@ export function RiwayatTab({ loading, submissions }) {
           <li
             key={s.id}
             data-testid={`submission-${s.id}`}
-            className="border border-slate-100 rounded-2xl p-4 md:p-5 hover:border-[#1C3AC6]/30 transition"
+            className="border border-slate-100 rounded-2xl p-4 md:p-5 hover:border-[#001DF3]/30 transition"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className="inline-block text-[10px] font-black tracking-widest bg-[#1C3AC6]/10 text-[#1C3AC6] rounded-full px-2 py-0.5 uppercase">
+                <span className="inline-block text-[10px] font-black tracking-widest bg-[#001DF3]/10 text-[#001DF3] rounded-full px-2 py-0.5 uppercase">
                   {label}
                 </span>
                 <h3 className="font-bold text-slate-900 mt-2 text-sm md:text-base truncate">
@@ -346,8 +346,8 @@ export function RiwayatTab({ loading, submissions }) {
 function EmptyState({ Icon, title, desc, cta }) {
   return (
     <div className="py-10 md:py-14 text-center">
-      <div className="w-14 h-14 mx-auto rounded-2xl bg-[#1C3AC6]/10 flex items-center justify-center">
-        <Icon className="w-6 h-6 text-[#1C3AC6]" strokeWidth={2} />
+      <div className="w-14 h-14 mx-auto rounded-2xl bg-[#001DF3]/10 flex items-center justify-center">
+        <Icon className="w-6 h-6 text-[#001DF3]" strokeWidth={2} />
       </div>
       <h3 className="font-bold text-slate-900 mt-4 text-base md:text-lg">
         {title}
@@ -356,7 +356,7 @@ function EmptyState({ Icon, title, desc, cta }) {
       {cta && (
         <Link
           to={cta.to}
-          className="inline-flex items-center gap-2 mt-6 bg-[#1C3AC6] hover:bg-[#0017c2] text-white font-bold rounded-full px-5 py-2.5 text-sm transition"
+          className="inline-flex items-center gap-2 mt-6 bg-[#001DF3] hover:bg-[#0017c2] text-white font-bold rounded-full px-5 py-2.5 text-sm transition"
         >
           {cta.label} <ExternalLink className="w-3.5 h-3.5" />
         </Link>
