@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   UserCheck,
   Building2,
+  Tags,
   ArrowLeftRight,
   Wallet,
   LifeBuoy,
@@ -36,6 +37,7 @@ import ArticlesSection from "./dashboard/ArticlesSection";
 import AccountSection from "./dashboard/AccountSection";
 import { UsersSection, AnalyticsSection, AuditLogSection } from "./dashboard/MarketAdmin";
 import ProjectManager from "../../components/market/ProjectManager";
+import CategoriesSection from "./dashboard/CategoriesSection";
 import { TransactionsSection, CommissionsSection, ComplaintsSection, NotificationsSection, useUnread, BellButton } from "../../components/market/Sections";
 
 /* Dashboard admin Huniaja. Menu disimpan di alamat (?menu=...) supaya tetap di tempat saat halaman dimuat ulang. */
@@ -44,6 +46,7 @@ const NAV = [
   { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
   { id: "users", label: "Pengguna & verifikasi", Icon: UserCheck, group: "Marketplace" },
   { id: "projects", label: "Proyek developer", Icon: Building2 },
+  { id: "categories", label: "Kategori properti", Icon: Tags },
   { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight },
   { id: "commissions", label: "Komisi", Icon: Wallet },
   { id: "complaints", label: "Pengaduan", Icon: LifeBuoy },
@@ -98,10 +101,10 @@ function Stat({ label, value, note, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="text-left bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)] hover:border-[#1C3AC6] hover:-translate-y-0.5 transition"
+      className="text-left bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5 shadow-[0_8px_24px_-18px_rgba(16,24,40,0.35)] hover:border-[#001DF3] hover:-translate-y-0.5 transition"
     >
       <p className="text-[13px] font-semibold text-slate-500">{label}</p>
-      <p className="mt-2 text-[30px] md:text-[34px] leading-none font-extrabold text-[#0D1650] tracking-[-0.03em] tabular-nums">{value}</p>
+      <p className="mt-2 text-[30px] md:text-[34px] leading-none font-extrabold text-[#101828] tracking-[-0.03em] tabular-nums">{value}</p>
       {note && <p className="mt-2 text-[12px] text-slate-500">{note}</p>}
     </button>
   );
@@ -148,7 +151,7 @@ function Overview({ me, props, subs, arts, go }) {
         <Panel
           title="Pengajuan terbaru"
           actions={
-            <button type="button" onClick={() => go("submissions")} className="text-sm font-semibold text-[#1C3AC6] hover:underline">
+            <button type="button" onClick={() => go("submissions")} className="text-sm font-semibold text-[#001DF3] hover:underline">
               Lihat semua
             </button>
           }
@@ -211,7 +214,7 @@ function Overview({ me, props, subs, arts, go }) {
               key={t}
               type="button"
               onClick={() => go(id, extra)}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 p-3.5 text-left hover:border-[#1C3AC6] hover:bg-[#1C3AC6]/[0.03] transition"
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 p-3.5 text-left hover:border-[#001DF3] hover:bg-[#001DF3]/[0.03] transition"
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-slate-900">{t}</p>
@@ -242,7 +245,7 @@ function ContentPages({ store, setStore, page, setPage, onDirtyChange }) {
                 type="button"
                 onClick={() => setPage(p.key)}
                 className={`shrink-0 lg:w-full h-10 px-4 rounded-full text-left text-sm font-semibold flex items-center gap-2 transition ${
-                  on ? "bg-[#0D1650] text-white" : "bg-white lg:bg-transparent border border-slate-200 lg:border-transparent text-slate-700 hover:bg-white"
+                  on ? "bg-[#101828] text-white" : "bg-white lg:bg-transparent border border-slate-200 lg:border-transparent text-slate-700 hover:bg-white"
                 }`}
               >
                 <span className="flex-1">{p.label}</span>
@@ -375,6 +378,7 @@ function Dashboard() {
     );
   else if (menu === "users") body = <UsersSection />;
   else if (menu === "projects") body = <ProjectManager api={adminApi} admin canDelete={isSuper} />;
+  else if (menu === "categories") body = <CategoriesSection />;
   else if (menu === "transactions")
     body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} canDelete={isSuper} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
   else if (menu === "commissions") body = <CommissionsSection api={adminApi} role="admin" />;
@@ -397,18 +401,18 @@ function Dashboard() {
             onClick={() => go(id)}
             aria-current={on ? "page" : undefined}
             className={`w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition ${
-              on ? "bg-[#1C3AC6] text-white shadow-[0_8px_18px_-10px_rgba(28,58,198,0.8)]" : "text-slate-600 hover:bg-[#1C3AC6]/[0.06] hover:text-[#0D1650]"
+              on ? "bg-[#001DF3] text-white shadow-[0_8px_18px_-10px_rgba(0,29,243,0.8)]" : "text-slate-600 hover:bg-[#001DF3]/[0.06] hover:text-[#101828]"
             }`}
           >
             <Icon className="w-[18px] h-[18px]" />
             <span className="flex-1 text-left">{label}</span>
             {id === "submissions" && newSubs > 0 && (
-              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#1C3AC6]" : "bg-[#00B512] text-white"}`}>
+              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : "bg-[#00B512] text-white"}`}>
                 {newSubs}
               </span>
             )}
             {id === "notifications" && unread > 0 && (
-              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#1C3AC6]" : "bg-red-600 text-white"}`}>
+              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : "bg-red-600 text-white"}`}>
                 {unread}
               </span>
             )}
@@ -435,10 +439,10 @@ function Dashboard() {
     <PropertiesCtx.Provider value={propsForPicker}>
       <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
         {/* Desktop: menu samping */}
-        <aside className="hidden lg:flex fixed inset-y-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(13,22,80,0.4)] flex-col px-3 py-5">
+        <aside className="hidden lg:flex fixed inset-y-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(16,24,40,0.4)] flex-col px-3 py-5">
           <Link to="/" className="px-3 mb-6 flex items-center gap-2">
             <img src={LOGO_BLUE} alt="Huniaja" className="h-7 w-auto" />
-            <span className="ml-1 mt-0.5 rounded-full bg-[#1C3AC6]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#1C3AC6]">Admin</span>
+            <span className="ml-1 mt-0.5 rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">Admin</span>
           </Link>
           <div className="flex-1 overflow-y-auto">{navList}</div>
           {footer}
@@ -446,7 +450,7 @@ function Dashboard() {
 
         {/* Ponsel: bilah atas + laci menu */}
         <header className="lg:hidden sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
-          <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu" className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#0D1650] hover:border-[#1C3AC6]">
+          <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu" className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]">
             <Menu className="w-5 h-5" />
           </button>
           <img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />
