@@ -52,8 +52,8 @@ export function ToastProvider({ children }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className={`flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${
-              t.kind === "error" ? "bg-red-600 text-white" : "bg-[#000066] text-white"
+            className={`flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold shadow-[0_20px_40px_-16px_rgba(13,22,80,0.55)] ${
+              t.kind === "error" ? "bg-red-600 text-white" : "bg-[#0D1650] text-white"
             }`}
           >
             {t.kind === "error" ? <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> : <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-[#4ADE80]" />}
@@ -67,8 +67,8 @@ export function ToastProvider({ children }) {
 
 /* --------------------------------- tombol --------------------------------- */
 const BTN = {
-  primary: "bg-[#001DF3] text-white hover:bg-[#0016C0]",
-  dark: "bg-[#000066] text-white hover:bg-[#00004D]",
+  primary: "bg-[#1C3AC6] text-white hover:bg-[#152EA3] shadow-[0_8px_18px_-10px_rgba(28,58,198,0.8)]",
+  dark: "bg-[#0D1650] text-white hover:bg-[#152EA3]",
   green: "bg-[#00B512] text-white hover:bg-[#009E0F]",
   outline: "bg-white text-slate-700 border border-slate-300 hover:border-slate-400 hover:bg-slate-50",
   ghost: "text-slate-600 hover:bg-slate-100",
@@ -76,13 +76,13 @@ const BTN = {
 };
 
 export function Button({ variant = "primary", size = "md", loading, icon: Icon, children, className = "", ...rest }) {
-  const sz = size === "sm" ? "h-8 px-3 text-[13px] gap-1.5" : "h-10 px-4 text-sm gap-2";
+  const sz = size === "sm" ? "h-9 px-3.5 text-[13px] gap-1.5" : "h-11 px-5 text-sm gap-2";
   return (
     <button
       type="button"
       {...rest}
       disabled={rest.disabled || loading}
-      className={`inline-flex items-center justify-center rounded-lg font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#001DF3] ${sz} ${BTN[variant]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full font-bold transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C3AC6] ${sz} ${BTN[variant]} ${className}`}
     >
       {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : Icon ? <Icon className="w-4 h-4" /> : null}
       {children}
@@ -97,7 +97,7 @@ export function IconButton({ icon: Icon, label, className = "", ...rest }) {
       aria-label={label}
       title={label}
       {...rest}
-      className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent transition ${className}`}
+      className={`w-8 h-8 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent transition ${className}`}
     >
       <Icon className="w-4 h-4" />
     </button>
@@ -109,7 +109,7 @@ export function PageHeader({ title, desc, actions }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
       <div>
-        <h1 className="text-[22px] md:text-[26px] font-extrabold text-[#000066] tracking-tight">{title}</h1>
+        <h1 className="text-[26px] md:text-[32px] font-extrabold text-[#0D1650] leading-[1.1] tracking-[-0.03em]">{title}</h1>
         {desc && <p className="mt-1 text-sm text-slate-500 max-w-2xl">{desc}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -119,17 +119,17 @@ export function PageHeader({ title, desc, actions }) {
 
 export function Panel({ title, desc, children, className = "", actions }) {
   return (
-    <section className={`bg-white rounded-xl border border-slate-200 ${className}`}>
+    <section className={`bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)] ${className}`}>
       {(title || actions) && (
-        <div className="px-5 pt-5 flex items-start justify-between gap-3">
+        <div className="px-5 md:px-6 pt-5 md:pt-6 flex items-start justify-between gap-3">
           <div>
-            {title && <h2 className="text-[15px] font-bold text-slate-900">{title}</h2>}
+            {title && <h2 className="text-[16px] font-extrabold text-[#0D1650] tracking-[-0.01em]">{title}</h2>}
             {desc && <p className="mt-0.5 text-[13px] text-slate-500">{desc}</p>}
           </div>
           {actions}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-5 md:p-6">{children}</div>
     </section>
   );
 }
@@ -138,11 +138,11 @@ export function Badge({ tone = "slate", children }) {
   const tones = {
     slate: "bg-slate-100 text-slate-600",
     green: "bg-[#00B512]/10 text-[#007A0C]",
-    blue: "bg-[#001DF3]/10 text-[#001DF3]",
+    blue: "bg-[#1C3AC6]/10 text-[#1C3AC6]",
     amber: "bg-amber-100 text-amber-800",
     red: "bg-red-100 text-red-700",
   };
-  return <span className={`inline-flex items-center h-6 px-2 rounded-md text-[12px] font-semibold whitespace-nowrap ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center h-6 px-2.5 rounded-full text-[12px] font-semibold whitespace-nowrap ${tones[tone]}`}>{children}</span>;
 }
 
 export function Empty({ title, desc, action }) {
@@ -165,7 +165,7 @@ export function Loading() {
 
 /* --------------------------------- input --------------------------------- */
 export const inputCls =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 text-[14px] text-slate-900 outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 transition placeholder:text-slate-400";
+  "w-full rounded-xl border border-slate-300 bg-white px-3.5 text-[14px] text-slate-900 outline-none focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 transition placeholder:text-slate-400";
 
 export function Field({ label, hint, children, className = "" }) {
   return (
@@ -178,7 +178,7 @@ export function Field({ label, hint, children, className = "" }) {
 }
 
 export function TextInput({ value, onChange, className = "", ...rest }) {
-  return <input {...rest} value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={`${inputCls} h-10 ${className}`} />;
+  return <input {...rest} value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={`${inputCls} h-11 ${className}`} />;
 }
 
 export function TextArea({ value, onChange, rows = 3, className = "", ...rest }) {
@@ -196,7 +196,7 @@ export function TextArea({ value, onChange, rows = 3, className = "", ...rest })
 export function Select({ value, onChange, options, className = "" }) {
   return (
     <div className={`relative ${className}`}>
-      <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={`${inputCls} h-10 pr-9 appearance-none`}>
+      <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={`${inputCls} h-11 pr-9 appearance-none`}>
         {options.map((o) => {
           const v = typeof o === "string" ? o : o.value;
           const l = typeof o === "string" ? o : o.label;
@@ -253,7 +253,7 @@ export function ImageInput({ value, onChange, aspect = "aspect-[16/10]" }) {
         )}
         {busy && (
           <span className="absolute inset-0 bg-white/70 flex items-center justify-center">
-            <Loader2 className="w-5 h-5 animate-spin text-[#001DF3]" />
+            <Loader2 className="w-5 h-5 animate-spin text-[#1C3AC6]" />
           </span>
         )}
       </div>
@@ -331,7 +331,7 @@ export function GalleryInput({ value = [], onChange, cover, onCover }) {
                 <IconButton icon={ArrowDown} label="Geser ke kanan" onClick={() => move(i, 1)} disabled={i === list.length - 1} className="-rotate-90" />
               </div>
               {onCover && u !== cover && (
-                <button type="button" onClick={() => onCover(u)} className="text-[11px] font-bold text-[#001DF3] hover:underline px-1">
+                <button type="button" onClick={() => onCover(u)} className="text-[11px] font-bold text-[#1C3AC6] hover:underline px-1">
                   Jadikan utama
                 </button>
               )}
@@ -343,7 +343,7 @@ export function GalleryInput({ value = [], onChange, cover, onCover }) {
           type="button"
           onClick={() => ref.current && ref.current.click()}
           disabled={busy > 0}
-          className="aspect-[4/3] rounded-lg border-2 border-dashed border-slate-300 text-slate-500 hover:border-[#001DF3] hover:text-[#001DF3] flex flex-col items-center justify-center gap-1.5 text-sm font-semibold transition"
+          className="aspect-[4/3] rounded-lg border-2 border-dashed border-slate-300 text-slate-500 hover:border-[#1C3AC6] hover:text-[#1C3AC6] flex flex-col items-center justify-center gap-1.5 text-sm font-semibold transition"
         >
           {busy > 0 ? (
             <>
@@ -412,7 +412,7 @@ export function CardList({ value = [], onChange, itemLabel = "Butir", titleOf, r
         const isOpen = open.includes(i);
         const title = (titleOf && titleOf(item)) || "";
         return (
-          <div key={i} className="rounded-lg border border-slate-200 bg-slate-50/60">
+          <div key={i} className="rounded-2xl border border-slate-200 bg-slate-50/60">
             <div className="flex items-center gap-1 pl-3 pr-1 py-1">
               <button type="button" onClick={() => toggle(i)} className="flex-1 min-w-0 flex items-center gap-2 text-left py-1.5">
                 <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition ${isOpen ? "" : "-rotate-90"}`} />
@@ -449,7 +449,7 @@ export function CardList({ value = [], onChange, itemLabel = "Butir", titleOf, r
                 className="hover:text-red-600"
               />
             </div>
-            {isOpen && <div className="px-3 pb-4 pt-1 space-y-4 border-t border-slate-200 bg-white rounded-b-lg">{renderItem(item, (v) => set(i, v), i)}</div>}
+            {isOpen && <div className="px-3 pb-4 pt-1 space-y-4 border-t border-slate-200 bg-white rounded-b-2xl">{renderItem(item, (v) => set(i, v), i)}</div>}
           </div>
         );
       })}

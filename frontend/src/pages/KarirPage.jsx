@@ -75,7 +75,7 @@ export default function KarirPage() {
   };
 
   const input =
-    "w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] text-slate-900 outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 transition";
+    "w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] text-slate-900 outline-none focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 transition";
 
   return (
     <PageShell>
@@ -103,11 +103,11 @@ export default function KarirPage() {
             {OPEN.map((j) => (
               <article key={j.position} className="rounded-2xl bg-white border border-slate-200 p-6 md:p-8 flex flex-col">
                 <div className="flex items-start gap-4">
-                  <span className="w-12 h-12 rounded-xl bg-[#001DF3] text-white flex items-center justify-center shrink-0">
+                  <span className="w-12 h-12 rounded-xl bg-[#1C3AC6] text-white flex items-center justify-center shrink-0">
                     <j.Icon className="w-5 h-5" />
                   </span>
                   <div>
-                    <h3 className="text-xl font-extrabold text-[#000066]">{j.position}</h3>
+                    <h3 className="text-xl font-extrabold text-[#0D1650]">{j.position}</h3>
                     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
                       {j.location && <span className="inline-flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {j.location}</span>}
                       {j.type && <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" /> {j.type}</span>}
@@ -117,7 +117,7 @@ export default function KarirPage() {
                 <p className="mt-5 text-[15px] text-slate-600 leading-relaxed">{j.desc}</p>
                 <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <p className="text-sm font-bold text-[#000066]">Yang dikerjakan</p>
+                    <p className="text-sm font-bold text-[#0D1650]">Yang dikerjakan</p>
                     <ul className="mt-2 space-y-2">
                       {(j.tasks || []).map((t) => (
                         <li key={t} className="flex gap-2 text-sm text-slate-600">
@@ -127,11 +127,11 @@ export default function KarirPage() {
                     </ul>
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-[#000066]">Yang kami cari</p>
+                    <p className="text-sm font-bold text-[#0D1650]">Yang kami cari</p>
                     <ul className="mt-2 space-y-2">
                       {(j.needs || []).map((t) => (
                         <li key={t} className="flex gap-2 text-sm text-slate-600">
-                          <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#001DF3] shrink-0" /> {t}
+                          <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#1C3AC6] shrink-0" /> {t}
                         </li>
                       ))}
                     </ul>
@@ -158,14 +158,14 @@ export default function KarirPage() {
                       <Icon className="w-5 h-5" />
                     </span>
                     <div>
-                      <p className="font-bold text-[#000066]">{p}</p>
+                      <p className="font-bold text-[#0D1650]">{p}</p>
                       <p className="text-xs font-semibold text-slate-400">Belum dibuka</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => choose(p)}
-                    className="mt-4 text-sm font-semibold text-[#001DF3] inline-flex items-center gap-1.5 hover:underline self-start"
+                    className="mt-4 text-sm font-semibold text-[#1C3AC6] inline-flex items-center gap-1.5 hover:underline self-start"
                   >
                     <BellRing className="w-4 h-4" /> Kabari saya
                   </button>

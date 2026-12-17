@@ -20,10 +20,10 @@ export default function MobileTabBar() {
   return (
     <>
       {/* ruang kosong agar isi halaman tidak tertutup menu */}
-      <div className="h-20 lg:hidden bg-[#001DF3]" aria-hidden="true" />
+      <div className="h-20 lg:hidden bg-[#0A1033]" aria-hidden="true" />
       <nav
         aria-label="Menu utama"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 rounded-t-[22px] shadow-[0_-8px_24px_-16px_rgba(0,0,102,0.35)] pb-[env(safe-area-inset-bottom)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 rounded-t-[22px] shadow-[0_-8px_24px_-16px_rgba(13,22,80,0.35)] pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="grid grid-cols-5 h-16">
           {tabs.map(({ to, label, Icon, match, wa }) => {
@@ -52,10 +52,10 @@ export default function MobileTabBar() {
                   to={to}
                   aria-current={active ? "page" : undefined}
                   className={`relative h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
-                    active ? "text-[#001DF3]" : "text-slate-400"
+                    active ? "text-[#1C3AC6]" : "text-slate-400"
                   }`}
                 >
-                  {active && <span className="absolute top-1.5 w-1.5 h-1.5 rounded-full bg-[#001DF3]" />}
+                  {active && <span className="absolute top-1.5 w-1.5 h-1.5 rounded-full bg-[#1C3AC6]" />}
                   <Icon className="w-[22px] h-[22px]" strokeWidth={active ? 2.4 : 2} />
                   {label}
                 </Link>

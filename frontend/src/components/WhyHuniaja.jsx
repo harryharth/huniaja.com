@@ -53,15 +53,15 @@ export default function WhyHuniaja() {
       <div className="max-w-6xl mx-auto px-4 md:px-6">
         <div className="text-center max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2">
-            <span className="w-8 h-px bg-[#001DF3]" />
+            <span className="w-8 h-px bg-[#1C3AC6]" />
             <span
               className="text-[11px] font-bold tracking-[0.25em] uppercase"
-              style={{ color: "#001DF3" }}
+              style={{ color: "#1C3AC6" }}
               data-testid="why-huniaja-tag"
             >
               Kenapa Huniaja
             </span>
-            <span className="w-8 h-px bg-[#001DF3]" />
+            <span className="w-8 h-px bg-[#1C3AC6]" />
           </div>
           <h2 className="mt-4 text-2xl md:text-4xl font-black leading-tight text-slate-900 whitespace-nowrap">
             Kenapa harus Huniaja.com?
@@ -76,23 +76,23 @@ export default function WhyHuniaja() {
           {features.map((f) => (
             <div
               key={f.num}
-              className="group relative bg-white rounded-[28px] px-7 pt-11 pb-8 border border-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_18px_40px_-12px_rgba(0,29,243,0.20)] hover:-translate-y-0.5 hover:border-[#001DF3]/25 transition-all duration-300"
+              className="group relative bg-white rounded-[28px] px-7 pt-11 pb-8 border border-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_18px_40px_-12px_rgba(28,58,198,0.20)] hover:-translate-y-0.5 hover:border-[#1C3AC6]/25 transition-all duration-300"
               data-testid={`why-card-${f.num}`}
             >
               {/* number badge */}
               <div
                 className="absolute -top-4 left-7 w-9 h-9 rounded-full text-white font-black text-sm flex items-center justify-center shadow-md ring-4 ring-white"
-                style={{ backgroundColor: "#001DF3" }}
+                style={{ backgroundColor: "#1C3AC6" }}
               >
                 {f.num}
               </div>
 
               <div className="flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5 bg-slate-50 group-hover:bg-[#001DF3]/8 transition-colors">
+                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5 bg-slate-50 group-hover:bg-[#1C3AC6]/8 transition-colors">
                   <f.Icon
                     className="w-9 h-9 transition-transform group-hover:scale-110"
                     strokeWidth={1.8}
-                    style={{ color: "#001DF3" }}
+                    style={{ color: "#1C3AC6" }}
                   />
                 </div>
                 <h3 className="text-lg md:text-xl font-extrabold text-slate-900 leading-snug">

@@ -21,6 +21,11 @@ export const DEFAULTS = {
   },
 
   home: {
+    hero_badge: "Agen properti di Jabodetabek",
+    hero_title: "Cari rumah lebih tenang,",
+    hero_title_accent: "didampingi agen sampai akad.",
+    hero_desc: "Pilih rumah dari listing yang sudah dicek agen, hitung cicilan KPR-nya, lalu kami temani dari survei sampai serah terima kunci.",
+    hero_points: ["Konsultasi gratis", "Dibantu proses KPR", "Survei bareng agen"],
     slides: [
       { property_id: "gp-z-hauz-limo-3", title: "DP cuma Rp5 juta, bebas semua biaya", sub: "Z Hauz Limo 3, Limo Depok" },
       { property_id: "gp-vertihauz-sawangan", title: "DP 0%, Rp5 juta langsung akad", sub: "Vertihauz Sawangan, Bojongsari Depok" },

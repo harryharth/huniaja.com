@@ -73,7 +73,7 @@ export default function LoginPage() {
       {/* Brand ambient blobs (blue + green only) */}
       <div
         aria-hidden
-        className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full blur-3xl opacity-25 bg-[#001DF3]"
+        className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full blur-3xl opacity-25 bg-[#1C3AC6]"
       />
       <div
         aria-hidden
@@ -86,7 +86,7 @@ export default function LoginPage() {
         </Link>
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-[#001DF3] font-semibold transition"
+          className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-[#1C3AC6] font-semibold transition"
         >
           <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
         </Link>
@@ -108,7 +108,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={startGoogleLogin}
                 data-testid="google-login-button"
-                className="mt-7 w-full flex items-center justify-center gap-3 bg-white border border-slate-200 hover:border-[#001DF3] hover:bg-[#001DF3]/5 text-slate-900 font-bold rounded-full px-5 h-12 text-sm transition shadow-sm"
+                className="mt-7 w-full flex items-center justify-center gap-3 bg-white border border-slate-200 hover:border-[#1C3AC6] hover:bg-[#1C3AC6]/5 text-slate-900 font-bold rounded-full px-5 h-12 text-sm transition shadow-sm"
               >
                 <svg viewBox="0 0 48 48" className="w-5 h-5" aria-hidden>
                   <path fill="#EA4335" d="M24 9.5c3.5 0 6.5 1.3 8.9 3.5l6.6-6.6C35.5 2.7 30.2.5 24 .5 14.9.5 7.1 5.7 3.2 13.3l7.7 6c1.9-5.6 7.1-9.8 13.1-9.8z" />
@@ -137,7 +137,7 @@ export default function LoginPage() {
                     onChange={(e) => setPwForm({ ...pwForm, email: e.target.value })}
                     placeholder="Email"
                     data-testid="pw-login-email"
-                    className="w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 focus:border-[#001DF3] outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
+                    className="w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 focus:border-[#1C3AC6] outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
                   />
                 </div>
                 <div className="relative">
@@ -149,7 +149,7 @@ export default function LoginPage() {
                     onChange={(e) => setPwForm({ ...pwForm, password: e.target.value })}
                     placeholder="Password"
                     data-testid="pw-login-password"
-                    className="w-full h-12 pl-11 pr-11 rounded-full bg-white border border-slate-200 focus:border-[#001DF3] outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
+                    className="w-full h-12 pl-11 pr-11 rounded-full bg-white border border-slate-200 focus:border-[#1C3AC6] outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
                   />
                   <button
                     type="button"
@@ -160,7 +160,7 @@ export default function LoginPage() {
                   </button>
                 </div>
                 {pwError && (
-                  <p className="text-xs text-[#001DF3] font-semibold text-center">
+                  <p className="text-xs text-[#1C3AC6] font-semibold text-center">
                     {pwError}
                   </p>
                 )}
@@ -168,7 +168,7 @@ export default function LoginPage() {
                   type="submit"
                   disabled={pwLoading}
                   data-testid="pw-login-submit"
-                  className="w-full h-12 rounded-full bg-[#001DF3] hover:bg-[#0017c2] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition"
+                  className="w-full h-12 rounded-full bg-[#1C3AC6] hover:bg-[#0017c2] text-white font-bold text-sm shadow-sm disabled:opacity-60 transition"
                 >
                   {pwLoading ? "Masuk..." : "Masuk"}
                 </button>
@@ -184,14 +184,14 @@ export default function LoginPage() {
 
               <Link
                 to="/admin/login"
-                className="mt-6 block text-center text-xs text-slate-500 hover:text-[#001DF3] font-semibold"
+                className="mt-6 block text-center text-xs text-slate-500 hover:text-[#1C3AC6] font-semibold"
               >
                 Masuk sebagai Admin →
               </Link>
 
               <p className="text-[11px] text-slate-400 text-center mt-6 leading-relaxed">
                 Dengan masuk, kamu menyetujui{" "}
-                <Link to="/syarat-ketentuan" className="text-[#001DF3] hover:underline">
+                <Link to="/syarat-ketentuan" className="text-[#1C3AC6] hover:underline">
                   Syarat &amp; Ketentuan
                 </Link>{" "}
                 Huniaja.

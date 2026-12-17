@@ -11,8 +11,8 @@ const ICON_MAP = { Ticket, Home, Percent, Sparkles };
 // Fallback slides (used if backend returns nothing)
 const FALLBACK_SLIDES = [
   { eyebrow: "PROMO SPESIAL", title: "Deal Hot", subtitle: "Dám Say!", tagline: "Voucher Belanja Rumah Hingga Rp 50 Juta", cta_label: "Klaim Voucher", cta_href: "/cari-properti", accent: "#00B512", icon_name: "Ticket", tag: "HUNIAJA VOUCHER", amount: "Rp50Jt", validity: "Berlaku s/d 31 Des", image: "" },
-  { eyebrow: "KPR TERBAIK", title: "KPR Mudah", subtitle: "Disetujui!", tagline: "Bunga Ringan, Proses Cepat 3 Hari Kerja", cta_label: "Ajukan Sekarang", cta_href: "/kpr", accent: "#001DF3", icon_name: "Home", tag: "CICILAN MULAI", amount: "3jt/bln", validity: "Tenor s/d 20 Tahun", image: "" },
-  { eyebrow: "CASHBACK BESAR", title: "Cashback", subtitle: "Sampai 20%", tagline: "Ratusan Properti Pilihan, Stok Terbatas", cta_label: "Lihat Promo", cta_href: "/cari-properti", accent: "#001DF3", icon_name: "Percent", tag: "CASHBACK HINGGA", amount: "Rp100Jt", validity: "Untuk Rumah Terpilih", image: "" },
+  { eyebrow: "KPR TERBAIK", title: "KPR Mudah", subtitle: "Disetujui!", tagline: "Bunga Ringan, Proses Cepat 3 Hari Kerja", cta_label: "Ajukan Sekarang", cta_href: "/kpr", accent: "#1C3AC6", icon_name: "Home", tag: "CICILAN MULAI", amount: "3jt/bln", validity: "Tenor s/d 20 Tahun", image: "" },
+  { eyebrow: "CASHBACK BESAR", title: "Cashback", subtitle: "Sampai 20%", tagline: "Ratusan Properti Pilihan, Stok Terbatas", cta_label: "Lihat Promo", cta_href: "/cari-properti", accent: "#1C3AC6", icon_name: "Percent", tag: "CASHBACK HINGGA", amount: "Rp100Jt", validity: "Untuk Rumah Terpilih", image: "" },
 ];
 
 export default function Hero() {
@@ -39,11 +39,11 @@ export default function Hero() {
   }, [slides.length]);
 
   const s = slides[active] || slides[0];
-  const accent = s.accent || "#001DF3";
+  const accent = s.accent || "#1C3AC6";
   const Icon = ICON_MAP[s.icon_name] || Sparkles;
 
   return (
-    <section className="bg-[#001DF3] pt-6 md:pt-10 pb-8 md:pb-10">
+    <section className="bg-[#1C3AC6] pt-6 md:pt-10 pb-8 md:pb-10">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <div
           className="relative overflow-hidden bg-white shadow-2xl h-[190px] sm:h-[280px] md:h-[340px] transition-all duration-700"
@@ -109,7 +109,7 @@ export default function Hero() {
                 className="absolute inset-0 opacity-[0.05] pointer-events-none"
                 style={{
                   backgroundImage:
-                    "radial-gradient(circle at 1px 1px, #001DF3 1px, transparent 0)",
+                    "radial-gradient(circle at 1px 1px, #1C3AC6 1px, transparent 0)",
                   backgroundSize: "22px 22px",
                 }}
               />

@@ -75,7 +75,7 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
                     key={to}
                     to={to}
                     className={`flex items-center gap-3 h-12 px-4 rounded-lg text-[15px] font-semibold whitespace-nowrap transition ${
-                      current ? "bg-[#001DF3] text-white" : "text-slate-700 hover:bg-slate-100"
+                      current ? "bg-[#1C3AC6] text-white" : "text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <Icon className={`w-5 h-5 ${current ? "text-[#00B512]" : "text-slate-400"}`} /> {label}
@@ -92,7 +92,7 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
                   key={id}
                   onClick={() => go(id)}
                   className={`text-left h-10 px-4 rounded-lg text-[14px] font-semibold whitespace-nowrap transition ${
-                    active === id ? "text-[#001DF3] bg-[#001DF3]/5" : "text-slate-600 hover:bg-slate-100"
+                    active === id ? "text-[#1C3AC6] bg-[#1C3AC6]/5" : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
                   {i + 1}. {t}
@@ -106,17 +106,17 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
               {sections.map(({ id, Icon, title: t, body }, i) => (
                 <article key={id} id={id} className="py-8">
                   <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-lg bg-[#001DF3] text-white flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-lg bg-[#1C3AC6] text-white flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </span>
-                    <h2 className="text-xl md:text-2xl font-extrabold text-[#000066]">
+                    <h2 className="text-xl md:text-2xl font-extrabold text-[#0D1650]">
                       {i + 1}. {t}
                     </h2>
                   </div>
                   <ul className="mt-5 space-y-3">
                     {body.map((p, j) => (
                       <li key={j} className="flex gap-3 text-[15px] md:text-[16px] text-slate-600 leading-relaxed">
-                        <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-[#001DF3] shrink-0" />
+                        <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-[#1C3AC6] shrink-0" />
                         {p}
                       </li>
                     ))}
@@ -126,7 +126,7 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
             </div>
             <p className="mt-6 text-sm text-slate-500">
               Ada pertanyaan tentang dokumen ini? Hubungi kami di{" "}
-              <Link to="/kontak" className="font-semibold text-[#001DF3] hover:underline">
+              <Link to="/kontak" className="font-semibold text-[#1C3AC6] hover:underline">
                 halaman Kontak
               </Link>
               .

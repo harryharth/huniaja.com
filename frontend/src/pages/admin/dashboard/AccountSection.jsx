@@ -100,7 +100,7 @@ function AdminsPanel() {
         <ul className="divide-y divide-slate-200 border-y border-slate-200 mb-6">
           {list.map((a) => (
             <li key={a.email} className="py-3 flex items-center gap-3">
-              <span className="w-9 h-9 rounded-full bg-[#000066] text-white text-sm font-bold flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-full bg-[#0D1650] text-white text-sm font-bold flex items-center justify-center shrink-0">
                 {(a.name || a.email).charAt(0).toUpperCase()}
               </span>
               <div className="flex-1 min-w-0">
