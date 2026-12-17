@@ -79,10 +79,10 @@ function Stat({ label, value, note, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="text-left bg-white rounded-xl border border-slate-200 p-4 md:p-5 hover:border-[#001DF3] transition"
+      className="text-left bg-white rounded-xl border border-slate-200 p-4 md:p-5 hover:border-[#1C3AC6] transition"
     >
       <p className="text-[13px] font-semibold text-slate-500">{label}</p>
-      <p className="mt-1 text-[28px] leading-none font-extrabold text-[#000066] tabular-nums">{value}</p>
+      <p className="mt-1 text-[28px] leading-none font-extrabold text-[#0D1650] tabular-nums">{value}</p>
       {note && <p className="mt-2 text-[12px] text-slate-500">{note}</p>}
     </button>
   );
@@ -129,7 +129,7 @@ function Overview({ me, props, subs, arts, go }) {
         <Panel
           title="Pengajuan terbaru"
           actions={
-            <button type="button" onClick={() => go("submissions")} className="text-sm font-semibold text-[#001DF3] hover:underline">
+            <button type="button" onClick={() => go("submissions")} className="text-sm font-semibold text-[#1C3AC6] hover:underline">
               Lihat semua
             </button>
           }
@@ -192,7 +192,7 @@ function Overview({ me, props, subs, arts, go }) {
               key={t}
               type="button"
               onClick={() => go(id, extra)}
-              className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 text-left hover:border-[#001DF3] transition"
+              className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 text-left hover:border-[#1C3AC6] transition"
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-slate-900">{t}</p>
@@ -223,7 +223,7 @@ function ContentPages({ store, setStore, page, setPage, onDirtyChange }) {
                 type="button"
                 onClick={() => setPage(p.key)}
                 className={`shrink-0 lg:w-full h-10 px-3 rounded-lg text-left text-sm font-semibold flex items-center gap-2 transition ${
-                  on ? "bg-[#000066] text-white" : "text-slate-700 hover:bg-white"
+                  on ? "bg-[#0D1650] text-white" : "text-slate-700 hover:bg-white"
                 }`}
               >
                 <span className="flex-1">{p.label}</span>
@@ -353,13 +353,13 @@ function Dashboard() {
             onClick={() => go(id)}
             aria-current={on ? "page" : undefined}
             className={`w-full h-10 px-3 rounded-lg flex items-center gap-3 text-sm font-semibold transition ${
-              on ? "bg-[#001DF3] text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              on ? "bg-[#1C3AC6] text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             }`}
           >
             <Icon className="w-[18px] h-[18px]" />
             <span className="flex-1 text-left">{label}</span>
             {id === "submissions" && newSubs > 0 && (
-              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : "bg-[#00B512] text-white"}`}>
+              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#1C3AC6]" : "bg-[#00B512] text-white"}`}>
                 {newSubs}
               </span>
             )}
