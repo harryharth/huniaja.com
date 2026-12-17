@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import "./App.css";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
@@ -21,7 +21,9 @@ import FAQPage from "./pages/FAQPage";
 import KarirPage from "./pages/KarirPage";
 import BeritaPage from "./pages/BeritaPage";
 import BeritaDetailPage from "./pages/BeritaDetailPage";
-import CariPropertiPage from "./pages/CariPropertiPage";
+import SearchPage from "./pages/market/SearchPage";
+import MarketHome from "./pages/market/MarketHome";
+import { ForDeveloperPage, ForAgentPage } from "./pages/market/RolePages";
 import PropertyDetailPage from "./pages/PropertyDetailPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
@@ -68,9 +70,14 @@ function AppRoutes() {
   }
   return (
     <Routes>
-      <Route path="/" element={<AgentHome />} />
-      <Route path="/cari-properti" element={<CariPropertiPage />} />
-      <Route path="/beli" element={<CariPropertiPage />} />
+      <Route path="/" element={<MarketHome />} />
+              <Route path="/jasa-agen" element={<AgentHome />} />
+              <Route path="/untuk-developer" element={<ForDeveloperPage />} />
+              <Route path="/untuk-agen" element={<ForAgentPage />} />
+      <Route path="/cari-properti" element={<SearchPage />} />
+              <Route path="/cari-properti/lokasi/:city" element={<SearchPage />} />
+              <Route path="/cari-properti/kategori/:category" element={<SearchPage />} />
+      <Route path="/beli" element={<SearchPage />} />
       <Route path="/properti/:id" element={<PropertyDetailPage />} />
       <Route path="/pasang-iklan" element={<TitipJualPage />} />
       <Route path="/titip-jual" element={<TitipJualPage />} />
