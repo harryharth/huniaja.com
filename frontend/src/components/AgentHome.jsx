@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageCircle, Search, ChevronDown, User } from "lucide-react";
+import { CheckCircle2, MessageCircle, Search, ChevronDown } from "lucide-react";
 import Footer from "./Footer";
+import Header from "./Header";
 import ListingCard from "./ListingCard";
-import { newListings, LOGO_BLUE } from "../mock";
-import { useAuth } from "../context/AuthContext";
+import { newListings } from "../mock";
 import { fetchProperties } from "../lib/publicApi";
 import { WA_URL } from "./ChatWidget";
 import { formatRupiah, monthlyInstallment, priceValueOf } from "../lib/format";
 import { useContent } from "../content/SiteContent";
-import LangSwitcher from "./LangSwitcher";
 
 const Container = ({ className = "", children }) => (
   <div className={`max-w-7xl mx-auto px-4 md:px-6 ${className}`}>{children}</div>
@@ -27,16 +26,7 @@ const SectionTitle = ({ eyebrow, title, desc, align = "left" }) => (
   </div>
 );
 
-/* ------------------------- HEADER BIRU + BANNER BESAR ------------------------- */
-const TOP_LINKS = [
-  { to: "/cari-properti", label: "Beli Properti" },
-  { to: "/titip-jual", label: "Titip Jual" },
-  { to: "/kpr", label: "Simulasi KPR" },
-  { to: "/berita", label: "Panduan" },
-  { to: "/tentang-kami", label: "Tentang Kami" },
-  { to: "/kontak", label: "Kontak" },
-];
-
+/* ------------------------- HERO BERANDA + BANNER BESAR ------------------------- */
 // Slide banner diatur dari dashboard (Banner beranda); bawaannya ada di content/defaults.js
 function HeroBanner({ items }) {
   const home = useContent("home");
@@ -88,8 +78,8 @@ function HeroBanner({ items }) {
                   "linear-gradient(90deg, rgba(10,16,51,0.94) 0%, rgba(13,22,80,0.8) 42%, rgba(28,58,198,0.2) 75%, rgba(28,58,198,0) 100%)",
               }}
             />
-            <div className="relative h-full flex flex-col justify-center px-6 sm:px-10 md:px-20 max-w-[72%] md:max-w-[58%]">
-              <p className="text-white text-[20px] sm:text-[30px] md:text-[46px] font-extrabold leading-[1.08] tracking-[-0.03em]">
+            <div className="relative h-full flex flex-col justify-center px-6 sm:px-10 md:px-14 lg:px-20 max-w-[78%] md:max-w-[64%] lg:max-w-[58%]">
+              <p className="text-white text-[20px] sm:text-[28px] md:text-[34px] lg:text-[46px] font-extrabold leading-[1.08] tracking-[-0.03em]">
                 {title}
               </p>
               <p className="mt-2 md:mt-3 text-white/85 text-[13px] sm:text-base md:text-lg">{sub}</p>
@@ -119,7 +109,6 @@ function HeroBanner({ items }) {
 
 function HomeHeader({ items }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [mode, setMode] = useState("beli");
   const [query, setQuery] = useState("");
 
@@ -134,62 +123,17 @@ function HomeHeader({ items }) {
   const points = home.hero_points || [];
 
   return (
-    <header className="hj-dots pb-10 md:pb-14">
-      {/* Bar menu: logo kiri, menu tengah, tombol kanan */}
-      <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/70">
-        <Container className="h-16 md:h-[72px] flex items-center gap-3 md:gap-6">
-          <Link to="/" aria-label="Huniaja - Beranda" className="shrink-0">
-            <img src={LOGO_BLUE} alt="Huniaja" className="h-8 md:h-9 w-auto" />
-          </Link>
-
-          <nav aria-label="Menu utama" className="hidden lg:block mx-auto">
-            <ul className="flex items-center gap-1">
-              {TOP_LINKS.map((l) => (
-                <li key={l.to}>
-                  <Link
-                    to={l.to}
-                    className="h-9 px-3.5 rounded-full inline-flex items-center text-[14px] font-semibold text-slate-700 hover:text-[#0D1650] hover:bg-slate-100 transition"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="ml-auto lg:ml-0 flex items-center gap-2">
-            <LangSwitcher />
-            <Link
-              to={user ? "/akun" : "/login"}
-              className="hidden md:inline-flex h-10 px-4 rounded-full border border-slate-300 bg-white text-[#0D1650] text-sm font-bold items-center gap-1.5 hover:border-[#1C3AC6] hover:text-[#1C3AC6] transition"
-            >
-              <User className="w-4 h-4" />
-              {user ? "Akun Saya" : "Masuk"}
-            </Link>
-            <Link
-              to={user ? "/akun" : "/login"}
-              aria-label="Akun"
-              className="md:hidden w-10 h-10 rounded-full border border-slate-300 bg-white text-[#0D1650] flex items-center justify-center"
-            >
-              <User className="w-5 h-5" />
-            </Link>
-            <Link
-              to="/titip-jual"
-              className="hidden md:inline-flex h-10 px-5 rounded-full bg-[#0D1650] text-white text-sm font-bold items-center hover:bg-[#1C3AC6] transition"
-            >
-              Titip Jual Rumah
-            </Link>
-          </div>
-        </Container>
-      </div>
-
+    <>
+      {/* Menu atas sama dengan halaman lain (ada tombol menu di HP & tablet) */}
+      <Header />
+      <section className="hj-dots pb-10 md:pb-14">
       {/* Hero tengah */}
       <Container className="pt-12 md:pt-20 text-center">
         <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#0D1650] shadow-[0_1px_2px_rgba(13,22,80,0.06)]">
           <span className="w-1.5 h-1.5 rounded-full bg-[#00B512]" />
           {home.hero_badge}
         </span>
-        <h1 className="hj-display mt-6 mx-auto max-w-4xl text-[36px] sm:text-[48px] md:text-[64px] font-extrabold text-[#0D1650]">
+        <h1 className="hj-display mt-6 mx-auto max-w-4xl text-[36px] sm:text-[46px] md:text-[54px] lg:text-[64px] font-extrabold text-[#0D1650]">
           {home.hero_title}
           <span className="block text-[#1C3AC6]">{home.hero_title_accent}</span>
         </h1>
@@ -245,7 +189,8 @@ function HomeHeader({ items }) {
       <Container className="mt-10 md:mt-14">
         <HeroBanner items={items} />
       </Container>
-    </header>
+      </section>
+    </>
   );
 }
 
