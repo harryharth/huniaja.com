@@ -144,3 +144,32 @@ body { top: 0 !important; }
     #0A1033;
 }
 h1, h2 { text-wrap: balance; }
+
+/* Lantai grid berperspektif di bawah panel gelap */
+.hj-grid-floor {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -2px;
+  height: 45%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(127, 160, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(127, 160, 255, 0.16) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(420px) rotateX(58deg);
+  transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 90%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 90%);
+}
+
+/* Lajur lokasi dan jenis properti yang bergeser pelan */
+@keyframes hj-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.hj-marquee { animation: hj-marquee 45s linear infinite; }
+.hj-marquee:hover, .hj-marquee:focus-within { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .hj-marquee { animation: none; flex-wrap: wrap; width: auto; justify-content: center; }
+}
