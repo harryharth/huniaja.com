@@ -4,13 +4,16 @@ import { Badge, Button, Empty, Field, IconButton, LinesInput, Loading, PageHeade
 import { useFetch } from "./Sections";
 import DangerDelete from "./DangerDelete";
 import { rupiah, errText, fileUrl, uploadTo, UNIT_STATUS, PROJECT_VERIFY, TX_TYPES } from "../../lib/market";
+import { projectPath } from "../../lib/seo";
+import { useCategories, MarketingMaterials, PublishChecklist, AdminModeration, ProjectDocuments, UnitHistory, ProjectStats } from "./ProjectExtras";
 
 /* Proyek & unit milik developer. Admin memakai komponen yang sama (mode admin) untuk meninjau dan memverifikasi. */
 
 const EMPTY = {
-  name: "", location: "", city: "", address: "", property_type: "Rumah", description: "", legal: "SHM", promo: "", specification: "",
+  name: "", location: "", city: "", address: "", property_type: "Rumah", category: "", description: "", legal: "SHM", promo: "", specification: "",
   facilities: [], images: [], map_url: "", video_url: "", tour_url: "", payment_methods: ["kpr", "cash"],
   commission_type: "percent", commission_value: 0, booking_fee: 0, open_to_agents: true,
+  brochure_url: "", marketing_materials: [],
 };
 
 function Photos({ api, value, onChange, uploadPath }) {
@@ -43,7 +46,7 @@ function Photos({ api, value, onChange, uploadPath }) {
             <button type="button" aria-label="Hapus foto" onClick={() => onChange(value.filter((x) => x !== src))} className="absolute right-1 top-1 w-6 h-6 rounded-full bg-white/90 flex items-center justify-center"><X className="w-3.5 h-3.5" /></button>
           </div>
         ))}
-        <button type="button" onClick={() => ref.current && ref.current.click()} disabled={busy} className="aspect-[4/3] rounded-xl border-2 border-dashed border-slate-300 text-slate-500 text-[12px] font-semibold flex flex-col items-center justify-center gap-1 hover:border-[#1C3AC6]">
+        <button type="button" onClick={() => ref.current && ref.current.click()} disabled={busy} className="aspect-[4/3] rounded-xl border-2 border-dashed border-slate-300 text-slate-500 text-[12px] font-semibold flex flex-col items-center justify-center gap-1 hover:border-[#001DF3]">
           <ImagePlus className="w-5 h-5" /> {busy ? "Mengunggah..." : "Tambah foto"}
         </button>
       </div>
@@ -56,6 +59,7 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
   const notify = useNotify();
   const [f, setF] = useState({ ...EMPTY, ...initial });
   const [busy, setBusy] = useState(false);
+  const categories = useCategories(api);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const save = async (status) => {
     setBusy(true);
@@ -75,7 +79,8 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
       <Panel title="Informasi proyek">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <Field label="Nama proyek"><TextInput value={f.name} onChange={set("name")} /></Field>
-          <Field label="Jenis properti"><Select value={f.property_type} onChange={set("property_type")} options={["Rumah", "Apartemen", "Ruko", "Tanah / kavling", "Townhouse"]} /></Field>
+          <Field label="Kategori marketplace" hint="Wajib, dipakai untuk pencarian"><Select value={f.category || ""} onChange={set("category")} options={[{ value: "", label: "Pilih kategori" }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} /></Field>
+          <Field label="Jenis properti (label)"><Select value={f.property_type} onChange={set("property_type")} options={["Rumah", "Apartemen", "Ruko", "Tanah / kavling", "Townhouse"]} /></Field>
           <Field label="Lokasi singkat" hint="Contoh: Limo, Depok"><TextInput value={f.location} onChange={set("location")} /></Field>
           <Field label="Kota"><TextInput value={f.city} onChange={set("city")} /></Field>
           <Field label="Alamat lengkap" className="md:col-span-2"><TextInput value={f.address} onChange={set("address")} /></Field>
@@ -91,6 +96,7 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
       <Panel title="Foto" desc="Foto pertama menjadi foto utama.">
         <Photos api={api} value={f.images} onChange={set("images")} uploadPath={admin ? "/admin/upload" : "/me/upload-image"} />
       </Panel>
+      <MarketingMaterials value={f.marketing_materials} brochure={f.brochure_url} onChange={set("marketing_materials")} onBrochure={set("brochure_url")} />
       <Panel title="Fasilitas"><LinesInput value={f.facilities} onChange={set("facilities")} addLabel="Tambah fasilitas" placeholder="Contoh: One gate system" /></Panel>
       <Panel title="Penjualan & komisi">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -100,7 +106,7 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
                 const on = f.payment_methods.includes(t.value);
                 return (
                   <button key={t.value} type="button" onClick={() => set("payment_methods")(on ? f.payment_methods.filter((x) => x !== t.value) : [...f.payment_methods, t.value])}
-                    className={`h-9 px-3.5 rounded-full text-[13px] font-semibold border ${on ? "bg-[#1C3AC6] text-white border-[#1C3AC6]" : "border-slate-300 text-slate-600"}`}>
+                    className={`h-9 px-3.5 rounded-full text-[13px] font-semibold border ${on ? "bg-[#001DF3] text-white border-[#001DF3]" : "border-slate-300 text-slate-600"}`}>
                     {on && <Check className="inline w-3.5 h-3.5 mr-1" />}{t.label}
                   </button>
                 );
@@ -130,13 +136,15 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
 function Units({ api, project, onChange }) {
   const notify = useNotify();
   const { data, reload } = useFetch(api, `/dev/projects/${project.id}/units`);
-  const [row, setRow] = useState({ code: "", type: "", lt: "", lb: "", kt: "", km: "", price: "" });
+  const [row, setRow] = useState({ code: "", type: "", lt: "", lb: "", kt: "", km: "", price: "", specification: "" });
+  const [why, setWhy] = useState({});
+  const [hist, setHist] = useState(null);
   const [bulk, setBulk] = useState("");
   const [edit, setEdit] = useState({});
   const add = async (units) => {
     try {
       await api.post(`/dev/projects/${project.id}/units`, { units });
-      setRow({ code: "", type: "", lt: "", lb: "", kt: "", km: "", price: "" });
+      setRow({ code: "", type: "", lt: "", lb: "", kt: "", km: "", price: "", specification: "" });
       setBulk("");
       notify(`${units.length} unit ditambahkan.`);
       reload();
@@ -187,14 +195,15 @@ function Units({ api, project, onChange }) {
                 const e = edit[u.id];
                 const free = ["available", "unavailable"].includes(u.status);
                 return (
-                  <tr key={u.id}>
-                    <td className="py-2.5 font-bold text-[#0D1650]">{u.code}<span className="block text-[12px] font-normal text-slate-500">{u.type}</span></td>
-                    <td className="text-[13px] text-slate-600">{[u.lt && `LT ${u.lt}`, u.lb && `LB ${u.lb}`, u.kt && `${u.kt}KT`, u.km && `${u.km}KM`].filter(Boolean).join(" · ")}</td>
+                  <React.Fragment key={u.id}>
+                  <tr>
+                    <td className="py-2.5 font-bold text-[#101828]">{u.code}<span className="block text-[12px] font-normal text-slate-500">{u.type}</span></td>
+                    <td className="text-[13px] text-slate-600">{[u.lt && `LT ${u.lt}`, u.lb && `LB ${u.lb}`, u.kt && `${u.kt}KT`, u.km && `${u.km}KM`].filter(Boolean).join(" · ")}{u.specification && <span className="block text-[12px] text-slate-500 line-clamp-2">{u.specification}</span>}</td>
                     <td className="tabular-nums">
                       {e !== undefined ? (
-                        <span className="flex gap-1"><TextInput value={e} onChange={(v) => setEdit((x) => ({ ...x, [u.id]: v.replace(/\D/g, "") }))} className="h-9 w-36" /><Button size="sm" onClick={() => update(u, { price: e })}>OK</Button></span>
+                        <span className="flex flex-wrap gap-1"><TextInput value={e} onChange={(v) => setEdit((x) => ({ ...x, [u.id]: v.replace(/\D/g, "") }))} className="h-9 w-36" aria-label={`Harga baru unit ${u.code}`} /><TextInput value={why[u.id] || ""} onChange={(v) => setWhy((x) => ({ ...x, [u.id]: v }))} className="h-9 w-40" placeholder="Alasan (opsional)" /><Button size="sm" onClick={() => update(u, { price: e, reason: why[u.id] || "" })}>OK</Button></span>
                       ) : (
-                        <button type="button" className="font-semibold hover:text-[#1C3AC6]" onClick={() => setEdit((x) => ({ ...x, [u.id]: String(u.price) }))} title="Ubah harga">{rupiah(u.price)}</button>
+                        <button type="button" className="font-semibold hover:text-[#001DF3]" onClick={() => setEdit((x) => ({ ...x, [u.id]: String(u.price) }))} title="Ubah harga">{rupiah(u.price)}</button>
                       )}
                     </td>
                     <td>
@@ -207,15 +216,22 @@ function Units({ api, project, onChange }) {
                         <Badge tone={st.tone}>{st.label}</Badge>
                       )}
                     </td>
-                    <td className="text-right">{free && <IconButton icon={Trash2} label={`Hapus unit ${u.code}`} onClick={() => remove(u)} className="hover:text-red-600" />}</td>
+                    <td className="text-right whitespace-nowrap">
+                      <button type="button" onClick={() => setHist(hist === u.id ? null : u.id)} aria-expanded={hist === u.id} className="text-[12px] font-semibold text-[#001DF3] hover:underline mr-2">Riwayat</button>
+                      {free && <IconButton icon={Trash2} label={`Hapus unit ${u.code}`} onClick={() => remove(u)} className="hover:text-red-600" />}
+                    </td>
                   </tr>
+                  {hist === u.id && (
+                    <tr><td colSpan={5} className="pb-4 pt-1"><div className="rounded-xl bg-slate-50 p-3"><UnitHistory api={api} unit={u} /></div></td></tr>
+                  )}
+                  </React.Fragment>
                 );
               })}
             </tbody>
           </table>
         </div>
       )}
-      <h3 className="text-sm font-bold text-[#0D1650]">Tambah unit</h3>
+      <h3 className="text-sm font-bold text-[#101828]">Tambah unit</h3>
       <div className="mt-2 grid grid-cols-2 md:grid-cols-7 gap-2">
         <TextInput value={row.code} onChange={(v) => setRow({ ...row, code: v })} placeholder="Kode (A-1)" />
         <TextInput value={row.type} onChange={(v) => setRow({ ...row, type: v })} placeholder="Tipe" />
@@ -224,10 +240,11 @@ function Units({ api, project, onChange }) {
         <TextInput value={row.kt} onChange={num("kt")} placeholder="KT" inputMode="numeric" />
         <TextInput value={row.km} onChange={num("km")} placeholder="KM" inputMode="numeric" />
         <TextInput value={row.price} onChange={num("price")} placeholder="Harga" inputMode="numeric" />
+        <TextInput value={row.specification} onChange={(v) => setRow({ ...row, specification: v })} placeholder="Spesifikasi unit (opsional)" className="col-span-2 md:col-span-7" />
       </div>
       <Button className="mt-3" icon={Plus} disabled={!row.code || !row.price} onClick={() => add([row])}>Tambah unit</Button>
       <details className="mt-4">
-        <summary className="cursor-pointer text-sm font-semibold text-[#1C3AC6]">Tambah banyak sekaligus</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-[#001DF3]">Tambah banyak sekaligus</summary>
         <p className="mt-2 text-[12px] text-slate-500">Satu unit per baris: kode, harga, LT, LB, KT, KM, tipe. Bisa ditempel dari Excel.</p>
         <TextArea rows={5} value={bulk} onChange={setBulk} placeholder={"A-1, 850000000, 72, 60, 3, 2, Tipe 60\nA-2, 870000000, 75, 60, 3, 2, Tipe 60"} className="mt-2 font-mono text-[13px]" />
         <Button className="mt-2" variant="outline" onClick={addBulk} disabled={!bulk.trim()}>Tambahkan semua</Button>
@@ -237,33 +254,21 @@ function Units({ api, project, onChange }) {
 }
 
 export default function ProjectManager({ api, admin = false, canCreate = true, pendingNote, canDelete = false }) {
-  const notify = useNotify();
   const { data, reload } = useFetch(api, admin ? "/admin/projects" : "/dev/projects");
   const [view, setView] = useState(null); // null | "new" | project
-  const [reason, setReason] = useState("");
 
+  // Keep the open project in step with the list (moderation, featured flag and checklist come from it).
   useEffect(() => {
     if (view && view.id && data) {
       const fresh = data.find((p) => p.id === view.id);
-      if (fresh && fresh.updated_at !== view.updated_at) setView(fresh);
+      if (fresh && JSON.stringify(fresh) !== JSON.stringify(view)) setView(fresh);
     }
   }, [data, view]);
-
-  const verify = async (p, verification) => {
-    try {
-      await api.patch(`/admin/projects/${p.id}/verify`, { verification, reason });
-      setReason("");
-      notify(verification === "verified" ? "Proyek terverifikasi dan bisa tampil di katalog." : "Status verifikasi diperbarui.");
-      reload();
-    } catch (e) {
-      notify(errText(e), "error");
-    }
-  };
 
   if (view === "new")
     return (
       <div>
-        <button type="button" onClick={() => setView(null)} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#1C3AC6]"><ArrowLeft className="w-4 h-4" /> Semua proyek</button>
+        <button type="button" onClick={() => setView(null)} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#001DF3]"><ArrowLeft className="w-4 h-4" /> Semua proyek</button>
         <PageHeader title="Proyek baru" desc="Setelah disimpan, tambahkan unit. Proyek tampil di katalog setelah diverifikasi tim Huniaja dan ditayangkan." />
         <ProjectForm api={api} admin={admin} onSaved={(p) => { reload(); setView(p); }} onCancel={() => setView(null)} />
       </div>
@@ -273,25 +278,22 @@ export default function ProjectManager({ api, admin = false, canCreate = true, p
     const v = PROJECT_VERIFY[view.verification] || PROJECT_VERIFY.pending;
     return (
       <div>
-        <button type="button" onClick={() => { setView(null); reload(); }} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#1C3AC6]"><ArrowLeft className="w-4 h-4" /> Semua proyek</button>
+        <button type="button" onClick={() => { setView(null); reload(); }} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#001DF3]"><ArrowLeft className="w-4 h-4" /> Semua proyek</button>
         <PageHeader
           title={view.name}
           desc={`${view.developer_name} · ${view.location}`}
           actions={<><Badge tone={v.tone}>{v.label}</Badge><Badge tone={view.status === "published" ? "green" : "slate"}>{view.status === "published" ? "Tayang" : "Draft"}</Badge>
-            {view.status === "published" && view.verification === "verified" && <a href={`/proyek/${view.id}`} target="_blank" rel="noopener noreferrer" className="h-9 px-3.5 rounded-full border border-slate-300 text-[13px] font-bold inline-flex items-center gap-1.5"><ExternalLink className="w-4 h-4" /> Lihat</a>}</>}
+            {view.featured && <Badge tone="blue">Properti Pilihan</Badge>}
+            {view.status === "published" && view.verification === "verified" && <a href={projectPath(view)} target="_blank" rel="noopener noreferrer" className="h-9 px-3.5 rounded-full border border-slate-300 text-[13px] font-bold inline-flex items-center gap-1.5"><ExternalLink className="w-4 h-4" /> Lihat</a>}</>}
         />
         {view.verification === "rejected" && view.verification_reason && <p className="mb-4 rounded-2xl bg-red-50 text-red-700 p-4 text-sm">Ditolak: {view.verification_reason}. Perbaiki lalu simpan untuk ditinjau ulang.</p>}
-        {admin && (
-          <Panel title="Verifikasi listing" className="mb-4" desc="Periksa legalitas, foto, dan data unit sebelum menyetujui.">
-            <div className="flex flex-col md:flex-row gap-2">
-              <TextInput value={reason} onChange={setReason} placeholder="Catatan / alasan (wajib jika ditolak)" className="flex-1" />
-              <Button variant="green" onClick={() => verify(view, "verified")}>Verifikasi</Button>
-              <Button variant="danger" onClick={() => verify(view, "rejected")} disabled={!reason}>Tolak</Button>
-            </div>
-          </Panel>
-        )}
+        {view.verification === "suspended" && <p className="mb-4 rounded-2xl bg-red-50 text-red-700 p-4 text-sm">Dinonaktifkan oleh admin{view.verification_reason ? `: ${view.verification_reason}` : ""}. Proyek tidak tampil di publik. Hubungi tim Huniaja untuk peninjauan ulang.</p>}
+        <PublishChecklist items={view.publish_check} />
+        {admin && <AdminModeration api={api} project={view} onDone={reload} />}
         <div className="space-y-4">
+          <ProjectStats api={api} project={view} />
           <Units api={api} project={view} onChange={reload} />
+          <ProjectDocuments api={api} project={view} admin={admin} />
           <ProjectForm key={view.updated_at} api={api} admin={admin} initial={view} onSaved={(p) => { reload(); setView(p); }} onCancel={() => setView(null)} />
         </div>
         {admin && canDelete && (
@@ -325,10 +327,10 @@ export default function ProjectManager({ api, admin = false, canCreate = true, p
             const v = PROJECT_VERIFY[p.verification] || PROJECT_VERIFY.pending;
             return (
               <li key={p.id}>
-                <button type="button" onClick={() => setView(p)} className="w-full text-left bg-white rounded-[20px] border border-slate-200/80 p-4 flex gap-3 hover:border-[#1C3AC6] transition">
+                <button type="button" onClick={() => setView(p)} className="w-full text-left bg-white rounded-[20px] border border-slate-200/80 p-4 flex gap-3 hover:border-[#001DF3] transition">
                   <div className="w-24 h-20 rounded-xl overflow-hidden bg-slate-100 shrink-0">{p.images && p.images[0] && <img src={fileUrl(p.images[0])} alt="" className="w-full h-full object-cover" />}</div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-extrabold text-[#0D1650] truncate">{p.name}</p>
+                    <p className="font-extrabold text-[#101828] truncate">{p.name}</p>
                     <p className="text-[12px] text-slate-500 truncate">{admin ? `${p.developer_name} · ` : ""}{p.location}</p>
                     <p className="text-[12px] text-slate-500">{p.unit_available}/{p.unit_total} unit tersedia{p.price_from ? ` · mulai ${rupiah(p.price_from)}` : ""}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5"><Badge tone={v.tone}>{v.label}</Badge><Badge tone={p.status === "published" ? "green" : "slate"}>{p.status === "published" ? "Tayang" : "Draft"}</Badge></div>
