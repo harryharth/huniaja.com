@@ -44,12 +44,30 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
   const [err, setErr] = useState("");
   const forOther = user.role !== "buyer";
   const pending = user.role !== "buyer" && user.status !== "active";
+  // Agents and developers can start the booking from one of their open leads for this project.
+  const [leads, setLeads] = useState([]);
+  const [leadId, setLeadId] = useState("");
+  useEffect(() => {
+    if (!forOther || pending) return;
+    let live = true;
+    userApi.get("/leads")
+      .then(({ data }) => {
+        if (live) setLeads((data || []).filter((l) => l.project_id === project.id && !l.transaction_id && !["booked", "lost"].includes(l.status)));
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [forOther, pending, project.id]);
+  const pickLead = (id) => {
+    setLeadId(id);
+    const l = leads.find((x) => x.id === id);
+    setBuyer(l ? { buyer_name: l.name || "", buyer_email: l.email || "", buyer_phone: l.phone || "" } : { buyer_name: "", buyer_email: "", buyer_phone: "" });
+  };
 
   const submit = async () => {
     setBusy(true);
     setErr("");
     try {
-      const { data } = await userApi.post("/tx", { unit_id: unit.id, type, note, ref: refCode, ...(forOther ? buyer : {}) });
+      const { data } = await userApi.post("/tx", { unit_id: unit.id, type, note, ref: refCode, ...(forOther ? { ...buyer, ...(leadId ? { lead_id: leadId } : {}) } : {}) });
       navigate(`/dashboard?menu=transaksi&tx=${data.id}`);
     } catch (e) {
       setErr(errText(e, "Booking gagal. Coba lagi."));
@@ -80,6 +98,17 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
             {forOther && (
               <div className="space-y-3 rounded-2xl bg-slate-50 p-4">
                 <p className="text-[13px] font-bold text-[#0D1650]">Data pembeli</p>
+                {leads.length > 0 && (
+                  <label className="block text-[13px] font-semibold text-slate-700">Dari prospek
+                    <select value={leadId} onChange={(e) => pickLead(e.target.value)} className={`${field} mt-1.5 bg-white`}>
+                      <option value="">Pembeli baru (bukan dari prospek)</option>
+                      {leads.map((l) => (
+                        <option key={l.id} value={l.id}>{l.name}{l.phone ? `, ${l.phone}` : ""}</option>
+                      ))}
+                    </select>
+                    <span className="mt-1 block text-[12px] font-normal text-slate-500">Status prospek otomatis berubah menjadi Booking dan masuk hitungan konversi.</span>
+                  </label>
+                )}
                 <input className={field} placeholder="Nama pembeli" value={buyer.buyer_name} onChange={(e) => setBuyer({ ...buyer, buyer_name: e.target.value })} />
                 <input className={field} type="email" placeholder="Email pembeli" value={buyer.buyer_email} onChange={(e) => setBuyer({ ...buyer, buyer_email: e.target.value })} />
                 <input className={field} type="tel" placeholder="Nomor HP pembeli" value={buyer.buyer_phone} onChange={(e) => setBuyer({ ...buyer, buyer_phone: e.target.value })} />

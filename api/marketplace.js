@@ -773,9 +773,11 @@ function register(h) {
     // Agent: the caller, the lead's agent, or a referral code.
     let agentId = a.role === "agent" ? a.id : "";
     let lead = null;
-    if (b.lead_id) {
+    if (b.lead_id && a.role !== "buyer") {
       lead = await col("leads").findOne({ id: str(b.lead_id) }, NO_ID);
-      if (!lead || (a.role !== "buyer" && lead[a.role === "agent" ? "agent_id" : "developer_id"] !== a.id)) throw new HttpError(404, "Prospek tidak ditemukan");
+      if (!lead || lead[a.role === "agent" ? "agent_id" : "developer_id"] !== a.id) throw new HttpError(404, "Prospek tidak ditemukan");
+      if (lead.project_id !== p.id) throw new HttpError(400, "Prospek ini untuk proyek lain");
+      if (lead.transaction_id) throw new HttpError(409, "Prospek ini sudah punya booking");
       if (!agentId && lead.agent_id) agentId = lead.agent_id;
     }
     if (!agentId && b.ref) {
