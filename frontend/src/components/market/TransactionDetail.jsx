@@ -7,8 +7,14 @@ import { Badge, Button, Field, Loading, Panel, Select, TextArea, TextInput, useN
 import {
   rupiah, fmtDateTime, fmtDate, errText, fileUrl, openProtected, uploadTo, TX_STATUS, PAY_STATUS, DOC_STATUS, COMMISSION_STATUS, ROLE_LABEL,
 } from "../../lib/market";
+import DangerDelete from "./DangerDelete";
 
 /* Detail satu transaksi. Dipakai pembeli, agen, developer, dan admin: isi dan tombol mengikuti hak akses dari server. */
+
+const DOC_ACTION = {
+  uploaded: "diunggah", downloaded: "dibuka", viewed: "dilihat", verify: "diverifikasi", verified: "diverifikasi",
+  reject: "ditolak", rejected: "ditolak",
+};
 
 const TABS = [
   ["ringkasan", "Ringkasan"],
@@ -233,7 +239,8 @@ function Overview({ tx, api, reload }) {
 /* ------------------------------ Pembayaran ------------------------------ */
 function Payments({ tx, api, reload }) {
   const notify = useNotify();
-  const [bill, setBill] = useState({ kind: "booking_fee", amount: "", due_date: "", description: "" });
+  const feeAmount = (kind) => (kind === "booking_fee" && tx.project && tx.project.booking_fee ? String(tx.project.booking_fee) : "");
+  const [bill, setBill] = useState(() => ({ kind: "booking_fee", amount: feeAmount("booking_fee"), due_date: "", description: "" }));
   const [busy, setBusy] = useState("");
   const [reject, setReject] = useState({});
   const fileRef = useRef(null);
@@ -243,7 +250,7 @@ function Payments({ tx, api, reload }) {
     setBusy("bill");
     try {
       await api.post(`/tx/${tx.id}/payments`, bill);
-      setBill({ kind: "booking_fee", amount: "", due_date: "", description: "" });
+      setBill({ kind: "dp", amount: "", due_date: "", description: "" });
       notify("Tagihan dibuat dan dikirim ke pembeli.");
       reload();
     } catch (e) {
@@ -374,7 +381,7 @@ function Payments({ tx, api, reload }) {
         <Panel title="Buat tagihan" desc="Pembeli mendapat notifikasi dan invoice digital.">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <Field label="Jenis">
-              <Select value={bill.kind} onChange={(v) => setBill({ ...bill, kind: v })} options={[
+              <Select value={bill.kind} onChange={(v) => setBill({ ...bill, kind: v, amount: feeAmount(v) || (bill.kind === "booking_fee" ? "" : bill.amount) })} options={[
                 { value: "booking_fee", label: "Booking fee" }, { value: "dp", label: "Uang muka (DP)" }, { value: "dp_installment", label: "Cicilan DP" },
                 { value: "final", label: "Pelunasan" }, { value: "other", label: "Biaya lainnya" },
               ]} />
@@ -515,7 +522,7 @@ function Documents({ tx, api, reload }) {
               <h3 className="mt-4 text-sm font-bold text-[#0D1650]">Riwayat akses</h3>
               <ul className="mt-2 space-y-1 text-[12px] text-slate-600 max-h-48 overflow-y-auto">
                 {hist.access.map((l, i) => (
-                  <li key={i}>{fmtDateTime(l.at)}: {l.action.replace("document.", "")} oleh {l.by} ({ROLE_LABEL[l.role] || l.role})</li>
+                  <li key={i}>{fmtDateTime(l.at)}: {DOC_ACTION[l.action.replace("document.", "")] || l.action.replace("document.", "")} oleh {l.by} ({ROLE_LABEL[l.role] || l.role})</li>
                 ))}
               </ul>
             </>
@@ -693,7 +700,7 @@ function Chat({ tx, api }) {
 }
 
 /* ------------------------------ halaman ------------------------------ */
-export default function TransactionDetail({ api, id, onBack, initialTab }) {
+export default function TransactionDetail({ api, id, onBack, initialTab, canDelete = false }) {
   const [tx, setTx] = useState(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState(TABS.some(([k]) => k === initialTab) ? initialTab : "ringkasan");
@@ -765,6 +772,15 @@ export default function TransactionDetail({ api, id, onBack, initialTab }) {
       {tab === "dokumen" && <Documents tx={tx} api={api} reload={load} />}
       {tab === "jadwal" && <Schedule tx={tx} api={api} reload={load} />}
       {tab === "chat" && <Chat tx={tx} api={api} />}
+      {canDelete && tx.my_role === "admin" && tab === "ringkasan" && (
+        <DangerDelete
+          title="Hapus transaksi permanen"
+          desc="Untuk data uji atau salah input. Pembayaran, dokumen, pesan, jadwal, komisi, dan notifikasinya ikut terhapus, dan unit kembali tersedia."
+          confirmText={tx.code}
+          onDelete={(confirm) => api.delete(`/admin/tx/${tx.id}`, { data: { confirm } })}
+          onDone={onBack}
+        />
+      )}
     </div>
   );
 }

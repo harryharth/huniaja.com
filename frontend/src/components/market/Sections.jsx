@@ -43,12 +43,12 @@ export function Stat({ label, value, note, onClick }) {
 }
 
 /* ------------------------------ Transaksi ------------------------------ */
-export function TransactionsSection({ api, txId, openTx, tab, title = "Transaksi", desc }) {
+export function TransactionsSection({ api, txId, openTx, tab, title = "Transaksi", desc, canDelete = false }) {
   const { data, error, reload } = useFetch(api, "/tx");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
 
-  if (txId) return <TransactionDetail api={api} id={txId} initialTab={tab} onBack={() => { openTx(""); reload(); }} />;
+  if (txId) return <TransactionDetail api={api} id={txId} initialTab={tab} canDelete={canDelete} onBack={() => { openTx(""); reload(); }} />;
 
   const list = (data || []).filter(
     (t) => (!status || t.status === status) && (!q || `${t.code} ${t.buyer_name} ${t.project_name} ${t.unit_code}`.toLowerCase().includes(q.toLowerCase()))
