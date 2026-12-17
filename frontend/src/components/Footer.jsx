@@ -86,7 +86,7 @@ export default function Footer() {
   const s = useSettings();
   const socials = SOCIALS.map((x) => ({ ...x, href: String(s[x.key] || "").trim() })).filter((x) => x.href);
   return (
-    <footer className="bg-[#001DF3] navy-decor text-white/85">
+    <footer className="hj-dark-panel text-white/85">
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8">
         <div className="lg:col-span-5">
           <img src={LOGO_WHITE} alt="Huniaja" className="h-9 w-auto" />
@@ -96,7 +96,7 @@ export default function Footer() {
               href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#00B512] text-white text-sm font-semibold hover:bg-[#009E0F] transition"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#00B512] text-white text-sm font-semibold hover:bg-[#009E0F] transition"
             >
               <MessageCircle className="w-4 h-4" />
               Konsultasi dengan agen
@@ -109,7 +109,7 @@ export default function Footer() {
                 rel="noopener noreferrer"
                 aria-label={`Huniaja di ${x.label}`}
                 title={x.label}
-                className="w-11 h-11 rounded-lg border border-white/30 text-white flex items-center justify-center hover:bg-white hover:text-[#001DF3] transition"
+                className="w-11 h-11 rounded-full border border-white/25 text-white flex items-center justify-center hover:bg-white hover:text-[#1C3AC6] transition"
               >
                 <SocialIcon name={x.key} />
               </a>
@@ -134,7 +134,7 @@ export default function Footer() {
           ))}
         </div>
       </div>
-      <div className="border-t border-white/20">
+      <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-5 text-xs text-white/70 flex flex-col md:flex-row gap-2 md:justify-between">
           <span>
             © {new Date().getFullYear()} Huniaja. Seluruh hak cipta dilindungi.

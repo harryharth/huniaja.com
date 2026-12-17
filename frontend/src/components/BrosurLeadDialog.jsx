@@ -64,7 +64,7 @@ export default function BrosurLeadDialog({ open, onClose, property }) {
   };
 
   const inputCls =
-    "w-full h-11 rounded-2xl bg-white border border-slate-200 focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 outline-none px-11 text-sm transition";
+    "w-full h-11 rounded-2xl bg-white border border-slate-200 focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15 outline-none px-11 text-sm transition";
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -80,12 +80,12 @@ export default function BrosurLeadDialog({ open, onClose, property }) {
         <div
           aria-hidden
           className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full blur-3xl opacity-15 pointer-events-none"
-          style={{ backgroundColor: "#001DF3" }}
+          style={{ backgroundColor: "#1C3AC6" }}
         />
 
         <div className="relative px-6 pt-6 pb-3 flex items-start justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 bg-[#001DF3]/8 text-[#001DF3] rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-widest">
+            <div className="inline-flex items-center gap-1.5 bg-[#1C3AC6]/8 text-[#1C3AC6] rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-widest">
               <Download className="w-3 h-3" /> DOWNLOAD BROSUR
             </div>
             <h3 className="text-lg font-black text-slate-900 mt-2 leading-tight">
@@ -122,7 +122,7 @@ export default function BrosurLeadDialog({ open, onClose, property }) {
                       href={property.brosur_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[#001DF3] font-bold underline"
+                      className="text-[#1C3AC6] font-bold underline"
                     >
                       klik di sini
                     </a>
@@ -203,7 +203,7 @@ export default function BrosurLeadDialog({ open, onClose, property }) {
             </div>
 
             {error && (
-              <div className="bg-[#001DF3]/8 border border-[#001DF3]/20 text-[#001DF3] text-xs rounded-2xl px-3 py-2">
+              <div className="bg-[#1C3AC6]/8 border border-[#1C3AC6]/20 text-[#1C3AC6] text-xs rounded-2xl px-3 py-2">
                 {error}
               </div>
             )}
@@ -212,10 +212,10 @@ export default function BrosurLeadDialog({ open, onClose, property }) {
               type="submit"
               disabled={loading}
               data-testid="brosur-submit"
-              className="w-full h-12 disabled:opacity-60 text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#001DF3]/20 hover:shadow-xl hover:-translate-y-0.5 transition-all mt-2 flex items-center justify-center gap-2"
+              className="w-full h-12 disabled:opacity-60 text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#1C3AC6]/20 hover:shadow-xl hover:-translate-y-0.5 transition-all mt-2 flex items-center justify-center gap-2"
               style={{
                 background:
-                  "linear-gradient(135deg, #000066 0%, #001DF3 100%)",
+                  "linear-gradient(135deg, #0D1650 0%, #1C3AC6 100%)",
               }}
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}

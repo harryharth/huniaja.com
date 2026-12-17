@@ -25,7 +25,7 @@ export function HomeTrustStrip() {
   return (
     <section className="bg-white pt-8 md:pt-12">
       <div className="max-w-6xl mx-auto px-4 md:px-6">
-        <div className="bg-[#001DF3] text-white rounded-[28px] md:rounded-[36px] px-6 md:px-10 py-6 md:py-8 relative overflow-hidden">
+        <div className="bg-[#1C3AC6] text-white rounded-[28px] md:rounded-[36px] px-6 md:px-10 py-6 md:py-8 relative overflow-hidden">
           <div className="absolute -top-16 -right-16 w-72 h-72 rounded-full bg-[#00B512]/20 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-16 -left-16 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none" />
           <div className="relative grid grid-cols-2 md:grid-cols-4 gap-6">
@@ -77,25 +77,25 @@ export function HomeHowItWorks() {
     <section className="bg-slate-50 py-14 md:py-20">
       <div className="max-w-6xl mx-auto px-4 md:px-6">
         <div className="text-center mb-10 md:mb-14">
-          <span className="inline-block bg-white text-[#001DF3] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest border border-blue-100">
+          <span className="inline-block bg-white text-[#1C3AC6] text-[11px] font-bold rounded-full px-3 py-1 tracking-widest border border-blue-100">
             CARA KERJA HUNIAJA
           </span>
           <h2 className="text-2xl md:text-4xl font-black text-slate-900 mt-4 leading-tight">
             Empat langkah sederhana dari<br className="hidden md:block" />
-            <span className="text-[#001DF3]">"lagi cari"</span> jadi{" "}
+            <span className="text-[#1C3AC6]">"lagi cari"</span> jadi{" "}
             <span className="text-[#00B512]">"udah punya"</span>.
           </h2>
         </div>
 
         <div className="relative">
-          <div className="hidden md:block absolute top-14 left-[10%] right-[10%] h-0.5 bg-gradient-to-r from-[#001DF3]/20 via-[#00B512]/30 to-[#001DF3]/20" />
+          <div className="hidden md:block absolute top-14 left-[10%] right-[10%] h-0.5 bg-gradient-to-r from-[#1C3AC6]/20 via-[#00B512]/30 to-[#1C3AC6]/20" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6 relative">
             {steps.map((s) => (
               <div
                 key={s.step}
                 className="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all p-6"
               >
-                <div className="w-14 h-14 rounded-2xl bg-[#001DF3] flex items-center justify-center relative z-10 shadow-md">
+                <div className="w-14 h-14 rounded-2xl bg-[#1C3AC6] flex items-center justify-center relative z-10 shadow-md">
                   <s.Icon className="w-6 h-6 text-white" strokeWidth={2} />
                 </div>
                 <div className="text-[10px] font-black tracking-[0.2em] mt-4 text-[#00B512]">
@@ -123,7 +123,7 @@ export function HomeStories() {
       name: "Keluarga Farhan & Rina",
       city: "Bekasi Timur",
       initial: "F",
-      color: "#001DF3",
+      color: "#1C3AC6",
       before: "6 tahun kontrak berpindah-pindah",
       after: "Rumah pertama di cluster idaman",
       quote:
@@ -143,7 +143,7 @@ export function HomeStories() {
       name: "Pak Dimas",
       city: "Sentul",
       initial: "D",
-      color: "#001DF3",
+      color: "#1C3AC6",
       before: "5 tahun cari rumah investasi",
       after: "3 rumah aktif jadi passive income",
       quote:
@@ -160,7 +160,7 @@ export function HomeStories() {
           </span>
           <h2 className="text-2xl md:text-4xl font-black text-slate-900 mt-4 leading-tight">
             Bukan tagline.<br className="md:hidden" />{" "}
-            <span className="text-[#001DF3]">Cerita orang biasa.</span>
+            <span className="text-[#1C3AC6]">Cerita orang biasa.</span>
           </h2>
           <p className="text-sm md:text-base text-slate-500 mt-3 max-w-2xl mx-auto">
             Setiap kunci yang berpindah tangan adalah cerita. Ini beberapa yang
@@ -224,13 +224,13 @@ export function HomeManifesto() {
     <section className="bg-white py-14 md:py-20">
       <div className="max-w-4xl mx-auto px-4 md:px-6 text-center">
         <Quote
-          className="w-12 h-12 md:w-16 md:h-16 text-[#001DF3]/10 mx-auto"
+          className="w-12 h-12 md:w-16 md:h-16 text-[#1C3AC6]/10 mx-auto"
           strokeWidth={2.5}
         />
         <p className="text-xl md:text-3xl font-black text-slate-900 leading-tight mt-4 tracking-tight">
           "Kami tidak menjual rumah.<br className="hidden md:block" />
           Kami{" "}
-          <span className="text-[#001DF3]">menemani orang pulang</span>."
+          <span className="text-[#1C3AC6]">menemani orang pulang</span>."
         </p>
         <div className="mt-6 inline-flex items-center gap-3">
           <div className="w-10 h-px bg-slate-300" />
@@ -249,7 +249,7 @@ export function HomeFinalCta() {
   return (
     <section className="bg-slate-50 py-14 md:py-20">
       <div className="max-w-5xl mx-auto px-4 md:px-6">
-        <div className="relative bg-[#001DF3] rounded-[32px] md:rounded-[44px] p-8 md:p-14 overflow-hidden text-white">
+        <div className="relative bg-[#1C3AC6] rounded-[32px] md:rounded-[44px] p-8 md:p-14 overflow-hidden text-white">
           <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#00B512]/20 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-white/10 blur-3xl pointer-events-none" />
           <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
@@ -270,7 +270,7 @@ export function HomeFinalCta() {
               <Link
                 to="/cari-properti"
                 data-testid="home-final-cta-cari"
-                className="bg-white text-[#001DF3] hover:bg-slate-100 font-bold rounded-full px-6 py-3 text-sm shadow-lg text-center transition inline-flex items-center justify-center gap-2"
+                className="bg-white text-[#1C3AC6] hover:bg-slate-100 font-bold rounded-full px-6 py-3 text-sm shadow-lg text-center transition inline-flex items-center justify-center gap-2"
               >
                 <HomeIcon className="w-4 h-4" /> Cari Rumah
               </Link>

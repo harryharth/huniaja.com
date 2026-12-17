@@ -16,7 +16,7 @@ const items = [
   {
     label: "Digital Marketing",
     bg: "bg-blue-50",
-    icon: <Megaphone className="w-6 h-6 text-[#001DF3]" strokeWidth={2.2} />,
+    icon: <Megaphone className="w-6 h-6 text-[#1C3AC6]" strokeWidth={2.2} />,
     href: "/layanan/digital-marketing",
   },
   {

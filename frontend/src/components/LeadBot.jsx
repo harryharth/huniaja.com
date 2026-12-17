@@ -819,9 +819,9 @@ export default function LeadBot() {
       <div
         role="dialog"
         aria-label="Asisten Huniaja"
-        className="fixed z-[70] inset-x-0 bottom-0 h-[88vh] sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[620px] sm:max-h-[calc(100vh-40px)] sm:w-[390px] bg-white sm:rounded-2xl rounded-t-2xl shadow-[0_24px_60px_-20px_rgba(0,0,102,0.45)] border border-slate-200 flex flex-col overflow-hidden"
+        className="fixed z-[70] inset-x-0 bottom-0 h-[88vh] sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[620px] sm:max-h-[calc(100vh-40px)] sm:w-[390px] bg-white sm:rounded-2xl rounded-t-2xl shadow-[0_24px_60px_-20px_rgba(13,22,80,0.45)] border border-slate-200 flex flex-col overflow-hidden"
       >
-        <header className="bg-[#001DF3] text-white px-4 py-3.5 flex items-center gap-3">
+        <header className="bg-[#1C3AC6] text-white px-4 py-3.5 flex items-center gap-3">
           <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center shrink-0">
             <MessageCircle className="w-5 h-5" />
           </span>
@@ -856,7 +856,7 @@ export default function LeadBot() {
                   <div
                     className={`inline-block px-3.5 py-2.5 rounded-2xl text-[14px] leading-relaxed whitespace-pre-line ${
                       m.from === "user"
-                        ? "bg-[#001DF3] text-white rounded-br-md"
+                        ? "bg-[#1C3AC6] text-white rounded-br-md"
                         : "bg-white text-slate-800 border border-slate-200 rounded-bl-md"
                     }`}
                   >
@@ -871,11 +871,11 @@ export default function LeadBot() {
                         key={c.id}
                         to={`/properti/${c.id}`}
                         onClick={() => window.innerWidth < 640 && setOpen(false)}
-                        className="flex gap-3 bg-white border border-slate-200 rounded-xl p-2 hover:border-[#001DF3] transition"
+                        className="flex gap-3 bg-white border border-slate-200 rounded-xl p-2 hover:border-[#1C3AC6] transition"
                       >
                         <img src={c.image} alt="" className="w-16 h-16 rounded-lg object-cover bg-slate-100 shrink-0" />
                         <span className="min-w-0 py-0.5">
-                          <span className="block text-[14px] font-bold text-[#000066] truncate">{c.title}</span>
+                          <span className="block text-[14px] font-bold text-[#0D1650] truncate">{c.title}</span>
                           <span className="block text-xs text-slate-500 truncate">{c.city || c.location}</span>
                           <span className="block text-[13px] font-semibold text-slate-800 mt-1">
                             {formatRupiahShort(priceValueOf(c))}
@@ -893,7 +893,7 @@ export default function LeadBot() {
                         key={l.to}
                         to={l.to}
                         onClick={() => window.innerWidth < 640 && setOpen(false)}
-                        className="inline-flex items-start gap-1.5 text-[13px] font-semibold text-[#001DF3] hover:underline"
+                        className="inline-flex items-start gap-1.5 text-[13px] font-semibold text-[#1C3AC6] hover:underline"
                       >
                         <ArrowUpRight className="w-4 h-4 shrink-0 mt-px" /> {l.label}
                       </Link>
@@ -918,7 +918,7 @@ export default function LeadBot() {
                     target="_blank"
                     rel="noopener noreferrer"
                     data-wa-direct
-                    className="mt-3 w-full h-12 rounded-xl bg-[#00B512] hover:bg-[#009E0F] text-white font-semibold inline-flex items-center justify-center gap-2 transition"
+                    className="mt-3 w-full h-12 rounded-full bg-[#00B512] hover:bg-[#009E0F] text-white font-semibold inline-flex items-center justify-center gap-2 transition"
                   >
                     <MessageCircle className="w-5 h-5" /> Lanjut chat agen di WhatsApp
                   </a>
@@ -931,7 +931,7 @@ export default function LeadBot() {
                         key={label}
                         type="button"
                         onClick={() => handle(label, value === undefined ? label : value)}
-                        className="text-[13px] font-semibold bg-white border border-[#001DF3]/30 text-[#001DF3] hover:bg-[#001DF3] hover:text-white rounded-full px-3.5 py-1.5 transition"
+                        className="text-[13px] font-semibold bg-white border border-[#1C3AC6]/30 text-[#1C3AC6] hover:bg-[#1C3AC6] hover:text-white rounded-full px-3.5 py-1.5 transition"
                       >
                         {label}
                       </button>
@@ -964,13 +964,13 @@ export default function LeadBot() {
             placeholder={placeholder}
             inputMode={step === "hp" ? "tel" : "text"}
             autoComplete={step === "hp" ? "tel" : step === "nama" ? "name" : "off"}
-            className="flex-1 min-w-0 h-11 rounded-xl border border-slate-200 focus:border-[#001DF3] px-3.5 text-[15px] text-slate-800 placeholder:text-slate-400"
+            className="flex-1 min-w-0 h-11 rounded-xl border border-slate-200 focus:border-[#1C3AC6] px-3.5 text-[15px] text-slate-800 placeholder:text-slate-400"
             aria-label="Pesan untuk asisten"
           />
           <button
             type="submit"
             disabled={!input.trim()}
-            className="w-11 h-11 rounded-xl bg-[#001DF3] hover:bg-[#0016C0] disabled:opacity-40 text-white flex items-center justify-center transition"
+            className="w-11 h-11 rounded-xl bg-[#1C3AC6] hover:bg-[#152EA3] disabled:opacity-40 text-white flex items-center justify-center transition"
             aria-label="Kirim"
           >
             <Send className="w-4 h-4" />
