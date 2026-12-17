@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Plus, ImagePlus, X, Trash2, Check, ExternalLink } from "lucide-react";
 import { Badge, Button, Empty, Field, IconButton, LinesInput, Loading, PageHeader, Panel, Select, TextArea, TextInput, Toggle, useNotify } from "../../pages/admin/dashboard/ui";
 import { useFetch } from "./Sections";
+import DangerDelete from "./DangerDelete";
 import { rupiah, errText, fileUrl, uploadTo, UNIT_STATUS, PROJECT_VERIFY, TX_TYPES } from "../../lib/market";
 
 /* Proyek & unit milik developer. Admin memakai komponen yang sama (mode admin) untuk meninjau dan memverifikasi. */
@@ -235,7 +236,7 @@ function Units({ api, project, onChange }) {
   );
 }
 
-export default function ProjectManager({ api, admin = false, canCreate = true, pendingNote }) {
+export default function ProjectManager({ api, admin = false, canCreate = true, pendingNote, canDelete = false }) {
   const notify = useNotify();
   const { data, reload } = useFetch(api, admin ? "/admin/projects" : "/dev/projects");
   const [view, setView] = useState(null); // null | "new" | project
@@ -293,6 +294,15 @@ export default function ProjectManager({ api, admin = false, canCreate = true, p
           <Units api={api} project={view} onChange={reload} />
           <ProjectForm key={view.updated_at} api={api} admin={admin} initial={view} onSaved={(p) => { reload(); setView(p); }} onCancel={() => setView(null)} />
         </div>
+        {admin && canDelete && (
+          <DangerDelete
+            title="Hapus proyek permanen"
+            desc="Untuk data uji, spam, atau salah input. Unit, prospek, dan favorit proyek ini ikut terhapus. Proyek yang masih punya transaksi tidak bisa dihapus."
+            confirmText={view.name}
+            onDelete={(confirm) => api.delete(`/admin/projects/${view.id}`, { data: { confirm } })}
+            onDone={() => { setView(null); reload(); }}
+          />
+        )}
       </div>
     );
   }

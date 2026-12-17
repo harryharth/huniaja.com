@@ -374,9 +374,9 @@ function Dashboard() {
       </div>
     );
   else if (menu === "users") body = <UsersSection />;
-  else if (menu === "projects") body = <ProjectManager api={adminApi} admin />;
+  else if (menu === "projects") body = <ProjectManager api={adminApi} admin canDelete={isSuper} />;
   else if (menu === "transactions")
-    body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
+    body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} canDelete={isSuper} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
   else if (menu === "commissions") body = <CommissionsSection api={adminApi} role="admin" />;
   else if (menu === "complaints") body = <ComplaintsSection api={adminApi} admin />;
   else if (menu === "analytics") body = <AnalyticsSection />;

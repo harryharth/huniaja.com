@@ -8,6 +8,13 @@ import { rupiah, shortRupiah, fmtDateTime, errText, openProtected, ROLE_LABEL, U
 /* Menu admin untuk marketplace: pengguna & verifikasi, analitik, log aktivitas. */
 
 /* ------------------------------ Pengguna & verifikasi ------------------------------ */
+const FIELD_LABEL = {
+  company_name: "Nama perusahaan", nib: "NIB", npwp: "NPWP", address: "Alamat", phone: "Telepon", website: "Website",
+  agent_code: "Kode agen", agency: "Kantor agensi", license: "No. lisensi", area: "Area", city: "Kota",
+  bank_name: "Bank", bank_account: "No. rekening", bank_holder: "Atas nama", ktp: "No. KTP", status: "Status",
+};
+const fieldLabel = (k) => FIELD_LABEL[k] || k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
 export function UsersSection() {
   const notify = useNotify();
   const [role, setRole] = useState("");
@@ -87,7 +94,7 @@ export function UsersSection() {
                         {Object.entries(prof)
                           .filter(([k, v]) => v && typeof v !== "object" && !["id", "user_id", "created_at", "updated_at"].includes(k))
                           .map(([k, v]) => (
-                            <div key={k} className="flex gap-2"><dt className="text-slate-500 shrink-0">{k.replace(/_/g, " ")}:</dt><dd className="text-[#0D1650] font-semibold break-all">{String(v)}</dd></div>
+                            <div key={k} className="flex gap-2"><dt className="text-slate-500 shrink-0">{fieldLabel(k)}:</dt><dd className="text-[#0D1650] font-semibold break-all">{String(v)}</dd></div>
                           ))}
                       </dl>
                     )}

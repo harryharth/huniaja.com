@@ -369,6 +369,12 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok(r.body.payment_status === "waiting" && r.body.payments[0].status === "submitted", "proof is not paid yet");
   ok((await call("PATCH", `/api/tx/${tx1}/payments/${pay1}`, { action: "verify" }, AGT)).status === 403, "agent cannot verify payment");
   ok((await call("PATCH", `/api/tx/${tx1}/payments/${pay1}`, { action: "verify" }, DEV)).body.ok, "developer verifies payment");
+  {
+    const d = (await call("GET", `/api/tx/${tx1}`, null, DEV)).body;
+    const p = d.payments.find((x) => x.id === pay1);
+    ok(p.proof_doc_id && d.documents.find((x) => x.id === p.proof_doc_id).status === "verified", "proof document follows payment verification");
+    ok(d.project && "booking_fee" in d.project, "tx detail carries project booking fee");
+  }
   r = await call("GET", `/api/tx/${tx1}/payments/${pay1}/invoice`, null, BUY2);
   ok(r.status === 200 && /KWITANSI/.test(r.body.toString()) && /tidak menyimpan atau menahan dana/.test(r.body.toString()), "receipt html");
   ok((await call("GET", `/api/tx/${tx1}/payments/${pay1}/invoice`, null, AGT)).status === 403, "agent no invoice");
@@ -495,6 +501,24 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok((await call("POST", `/api/admin/users`, { email: "s@ex.com", password: "123456" }, ST)).body.ok, "admin creates user");
   const sid = (await call("GET", "/api/admin/users?q=s%40ex.com", null, ST)).body[0].user_id;
   ok((await call("DELETE", `/api/admin/users/${sid}`, null, ST)).status === 403, "only super admin deletes users");
+
+  // --- permanent removal of test data (super admin only) ---
+  {
+    const win = both.find((x) => x.status === 200).body;
+    ok((await call("DELETE", `/api/admin/tx/${win.id}`, { confirm: win.code }, ST)).status === 403, "normal admin cannot delete transaction");
+    ok((await call("DELETE", `/api/admin/tx/${win.id}`, { confirm: "salah" }, SA)).status === 400, "transaction delete needs code");
+    ok((await call("DELETE", `/api/admin/projects/${prj}`, { confirm: (await call("GET", `/api/projects/${prj}`)).body.name }, SA)).status === 409, "project with transactions cannot be deleted");
+    const buyer2Id = (await call("GET", "/api/auth/me", null, BUY2)).body.user_id;
+    ok((await call("DELETE", `/api/admin/users/${buyer2Id}`, null, SA)).status === 409, "user with transactions cannot be deleted");
+    ok((await call("DELETE", `/api/admin/tx/${win.id}`, { confirm: win.code }, SA)).body.ok, "super admin deletes transaction");
+    ok((await call("GET", `/api/tx/${win.id}`, null, SA)).status === 404, "transaction gone");
+    ok((await call("GET", `/api/projects/${prj}`)).body.units.find((u) => u.id === u2).status === "available", "unit released after delete");
+    r = await call("GET", "/api/admin/audit-logs?action=transaction.deleted", null, SA);
+    ok(r.body.length === 1 && r.body[0].before.code === win.code, "deletion audited");
+    ok((await call("DELETE", `/api/admin/users/${sid}`, null, SA)).body.ok, "super admin deletes user without deals");
+    const devId = (await call("GET", "/api/auth/me", null, DEV)).body.user_id;
+    ok((await call("DELETE", `/api/admin/users/${devId}`, null, SA)).status === 409, "developer with projects cannot be deleted");
+  }
 
   server.close();
   console.log(`OK â€” ${n} checks passed`);
