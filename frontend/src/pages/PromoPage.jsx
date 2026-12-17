@@ -210,7 +210,7 @@ export default function PromoPage() {
       <div className="min-h-screen grid place-items-center px-6 text-center">
         <div>
           <p className="text-slate-700 font-semibold">Promo ini sudah tidak tersedia.</p>
-          <Link to="/cari-properti" className="mt-4 inline-block text-[#001DF3] font-semibold">
+          <Link to="/cari-properti" className="mt-4 inline-block text-[#1C3AC6] font-semibold">
             Lihat rumah lain di Huniaja
           </Link>
         </div>
@@ -250,12 +250,12 @@ export default function PromoPage() {
 
           <div className="mt-5">
             {p.developer && <p className="text-sm text-slate-500">{p.developer}</p>}
-            <h1 className="text-2xl md:text-3xl font-extrabold text-[#000066] leading-tight">{p.title}</h1>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-[#0D1650] leading-tight">{p.title}</h1>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
               <MapPin className="w-4 h-4" />
               {p.location}
             </p>
-            <p className="mt-3 text-2xl font-extrabold text-[#001DF3]">{p.price || rupiah(price)}</p>
+            <p className="mt-3 text-2xl font-extrabold text-[#1C3AC6]">{p.price || rupiah(price)}</p>
             {p.installment && <p className="text-sm font-semibold text-[#00B512]">{p.installment}</p>}
 
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-700">
@@ -292,7 +292,7 @@ export default function PromoPage() {
             <button
               type="button"
               onClick={() => quizRef.current && quizRef.current.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="md:hidden mt-6 w-full h-12 rounded-lg bg-[#001DF3] text-white font-semibold"
+              className="md:hidden mt-6 w-full h-12 rounded-full bg-[#1C3AC6] text-white font-semibold"
             >
               Cek kelayakan & jadwalkan survei
             </button>
@@ -303,10 +303,10 @@ export default function PromoPage() {
         <section ref={quizRef} className="md:sticky md:top-6 scroll-mt-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-5 pt-5">
-              <h2 className="text-lg font-extrabold text-[#000066]">Cek kelayakan Anda</h2>
+              <h2 className="text-lg font-extrabold text-[#0D1650]">Cek kelayakan Anda</h2>
               <p className="text-sm text-slate-500">30 detik. Yang memenuhi syarat langsung terhubung ke agen.</p>
               <div className="mt-4 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full bg-[#001DF3] transition-all duration-300" style={{ width: `${progress}%` }} />
+                <div className="h-full bg-[#1C3AC6] transition-all duration-300" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
@@ -322,8 +322,8 @@ export default function PromoPage() {
                         onClick={() => choose(current, o.value)}
                         className={`h-12 px-4 rounded-lg border text-left text-[15px] transition ${
                           ans[current] === o.value
-                            ? "border-[#001DF3] bg-[#001DF3]/5 text-[#001DF3] font-semibold"
-                            : "border-slate-300 hover:border-[#001DF3]"
+                            ? "border-[#1C3AC6] bg-[#1C3AC6]/5 text-[#1C3AC6] font-semibold"
+                            : "border-slate-300 hover:border-[#1C3AC6]"
                         }`}
                       >
                         {o.label}
@@ -350,7 +350,7 @@ export default function PromoPage() {
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     placeholder="Nama Anda"
                     autoComplete="name"
-                    className="w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15"
+                    className="w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] outline-none focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15"
                   />
                   <input
                     value={form.phone}
@@ -358,13 +358,13 @@ export default function PromoPage() {
                     placeholder="Nomor WhatsApp, contoh 0812xxxxxxx"
                     inputMode="tel"
                     autoComplete="tel"
-                    className="w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15"
+                    className="w-full h-12 rounded-lg border border-slate-300 px-4 text-[15px] outline-none focus:border-[#1C3AC6] focus:ring-2 focus:ring-[#1C3AC6]/15"
                   />
                   {err && <p className="text-sm text-red-600">{err}</p>}
                   <button
                     type="submit"
                     disabled={sending}
-                    className="w-full h-12 rounded-lg bg-[#001DF3] text-white font-semibold hover:bg-[#0016C0] disabled:opacity-60"
+                    className="w-full h-12 rounded-full bg-[#1C3AC6] text-white font-semibold hover:bg-[#152EA3] disabled:opacity-60"
                   >
                     {sending ? "Memeriksa…" : "Lihat hasil"}
                   </button>
@@ -406,7 +406,7 @@ export default function PromoPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => track("Contact", { content_name: p.title })}
-                    className="mt-5 w-full h-12 rounded-lg bg-[#00B512] hover:bg-[#009E0F] text-white font-semibold inline-flex items-center justify-center gap-2"
+                    className="mt-5 w-full h-12 rounded-full bg-[#00B512] hover:bg-[#009E0F] text-white font-semibold inline-flex items-center justify-center gap-2"
                   >
                     <MessageCircle className="w-5 h-5" />
                     Chat agen sekarang
@@ -429,7 +429,7 @@ export default function PromoPage() {
                   <div className="mt-5 grid gap-2">
                     <Link
                       to="/kpr"
-                      className="h-12 rounded-lg border border-[#001DF3] text-[#001DF3] font-semibold inline-flex items-center justify-center"
+                      className="h-12 rounded-lg border border-[#1C3AC6] text-[#1C3AC6] font-semibold inline-flex items-center justify-center"
                     >
                       Hitung simulasi KPR
                     </Link>
