@@ -22,7 +22,7 @@ html, body {
 /* Focus ring: hanya untuk tombol dan link saat dipakai dengan keyboard.
    Kolom isian memakai gaya fokusnya sendiri, tanpa garis tambahan. */
 button:focus-visible, a:focus-visible {
-  outline: 2px solid #001DF3;
+  outline: 2px solid #1C3AC6;
   outline-offset: 2px;
 }
 input:focus, input:focus-visible, textarea:focus, textarea:focus-visible, select:focus, select:focus-visible {
