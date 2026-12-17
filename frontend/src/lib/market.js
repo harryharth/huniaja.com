@@ -88,6 +88,7 @@ export const PROJECT_VERIFY = {
   pending: { label: "Menunggu verifikasi", tone: "amber" },
   verified: { label: "Terverifikasi", tone: "green" },
   rejected: { label: "Ditolak", tone: "red" },
+  suspended: { label: "Dinonaktifkan", tone: "red" },
 };
 
 export const TX_TYPES = [
