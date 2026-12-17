@@ -44,10 +44,10 @@ import { WA_URL, WA_DISPLAY } from "../../components/ChatWidget";
  *  B: "Dari scroll ke akad: strategi digital marketing yang dirancang khusus untuk siklus beli properti Indonesia."
  */
 
-const ACCENT = "#001DF3";
+const ACCENT = "#1C3AC6";
 const ACCENT_SOFT = "#EEF2FF";
 const GREEN = "#00B512";
-const NAVY = "#000066";
+const NAVY = "#0D1650";
 
 const WA_MSG =
   "Halo Huniaja, saya tertarik dengan program Partnership Digital Marketing Properti. Bisa kirim detail Pilot 14 Hari?";
@@ -900,7 +900,7 @@ function Field({ label, value, onChange, required, testid, placeholder }) {
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         data-testid={testid}
-        className="mt-1.5 w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#001DF3] focus:bg-white transition"
+        className="mt-1.5 w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1C3AC6] focus:bg-white transition"
       />
     </label>
   );
@@ -916,7 +916,7 @@ function TextArea({ label, value, onChange, testid, placeholder }) {
         onChange={(e) => onChange(e.target.value)}
         data-testid={testid}
         rows={3}
-        className="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#001DF3] focus:bg-white transition resize-none"
+        className="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1C3AC6] focus:bg-white transition resize-none"
       />
     </label>
   );
@@ -931,7 +931,7 @@ function Select({ label, value, onChange, options, testid }) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           data-testid={testid}
-          className="w-full h-11 pl-4 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#001DF3] focus:bg-white transition appearance-none"
+          className="w-full h-11 pl-4 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1C3AC6] focus:bg-white transition appearance-none"
         >
           {options.map((o) => (
             <option key={o} value={o}>
