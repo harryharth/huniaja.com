@@ -26,9 +26,11 @@ import PropertyDetailPage from "./pages/PropertyDetailPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import LoginPage from "./pages/LoginPage";
-import AkunPage from "./pages/AkunPage";
 import AuthCallback from "./pages/AuthCallback";
 import PromoPage from "./pages/PromoPage";
+import ProjectsPage, { ComparePage } from "./pages/market/ProjectsPage";
+import ProjectDetailPage from "./pages/market/ProjectDetailPage";
+import DashboardPage from "./pages/market/DashboardPage";
 
 function App() {
   return (
@@ -87,7 +89,11 @@ function AppRoutes() {
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/akun" element={<AkunPage />} />
+      <Route path="/akun" element={<DashboardPage />} />
+      <Route path="/dashboard" element={<DashboardPage />} />
+      <Route path="/proyek" element={<ProjectsPage />} />
+      <Route path="/proyek/:id" element={<ProjectDetailPage />} />
+      <Route path="/bandingkan" element={<ComparePage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       {RETIRED.map((p) => (
         <Route key={p} path={p} element={<Navigate to="/" replace />} />
@@ -99,7 +105,7 @@ function AppRoutes() {
 
 function ConditionalWhatsApp() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin") || pathname === "/dashboard" || pathname === "/akun") return null;
   if (pathname === "/login" || pathname.startsWith("/auth/")) return null;
   // Landing page iklan: tanpa tombol WA mengambang/asisten, supaya hanya yang lolos kuis yang masuk WA
   if (pathname.startsWith("/promo/")) return null;
