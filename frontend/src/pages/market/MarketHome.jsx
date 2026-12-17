@@ -33,14 +33,72 @@ const STEPS = [
   { who: "Semua pihak", title: "Pantau", desc: "Ikuti setiap tahap, dari verifikasi pembayaran, KPR, dokumen, akad, sampai serah terima kunci." },
 ];
 
-// Tahapan transaksi dikelompokkan untuk dibaca pembeli. Isi tiap kelompok berasal dari /api/meta.
+// Tahapan transaksi diringkas jadi lima langkah untuk dibaca pembeli.
 const PHASES = [
-  { Icon: CalendarCheck, title: "Booking", keys: ["inquiry", "prospect", "agent_assignment", "unit_selection", "booking_request", "booking_confirmed"] },
-  { Icon: Wallet, title: "Verifikasi & pembayaran", keys: ["buyer_verification", "booking_fee_payment", "payment_verification"] },
-  { Icon: LineChart, title: "Pembiayaan", keys: ["financing_process", "kpr_approval"] },
-  { Icon: FileLock2, title: "Dokumen & legal", keys: ["document_collection", "legal_verification", "ppjb"] },
-  { Icon: KeyRound, title: "Akad & serah terima", keys: ["akad_scheduling", "akad_completed", "ajb", "final_payment", "handover", "completed"] },
+  { Icon: CalendarCheck, title: "Booking", desc: "Unit dikunci untuk Anda" },
+  { Icon: Wallet, title: "Pembayaran", desc: "Booking fee diverifikasi" },
+  { Icon: LineChart, title: "Pembiayaan", desc: "KPR atau cash" },
+  { Icon: FileLock2, title: "Dokumen & legal", desc: "Berkas dan PPJB" },
+  { Icon: KeyRound, title: "Serah terima", desc: "Akad, lalu terima kunci" },
 ];
+
+// Langkah aktif berpindah otomatis, kecuali pengguna mematikan animasi.
+function PhaseTrack() {
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) return undefined;
+    const t = setInterval(() => setActive((i) => (i + 1) % PHASES.length), 2200);
+    return () => clearInterval(t);
+  }, []);
+  const pct = (active / (PHASES.length - 1)) * 100;
+  return (
+    <div className="relative mt-12 md:mt-16">
+      {/* Garis progres: mendatar di desktop, menurun di HP */}
+      <div className="hidden md:block absolute left-[10%] right-[10%] top-7 h-[3px] rounded-full bg-white/10" aria-hidden="true">
+        <div className="h-full rounded-full bg-gradient-to-r from-[#001DF3] via-[#4D6BFF] to-[#00B512] transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="md:hidden absolute left-7 top-7 bottom-7 w-[3px] rounded-full bg-white/10" aria-hidden="true">
+        <div className="w-full rounded-full bg-gradient-to-b from-[#001DF3] via-[#4D6BFF] to-[#00B512] transition-[height] duration-700 ease-out" style={{ height: `${pct}%` }} />
+      </div>
+      <ol className="relative grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-3">
+        {PHASES.map((ph, i) => {
+          const done = i < active;
+          const on = i === active;
+          const last = i === PHASES.length - 1;
+          return (
+            <li key={ph.title} className="flex md:flex-col items-center gap-4 md:gap-0 md:text-center">
+              <button
+                type="button"
+                onClick={() => setActive(i)}
+                aria-current={on ? "step" : undefined}
+                aria-label={`Langkah ${i + 1}: ${ph.title}`}
+                className="relative shrink-0 w-14 h-14 rounded-2xl inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                {on && <span className={`absolute inset-0 rounded-2xl motion-safe:animate-ping ${last ? "bg-[#00B512]/40" : "bg-[#001DF3]/50"}`} aria-hidden="true" />}
+                <span
+                  className={`relative w-14 h-14 rounded-2xl inline-flex items-center justify-center border transition-all duration-500 ${
+                    on
+                      ? `${last ? "bg-[#00B512] shadow-[0_0_32px_rgba(0,181,18,0.7)]" : "bg-[#001DF3] shadow-[0_0_32px_rgba(0,29,243,0.9)]"} border-transparent text-white scale-110`
+                      : done
+                        ? "bg-[#1B2A8F] border-[#4D6BFF]/40 text-white"
+                        : "bg-[#0E1540] border-white/10 text-white/50"
+                  }`}
+                >
+                  <ph.Icon className="w-6 h-6" aria-hidden="true" />
+                </span>
+              </button>
+              <div className="md:mt-5">
+                <h3 className={`text-[16px] font-bold transition-colors duration-500 ${on || done ? "text-white" : "text-white/60"}`}>{ph.title}</h3>
+                <p className={`mt-1 text-[13.5px] transition-colors duration-500 ${on ? "text-[#AFC0FF]" : "text-white/45"}`}>{ph.desc}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
 
 const ROLES = [
   {
@@ -248,7 +306,6 @@ export default function MarketHome() {
   const [home, setHome] = useState(null);
   const [failed, setFailed] = useState(false);
   const [cities, setCities] = useState([]);
-  const [stages, setStages] = useState([]);
   const [role, setRole] = useState("buyer");
   const favs = useFavorites();
 
@@ -256,7 +313,6 @@ export default function MarketHome() {
     rememberRef();
     userApi.get("/market/home").then((r) => setHome(r.data)).catch(() => setFailed(true));
     userApi.get("/search", { params: { per_page: 1 } }).then((r) => setCities(r.data.facets.cities || [])).catch(() => {});
-    userApi.get("/meta").then((r) => setStages(r.data.stages || [])).catch(() => {});
   }, []);
 
   useSeo({
@@ -284,7 +340,6 @@ export default function MarketHome() {
   const latest = home ? home.latest.slice(0, 3) : [];
   const hero = picks[0] || null;
   const totals = home ? home.totals : null;
-  const stageOf = (k) => stages.find((s) => s.key === k);
   const activeRole = ROLES.find((r) => r.key === role) || ROLES[0];
   const strip = home ? [
     ...home.locations.map((c) => ({ key: `l-${c.slug}`, Icon: MapPin, name: c.name, note: `${c.count} listing`, to: `/cari-properti/lokasi/${c.slug}` })),
@@ -568,30 +623,10 @@ export default function MarketHome() {
                 eyebrow="Pelacakan transaksi"
                 title="Setiap tahap transaksi,"
                 accent="terlihat jelas."
-                desc="Pembeli, agen, dan developer melihat status yang sama. Setiap tahap punya penanggung jawab dan tercatat waktunya."
+                desc="Pembeli, agen, dan developer melihat status yang sama, dari booking sampai terima kunci."
               />
-              <ol className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                {PHASES.map((ph, i) => (
-                  <li key={ph.title} className="relative rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-sm p-5">
-                    <span className="absolute top-4 right-4 font-mono text-[11px] text-[#7FE0FF]">{String(i + 1).padStart(2, "0")}</span>
-                    <span className={`w-9 h-9 rounded-lg inline-flex items-center justify-center text-white ${i === PHASES.length - 1 ? "bg-[#00B512]" : "bg-[#001DF3]"} shadow-[0_0_20px_rgba(0,29,243,0.6)]`}>
-                      <ph.Icon className="w-4 h-4" aria-hidden="true" />
-                    </span>
-                    <h3 className="mt-4 text-[16px] font-bold text-white">{ph.title}</h3>
-                    {stages.length > 0 && (
-                      <ul className="mt-3 space-y-2">
-                        {ph.keys.map((k) => stageOf(k)).filter(Boolean).map((s) => (
-                          <li key={s.key} className="text-[13px] leading-snug">
-                            <span className="text-white/85">{s.label}</span>
-                            {s.owner && s.owner !== "-" && <span className="block text-[11.5px] text-white/45">{s.owner}</span>}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-8 mx-auto max-w-3xl rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-center text-[13.5px] text-white/75 leading-relaxed">
+              <PhaseTrack />
+              <p className="mt-12 mx-auto max-w-3xl rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-center text-[13.5px] text-white/75 leading-relaxed">
                 Status transaksi diperbarui berdasarkan aktivitas dan verifikasi pihak terkait. Huniaja membantu memantau proses, bukan menggantikan kewenangan bank, notaris, atau PPAT.
               </p>
             </div>
