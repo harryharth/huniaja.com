@@ -99,7 +99,7 @@ function SubmissionCard({ s, onChange, onDelete }) {
   };
 
   return (
-    <article className="bg-white rounded-xl border border-slate-200 p-4 md:p-5">
+    <article className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)] p-4 md:p-5">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <div className="flex-1 min-w-[200px]">
           <div className="flex flex-wrap items-center gap-2">
@@ -157,7 +157,7 @@ function SubmissionCard({ s, onChange, onDelete }) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => s.status === "new" && patch({ status: "process" })}
-            className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-[#00B512] text-white text-[13px] font-semibold hover:bg-[#009E0F]"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-[#00B512] text-white text-[13px] font-semibold hover:bg-[#009E0F]"
           >
             <MessageCircle className="w-4 h-4" /> Balas via WhatsApp
           </a>
@@ -260,7 +260,7 @@ export default function SubmissionsSection({ items, setItems, reload, loading })
       </div>
       <div className="space-y-3">
         {list.length === 0 && (
-          <div className="bg-white rounded-xl border border-slate-200">
+          <div className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)]">
             <Empty
               title={items.length ? "Tidak ada pengajuan di filter ini" : "Belum ada pengajuan"}
               desc={items.length ? "Ubah filter untuk melihat yang lain." : "Pesan dari form Kontak, Titip Jual dan Karir akan muncul di sini."}

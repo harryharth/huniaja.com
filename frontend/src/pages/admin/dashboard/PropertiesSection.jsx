@@ -192,7 +192,7 @@ function PropertyForm({ initial, onCancel, onSaved }) {
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 mt-4 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200 md:rounded-xl flex items-center justify-end gap-2">
+      <div className="sticky bottom-0 z-10 mt-4 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200/80 md:rounded-[20px] md:shadow-[0_12px_30px_-20px_rgba(13,22,80,0.45)] flex items-center justify-end gap-2">
         {!isNew && p.status === "published" && (
           <a href={`/properti/${p.id}`} target="_blank" rel="noopener noreferrer" className="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#1C3AC6] hover:underline">
             Lihat di website <ExternalLink className="w-3.5 h-3.5" />
@@ -313,7 +313,7 @@ export default function PropertiesSection({ items, setItems, reload, startNew })
         />
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-200">
+      <div className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(13,22,80,0.35)] divide-y divide-slate-200">
         {list.length === 0 && (
           <Empty
             title={filtered ? "Tidak ada yang cocok" : "Belum ada properti"}
@@ -331,7 +331,7 @@ export default function PropertiesSection({ items, setItems, reload, startNew })
                   <IconButton icon={ArrowDown} label="Turunkan urutan" onClick={() => move(i, 1)} disabled={i === items.length - 1 || busy === "order"} />
                 </div>
               )}
-              <img src={p.image} alt="" className="w-20 h-14 md:w-24 md:h-16 rounded-lg object-cover bg-slate-100 shrink-0" />
+              <img src={p.image} alt="" className="w-20 h-14 md:w-24 md:h-16 rounded-xl object-cover bg-slate-100 shrink-0" />
               <button type="button" onClick={() => setEditing(p)} className="flex-1 min-w-0 text-left">
                 <p className="font-bold text-slate-900 truncate">{p.title}</p>
                 <p className="text-[13px] text-slate-500 truncate">{p.location}</p>

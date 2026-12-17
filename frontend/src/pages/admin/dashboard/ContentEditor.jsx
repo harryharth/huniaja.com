@@ -181,7 +181,7 @@ export function ContentEditor({ schema, store, setStore, path, onDirtyChange }) 
       </Panel>
 
       {/* Bilah simpan menempel di bawah layar */}
-      <div className="sticky bottom-0 z-10 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200 md:rounded-xl flex flex-wrap items-center gap-3">
+      <div className="sticky bottom-0 z-10 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200/80 md:rounded-[20px] md:shadow-[0_12px_30px_-20px_rgba(13,22,80,0.45)] flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-[160px] text-[13px]">
           {dirty ? (
             <span className="font-semibold text-amber-700">Ada perubahan yang belum disimpan</span>
