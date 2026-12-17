@@ -883,7 +883,7 @@ function register(h) {
       developer: { ...person(tx.developer_id), company_name: tx.developer_name,
         bank: role === "buyer" || role === "admin" || role === "developer" ? { bank_name: (dev && dev.bank_name) || "", account: (dev && dev.bank_account) || "", holder: (dev && dev.bank_holder) || "" } : null },
       unit: unit ? publicUnit(unit) : null,
-      project: project ? { id: project.id, name: project.name, location: project.location, city: project.city, image: (project.images || [])[0] || "", legal: project.legal || "" } : null,
+      project: project ? { id: project.id, name: project.name, location: project.location, city: project.city, image: (project.images || [])[0] || "", legal: project.legal || "", booking_fee: num(project.booking_fee) } : null,
       events: events.map((e) => ({ ...e, from_label: e.from ? stageLabel(e.from, tx.type) : "", to_label: e.kind === "stage" ? stageLabel(e.to, tx.type) : SUB_LABEL[e.to] || e.to })),
       payments: payments.map((p) => ({ ...p, kind_label: PAYMENT_KINDS[p.kind] || p.kind,
         proof_doc_id: role === "agent" ? "" : p.proof_doc_id })),
@@ -1092,6 +1092,13 @@ function register(h) {
     set.updated_at = nowIso();
     set.history = [...(pay.history || []), { at: nowIso(), by: ctx.actor.name, action: { verify: "Diverifikasi", reject: "Ditolak", cancel: "Dibatalkan" }[action], reason }];
     await col("payments").updateOne({ id: pay.id }, { $set: set });
+    // The proof file follows the payment decision, so it does not stay "waiting" after the payment is settled.
+    if (pay.proof_doc_id && (action === "verify" || action === "reject")) {
+      await col("documents").updateOne({ id: pay.proof_doc_id, transaction_id: tx.id }, { $set: {
+        status: action === "verify" ? "verified" : "rejected", reject_reason: action === "reject" ? reason : "",
+        checked_by: ctx.actor.name, checked_at: nowIso(), updated_at: nowIso(),
+      } });
+    }
     const sums = await recalcPayments(tx);
     await addEvent(ctx, tx, { kind: "payment", to: set.status, note: `${pay.description} ${formatPrice(pay.amount)}: ${set.history.slice(-1)[0].action}${reason ? ` (${reason})` : ""}` });
     await audit(ctx, `payment.${action}`, "payments", pay.id, { status: pay.status }, { status: set.status, reason });
@@ -1617,6 +1624,66 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     return txs.map((t) => ({ name: t.buyer_name, phone: t.buyer_phone, email: a.role === "agent" && t.created_by !== a.id ? "" : t.buyer_email,
       transaction_code: t.code, transaction_id: t.id, project_name: t.project_name, unit_code: t.unit_code, stage: stageLabel(t.stage, t.type), status: t.status }));
   });
+
+  // =========================================================================
+  // Permanent removal (super admin): test, spam or mistaken data.
+  // The caller must repeat the code/name to confirm. The audit log keeps a copy of the main record.
+  // =========================================================================
+  async function purgeTransaction(tx) {
+    const docs = await col("documents").find({ transaction_id: tx.id }, NO_ID).toArray();
+    const docIds = docs.map((d) => d.id);
+    const coms = await col("commissions").find({ transaction_id: tx.id }, NO_ID).toArray();
+    const comPaths = coms.map((c) => c.proof && c.proof.path).filter(Boolean);
+    await col("private_blobs").deleteMany({ $or: [{ transaction_id: tx.id }, ...(comPaths.length ? [{ path: { $in: comPaths } }] : [])] });
+    if (docIds.length) await col("document_versions").deleteMany({ document_id: { $in: docIds } });
+    for (const c of ["documents", "payments", "invoices", "commissions", "transaction_events", "appointments", "messages", "notifications"]) {
+      await col(c).deleteMany({ transaction_id: tx.id });
+    }
+    await col("transactions").deleteOne({ id: tx.id });
+    if (tx.unit_id) {
+      await col("property_units").updateOne({ id: tx.unit_id, transaction_id: tx.id }, { $set: { status: "available", transaction_id: "", updated_at: nowIso() } });
+      if (tx.project_id) await refreshProjectSummary(tx.project_id);
+    }
+  }
+
+  route("DELETE", "/api/admin/tx/:id", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    const tx = await col("transactions").findOne({ id: ctx.params.id }, NO_ID);
+    if (!tx) throw new HttpError(404, "Transaksi tidak ditemukan");
+    const b = await readJson(ctx.req);
+    if (str(b.confirm).trim() !== tx.code) throw new HttpError(400, `Ketik kode transaksi ${tx.code} untuk konfirmasi`);
+    await purgeTransaction(tx);
+    await audit(ctx, "transaction.deleted", "transactions", tx.id, { code: tx.code, project_name: tx.project_name, unit_code: tx.unit_code, buyer_name: tx.buyer_name, value: tx.value, status: tx.status }, null);
+    return { ok: true };
+  });
+
+  route("DELETE", "/api/admin/projects/:id", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    const p = await col("projects").findOne({ id: ctx.params.id }, NO_ID);
+    if (!p) throw new HttpError(404, "Proyek tidak ditemukan");
+    const b = await readJson(ctx.req);
+    if (str(b.confirm).trim() !== p.name) throw new HttpError(400, "Ketik nama proyek persis untuk konfirmasi");
+    const txCount = await col("transactions").countDocuments({ project_id: p.id });
+    if (txCount) throw new HttpError(409, `Proyek ini masih punya ${txCount} transaksi. Hapus transaksinya dulu.`);
+    await col("property_units").deleteMany({ project_id: p.id });
+    await col("leads").deleteMany({ project_id: p.id });
+    await col("user_favorites").deleteMany({ property_id: p.id });
+    await col("projects").deleteOne({ id: p.id });
+    await audit(ctx, "project.deleted", "projects", p.id, { name: p.name, developer_name: p.developer_name, unit_total: p.unit_total }, null);
+    return { ok: true };
+  });
+
+  // Called by the admin user delete in app.js: refuse while the account still owns deals, then clear its own records.
+  hooks.beforeUserDelete = async (userId) => {
+    const txCount = await col("transactions").countDocuments({ $or: [{ buyer_id: userId }, { agent_id: userId }, { developer_id: userId }] });
+    if (txCount) throw new HttpError(409, `Akun ini masih terkait ${txCount} transaksi. Hapus transaksinya dulu.`);
+    const pCount = await col("projects").countDocuments({ developer_id: userId });
+    if (pCount) throw new HttpError(409, `Akun ini masih punya ${pCount} proyek. Hapus proyeknya dulu.`);
+  };
+  hooks.afterUserDelete = async (userId) => {
+    for (const c of ["developers", "agents", "user_favorites", "notifications", "complaints"]) await col(c).deleteMany({ user_id: userId });
+    await col("private_blobs").deleteMany({ owner: userId });
+  };
 
   // =========================================================================
   // Audit log (read only, super admin)

@@ -825,10 +825,13 @@ function createApp({ db, hashPassword, checkPassword, config }) {
 
   route("DELETE", "/api/admin/users/:id", async (ctx) => {
     await requireSuperAdmin(ctx);
-    const before = await col("users").findOne({ user_id: ctx.params.id }, NO_ID);
+    const before = await col("users").findOne({ user_id: ctx.params.id }, { projection: { _id: 0, password_hash: 0 } });
+    if (!before) throw new HttpError(404, "User tidak ditemukan");
+    if (cfg.beforeUserDelete) await cfg.beforeUserDelete(ctx.params.id);
     const r = await col("users").deleteOne({ user_id: ctx.params.id });
     if (!r.deletedCount) throw new HttpError(404, "User tidak ditemukan");
     await col("user_sessions").deleteMany({ user_id: ctx.params.id });
+    if (cfg.afterUserDelete) await cfg.afterUserDelete(ctx.params.id);
     await audit(ctx, "user.deleted", "users", ctx.params.id, before, null);
     return { ok: true };
   });
@@ -1098,6 +1101,8 @@ function createApp({ db, hashPassword, checkPassword, config }) {
   });
   cfg.onRegistered = hooks.onRegistered;
   cfg.onUserVerified = hooks.onUserVerified;
+  cfg.beforeUserDelete = hooks.beforeUserDelete;
+  cfg.afterUserDelete = hooks.afterUserDelete;
 
   // --- request handler ------------------------------------------------------
   function corsHeaders(req) {

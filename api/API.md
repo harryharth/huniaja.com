@@ -131,6 +131,9 @@ Kategori pribadi (`ktp`, `npwp`, `kk`, `slip_gaji`, `dokumen_kpr`) tidak terliha
 | PATCH | `/api/admin/users/:id/verify` | `{ status: active\|rejected\|suspended\|pending, reason }` |
 | GET | `/api/admin/analytics?from=&to=&city=&developer=&agent=&status=` | ringkasan, per developer/agen/kota/proyek/jenis, transaksi tertahan |
 | GET | `/api/admin/audit-logs?entity=&entity_id=&actor_id=&action=&q=&limit=` | super admin saja. Tidak ada rute ubah atau hapus (405) |
+| DELETE | `/api/admin/tx/:id` body `{confirm: "<kode transaksi>"}` | super admin saja. Hapus permanen transaksi beserta pembayaran, invoice, dokumen (termasuk file), pesan, jadwal, komisi, riwayat, dan notifikasinya. Unit kembali `available`. Tercatat di log aktivitas |
+| DELETE | `/api/admin/projects/:id` body `{confirm: "<nama proyek>"}` | super admin saja. Ditolak (409) jika proyek masih punya transaksi. Unit, prospek, dan favorit proyek ikut terhapus |
+| DELETE | `/api/admin/users/:id` | super admin saja. Ditolak (409) jika akun masih terkait transaksi atau punya proyek. Profil developer/agen, favorit, notifikasi, pengaduan, dan file verifikasinya ikut terhapus |
 | GET/POST/DELETE | `/api/admin/admins` | tambah/hapus admin: super admin saja. `role: admin\|super_admin` |
 | GET | `/api/meta` | daftar tahap, jenis transaksi, kategori dokumen, label status |
 
