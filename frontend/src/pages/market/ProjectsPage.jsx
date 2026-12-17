@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Search, MapPin, Building2, ShieldCheck, Scale, X } from "lucide-react";
 import { PageShell, PageHero, Container, btn } from "../../components/site/ui";
 import { userApi, rupiah, fileUrl, rememberRef } from "../../lib/market";
+import { projectPath } from "../../lib/seo";
 
 /* Katalog proyek dari developer terverifikasi + halaman bandingkan. */
 
@@ -35,10 +36,10 @@ export function CompareBar() {
   const list = useCompare();
   if (!list.length) return null;
   return (
-    <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#0D1650] text-white rounded-full pl-5 pr-2 py-2 flex items-center gap-3 shadow-2xl">
+    <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#101828] text-white rounded-full pl-5 pr-2 py-2 flex items-center gap-3 shadow-2xl">
       <Scale className="w-4 h-4" />
       <span className="text-sm font-semibold">{list.length} proyek dipilih</span>
-      <Link to="/bandingkan" className="h-9 px-4 rounded-full bg-white text-[#0D1650] text-sm font-bold inline-flex items-center">
+      <Link to="/bandingkan" className="h-9 px-4 rounded-full bg-white text-[#101828] text-sm font-bold inline-flex items-center">
         Bandingkan
       </Link>
     </div>
@@ -49,8 +50,8 @@ export function ProjectCard({ p }) {
   const compare = useCompare();
   const on = compare.includes(p.id);
   return (
-    <article className="group bg-white rounded-[24px] border border-slate-200/80 overflow-hidden shadow-[0_10px_30px_-22px_rgba(13,22,80,0.45)] hover:-translate-y-0.5 transition">
-      <Link to={`/proyek/${p.id}`} className="block">
+    <article className="group bg-white rounded-[24px] border border-slate-200/80 overflow-hidden shadow-[0_10px_30px_-22px_rgba(16,24,40,0.45)] hover:-translate-y-0.5 transition">
+      <Link to={projectPath(p)} className="block">
         <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
           {p.images && p.images[0] ? (
             <img src={fileUrl(p.images[0])} alt={p.name} className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500" loading="lazy" />
@@ -62,12 +63,12 @@ export function ProjectCard({ p }) {
           <p className="text-[12px] font-semibold text-slate-500 inline-flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-[#00B512]" /> {p.developer_name}
           </p>
-          <h3 className="mt-1 text-[18px] font-extrabold text-[#0D1650] tracking-[-0.01em] leading-snug">{p.name}</h3>
+          <h3 className="mt-1 text-[18px] font-extrabold text-[#101828] tracking-[-0.01em] leading-snug">{p.name}</h3>
           <p className="mt-1 text-[13px] text-slate-500 inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {p.location}</p>
           <div className="mt-4 flex items-end justify-between gap-2">
             <div>
               <p className="text-[11px] text-slate-500">Mulai dari</p>
-              <p className="text-[18px] font-extrabold text-[#1C3AC6] tabular-nums">{p.price_from ? rupiah(p.price_from) : "Hubungi kami"}</p>
+              <p className="text-[18px] font-extrabold text-[#001DF3] tabular-nums">{p.price_from ? rupiah(p.price_from) : "Hubungi kami"}</p>
             </div>
             <span className={`text-[12px] font-bold rounded-full px-2.5 py-1 ${p.unit_available ? "bg-[#00B512]/10 text-[#007A0C]" : "bg-slate-100 text-slate-500"}`}>
               {p.unit_available ? `${p.unit_available} unit tersedia` : "Habis"}
@@ -79,7 +80,7 @@ export function ProjectCard({ p }) {
         <button
           type="button"
           onClick={() => toggleCompare(p.id)}
-          className={`w-full h-10 rounded-full text-[13px] font-bold border transition ${on ? "bg-[#1C3AC6]/[0.08] border-[#1C3AC6] text-[#1C3AC6]" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}
+          className={`w-full h-10 rounded-full text-[13px] font-bold border transition ${on ? "bg-[#001DF3]/[0.08] border-[#001DF3] text-[#001DF3]" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}
         >
           {on ? "Dipilih untuk dibandingkan" : "+ Bandingkan"}
         </button>
@@ -124,10 +125,10 @@ export default function ProjectsPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Cari nama proyek, lokasi, atau developer"
-              className="w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 outline-none focus:border-[#1C3AC6] text-sm"
+              className="w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 outline-none focus:border-[#001DF3] text-sm"
             />
           </div>
-          <select value={city} onChange={(e) => setCity(e.target.value)} className="h-12 px-5 rounded-full bg-white border border-slate-200 text-sm font-semibold text-[#0D1650]">
+          <select value={city} onChange={(e) => setCity(e.target.value)} className="h-12 px-5 rounded-full bg-white border border-slate-200 text-sm font-semibold text-[#101828]">
             {cities.map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -140,7 +141,7 @@ export default function ProjectsPage() {
           <p className="text-center text-slate-500 py-16">Memuat proyek...</p>
         ) : shown.length === 0 ? (
           <div className="text-center py-16 max-w-md mx-auto">
-            <p className="font-bold text-[#0D1650] text-lg">{failed ? "Daftar proyek belum bisa dimuat" : "Belum ada proyek yang cocok"}</p>
+            <p className="font-bold text-[#101828] text-lg">{failed ? "Daftar proyek belum bisa dimuat" : "Belum ada proyek yang cocok"}</p>
             <p className="mt-2 text-sm text-slate-500">
               {failed ? "Coba muat ulang halaman sebentar lagi." : "Proyek baru tampil di sini setelah diverifikasi tim Huniaja. Lihat juga listing kami yang lain."}
             </p>
@@ -159,7 +160,7 @@ export default function ProjectsPage() {
             <p className="mt-2 text-white/75 max-w-xl">Kelola proyek, unit, prospek, dan transaksi dalam satu tempat. Gratis mendaftar, diverifikasi tim Huniaja.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/login?daftar=developer" className="h-12 px-6 rounded-full font-bold inline-flex items-center justify-center bg-white text-[#0D1650] hover:bg-white/90 transition">Daftar developer</Link>
+            <Link to="/login?daftar=developer" className="h-12 px-6 rounded-full font-bold inline-flex items-center justify-center bg-white text-[#101828] hover:bg-white/90 transition">Daftar developer</Link>
             <Link to="/login?daftar=agent" className={btn.ghostLight}>Daftar agen</Link>
           </div>
         </div>
@@ -196,13 +197,13 @@ export function ComparePage() {
   return (
     <PageShell>
       <Container className="py-10 md:py-14">
-        <h1 className="text-[28px] md:text-[40px] font-extrabold text-[#0D1650] tracking-[-0.03em]">Bandingkan proyek</h1>
+        <h1 className="text-[28px] md:text-[40px] font-extrabold text-[#101828] tracking-[-0.03em]">Bandingkan proyek</h1>
         <p className="mt-2 text-slate-600">Pilih hingga 3 proyek dari katalog untuk dibandingkan berdampingan.</p>
         {items === null ? (
           <p className="py-16 text-center text-slate-500">Memuat...</p>
         ) : items.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="font-bold text-[#0D1650]">Belum ada proyek yang dipilih</p>
+            <p className="font-bold text-[#101828]">Belum ada proyek yang dipilih</p>
             <Link to="/proyek" className={`${btn.primary} mt-5`}>Buka katalog proyek</Link>
           </div>
         ) : (
@@ -216,7 +217,7 @@ export function ComparePage() {
                       <div className="rounded-2xl overflow-hidden aspect-[16/10] bg-slate-100">
                         {p.images && p.images[0] && <img src={fileUrl(p.images[0])} alt="" className="w-full h-full object-cover" />}
                       </div>
-                      <Link to={`/proyek/${p.id}`} className="mt-3 block text-[16px] font-extrabold text-[#0D1650] hover:text-[#1C3AC6]">{p.name}</Link>
+                      <Link to={projectPath(p)} className="mt-3 block text-[16px] font-extrabold text-[#101828] hover:text-[#001DF3]">{p.name}</Link>
                       <button type="button" onClick={() => toggleCompare(p.id)} className="mt-1 text-[12px] text-slate-500 hover:text-red-600 inline-flex items-center gap-1">
                         <X className="w-3 h-3" /> Hapus
                       </button>
@@ -229,7 +230,7 @@ export function ComparePage() {
                   <tr key={label}>
                     <td className="p-3 font-semibold text-slate-500 border-t border-slate-200 align-top">{label}</td>
                     {items.map((p) => (
-                      <td key={p.id} className="p-3 text-[#0D1650] border-t border-slate-200 align-top">{fn(p)}</td>
+                      <td key={p.id} className="p-3 text-[#101828] border-t border-slate-200 align-top">{fn(p)}</td>
                     ))}
                   </tr>
                 ))}
