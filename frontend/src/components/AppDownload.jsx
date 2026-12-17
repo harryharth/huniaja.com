@@ -5,12 +5,12 @@ export default function AppDownload() {
   return (
     <section className="bg-slate-50 pb-14">
       <div className="max-w-6xl mx-auto px-6">
-        <div className="bg-[#1C3AC6] rounded-3xl relative overflow-hidden px-8 md:px-14 pt-10 md:pt-6 pb-0 md:pb-0 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="bg-[#001DF3] rounded-3xl relative overflow-hidden px-8 md:px-14 pt-10 md:pt-6 pb-0 md:pb-0 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="absolute -top-16 -right-10 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none" />
           <div className="relative md:w-1/3 flex justify-center order-2 md:order-1">
             <div className="relative w-[220px] md:w-[240px]">
               <div className="aspect-[9/19] rounded-[36px] bg-slate-900 p-2 shadow-2xl mt-6 md:mt-8">
-                <div className="w-full h-full rounded-[30px] bg-gradient-to-br from-[#1C3AC6] via-[#1C3AC6] to-[#0D1650] overflow-hidden flex flex-col items-center justify-center p-4 text-center">
+                <div className="w-full h-full rounded-[30px] bg-gradient-to-br from-[#001DF3] via-[#001DF3] to-[#101828] overflow-hidden flex flex-col items-center justify-center p-4 text-center">
                   <div className="text-white text-3xl font-black italic drop-shadow">Deal</div>
                   <div className="text-[#00B512] text-4xl font-black italic drop-shadow">hot</div>
                   <div className="mt-2 bg-white rounded-full px-3 py-1 text-[10px] font-bold text-blue-700">Mua sắm ngất ngây</div>

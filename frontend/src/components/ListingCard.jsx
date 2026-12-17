@@ -62,7 +62,7 @@ export default function ListingCard({ item }) {
   return (
     <article
       data-testid={`listing-card-${item.id}`}
-      className="group h-full bg-white rounded-[22px] border border-slate-200/80 p-2.5 flex flex-col shadow-[0_8px_24px_-16px_rgba(13,22,80,0.35)] transition hover:border-[#1C3AC6]/40"
+      className="group h-full bg-white rounded-[22px] border border-slate-200/80 p-2.5 flex flex-col shadow-[0_8px_24px_-16px_rgba(16,24,40,0.35)] transition hover:border-[#001DF3]/40"
     >
       <Link to={detailUrl} data-testid={`listing-detail-${item.id}`} className="block relative overflow-hidden rounded-2xl bg-slate-100">
         <img
@@ -72,7 +72,7 @@ export default function ListingCard({ item }) {
           className="w-full aspect-[4/3] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         {item.verified !== false && (
-          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 bg-white/95 text-[#0D1650] text-[11px] font-semibold px-2.5 py-1 rounded-full">
+          <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 bg-white/95 text-[#101828] text-[11px] font-semibold px-2.5 py-1 rounded-full">
             <BadgeCheck className="w-3.5 h-3.5 text-[#00B512]" />
             {item.condition === "Baru" ? "Baru" : "Terverifikasi"}
           </span>
@@ -85,7 +85,7 @@ export default function ListingCard({ item }) {
         >
           <Heart className={`w-4 h-4 text-rose-500 ${liked ? "fill-rose-500" : ""}`} />
         </button>
-        <span className="absolute bottom-2.5 left-2.5 bg-[#1C3AC6] text-white text-[13px] font-bold px-3 py-1 rounded-full shadow-[0_4px_12px_-4px_rgba(28,58,198,0.6)]">
+        <span className="absolute bottom-2.5 left-2.5 bg-[#001DF3] text-white text-[13px] font-bold px-3 py-1 rounded-full shadow-[0_4px_12px_-4px_rgba(0,29,243,0.6)]">
           {formatRupiahShort(price)}
         </span>
       </Link>
@@ -99,7 +99,7 @@ export default function ListingCard({ item }) {
               Cicilan ± {formatRupiahShort(Math.round(cicilan / 1e5) * 1e5)}/bln
             </p>
           ) : null}
-          <h3 className="mt-1 text-[15px] font-bold text-[#0D1650] leading-snug line-clamp-1 group-hover:text-[#1C3AC6] transition">
+          <h3 className="mt-1 text-[15px] font-bold text-[#101828] leading-snug line-clamp-1 group-hover:text-[#001DF3] transition">
             {item.title}
           </h3>
           <p className="mt-0.5 flex items-center gap-1 text-[12.5px] text-slate-500">
