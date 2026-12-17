@@ -1,0 +1,88 @@
+# Huniaja: database (MongoDB Atlas)
+
+Nama database diambil dari `DB_NAME` (`huniaja`). Indeks dibuat otomatis saat server menyala
+(`ensureIndexes` di `app.js`). Semua id dibuat aplikasi (bukan `_id` Mongo) dan `_id` tidak pernah
+dikirim ke website.
+
+## Koleksi lama (website)
+
+| Koleksi | Isi |
+| --- | --- |
+| `properties` | listing properti lama (Greenpark, dll.) |
+| `submissions` | formulir konsultasi, kontak, karir, brosur |
+| `articles`, `site_content` | artikel dan teks halaman |
+| `file_blobs` | foto publik (listing, artikel, proyek) |
+| `user_favorites` | favorit pengguna (`property_id` bisa listing atau proyek) |
+| `admin_users`, `admin_sessions` | admin dan sesinya; `role: admin\|super_admin` |
+
+## Pengguna dan peran
+
+| Koleksi | Kolom penting |
+| --- | --- |
+| `users` | `user_id`, `email` (unik), `name`, `phone`, `password_hash` (bcrypt), `role: buyer\|agent\|developer`, `status: active\|pending\|rejected\|suspended`, `status_reason`, `consent` (persetujuan privasi & syarat: waktu dan IP), `verified_at`, `verified_by` |
+| `user_sessions` | `session_token`, `user_id`, `expires_at` (7 hari) |
+| `developers` | `user_id`, `company_name`, `nib`, `npwp`, `address`, `phone`, `website`, `bank_name`, `bank_account`, `bank_holder`, `verification_docs[]` |
+| `agents` | `user_id`, `agent_code` (unik, `AGxxxxxx`), `agency`, `area`, `bank_*`, `verification_docs[]` |
+
+## Listing
+
+| Koleksi | Kolom penting |
+| --- | --- |
+| `projects` | `id`, `developer_id`, `developer_name`, `name`, `location`, `city`, `address`, `legal`, `images[]`, `facilities[]`, `payment_methods[]`, `commission_type: percent\|fixed`, `commission_value`, `booking_fee`, `open_to_agents`, `status: draft\|published\|archived`, `verification: pending\|verified\|rejected`, `unit_total`, `unit_available`, `price_from`, `price_to`, `views` |
+| `property_units` | `id`, `project_id`, `code` (unik per proyek), `type`, `lt`, `lb`, `kt`, `km`, `facing`, `price`, `status: available\|reserved\|booked\|sold\|unavailable`, `transaction_id` |
+
+## Penjualan
+
+| Koleksi | Kolom penting |
+| --- | --- |
+| `leads` | `id`, `project_id`, `developer_id`, `agent_id`, `agent_code`, `name`, `phone`, `email`, `source: website\|referral\|agent\|developer`, `status`, `consent_at`, `history[]` |
+| `transactions` | `id`, `code` (`HJ-YYYYMM-XXXXXX`, unik), `type`, `flow[]`, `stage`, `status: active\|completed\|cancelled`, `unit_id`, `project_id`, `buyer_id`, `buyer_name/email/phone`, `agent_id`, `developer_id`, `value`, `payment_status`, `paid_amount`, `outstanding`, `financing_status`, `legal_status`, `contract_status`, `handover_status`, `booking_date`, `completed_at`, `cancel_reason` |
+| `transaction_events` | riwayat tahap dan status: `transaction_id`, `kind`, `from`, `to`, `note`, `actor_id`, `actor_name`, `actor_role`, `at` |
+| `appointments` | `transaction_id`, `kind`, `at`, `place`, `notary`, `status` |
+
+## Uang
+
+| Koleksi | Kolom penting |
+| --- | --- |
+| `payments` | `id`, `transaction_id`, `kind`, `amount`, `due_date`, `reference` (`PAY-…`), `invoice_number` (`INV/…`), `status: pending\|submitted\|verified\|rejected\|cancelled`, `proof_doc_id`, `paid_at`, `verified_by`, `history[]` |
+| `invoices` | salinan data invoice per pembayaran |
+| `commissions` | `transaction_id`, `agent_id`, `developer_id`, `basis`, `rate`, `amount`, `status: potential\|approved\|paid\|cancelled`, `agreement`, `proof`, `history[]` |
+
+Tidak ada saldo, dompet, atau rekening penampung: Huniaja tidak memegang dana.
+
+## Dokumen
+
+| Koleksi | Isi |
+| --- | --- |
+| `documents` | satu baris per kategori per transaksi: `category`, `title`, `current_version`, `status: uploaded\|verified\|rejected`, `uploaded_by*`, `reject_reason` |
+| `document_versions` | setiap versi file: `document_id`, `version`, `path`, `filename`, `size`, `uploaded_by`, `at` |
+| `private_blobs` | isi file privat (dokumen transaksi, bukti bayar, dokumen verifikasi). Tidak pernah disajikan lewat `/api/files` |
+
+## Komunikasi dan pengawasan
+
+| Koleksi | Isi |
+| --- | --- |
+| `notifications` | `user_id` (atau `"admin"`), `title`, `body`, `link`, `transaction_id`, `read`, `at` |
+| `messages` | `transaction_id`, `channel`, `body`, `document_id`, `sender_*`, `at` |
+| `complaints` | `user_id`, `subject`, `body`, `category`, `transaction_id`, `status`, `replies[]` |
+| `audit_logs` | `at`, `actor_kind`, `actor_id`, `actor_email`, `actor_role`, `action`, `entity`, `entity_id`, `before`, `after`, `ip`, `user_agent`. Password, token, dan isi file dibuang sebelum disimpan. Tidak ada rute ubah/hapus |
+
+## Keamanan dan penyimpanan
+
+- Password di-hash dengan bcrypt; token sesi acak 32 byte.
+- File privat hanya bisa diunduh lewat rute yang mengecek peran dan dicatat di `audit_logs`.
+- Agen tidak bisa melihat dokumen pribadi pembeli (KTP, KK, NPWP, slip gaji, dokumen KPR).
+- **Cadangan data:** Atlas paket gratis (M0) tidak punya backup otomatis. Sebelum transaksi nyata
+  berjalan, sebaiknya naik ke paket berbayar (M10 ke atas) yang punya backup, atau ekspor rutin.
+- **Kapasitas:** file disimpan di MongoDB (batas 16 MB per dokumen, file dibatasi 8 MB). Paket M0
+  hanya 512 MB total, jadi dokumen transaksi akan cepat memenuhi kuota. Untuk skala besar, pindahkan
+  file ke penyimpanan objek (misalnya S3 / Cloudflare R2).
+- **Retensi:** belum ada penghapusan otomatis. Data transaksi dan log disimpan sampai dihapus
+  manual oleh admin database. Kebijakan retensi perlu ditetapkan pemilik bisnis.
+
+## Belum terhubung (perlu akun milik Huniaja)
+
+- Payment gateway (Midtrans / Xendit): pembayaran saat ini transfer manual + verifikasi.
+- Tanda tangan elektronik (Privy / VIDA / PrivyID): dokumen ditandatangani di notaris lalu diunggah.
+- Email transaksi: notifikasi hanya di dalam website.
+- WhatsApp Business API: tombol WhatsApp membuka chat biasa.

@@ -128,6 +128,55 @@ function parseMultipartFile(buf, contentType, field) {
   throw new HttpError(422, "File tidak ditemukan pada field 'file'");
 }
 
+// Client IP behind Hostinger's proxy (first X-Forwarded-For entry).
+function ipOf(req) {
+  const xf = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return xf || (req.socket && req.socket.remoteAddress) || "";
+}
+
+// In-memory counters for rate limits (per server process).
+function makeLimiter() {
+  const hits = new Map();
+  const sweep = (now) => {
+    if (hits.size > 20000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
+  };
+  const get = (key) => {
+    const h = hits.get(key);
+    return h && h.reset >= Date.now() ? h : null;
+  };
+  return {
+    count: (key) => (get(key) ? get(key).n : 0),
+    add(key, windowMs) {
+      const now = Date.now();
+      let h = get(key);
+      if (!h) {
+        h = { n: 0, reset: now + windowMs };
+        hits.set(key, h);
+      }
+      h.n++;
+      sweep(now);
+      return h.n;
+    },
+    clear: (key) => hits.delete(key),
+    // Counts this call and throws 429 once `max` calls happened in the window.
+    hit(key, max, windowMs) {
+      if (this.add(key, windowMs) > max) throw new HttpError(429, "Terlalu banyak permintaan. Coba lagi beberapa menit lagi.");
+    },
+  };
+}
+
+const USER_ROLES = ["buyer", "agent", "developer"];
+const normRole = (r) => (USER_ROLES.includes(r) ? r : "buyer"); // legacy "user" accounts are buyers
+const ROLE_LABEL = { buyer: "Pembeli", agent: "Agen", developer: "Developer" };
+
+// Never keep secrets in audit snapshots.
+function scrub(doc) {
+  if (!doc || typeof doc !== "object") return doc === undefined ? null : doc;
+  const out = JSON.parse(JSON.stringify(doc, (k, v) => (Buffer.isBuffer(v) || (v && v.type === "Buffer") ? "[file]" : v)));
+  for (const k of ["password_hash", "password", "token", "session_token", "_id", "data"]) delete out[k];
+  return out;
+}
+
 function requireFields(body, fields) {
   const missing = fields.filter((f) => body[f] === undefined || body[f] === null || body[f] === "");
   if (missing.length) throw new HttpError(422, "Field wajib: " + missing.join(", "));
@@ -298,12 +347,50 @@ function createApp({ db, hashPassword, checkPassword, config }) {
       throw new HttpError(401, "Session expired");
     }
     // A removed admin loses access at once.
-    if (sess.email && !(await col("admin_users").findOne({ email: sess.email }, NO_ID))) {
+    const adm = sess.email ? await col("admin_users").findOne({ email: sess.email }, NO_ID) : null;
+    if (sess.email && !adm) {
       await col("admin_sessions").deleteMany({ email: sess.email });
       throw new HttpError(401, "Akun admin sudah dihapus");
     }
     ctx.adminEmail = sess.email || "";
+    // Admins from before roles existed keep full rights.
+    ctx.adminRole = (adm && adm.role) || "super_admin";
+    ctx.actor = { kind: "admin", id: "admin:" + ctx.adminEmail, email: ctx.adminEmail, role: ctx.adminRole, name: (adm && adm.name) || ctx.adminEmail };
     return token;
+  }
+
+  async function requireSuperAdmin(ctx) {
+    const token = await requireAdmin(ctx);
+    if (ctx.adminRole !== "super_admin") throw new HttpError(403, "Hanya super admin yang boleh melakukan ini");
+    return token;
+  }
+
+  const limiter = cfg.limiter || makeLimiter();
+
+  // Permanent activity log. There is no API to edit or delete it.
+  async function audit(ctx, action, entity, entityId, before, after, extra) {
+    const a = ctx.actor || {};
+    try {
+      await col("audit_logs").insertOne({
+        id: uuid(),
+        at: new Date(),
+        actor_kind: a.kind || "public",
+        actor_id: a.id || "",
+        actor_email: a.email || "",
+        actor_role: a.role || "",
+        action,
+        entity,
+        entity_id: entityId == null ? "" : String(entityId),
+        before: scrub(before),
+        after: scrub(after),
+        ip: ipOf(ctx.req),
+        user_agent: str(ctx.req.headers["user-agent"]).slice(0, 300),
+        source: "api",
+        ...(extra || {}),
+      });
+    } catch (e) {
+      console.error("[audit] failed:", e.message);
+    }
   }
 
   function userToken(ctx) {
@@ -323,7 +410,27 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     if (exp && exp < new Date()) throw new HttpError(401, "Session expired");
     const user = await col("users").findOne({ user_id: sess.user_id }, NO_ID);
     if (!user) throw new HttpError(401, "User not found");
+    user.role = normRole(user.role);
+    user.status = user.status || "active";
+    ctx.actor = { kind: "user", id: user.user_id, email: user.email, role: user.role, name: user.name || user.email, status: user.status };
     return user;
+  }
+
+  function publicUser(u) {
+    return {
+      user_id: u.user_id, email: u.email, name: u.name || "", picture: u.picture || "", phone: u.phone || "",
+      role: normRole(u.role), role_label: ROLE_LABEL[normRole(u.role)], status: u.status || "active",
+      status_reason: u.status_reason || "", created_at: u.created_at || "",
+    };
+  }
+
+  async function startUserSession(user) {
+    const token = crypto.randomBytes(32).toString("base64url");
+    await col("user_sessions").insertOne({
+      user_id: user.user_id, session_token: token,
+      expires_at: new Date(Date.now() + USER_SESSION_DAYS * 86400 * 1000), created_at: new Date(),
+    });
+    return token;
   }
 
   const sessionCookie = (value, maxAge) =>
@@ -336,6 +443,7 @@ function createApp({ db, hashPassword, checkPassword, config }) {
   route("GET", "/api", async () => ({ message: "Huniaja API OK" }));
 
   route("POST", "/api/status", async (ctx) => {
+    limiter.hit("status:" + ipOf(ctx.req), 30, 3600 * 1000);
     const b = await readJson(ctx.req);
     requireFields(b, ["client_name"]);
     const rec = { id: uuid(), client_name: str(b.client_name), timestamp: new Date() };
@@ -343,9 +451,13 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     return rec;
   });
 
-  route("GET", "/api/status", async () => col("status_checks").find({}, NO_ID).limit(1000).toArray());
+  route("GET", "/api/status", async (ctx) => {
+    await requireAdmin(ctx);
+    return col("status_checks").find({}, NO_ID).limit(1000).toArray();
+  });
 
   route("POST", "/api/chat", async (ctx) => {
+    limiter.hit("chat:" + ipOf(ctx.req), 60, 3600 * 1000);
     const b = await readJson(ctx.req);
     requireFields(b, ["message"]);
     const sessionId = str(b.session_id) || uuid();
@@ -362,27 +474,43 @@ function createApp({ db, hashPassword, checkPassword, config }) {
   route("POST", "/api/admin/login", async (ctx) => {
     const b = await readJson(ctx.req);
     const email = str(b.email || cfg.adminEmail).trim().toLowerCase();
+    const ip = ipOf(ctx.req);
+    const kEmail = "admfail:" + email;
+    const kIp = "admfailip:" + ip;
+    if (limiter.count(kEmail) >= 10 || limiter.count(kIp) >= 30) {
+      throw new HttpError(429, "Terlalu banyak percobaan masuk. Coba lagi 15 menit lagi.");
+    }
     const user = await col("admin_users").findOne({ email }, NO_ID);
     const ok = user && (await checkPassword(str(b.password), user.password_hash));
-    if (!ok) throw new HttpError(401, "Email atau password salah");
+    if (!ok) {
+      limiter.add(kEmail, 15 * 60 * 1000);
+      limiter.add(kIp, 15 * 60 * 1000);
+      ctx.actor = { kind: "public", email };
+      await audit(ctx, "admin.login_failed", "admin_user", email);
+      throw new HttpError(401, "Email atau password salah");
+    }
+    limiter.clear(kEmail);
     const token = hex(32);
     await col("admin_sessions").insertOne({
       token, email, created_at: nowIso(),
       expires_at: new Date(Date.now() + ADMIN_SESSION_HOURS * 3600 * 1000),
     });
+    ctx.actor = { kind: "admin", id: "admin:" + email, email, role: user.role || "super_admin" };
+    await audit(ctx, "admin.login", "admin_user", email);
     return { token };
   });
 
   route("POST", "/api/admin/logout", async (ctx) => {
     const token = await requireAdmin(ctx);
     await col("admin_sessions").deleteOne({ token });
+    await audit(ctx, "admin.logout", "admin_user", ctx.adminEmail);
     return { ok: true };
   });
 
   route("GET", "/api/admin/me", async (ctx) => {
     await requireAdmin(ctx);
     const me = await col("admin_users").findOne({ email: ctx.adminEmail }, NO_ID);
-    return { admin: true, email: ctx.adminEmail, name: (me && me.name) || "" };
+    return { admin: true, email: ctx.adminEmail, name: (me && me.name) || "", role: ctx.adminRole };
   });
 
   route("PUT", "/api/admin/me/password", async (ctx) => {
@@ -402,6 +530,7 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     // Sign out every other session of this admin.
     const token = ctx.req.headers.authorization.slice(7);
     await col("admin_sessions").deleteMany({ email: ctx.adminEmail, token: { $ne: token } });
+    await audit(ctx, "admin.password_changed", "admin_user", ctx.adminEmail);
     return { ok: true };
   });
 
@@ -412,32 +541,41 @@ function createApp({ db, hashPassword, checkPassword, config }) {
       .find({}, { projection: { _id: 0, password_hash: 0 } })
       .sort({ created_at: 1 })
       .toArray();
-    return list.map((a) => ({ email: a.email, name: a.name || "", created_at: a.created_at || "", me: a.email === ctx.adminEmail }));
+    return list.map((a) => ({
+      email: a.email, name: a.name || "", created_at: a.created_at || "", me: a.email === ctx.adminEmail,
+      role: a.role || "super_admin",
+    }));
   });
 
   route("POST", "/api/admin/admins", async (ctx) => {
-    await requireAdmin(ctx);
+    await requireSuperAdmin(ctx);
     const b = await readJson(ctx.req);
     const email = str(b.email).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Email tidak valid");
     const pw = str(b.password);
     if (pw.length < 8) throw new HttpError(400, "Password minimal 8 karakter");
+    const role = str(b.role, "admin");
+    if (!["admin", "super_admin"].includes(role)) throw new HttpError(400, "Peran admin tidak valid");
     if (await col("admin_users").findOne({ email }, NO_ID)) throw new HttpError(409, "Email sudah terdaftar sebagai admin");
-    await col("admin_users").insertOne({
-      email, name: str(b.name).trim(), password_hash: await hashPassword(pw),
+    const rec = {
+      email, name: str(b.name).trim(), role, password_hash: await hashPassword(pw),
       password_source: "dashboard", created_at: nowIso(),
-    });
+    };
+    await col("admin_users").insertOne({ ...rec });
+    await audit(ctx, "admin.created", "admin_user", email, null, rec);
     return { ok: true, email };
   });
 
   route("DELETE", "/api/admin/admins/:email", async (ctx) => {
-    await requireAdmin(ctx);
+    await requireSuperAdmin(ctx);
     const email = str(ctx.params.email).trim().toLowerCase();
     if (email === ctx.adminEmail) throw new HttpError(400, "Tidak bisa menghapus akun sendiri");
     if ((await col("admin_users").countDocuments({})) <= 1) throw new HttpError(400, "Minimal harus ada satu admin");
+    const before = await col("admin_users").findOne({ email }, NO_ID);
     const r = await col("admin_users").deleteOne({ email });
     if (!r.deletedCount) throw new HttpError(404, "Admin tidak ditemukan");
     await col("admin_sessions").deleteMany({ email });
+    await audit(ctx, "admin.deleted", "admin_user", email, before, null);
     return { ok: true };
   });
 
@@ -464,14 +602,18 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     const b = await readJson(ctx.req);
     if (!b.data || typeof b.data !== "object" || Array.isArray(b.data)) throw new HttpError(422, "Isi konten tidak valid");
     const rec = { key, data: b.data, updated_at: nowIso(), updated_by: ctx.adminEmail };
+    const before = await col("site_content").findOne({ key }, NO_ID);
     await col("site_content").replaceOne({ key }, rec, { upsert: true });
+    await audit(ctx, "content.updated", "site_content", key, before && before.data, rec.data);
     return rec;
   });
 
   route("DELETE", "/api/admin/content/:key", async (ctx) => {
     await requireAdmin(ctx);
     if (!CONTENT_KEYS.includes(ctx.params.key)) throw new HttpError(404, "Bagian konten tidak dikenal");
+    const before = await col("site_content").findOne({ key: ctx.params.key }, NO_ID);
     await col("site_content").deleteOne({ key: ctx.params.key });
+    await audit(ctx, "content.reset", "site_content", ctx.params.key, before && before.data, null);
     return { ok: true };
   });
 
@@ -498,6 +640,7 @@ function createApp({ db, hashPassword, checkPassword, config }) {
       id: uuid(), storage_path: p, original_filename: file.filename, content_type: ct,
       size: file.data.length, is_deleted: false, created_at: nowIso(),
     });
+    await audit(ctx, "file.uploaded", "file", p, null, { filename: file.filename, content_type: ct, size: file.data.length });
     return { url: `/api/files/${p}`, path: p };
   });
 
@@ -552,6 +695,7 @@ function createApp({ db, hashPassword, checkPassword, config }) {
       rec.created_at = nowIso();
       rec.updated_at = rec.created_at;
       await col(name).insertOne({ ...rec });
+      await audit(ctx, `${name}.created`, name, rec.id, null, rec);
       return clean(rec);
     });
     route("PUT", `${base}/:id`, async (ctx) => {
@@ -559,15 +703,19 @@ function createApp({ db, hashPassword, checkPassword, config }) {
       const upd = model(await readJson(ctx.req));
       if (extra) extra(upd, false);
       upd.updated_at = nowIso();
+      const before = await col(name).findOne({ id: ctx.params.id }, NO_ID);
       const r = await col(name).updateOne({ id: ctx.params.id }, { $set: upd });
       if (!r.matchedCount) throw new HttpError(404, "Not found");
-      return clean(await col(name).findOne({ id: ctx.params.id }, NO_ID));
+      const after = await col(name).findOne({ id: ctx.params.id }, NO_ID);
+      await audit(ctx, `${name}.updated`, name, ctx.params.id, before, after);
+      return clean(after);
     });
     route("DELETE", `${base}/:id`, async (ctx) => {
       await requireAdmin(ctx);
       const set = { is_deleted: true };
       if (name === "properties") set.updated_at = nowIso();
       await col(name).updateOne({ id: ctx.params.id }, { $set: set });
+      await audit(ctx, `${name}.deleted`, name, ctx.params.id);
       return { ok: true };
     });
   }
@@ -593,6 +741,7 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     if (!doc) throw new HttpError(404, "Not found");
     const status = doc.status === "published" ? "draft" : "published";
     await col("properties").updateOne({ id: ctx.params.id }, { $set: { status, updated_at: nowIso() } });
+    await audit(ctx, "properties.publish_toggled", "properties", ctx.params.id, { status: doc.status }, { status });
     return { status };
   });
 
@@ -612,29 +761,45 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     if (b.status !== undefined) upd.status = str(b.status);
     if (b.notes !== undefined) upd.notes = str(b.notes);
     upd.updated_at = nowIso();
+    const before = await col("submissions").findOne({ id: ctx.params.id }, NO_ID);
     const r = await col("submissions").updateOne({ id: ctx.params.id }, { $set: upd });
     if (!r.matchedCount) throw new HttpError(404, "Not found");
+    await audit(ctx, "submission.updated", "submissions", ctx.params.id,
+      before && { status: before.status, notes: before.notes }, upd);
     return { ok: true };
   });
 
   route("DELETE", "/api/admin/submissions/:id", async (ctx) => {
     await requireAdmin(ctx);
+    const before = await col("submissions").findOne({ id: ctx.params.id }, NO_ID);
     await col("submissions").deleteOne({ id: ctx.params.id });
+    await audit(ctx, "submission.deleted", "submissions", ctx.params.id, before, null);
     return { ok: true };
   });
 
   // --- admin: users ---------------------------------------------------------
   route("GET", "/api/admin/users", async (ctx) => {
     await requireAdmin(ctx);
-    const query = {};
     const q = ctx.query.get("q");
-    if (ctx.query.get("role")) query.role = ctx.query.get("role");
+    const role = ctx.query.get("role");
+    const status = ctx.query.get("status");
+    const query = {};
     if (q) query.$or = [{ email: iregex(q) }, { name: iregex(q) }];
-    return col("users")
+    let list = await col("users")
       .find(query, { projection: { _id: 0, password_hash: 0 } })
       .sort({ created_at: -1 })
-      .limit(500)
+      .limit(1000)
       .toArray();
+    list = list.map((u) => ({ ...u, role: normRole(u.role), status: u.status || "active" }));
+    if (role) list = list.filter((u) => u.role === role);
+    if (status) list = list.filter((u) => u.status === status);
+    // Profile details for developer/agent verification.
+    const ids = list.map((u) => u.user_id);
+    const devs = await col("developers").find({ user_id: { $in: ids } }, NO_ID).toArray();
+    const agents = await col("agents").find({ user_id: { $in: ids } }, NO_ID).toArray();
+    const dMap = new Map(devs.map((d) => [d.user_id, d]));
+    const aMap = new Map(agents.map((a) => [a.user_id, a]));
+    return list.slice(0, 500).map((u) => ({ ...u, developer: dMap.get(u.user_id) || null, agent: aMap.get(u.user_id) || null }));
   });
 
   route("POST", "/api/admin/users", async (ctx) => {
@@ -643,24 +808,73 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     const email = str(b.email).trim().toLowerCase();
     if (!email.includes("@") || !email.includes(".")) throw new HttpError(400, "Email tidak valid");
     if (str(b.password).length < 6) throw new HttpError(400, "Password minimal 6 karakter");
-    const role = str(b.role, "user");
-    if (!["user", "admin"].includes(role)) throw new HttpError(400, "Role tidak valid");
+    let role = str(b.role, "buyer");
+    if (role === "user") role = "buyer";
+    if (!USER_ROLES.includes(role)) throw new HttpError(400, "Role tidak valid");
     if (await col("users").findOne({ email }, NO_ID)) throw new HttpError(409, "Email sudah terdaftar");
     const userId = `user_${hex(6)}`;
-    await col("users").insertOne({
-      user_id: userId, email, name: str(b.name) || email.split("@")[0], picture: "", role,
-      password_hash: await hashPassword(str(b.password)), auth_type: "password", created_at: nowIso(),
-    });
+    const rec = {
+      user_id: userId, email, name: str(b.name) || email.split("@")[0], picture: "", role, status: "active",
+      phone: str(b.phone), password_hash: await hashPassword(str(b.password)), auth_type: "password", created_at: nowIso(),
+    };
+    await col("users").insertOne({ ...rec });
+    await ensureRoleProfile(rec, b);
+    await audit(ctx, "user.created_by_admin", "users", userId, null, rec);
     return { ok: true, user_id: userId, email };
   });
 
   route("DELETE", "/api/admin/users/:id", async (ctx) => {
-    await requireAdmin(ctx);
+    await requireSuperAdmin(ctx);
+    const before = await col("users").findOne({ user_id: ctx.params.id }, NO_ID);
     const r = await col("users").deleteOne({ user_id: ctx.params.id });
     if (!r.deletedCount) throw new HttpError(404, "User tidak ditemukan");
     await col("user_sessions").deleteMany({ user_id: ctx.params.id });
+    await audit(ctx, "user.deleted", "users", ctx.params.id, before, null);
     return { ok: true };
   });
+
+  // Approve, reject or suspend a developer/agent (or any account).
+  route("PATCH", "/api/admin/users/:id/verify", async (ctx) => {
+    await requireAdmin(ctx);
+    const b = await readJson(ctx.req);
+    const status = str(b.status);
+    if (!["active", "rejected", "suspended", "pending"].includes(status)) throw new HttpError(400, "Status tidak valid");
+    const reason = str(b.reason).trim().slice(0, 500);
+    if (["rejected", "suspended"].includes(status) && !reason) throw new HttpError(400, "Tulis alasannya");
+    const before = await col("users").findOne({ user_id: ctx.params.id }, { projection: { _id: 0, password_hash: 0 } });
+    if (!before) throw new HttpError(404, "User tidak ditemukan");
+    const set = { status, status_reason: reason, verified_at: status === "active" ? nowIso() : "", verified_by: ctx.adminEmail };
+    await col("users").updateOne({ user_id: ctx.params.id }, { $set: set });
+    if (status === "suspended") await col("user_sessions").deleteMany({ user_id: ctx.params.id });
+    await audit(ctx, "user.verification_changed", "users", ctx.params.id,
+      { status: before.status || "active", status_reason: before.status_reason || "" }, set);
+    if (cfg.onUserVerified) await cfg.onUserVerified(before, status, reason);
+    return { ok: true, status };
+  });
+
+  // Developer and agent accounts get a profile document next to the user.
+  async function ensureRoleProfile(user, b) {
+    const role = normRole(user.role);
+    if (role === "developer" && !(await col("developers").findOne({ user_id: user.user_id }, NO_ID))) {
+      await col("developers").insertOne({
+        id: "dev_" + hex(6), user_id: user.user_id, company_name: str(b.company_name || b.company).trim().slice(0, 150),
+        nib: str(b.nib).trim().slice(0, 40), address: str(b.address).trim().slice(0, 300),
+        phone: str(b.phone).trim().slice(0, 30), website: str(b.website).trim().slice(0, 200), created_at: nowIso(),
+      });
+    }
+    if (role === "agent" && !(await col("agents").findOne({ user_id: user.user_id }, NO_ID))) {
+      let code;
+      for (let i = 0; i < 5; i++) {
+        code = "AG" + hex(3).toUpperCase();
+        if (!(await col("agents").findOne({ agent_code: code }, NO_ID))) break;
+      }
+      await col("agents").insertOne({
+        id: "agt_" + hex(6), user_id: user.user_id, agent_code: code,
+        agency: str(b.agency).trim().slice(0, 150), phone: str(b.phone).trim().slice(0, 30),
+        area: str(b.area).trim().slice(0, 150), created_at: nowIso(),
+      });
+    }
+  }
 
   // --- public ---------------------------------------------------------------
   route("GET", "/api/properties", async (ctx) => {
@@ -706,6 +920,7 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     if (!SUBMISSION_TYPES.includes(type)) {
       throw new HttpError(400, "Invalid submission type");
     }
+    limiter.hit("sub:" + ipOf(ctx.req), 30, 3600 * 1000);
     const payload = await readJson(ctx.req);
     let userId = null;
     const token = ctx.cookies[SESSION_COOKIE];
@@ -740,25 +955,68 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     const b = await readJson(ctx.req);
     const email = str(b.email).trim().toLowerCase();
     if (!email.includes("@")) throw new HttpError(422, "Email tidak valid");
+    const kEmail = "userfail:" + email;
+    const kIp = "userfailip:" + ipOf(ctx.req);
+    if (limiter.count(kEmail) >= 10 || limiter.count(kIp) >= 30) {
+      throw new HttpError(429, "Terlalu banyak percobaan masuk. Coba lagi 15 menit lagi.");
+    }
     const user = await col("users").findOne({ email }, NO_ID);
     const ok = user && user.password_hash && (await checkPassword(str(b.password), user.password_hash));
-    if (!ok) throw new HttpError(401, "Email atau password salah");
-    const token = crypto.randomBytes(32).toString("base64url");
-    await col("user_sessions").insertOne({
-      user_id: user.user_id, session_token: token,
-      expires_at: new Date(Date.now() + USER_SESSION_DAYS * 86400 * 1000), created_at: new Date(),
-    });
+    if (!ok) {
+      limiter.add(kEmail, 15 * 60 * 1000);
+      limiter.add(kIp, 15 * 60 * 1000);
+      ctx.actor = { kind: "public", email };
+      await audit(ctx, "user.login_failed", "users", email);
+      throw new HttpError(401, "Email atau password salah");
+    }
+    if (user.status === "suspended") throw new HttpError(403, "Akun ini dinonaktifkan. Hubungi tim Huniaja.");
+    limiter.clear(kEmail);
+    const token = await startUserSession(user);
     await col("users").updateOne({ user_id: user.user_id }, { $set: { last_login_at: nowIso() } });
+    ctx.actor = { kind: "user", id: user.user_id, email: user.email, role: normRole(user.role) };
+    await audit(ctx, "user.login", "users", user.user_id);
     return {
       setCookie: sessionCookie(token, USER_SESSION_DAYS * 86400),
-      body: {
-        ok: true,
-        user: {
-          user_id: user.user_id, email: user.email, name: user.name || "",
-          picture: user.picture || "", role: user.role || "user",
-        },
-      },
+      body: { ok: true, user: publicUser(user) },
     };
+  });
+
+  // Self sign-up. Buyers are active at once; developers and agents wait for verification.
+  route("POST", "/api/auth/register", async (ctx) => {
+    limiter.hit("register:" + ipOf(ctx.req), 10, 3600 * 1000);
+    const b = await readJson(ctx.req);
+    const email = str(b.email).trim().toLowerCase();
+    const name = str(b.name).trim().slice(0, 120);
+    const phone = str(b.phone).replace(/[^\d+]/g, "").slice(0, 20);
+    const role = str(b.role, "buyer");
+    if (!USER_ROLES.includes(role)) throw new HttpError(400, "Pilih jenis akun: pembeli, agen, atau developer");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Email tidak valid");
+    if (name.length < 2) throw new HttpError(400, "Nama wajib diisi");
+    if (phone.replace(/\D/g, "").length < 9) throw new HttpError(400, "Nomor HP tidak valid");
+    const pw = str(b.password);
+    if (pw.length < 8) throw new HttpError(400, "Password minimal 8 karakter");
+    if (b.consent !== true) throw new HttpError(400, "Setujui Kebijakan Privasi dan Syarat & Ketentuan untuk mendaftar");
+    if (role === "developer" && str(b.company_name).trim().length < 2) throw new HttpError(400, "Nama perusahaan wajib diisi");
+    if (await col("users").findOne({ email }, NO_ID)) throw new HttpError(409, "Email sudah terdaftar. Silakan masuk.");
+    const user = {
+      user_id: `user_${hex(6)}`, email, name, phone, picture: "", role,
+      status: role === "buyer" ? "active" : "pending", status_reason: "",
+      password_hash: await hashPassword(pw), auth_type: "password",
+      consent: { privacy: true, terms: true, at: nowIso(), ip: ipOf(ctx.req) },
+      created_at: nowIso(),
+    };
+    try {
+      await col("users").insertOne({ ...user });
+    } catch (e) {
+      if (e && e.code === 11000) throw new HttpError(409, "Email sudah terdaftar. Silakan masuk.");
+      throw e;
+    }
+    await ensureRoleProfile(user, { ...b, phone });
+    ctx.actor = { kind: "user", id: user.user_id, email, role };
+    await audit(ctx, "user.registered", "users", user.user_id, null, user);
+    if (cfg.onRegistered) await cfg.onRegistered(user);
+    const token = await startUserSession(user);
+    return { setCookie: sessionCookie(token, USER_SESSION_DAYS * 86400), body: { ok: true, user: publicUser(user) } };
   });
 
   // Google sign-in went through Emergent's auth service, which is not available here.
@@ -768,7 +1026,24 @@ function createApp({ db, hashPassword, checkPassword, config }) {
 
   route("GET", "/api/auth/me", async (ctx) => {
     const u = await currentUser(ctx);
-    return { user_id: u.user_id, email: u.email, name: u.name, picture: u.picture || "" };
+    const out = publicUser(u);
+    if (u.role === "agent") {
+      const a = await col("agents").findOne({ user_id: u.user_id }, NO_ID);
+      out.agent_code = (a && a.agent_code) || "";
+    }
+    if (u.role === "developer") {
+      const d = await col("developers").findOne({ user_id: u.user_id }, NO_ID);
+      out.company_name = (d && d.company_name) || "";
+    }
+    return out;
+  });
+
+  // Sign out of every device.
+  route("POST", "/api/auth/logout-all", async (ctx) => {
+    const u = await currentUser(ctx);
+    await col("user_sessions").deleteMany({ user_id: u.user_id });
+    await audit(ctx, "user.logout_all", "users", u.user_id);
+    return { setCookie: sessionCookie("", 0), body: { ok: true } };
   });
 
   route("POST", "/api/auth/logout", async (ctx) => {
@@ -782,6 +1057,14 @@ function createApp({ db, hashPassword, checkPassword, config }) {
     const favs = await col("user_favorites").find({ user_id: u.user_id }, NO_ID).sort({ created_at: -1 }).limit(500).toArray();
     const ids = favs.map((f) => f.property_id);
     const props = ids.length ? await col("properties").find({ id: { $in: ids } }, NO_ID).toArray() : [];
+    // Marketplace projects can be saved too; they open on /proyek/:id.
+    const projs = ids.length ? await col("projects").find({ id: { $in: ids } }, NO_ID).toArray() : [];
+    projs.forEach((p) =>
+      props.push({
+        id: p.id, kind: "project", title: p.name, location: p.location, image: (p.images || [])[0] || "",
+        price: p.price_from ? formatPrice(p.price_from) : "",
+      })
+    );
     const byId = new Map(props.map((p) => [p.id, p]));
     return ids.map((id) => byId.get(id) || { id, title: "(Properti sudah tidak tersedia)" });
   });
@@ -805,6 +1088,16 @@ function createApp({ db, hashPassword, checkPassword, config }) {
       .limit(200)
       .toArray();
   });
+
+  // --- marketplace: projects, units, leads, transactions, payments, documents,
+  // commissions, notifications, chat, complaints, analytics, audit log -------
+  const hooks = require("./marketplace").register({
+    route, col, cfg, HttpError, readJson, readBody, parseMultipartFile, requireAdmin, requireSuperAdmin,
+    currentUser, audit, limiter, ipOf, publicUser, normRole, ROLE_LABEL, MAX_UPLOAD,
+    util: { uuid, hex, nowIso, str, int, bool, strList, NO_ID, clean, iregex, formatPrice },
+  });
+  cfg.onRegistered = hooks.onRegistered;
+  cfg.onUserVerified = hooks.onUserVerified;
 
   // --- request handler ------------------------------------------------------
   function corsHeaders(req) {
@@ -883,8 +1176,76 @@ function createApp({ db, hashPassword, checkPassword, config }) {
 // ---------------------------------------------------------------------------
 // Startup seeding (only fills empty collections)
 // ---------------------------------------------------------------------------
+// Indexes: fast lookups, unique ids/emails, and automatic cleanup of expired sessions.
+// Each one is created on its own so a problem with one (e.g. old duplicate data)
+// is logged and does not stop the others or the server.
+const INDEXES = [
+  ["users", { email: 1 }, { unique: true }],
+  ["users", { user_id: 1 }, { unique: true }],
+  ["user_sessions", { session_token: 1 }, { unique: true }],
+  ["user_sessions", { expires_at: 1 }, { expireAfterSeconds: 0 }],
+  ["admin_sessions", { token: 1 }, { unique: true }],
+  ["admin_sessions", { expires_at: 1 }, { expireAfterSeconds: 0 }],
+  ["admin_users", { email: 1 }, { unique: true }],
+  ["properties", { id: 1 }, { unique: true }],
+  ["articles", { id: 1 }],
+  ["articles", { slug: 1 }],
+  ["submissions", { id: 1 }],
+  ["submissions", { created_at: -1 }],
+  ["user_favorites", { user_id: 1, property_id: 1 }],
+  ["file_blobs", { path: 1 }, { unique: true }],
+  ["private_blobs", { path: 1 }, { unique: true }],
+  ["developers", { user_id: 1 }, { unique: true }],
+  ["agents", { user_id: 1 }, { unique: true }],
+  ["agents", { agent_code: 1 }, { unique: true }],
+  ["projects", { id: 1 }, { unique: true }],
+  ["projects", { developer_id: 1 }],
+  ["property_units", { id: 1 }, { unique: true }],
+  ["property_units", { project_id: 1, code: 1 }],
+  ["leads", { id: 1 }, { unique: true }],
+  ["leads", { project_id: 1 }],
+  ["leads", { agent_id: 1 }],
+  ["transactions", { id: 1 }, { unique: true }],
+  ["transactions", { code: 1 }, { unique: true }],
+  ["transactions", { buyer_id: 1 }],
+  ["transactions", { agent_id: 1 }],
+  ["transactions", { developer_id: 1 }],
+  ["transaction_events", { transaction_id: 1, at: 1 }],
+  ["payments", { id: 1 }, { unique: true }],
+  ["payments", { transaction_id: 1 }],
+  ["payments", { reference: 1 }, { unique: true }],
+  ["invoices", { number: 1 }, { unique: true }],
+  ["documents", { id: 1 }, { unique: true }],
+  ["documents", { transaction_id: 1 }],
+  ["document_versions", { document_id: 1, version: 1 }],
+  ["appointments", { transaction_id: 1 }],
+  ["commissions", { id: 1 }, { unique: true }],
+  ["commissions", { transaction_id: 1 }],
+  ["commissions", { agent_id: 1 }],
+  ["notifications", { user_id: 1, at: -1 }],
+  ["messages", { transaction_id: 1, channel: 1, at: 1 }],
+  ["complaints", { id: 1 }, { unique: true }],
+  ["complaints", { user_id: 1 }],
+  ["audit_logs", { at: -1 }],
+  ["audit_logs", { entity: 1, entity_id: 1 }],
+  ["audit_logs", { actor_id: 1 }],
+];
+
+async function ensureIndexes(db) {
+  for (const [name, keys, opts] of INDEXES) {
+    const c = db.collection(name);
+    if (typeof c.createIndex !== "function") continue;
+    try {
+      await c.createIndex(keys, opts || {});
+    } catch (e) {
+      console.error(`[index] ${name} ${JSON.stringify(keys)} skipped:`, e.message);
+    }
+  }
+}
+
 async function seed(db, { hashPassword, checkPassword, config, fetchImpl }) {
   const log = (...a) => console.log("[seed]", ...a);
+  await ensureIndexes(db);
 
   if ((await db.collection("properties").countDocuments({})) === 0) {
     const file = path.join(__dirname, "greenpark_seed.json");
@@ -979,4 +1340,4 @@ function configFromEnv(env) {
   };
 }
 
-module.exports = { createApp, seed, configFromEnv, faqReply, parseMultipartFile };
+module.exports = { createApp, seed, configFromEnv, faqReply, parseMultipartFile, ensureIndexes, makeLimiter, HttpError };
