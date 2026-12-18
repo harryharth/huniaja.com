@@ -424,7 +424,7 @@ export default function MarketHome() {
       {/* Pencarian melayang di tepi bawah hero */}
       <section className="relative z-10 bg-[#F8FAFC] pb-12 md:pb-16">
         <Container>
-          <div id="cari" className="-mt-20 md:-mt-24 scroll-mt-28 max-w-6xl mx-auto">
+          <div id="cari" className="-mt-20 md:-mt-24 scroll-mt-28">
             <SearchPanel cities={cities} categories={categories} />
           </div>
         </Container>
@@ -553,7 +553,7 @@ export default function MarketHome() {
               ))}
             </div>
           </div>
-          <div id="role-panel" role="tabpanel" aria-labelledby={`tab-${activeRole.key}`} className="mt-6 max-w-5xl mx-auto rounded-[28px] bg-white border border-slate-200 p-6 md:p-10 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 items-center shadow-[0_30px_70px_-50px_rgba(16,24,40,0.5)]">
+          <div id="role-panel" role="tabpanel" aria-labelledby={`tab-${activeRole.key}`} className="mt-6 rounded-[28px] bg-white border border-slate-200 p-6 md:p-10 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 items-center shadow-[0_30px_70px_-50px_rgba(16,24,40,0.5)]">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-md bg-[#001DF3]/[0.07] text-[#001DF3] text-[12.5px] font-semibold px-2.5 py-1">
                 <activeRole.Icon className="w-3.5 h-3.5" aria-hidden="true" /> {activeRole.tag}
@@ -666,7 +666,7 @@ export default function MarketHome() {
       <section className="py-16 md:py-24">
         <Container>
           <Heading Icon={ShieldCheck} eyebrow="Keamanan" title="Aman dan transparan," accent="sesuai peran." desc="Yang benar-benar dilakukan sistem Huniaja untuk menjaga data dan transaksi Anda." />
-          <ul className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
+          <ul className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {TRUST.map((t) => (
               <li key={t.title} className="rounded-2xl bg-white border border-slate-200 p-5">
                 <span className="w-10 h-10 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] inline-flex items-center justify-center">
@@ -683,7 +683,7 @@ export default function MarketHome() {
       {/* Untuk developer & agen */}
       <section className="pb-16 md:pb-24">
         <Container>
-          <div className="hj-dark-panel relative overflow-hidden max-w-5xl mx-auto rounded-[28px] p-6 md:p-10 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-8 items-center shadow-[0_40px_80px_-40px_rgba(0,29,243,0.55)]">
+          <div className="hj-dark-panel relative overflow-hidden rounded-[32px] px-5 py-12 md:px-10 md:py-16 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-8 items-center shadow-[0_40px_80px_-40px_rgba(0,29,243,0.55)]">
             <div className="hj-grid-floor" aria-hidden="true" />
             <div className="relative">
               <Heading dark center={false} Icon={Megaphone} eyebrow="Untuk developer dan agen" title="Pasarkan properti" accent="dengan data yang sama." />
@@ -728,7 +728,7 @@ export default function MarketHome() {
 
       {/* FAQ */}
       <section className="py-16 md:py-24 bg-[#F8FAFC] border-t border-slate-200/70">
-        <Container className="grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-10 max-w-6xl">
+        <Container className="grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-10">
           <div className="lg:sticky lg:top-28 self-start text-center lg:text-left">
             <Heading center={false} Icon={ClipboardList} eyebrow="FAQ" title="Pertanyaan yang" accent="sering diajukan." />
             <p className="mt-3 text-[15px] text-slate-500">

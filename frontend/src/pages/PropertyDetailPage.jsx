@@ -165,47 +165,86 @@ export default function PropertyDetailPage() {
 
         {/* Galeri */}
         <Container className="mt-4">
-          <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-3">
-            <div className="relative rounded-2xl overflow-hidden bg-slate-100 aspect-[16/10]">
-              <img src={gallery[active]} alt={item.title} className="w-full h-full object-cover" />
+          {/* Foto utama dan dua foto samping selalu sama tinggi; foto berikutnya ikut bergeser saat foto utama diganti. */}
+          <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-3 lg:h-[540px]">
+            <div className="group relative rounded-[24px] overflow-hidden bg-slate-100 aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-full">
+              {gallery.map((g, n) => (
+                <img
+                  key={`${g}-${n}`}
+                  src={g}
+                  alt={n === active ? item.title : ""}
+                  loading={n === 0 ? "eager" : "lazy"}
+                  className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-out ${n === active ? "opacity-100" : "opacity-0"}`}
+                />
+              ))}
+              <span className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#060A1F]/45 to-transparent pointer-events-none" aria-hidden="true" />
+              <span className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#060A1F]/55 to-transparent pointer-events-none" aria-hidden="true" />
               <div className="absolute top-4 left-4 flex gap-2">
                 {item.condition && (
-                  <span className="bg-[#001DF3] text-white text-xs font-bold px-3 py-1.5 rounded-full">{item.condition}</span>
+                  <span className="bg-[#060A1F]/55 backdrop-blur-md border border-white/15 text-white text-[12px] font-semibold px-3 py-1.5 rounded-full">{item.condition}</span>
                 )}
                 {item.verified !== false && (
-                  <span className="bg-white text-[#101828] text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center gap-1">
-                    <BadgeCheck className="w-3.5 h-3.5 text-[#00B512]" /> Terverifikasi
+                  <span className="bg-[#060A1F]/55 backdrop-blur-md border border-white/15 text-white text-[12px] font-semibold px-3 py-1.5 rounded-full inline-flex items-center gap-1.5">
+                    <BadgeCheck className="w-3.5 h-3.5 text-[#4ADE5C]" aria-hidden="true" /> Terverifikasi
                   </span>
                 )}
               </div>
               <div className="absolute top-4 right-4 flex gap-2">
-                <button onClick={toggleLike} aria-label="Simpan" className="w-10 h-10 rounded-full bg-white/95 flex items-center justify-center shadow">
-                  <Heart className={`w-5 h-5 ${liked ? "fill-red-500 text-red-500" : "text-slate-700"}`} />
+                <button onClick={toggleLike} aria-label={liked ? "Hapus dari simpanan" : "Simpan"} aria-pressed={liked} className="w-10 h-10 rounded-full bg-[#060A1F]/55 backdrop-blur-md border border-white/15 text-white flex items-center justify-center hover:bg-white hover:text-[#101828] transition">
+                  <Heart className={`w-[18px] h-[18px] ${liked ? "fill-red-500 text-red-500" : ""}`} />
                 </button>
-                <button onClick={share} aria-label="Bagikan" className="w-10 h-10 rounded-full bg-white/95 flex items-center justify-center shadow">
-                  <Share2 className="w-5 h-5 text-slate-700" />
+                <button onClick={share} aria-label="Bagikan" className="w-10 h-10 rounded-full bg-[#060A1F]/55 backdrop-blur-md border border-white/15 text-white flex items-center justify-center hover:bg-white hover:text-[#101828] transition">
+                  <Share2 className="w-[18px] h-[18px]" />
                 </button>
               </div>
               {gallery.length > 1 && (
                 <>
-                  <button onClick={prev} aria-label="Foto sebelumnya" className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow">
+                  <button onClick={prev} aria-label="Foto sebelumnya" className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 backdrop-blur text-[#101828] flex items-center justify-center shadow-lg opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition">
                     <ChevronLeft className="w-5 h-5" />
                   </button>
-                  <button onClick={next} aria-label="Foto berikutnya" className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow">
+                  <button onClick={next} aria-label="Foto berikutnya" className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 backdrop-blur text-[#101828] flex items-center justify-center shadow-lg opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition">
                     <ChevronRight className="w-5 h-5" />
                   </button>
-                  <span className="absolute bottom-3 right-3 bg-black/60 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
-                    {active + 1} / {gallery.length}
-                  </span>
+                  <div className="absolute left-4 right-4 bottom-4 flex items-center justify-between gap-3">
+                    <div className="flex gap-1.5">
+                      {gallery.map((g, n) => (
+                        <button
+                          key={`dot-${n}`}
+                          onClick={() => setActive(n)}
+                          aria-label={`Foto ${n + 1}`}
+                          aria-current={n === active ? "true" : undefined}
+                          className={`h-1.5 rounded-full transition-all duration-500 ${n === active ? "w-7 bg-white" : "w-1.5 bg-white/55 hover:bg-white/80"}`}
+                        />
+                      ))}
+                    </div>
+                    <span className="bg-[#060A1F]/55 backdrop-blur-md border border-white/15 text-white text-[12px] font-semibold px-3 py-1 rounded-full tabular-nums">
+                      {active + 1} / {gallery.length}
+                    </span>
+                  </div>
                 </>
               )}
             </div>
-            <div className="hidden lg:grid grid-rows-2 gap-3">
-              {gallery.slice(1, 3).map((g, i) => (
-                <button key={g} onClick={() => setActive(i + 1)} className="rounded-2xl overflow-hidden bg-slate-100">
-                  <img src={g} alt="" className="w-full h-full object-cover hover:scale-105 transition" />
-                </button>
-              ))}
+            <div className="hidden lg:grid grid-rows-2 gap-3 h-full min-h-0">
+              {[1, 2].map((k) => {
+                const n = (active + k) % gallery.length;
+                const more = k === 2 && gallery.length > 3;
+                if (gallery.length <= k) return <div key={k} className="rounded-[24px] bg-slate-100" aria-hidden="true" />;
+                return (
+                  <button
+                    key={k}
+                    onClick={() => setActive(n)}
+                    aria-label={`Tampilkan foto ${n + 1} dari ${gallery.length}`}
+                    className="group relative rounded-[24px] overflow-hidden bg-slate-100 min-h-0"
+                  >
+                    <img src={gallery[n]} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-700" />
+                    {more && (
+                      <span className="absolute inset-0 bg-[#060A1F]/45 group-hover:bg-[#060A1F]/55 transition flex items-end p-4">
+                        <span className="rounded-full bg-white text-[#101828] text-[13px] font-semibold px-4 py-2">+{gallery.length - 3} foto lainnya</span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </Container>
