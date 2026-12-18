@@ -6,7 +6,7 @@ import MarketCard, { useFavorites } from "../../components/market/MarketCard";
 import { CompareBar } from "./ProjectsPage";
 import { userApi, shortRupiah, rememberRef } from "../../lib/market";
 import { useSeo, SITE_URL } from "../../lib/seo";
-import HjSelect from "../../components/HjSelect";
+import HjSelect, { HjCombo, parseRupiah } from "../../components/HjSelect";
 
 /* Pencarian properti: proyek developer + listing Huniaja dari /api/search.
    Semua filter tersimpan di URL sehingga hasil bisa dibagikan dan diindeks.
@@ -158,41 +158,26 @@ export default function SearchPage() {
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor="f-pmin">Harga min.</Label>
-          <HjSelect icon="payments" aria-label="Harga minimal" id="f-pmin" className={field} value={filters.price_min || ""} onChange={set("price_min")}>
-            <option value="">Bebas</option>
-            {PRICE_STEPS.map((v) => <option key={v} value={v}>{shortRupiah(v)}</option>)}
-          </HjSelect>
+          <HjCombo icon="payments" aria-label="Harga minimal" id="f-pmin" className={field} placeholder="Ketik harga" value={filters.price_min || ""} onChange={set("price_min")} suggestions={PRICE_STEPS} format={shortRupiah} parse={parseRupiah} />
         </div>
         <div>
           <Label htmlFor="f-pmax">Harga maks.</Label>
-          <HjSelect icon="payments" aria-label="Harga maksimal" id="f-pmax" className={field} value={filters.price_max || ""} onChange={set("price_max")}>
-            <option value="">Bebas</option>
-            {PRICE_STEPS.map((v) => <option key={v} value={v}>{shortRupiah(v)}</option>)}
-          </HjSelect>
+          <HjCombo icon="payments" aria-label="Harga maksimal" id="f-pmax" className={field} placeholder="Ketik harga" value={filters.price_max || ""} onChange={set("price_max")} suggestions={PRICE_STEPS} format={shortRupiah} parse={parseRupiah} />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor="f-lt">Luas tanah min.</Label>
-          <HjSelect icon="landscape" aria-label="Luas tanah minimal" id="f-lt" className={field} value={filters.lt_min || ""} onChange={set("lt_min")}>
-            <option value="">Bebas</option>
-            {[60, 72, 90, 120, 150, 200, 300].map((v) => <option key={v} value={v}>{v} m²</option>)}
-          </HjSelect>
+          <HjCombo icon="landscape" aria-label="Luas tanah minimal" id="f-lt" className={field} placeholder="Ketik m²" value={filters.lt_min || ""} onChange={set("lt_min")} suggestions={[60, 72, 90, 120, 150, 200, 300]} format={(v) => `${v} m²`} />
         </div>
         <div>
           <Label htmlFor="f-lb">Luas bangunan min.</Label>
-          <HjSelect icon="square_foot" aria-label="Luas bangunan minimal" id="f-lb" className={field} value={filters.lb_min || ""} onChange={set("lb_min")}>
-            <option value="">Bebas</option>
-            {[36, 45, 60, 90, 120, 150, 200].map((v) => <option key={v} value={v}>{v} m²</option>)}
-          </HjSelect>
+          <HjCombo icon="square_foot" aria-label="Luas bangunan minimal" id="f-lb" className={field} placeholder="Ketik m²" value={filters.lb_min || ""} onChange={set("lb_min")} suggestions={[36, 45, 60, 90, 120, 150, 200]} format={(v) => `${v} m²`} />
         </div>
       </div>
       <div>
         <Label htmlFor="f-kt">Kamar tidur</Label>
-        <HjSelect icon="bed" aria-label="Kamar tidur" id="f-kt" className={field} value={filters.kt_min || ""} onChange={set("kt_min")}>
-          <option value="">Bebas</option>
-          {[1, 2, 3, 4, 5].map((v) => <option key={v} value={v}>{v}+ kamar</option>)}
-        </HjSelect>
+        <HjCombo icon="bed" aria-label="Kamar tidur" id="f-kt" className={field} placeholder="Ketik jumlah kamar" value={filters.kt_min || ""} onChange={set("kt_min")} suggestions={[1, 2, 3, 4, 5]} format={(v) => `${v}+ kamar`} />
       </div>
       <label className="flex items-center gap-2 text-[14px] text-[#101828] cursor-pointer">
         <input type="checkbox" className="w-4 h-4 accent-[#001DF3]" checked={filters.available === "1"} onChange={(e) => update({ available: e.target.checked ? "1" : "" })} />
