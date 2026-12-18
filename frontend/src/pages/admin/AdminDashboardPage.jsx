@@ -15,6 +15,7 @@ import {
   ExternalLink,
   Plus,
   ChevronRight,
+  ChevronDown,
   AlertTriangle,
   UserCheck,
   Building2,
@@ -42,24 +43,30 @@ import { TransactionsSection, CommissionsSection, ComplaintsSection, Notificatio
 
 /* Dashboard admin Huniaja. Menu disimpan di alamat (?menu=...) supaya tetap di tempat saat halaman dimuat ulang. */
 
+// Menu items without a group stay on top; grouped items fold into a dropdown per group.
 const NAV = [
   { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
-  { id: "users", label: "Pengguna & verifikasi", Icon: UserCheck, group: "Marketplace" },
-  { id: "projects", label: "Proyek developer", Icon: Building2 },
-  { id: "categories", label: "Kategori properti", Icon: Tags },
-  { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight },
-  { id: "commissions", label: "Komisi", Icon: Wallet },
-  { id: "complaints", label: "Pengaduan", Icon: LifeBuoy },
-  { id: "analytics", label: "Analitik", Icon: BarChart3 },
   { id: "notifications", label: "Notifikasi", Icon: Bell },
-  { id: "submissions", label: "Pengajuan", Icon: Inbox, group: "Website" },
-  { id: "properties", label: "Properti", Icon: Home },
-  { id: "banner", label: "Banner beranda", Icon: GalleryHorizontalEnd },
-  { id: "articles", label: "Artikel", Icon: Newspaper },
-  { id: "content", label: "Konten halaman", Icon: FileText },
-  { id: "settings", label: "Pengaturan", Icon: Settings },
-  { id: "audit", label: "Log aktivitas", Icon: ScrollText, superOnly: true },
-  { id: "account", label: "Akun admin", Icon: Users },
+  { id: "users", label: "Pengguna & verifikasi", Icon: UserCheck, group: "marketplace" },
+  { id: "projects", label: "Proyek developer", Icon: Building2, group: "marketplace" },
+  { id: "categories", label: "Kategori properti", Icon: Tags, group: "marketplace" },
+  { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight, group: "marketplace" },
+  { id: "commissions", label: "Komisi", Icon: Wallet, group: "marketplace" },
+  { id: "complaints", label: "Pengaduan", Icon: LifeBuoy, group: "marketplace" },
+  { id: "analytics", label: "Analitik", Icon: BarChart3, group: "marketplace" },
+  { id: "submissions", label: "Pengajuan", Icon: Inbox, group: "website" },
+  { id: "properties", label: "Properti", Icon: Home, group: "website" },
+  { id: "banner", label: "Banner beranda", Icon: GalleryHorizontalEnd, group: "website" },
+  { id: "articles", label: "Artikel", Icon: Newspaper, group: "website" },
+  { id: "content", label: "Konten halaman", Icon: FileText, group: "website" },
+  { id: "settings", label: "Pengaturan website", Icon: Settings, group: "system" },
+  { id: "audit", label: "Log aktivitas", Icon: ScrollText, group: "system", superOnly: true },
+  { id: "account", label: "Akun admin", Icon: Users, group: "system" },
+];
+const NAV_GROUPS = [
+  { key: "marketplace", label: "Marketplace", Icon: Building2 },
+  { key: "website", label: "Website", Icon: Newspaper },
+  { key: "system", label: "Sistem", Icon: Settings },
 ];
 
 function useList(path) {
@@ -267,6 +274,12 @@ function Dashboard() {
   const [params, setParams] = useSearchParams();
   const menu = NAV.some((n) => n.id === params.get("menu")) ? params.get("menu") : "home";
   const [drawer, setDrawer] = useState(false);
+  // One dropdown open at a time, starting with the group of the open menu.
+  const [openGroup, setOpenGroup] = useState(() => (NAV.find((n) => n.id === menu) || {}).group || "");
+  useEffect(() => {
+    const g = (NAV.find((n) => n.id === menu) || {}).group;
+    if (g) setOpenGroup(g);
+  }, [menu]);
   const [me, setMe] = useState(null);
   const dirty = useRef(false);
   const setDirty = useCallback((d) => {
@@ -388,38 +401,59 @@ function Dashboard() {
   else if (menu === "audit") body = isSuper ? <AuditLogSection /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka log aktivitas.</p></Panel>;
   else body = <AccountSection />;
 
+  const items = NAV.filter((n) => !n.superOnly || isSuper);
+  const countOf = (id) => (id === "submissions" ? newSubs : id === "notifications" ? unread : 0);
+  const countTone = (id) => (id === "submissions" ? "bg-[#00B512] text-white" : "bg-red-600 text-white");
+  const navItem = (item, child) => {
+    const { Icon, id, label } = item;
+    const on = id === menu;
+    const n = countOf(id);
+    return (
+      <button
+        key={id}
+        type="button"
+        onClick={() => go(id)}
+        aria-current={on ? "page" : undefined}
+        className={`w-full ${child ? "h-9 pl-10 pr-3 text-[13px]" : "h-10 px-3.5 text-sm"} rounded-full flex items-center gap-3 font-semibold transition ${
+          on ? "bg-[#001DF3] text-white shadow-[0_8px_18px_-10px_rgba(0,29,243,0.8)]" : "text-slate-600 hover:bg-[#001DF3]/[0.06] hover:text-[#101828]"
+        }`}
+      >
+        {!child && <Icon className="w-[18px] h-[18px]" />}
+        <span className="flex-1 text-left truncate">{label}</span>
+        {n > 0 && (
+          <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : countTone(id)}`}>{n}</span>
+        )}
+      </button>
+    );
+  };
   const navList = (
     <nav className="space-y-0.5">
-      {NAV.filter((n) => !n.superOnly || isSuper).map(({ id, label, Icon, group }) => {
-        const on = id === menu;
-        return (
-          <React.Fragment key={id}>
-          {group && <p className="px-3.5 pt-4 pb-1 text-[11px] font-bold text-slate-400">{group}</p>}
-          <button
-            key={id}
-            type="button"
-            onClick={() => go(id)}
-            aria-current={on ? "page" : undefined}
-            className={`w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition ${
-              on ? "bg-[#001DF3] text-white shadow-[0_8px_18px_-10px_rgba(0,29,243,0.8)]" : "text-slate-600 hover:bg-[#001DF3]/[0.06] hover:text-[#101828]"
-            }`}
-          >
-            <Icon className="w-[18px] h-[18px]" />
-            <span className="flex-1 text-left">{label}</span>
-            {id === "submissions" && newSubs > 0 && (
-              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : "bg-[#00B512] text-white"}`}>
-                {newSubs}
-              </span>
-            )}
-            {id === "notifications" && unread > 0 && (
-              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : "bg-red-600 text-white"}`}>
-                {unread}
-              </span>
-            )}
-          </button>
-          </React.Fragment>
-        );
-      })}
+      {items.filter((n) => !n.group).map((n) => navItem(n, false))}
+      <div className="pt-2 space-y-0.5">
+        {NAV_GROUPS.map((g) => {
+          const list = items.filter((n) => n.group === g.key);
+          const open = openGroup === g.key;
+          const hasActive = list.some((n) => n.id === menu);
+          const total = list.reduce((s, n) => s + countOf(n.id), 0);
+          const GroupIcon = g.Icon;
+          return (
+            <div key={g.key}>
+              <button
+                type="button"
+                onClick={() => setOpenGroup(open ? "" : g.key)}
+                aria-expanded={open}
+                className={`w-full h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition hover:bg-slate-100 ${hasActive && !open ? "text-[#001DF3]" : "text-[#101828]"}`}
+              >
+                <GroupIcon className="w-[18px] h-[18px]" />
+                <span className="flex-1 text-left">{g.label}</span>
+                {!open && total > 0 && <span className="w-2 h-2 rounded-full bg-red-600" aria-label={`${total} baru`} />}
+                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+              </button>
+              {open && <div className="mt-0.5 mb-1 space-y-0.5">{list.map((n) => navItem(n, true))}</div>}
+            </div>
+          );
+        })}
+      </div>
     </nav>
   );
 
@@ -444,7 +478,7 @@ function Dashboard() {
             <img src={LOGO_BLUE} alt="Huniaja" className="h-7 w-auto" />
             <span className="ml-1 mt-0.5 rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">Admin</span>
           </Link>
-          <div className="flex-1 overflow-y-auto">{navList}</div>
+          <div className="flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{navList}</div>
           {footer}
         </aside>
 
@@ -467,7 +501,7 @@ function Dashboard() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto">{navList}</div>
+              <div className="flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{navList}</div>
               {footer}
             </div>
           </div>
