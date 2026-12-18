@@ -139,7 +139,7 @@ export function FinanceSection({ api, role, openTx }) {
         ) : (
           <>
             <Stat label="Total ditagih" value={rupiah(t.billed)} />
-            <Stat label="Sudah dibayar" value={rupiah(t.verified)} />
+            <Stat label="Sudah dibayar" value={rupiah(t.net_received)} note={t.refunded ? `setelah refund ${rupiah(t.refunded)}` : undefined} />
             <Stat label="Menunggu pembayaran" value={rupiah(t.pending)} />
             <Stat label="Sisa sampai lunas" value={rupiah(t.outstanding)} />
           </>
