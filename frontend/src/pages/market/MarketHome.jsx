@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
-  ChevronDown, ChevronRight, Check, Store, Trees, Warehouse, Hotel, Briefcase, LandPlot, LayoutGrid,
+  ChevronDown, ArrowUpRight, Check, Store, Trees, Warehouse, Hotel, Briefcase, LandPlot, LayoutGrid,
   Heart, CalendarCheck, LineChart, Link2, Megaphone, ClipboardList, Route, KeyRound, ArrowRight,
 } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
@@ -552,6 +552,15 @@ export default function MarketHome() {
   // Foto etalase: listing dengan foto, maksimal 5.
   const slides = picks.filter((p) => p.image).slice(0, 5);
   const totals = home ? home.totals : null;
+  // Harga termurah dan kawasan per kota, dari listing yang sudah dimuat.
+  const cityInfo = {};
+  (home ? [...(home.latest || []), ...(home.recommended || []), ...(home.featured || [])] : []).forEach((l) => {
+    if (!l || !l.city) return;
+    const ci = cityInfo[l.city] || (cityInfo[l.city] = { min: 0, areas: new Set() });
+    if (l.price_from > 0 && (!ci.min || l.price_from < ci.min)) ci.min = l.price_from;
+    const parts = String(l.location || "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 2) ci.areas.add(parts[parts.length - 2]);
+  });
   const activeRole = ROLES.find((r) => r.key === role) || ROLES[0];
   const strip = home ? [
     ...home.locations.map((c) => ({ key: `l-${c.slug}`, Icon: MapPin, name: c.name, note: `${c.count} listing`, to: `/cari-properti/lokasi/${c.slug}` })),
@@ -620,34 +629,79 @@ export default function MarketHome() {
         </Container>
       </section>
 
-      {/* Lokasi populer */}
+      {/* Lokasi populer: tata letak bento, kota teratas tampil besar */}
       {home && home.locations.length > 0 && (
         <section className="py-16 md:py-24">
           <Container>
             <Heading Icon={MapPin} eyebrow="Lokasi populer" title="Mulai dari" accent="kota pilihan Anda." desc="Kota dengan listing aktif terbanyak di Huniaja." />
-            <ul className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-4">
-              {home.locations.map((c) => (
-                <li key={c.slug}>
-                  <Link to={`/cari-properti/lokasi/${c.slug}`} className="group relative block rounded-[20px] overflow-hidden aspect-[4/3] bg-slate-200">
-                    {c.image && <img src={fileUrl(c.image)} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500" />}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#101828]/80 via-[#101828]/10 to-transparent" />
-                    <div className="absolute left-3 right-3 bottom-3 flex items-end justify-between text-white">
-                      <span>
-                        <span className="block font-semibold text-[16px]">{c.name}</span>
-                        <span className="block text-[12.5px] text-white/80">{c.count} listing</span>
+            <ul className="mt-10 grid grid-cols-2 lg:grid-cols-4 auto-rows-[170px] md:auto-rows-[230px] gap-3 md:gap-4">
+              {home.locations.slice(0, 8).map((c, i) => {
+                const big = i === 0;
+                const wide = i === 1;
+                const info = cityInfo[c.name] || {};
+                const areas = info.areas ? [...info.areas].slice(0, 3) : [];
+                return (
+                  <li key={c.slug} className={big ? "col-span-2 row-span-2" : wide ? "col-span-2" : "col-span-1"}>
+                    <Link
+                      to={`/cari-properti/lokasi/${c.slug}`}
+                      className="group relative isolate flex h-full overflow-hidden rounded-[24px] bg-slate-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#001DF3]/30"
+                    >
+                      {c.image && (
+                        <img
+                          src={fileUrl(c.image)}
+                          alt=""
+                          loading="lazy"
+                          className="absolute inset-0 -z-10 w-full h-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.06]"
+                        />
+                      )}
+                      <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#050817]/90 via-[#050817]/25 to-transparent" aria-hidden="true" />
+                      <span className="absolute inset-0 -z-10 bg-[#001DF3]/0 transition-colors duration-500 group-hover:bg-[#001DF3]/15" aria-hidden="true" />
+
+                      <span className="absolute left-4 top-4 md:left-5 md:top-5 flex flex-wrap gap-2">
+                        <span className="rounded-full bg-[#050817]/45 backdrop-blur-md border border-white/15 px-3 py-1 text-[12px] font-semibold text-white">
+                          {c.count} listing
+                        </span>
+                        {big && home.locations.length > 1 && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#101828]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#00B512]" aria-hidden="true" />
+                            Listing terbanyak
+                          </span>
+                        )}
                       </span>
-                      <span className="w-8 h-8 rounded-lg bg-white text-[#001DF3] inline-flex items-center justify-center">
-                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+
+                      <span className={`mt-auto w-full flex items-end justify-between gap-3 text-white ${big ? "p-5 md:p-8" : "p-4 md:p-5"}`}>
+                        <span className="min-w-0">
+                          <span className={`block hj-display font-bold leading-[1.05] ${big ? "text-[32px] md:text-[48px]" : wide ? "text-[24px] md:text-[30px]" : "text-[18px] md:text-[22px]"}`}>
+                            {c.name}
+                          </span>
+                          {info.min > 0 && (
+                            <span className={`block mt-1.5 text-white/75 ${big ? "text-[15px]" : "text-[13px]"}`}>
+                              Mulai <span className="font-semibold text-white">{shortRupiah(info.min)}</span>
+                            </span>
+                          )}
+                          {big && areas.length > 0 && (
+                            <span className="mt-4 hidden sm:flex flex-wrap gap-2">
+                              {areas.map((a) => (
+                                <span key={a} className="rounded-full border border-white/25 px-3 py-1 text-[12.5px] text-white/85">{a}</span>
+                              ))}
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full border border-white/30 bg-white/10 backdrop-blur-md inline-flex items-center justify-center transition-all duration-300 group-hover:bg-white group-hover:text-[#001DF3] group-hover:border-white ${big ? "w-12 h-12" : "w-10 h-10"}`}
+                          aria-hidden="true"
+                        >
+                          <ArrowUpRight className="w-5 h-5 transition-transform duration-300 group-hover:rotate-45" />
+                        </span>
                       </span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </Container>
         </section>
       )}
-
       {/* Cara kerja */}
       <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
         <Container>
