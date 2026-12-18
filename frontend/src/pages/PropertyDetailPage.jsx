@@ -279,11 +279,11 @@ export default function PropertyDetailPage() {
             </div>
 
             {specList.length > 0 && (
-              <dl className={`mt-6 grid grid-cols-2 ${specList.length >= 4 ? "sm:grid-cols-4" : specList.length === 3 ? "sm:grid-cols-3" : ""} rounded-2xl border border-slate-200 bg-[#F8FAFC] overflow-hidden`}>
+              <dl className="mt-6 grid grid-cols-2 rounded-2xl border border-slate-200 bg-white overflow-hidden">
                 {specList.map(({ Icon, label, value }, n) => (
                   <div
                     key={label}
-                    className={`flex items-center gap-3 p-4 sm:p-5 bg-white ${n % 2 ? "border-l border-slate-200" : ""} ${n >= 2 ? "border-t sm:border-t-0 border-slate-200" : ""} ${n === 2 ? "sm:border-l" : ""}`}
+                    className={`flex items-center gap-3 p-4 sm:p-5 ${n % 2 ? "border-l border-slate-200" : ""} ${n >= 2 ? "border-t border-slate-200" : ""} ${n === specList.length - 1 && n % 2 === 0 ? "col-span-2" : ""}`}
                   >
                     <span className="w-10 h-10 shrink-0 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] inline-flex items-center justify-center">
                       <Icon className="w-5 h-5" aria-hidden="true" />
