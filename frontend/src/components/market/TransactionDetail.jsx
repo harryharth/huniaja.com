@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, Check, Circle, X as XIcon, FileText, Upload, Download, Receipt, CalendarClock, MessageSquare,
-  ChevronRight, History, Send, Ban, Loader2,
+  ChevronRight, History, Send, Ban, Loader2, Pause, Play, Scale, ShieldCheck,
 } from "lucide-react";
 import { Badge, Button, Field, Loading, Panel, Select, TextArea, TextInput, useNotify } from "../../pages/admin/dashboard/ui";
 import {
@@ -19,6 +19,7 @@ const DOC_ACTION = {
 
 const TABS = [
   ["ringkasan", "Ringkasan"],
+  ["booking", "Booking & tugas"],
   ["bayar", "Pembayaran"],
   ["dokumen", "Dokumen"],
   ["jadwal", "Jadwal"],
@@ -700,6 +701,264 @@ function Chat({ tx, api }) {
   );
 }
 
+/* ------------------------- Booking, atribusi, tugas ------------------------- */
+const BOOKING_TONE = { requested: "amber", confirmed: "green", rejected: "red", expired: "slate", cancelled: "red" };
+const DISPUTE_TONE = { open: "red", resolved: "green", rejected: "slate", withdrawn: "slate" };
+const NOTE_VIS = { all: "Semua pihak", internal: "Developer & admin", private: "Hanya saya" };
+
+function Row({ k, v }) {
+  return (
+    <div className="flex justify-between gap-3 py-2.5 text-sm">
+      <dt className="text-slate-500">{k}</dt>
+      <dd className="font-semibold text-[#101828] text-right">{v}</dd>
+    </div>
+  );
+}
+
+function Room({ tx, api, reload }) {
+  const notify = useNotify();
+  const [busy, setBusy] = useState("");
+  const [ask, setAsk] = useState(null); // { kind: reject|hold, text }
+  const [dsp, setDsp] = useState(null);
+  const [decide, setDecide] = useState({});
+  const [task, setTask] = useState(null);
+  const [note, setNote] = useState({ body: "", visibility: "all" });
+  const role = tx.my_role;
+  const staff = role === "admin" || role === "developer";
+  const bk = tx.booking;
+  const at = tx.attribution;
+  // Older API versions do not send these lists yet.
+  const disputes = tx.disputes || [];
+  const tasks = tx.tasks || [];
+  const notes = tx.notes || [];
+  const participants = tx.participants || [];
+  const noteVis = tx.can.note_visibility || ["all"];
+
+  const run = async (key, fn, ok) => {
+    setBusy(key);
+    try {
+      await fn();
+      if (ok) notify(ok);
+      reload();
+      return true;
+    } catch (e) {
+      notify(errText(e), "error");
+      return false;
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const sendAsk = () =>
+    run("ask", () => api.post(`/tx/${tx.id}/${ask.kind}`, { reason: ask.text }), ask.kind === "reject" ? "Booking ditolak, unit kembali tersedia." : "Transaksi ditahan.").then((ok) => ok && setAsk(null));
+  const openDispute = () =>
+    run("dsp", () => api.post(`/tx/${tx.id}/disputes`, { kind: dsp.kind, reason: dsp.reason, evidence: dsp.evidence ? [dsp.evidence] : [], proposed_agent_code: dsp.agent || undefined }),
+      "Sengketa diajukan. Transaksi dikunci sampai sengketa selesai.").then((ok) => ok && setDsp(null));
+  const act = (d, action) =>
+    run(d.id + action, () => api.patch(`/tx/${tx.id}/disputes/${d.id}`, { action, note: decide[d.id] || "" }), "Sengketa diperbarui.");
+  const addTask = () =>
+    run("task", () => api.post(`/tx/${tx.id}/tasks`, task), "Tugas ditambahkan.").then((ok) => ok && setTask(null));
+  const addNote = () =>
+    run("note", () => api.post(`/tx/${tx.id}/notes`, note), "Catatan disimpan.").then((ok) => ok && setNote({ body: "", visibility: note.visibility }));
+
+  const kinds = [["price", "Harga / pembayaran"], ["document", "Dokumen"], ["other", "Lainnya"]];
+  if (role !== "buyer") kinds.unshift(["attribution", "Atribusi agen"]);
+
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+      <div className="space-y-4">
+        <Panel title="Booking" desc="Unit dikunci saat booking dibuat. Harga dan spesifikasi dicatat saat itu.">
+          {bk ? (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-lg font-extrabold text-[#101828] tabular-nums">{bk.code}</p>
+                <Badge tone={BOOKING_TONE[bk.status]}>{bk.status_label}</Badge>
+              </div>
+              <dl className="mt-2 divide-y divide-slate-100">
+                <Row k="Dibuat" v={fmtDateTime(bk.requested_at)} />
+                {bk.status === "requested" && <Row k="Konfirmasi developer sebelum" v={bk.on_hold ? "Dijeda (transaksi ditahan)" : fmtDateTime(tx.booking_expires_at || bk.expires_at)} />}
+                {bk.confirmed_at && <Row k="Dikonfirmasi" v={fmtDateTime(bk.confirmed_at)} />}
+                {bk.closed_at && <Row k="Ditutup" v={`${fmtDateTime(bk.closed_at)}${bk.close_reason ? `, ${bk.close_reason}` : ""}`} />}
+                <Row k="Metode bayar" v={tx.type_label} />
+                <Row k="Harga saat booking" v={tx.price_snapshot ? rupiah(tx.price_snapshot.price) : rupiah(tx.value)} />
+                {tx.agreed_price > 0 && <Row k="Harga disepakati" v={rupiah(tx.agreed_price)} />}
+                <Row k="Syarat booking" v={bk.terms_accepted ? `Disetujui ${fmtDateTime(bk.terms_accepted_at)}` : "Tidak tercatat"} />
+              </dl>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">Transaksi ini dibuat sebelum fitur booking baru, jadi tidak punya catatan booking terpisah.</p>
+          )}
+          {(tx.can.reject || tx.can.hold || tx.can.resume) && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {tx.can.reject && <Button variant="danger" size="sm" icon={Ban} onClick={() => setAsk({ kind: "reject", text: "" })}>Tolak booking</Button>}
+              {tx.can.hold && <Button variant="ghost" size="sm" icon={Pause} onClick={() => setAsk({ kind: "hold", text: "" })}>Tahan transaksi</Button>}
+              {tx.can.resume && <Button size="sm" icon={Play} loading={busy === "resume"} onClick={() => run("resume", () => api.post(`/tx/${tx.id}/resume`, {}), "Transaksi dilanjutkan.")}>Lanjutkan transaksi</Button>}
+            </div>
+          )}
+          {ask && (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+              <TextArea rows={2} value={ask.text} onChange={(v) => setAsk({ ...ask, text: v })} placeholder={ask.kind === "reject" ? "Alasan penolakan (dibagikan ke pembeli dan agen)" : "Alasan transaksi ditahan"} />
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setAsk(null)}>Batal</Button>
+                <Button variant={ask.kind === "reject" ? "danger" : "primary"} size="sm" loading={busy === "ask"} disabled={ask.text.trim().length < 3} onClick={sendAsk}>
+                  {ask.kind === "reject" ? "Ya, tolak" : "Tahan"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="Atribusi agen" desc="Dicatat saat booking dan dikunci. Perubahan hanya lewat sengketa.">
+          {at ? (
+            <>
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-xl bg-[#001DF3]/10 text-[#001DF3] flex items-center justify-center"><ShieldCheck className="w-5 h-5" /></span>
+                <div className="min-w-0">
+                  <p className="font-extrabold text-[#101828]">{at.agent_code}{at.version > 1 ? ` (versi ${at.version})` : ""}</p>
+                  <p className="text-[13px] text-slate-500">{at.source_label}</p>
+                </div>
+              </div>
+              <dl className="mt-2 divide-y divide-slate-100">
+                {at.referred_at && <Row k="Waktu referral" v={fmtDateTime(at.referred_at)} />}
+                <Row k="Dicatat" v={fmtDateTime(at.recorded_at)} />
+              </dl>
+              {Array.isArray(at.evidence) && at.evidence.length > 0 && (
+                <ul className="mt-2 space-y-1 text-[13px] text-slate-600">
+                  {at.evidence.map((e, i) => <li key={i} className="flex gap-2"><Check className="w-4 h-4 mt-0.5 shrink-0 text-[#00B512]" />{e.note}</li>)}
+                </ul>
+              )}
+              {tx.attribution_history && tx.attribution_history.length > 0 && (
+                <p className="mt-3 text-[12px] text-slate-500">Sebelumnya: {tx.attribution_history.map((h) => h.agent_code || "tanpa agen").join(", ")}</p>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">Transaksi ini tanpa agen.</p>
+          )}
+        </Panel>
+
+        <Panel title="Sengketa" desc="Selama ada sengketa terbuka, tahap transaksi tidak bisa diubah.">
+          {disputes.length === 0 && <p className="text-sm text-slate-500">Belum ada sengketa.</p>}
+          <ul className="space-y-3">
+            {disputes.map((d) => (
+              <li key={d.id} className="rounded-2xl border border-slate-200 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-[#101828]">{d.code} · {d.kind_label}</p>
+                  <Badge tone={DISPUTE_TONE[d.status]}>{d.status_label}</Badge>
+                </div>
+                <p className="mt-1 text-[13px] text-slate-600">{d.reason}</p>
+                <p className="mt-1 text-[12px] text-slate-500">Oleh {d.opened_by_name} ({ROLE_LABEL[d.opened_by_role] || d.opened_by_role}), {fmtDateTime(d.created_at)}</p>
+                {d.kind === "attribution" && <p className="mt-1 text-[12px] text-slate-500">Usulan: {d.current_agent_code || "tanpa agen"} → {d.proposed_agent_code || "tanpa agen"}{d.approvals && d.approvals.length ? `. Disetujui: ${d.approvals.map((x) => x.name || x.side).join(", ")}` : ""}</p>}
+                {d.resolution && <p className="mt-1 text-[13px] text-[#101828]"><b>Keputusan:</b> {d.resolution}</p>}
+                {d.status === "open" && (
+                  <div className="mt-3 space-y-2">
+                    {(role === "admin" || (d.kind === "attribution" && (role === "developer" || role === "agent"))) && (
+                      <TextInput value={decide[d.id] || ""} onChange={(v) => setDecide({ ...decide, [d.id]: v })} placeholder={role === "admin" ? "Keputusan dan alasannya" : "Catatan persetujuan (opsional)"} />
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {d.kind === "attribution" && (role === "developer" || role === "agent") && <Button size="sm" loading={busy === d.id + "approve"} onClick={() => act(d, "approve")}>Setujui usulan</Button>}
+                      {role === "admin" && <Button size="sm" loading={busy === d.id + "resolve"} onClick={() => act(d, "resolve")}>Putuskan & terapkan</Button>}
+                      {role === "admin" && <Button size="sm" variant="ghost" loading={busy === d.id + "reject"} onClick={() => act(d, "reject")}>Tolak sengketa</Button>}
+                      {(role === "admin" || d.opened_by_role === role) && <Button size="sm" variant="ghost" loading={busy === d.id + "withdraw"} onClick={() => act(d, "withdraw")}>Tarik</Button>}
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {tx.can.dispute && (dsp === null ? (
+            <Button className="mt-3" variant="ghost" size="sm" icon={Scale} onClick={() => setDsp({ kind: kinds[0][0], reason: "", evidence: "", agent: "" })}>Ajukan sengketa</Button>
+          ) : (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+              <Select value={dsp.kind} onChange={(v) => setDsp({ ...dsp, kind: v })} options={kinds.map(([value, label]) => ({ value, label }))} />
+              {dsp.kind === "attribution" && <TextInput value={dsp.agent} onChange={(v) => setDsp({ ...dsp, agent: v.toUpperCase() })} placeholder="Kode agen yang seharusnya (kosongkan = tanpa agen)" />}
+              <TextArea rows={3} value={dsp.reason} onChange={(v) => setDsp({ ...dsp, reason: v })} placeholder="Jelaskan masalahnya (minimal 10 huruf)" />
+              <TextInput value={dsp.evidence} onChange={(v) => setDsp({ ...dsp, evidence: v })} placeholder="Bukti singkat, mis. tanggal chat atau nomor dokumen (opsional)" />
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setDsp(null)}>Batal</Button>
+                <Button size="sm" loading={busy === "dsp"} disabled={dsp.reason.trim().length < 10} onClick={openDispute}>Kirim</Button>
+              </div>
+            </div>
+          ))}
+        </Panel>
+      </div>
+
+      <div className="space-y-4">
+        <Panel title="Tugas" desc="Dibuat otomatis per tahap dan ditutup saat tahap berlanjut.">
+          {tasks.length === 0 && <p className="text-sm text-slate-500">Belum ada tugas.</p>}
+          <ul className="divide-y divide-slate-100">
+            {tasks.map((t) => (
+              <li key={t.id} className="py-3 flex items-start gap-3">
+                <span className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${t.status === "done" ? "bg-[#00B512] text-white" : t.status === "cancelled" ? "bg-slate-100 text-slate-400" : t.overdue ? "bg-red-100 text-red-600" : "border-2 border-slate-200"}`}>
+                  {t.status === "done" ? <Check className="w-3.5 h-3.5" /> : t.status === "cancelled" ? <XIcon className="w-3.5 h-3.5" /> : null}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm font-semibold ${t.status === "open" ? "text-[#101828]" : "text-slate-400 line-through"}`}>{t.title}</p>
+                  <p className={`text-[12px] ${t.overdue ? "text-red-600 font-semibold" : "text-slate-500"}`}>
+                    {t.responsible_label}
+                    {t.due_at && t.status === "open" ? `, tenggat ${fmtDateTime(t.due_at)}${t.overdue ? " (lewat)" : ""}` : ""}
+                    {t.completed_at && t.status === "done" ? `, selesai ${fmtDateTime(t.completed_at)}` : ""}
+                  </p>
+                </div>
+                {t.status === "open" && (staff || t.responsible_role === role) && (
+                  <Button size="sm" variant="ghost" loading={busy === t.id} onClick={() => run(t.id, () => api.patch(`/tx/${tx.id}/tasks/${t.id}`, { action: "done" }), "Tugas selesai.")}>Selesai</Button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {tx.can.add_task && (task === null ? (
+            <Button className="mt-2" variant="ghost" size="sm" onClick={() => setTask({ title: "", responsible_role: "buyer", due_at: "" })}>Tambah tugas</Button>
+          ) : (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+              <TextInput value={task.title} onChange={(v) => setTask({ ...task, title: v })} placeholder="Nama tugas" />
+              <div className="grid grid-cols-2 gap-2">
+                <Select value={task.responsible_role} onChange={(v) => setTask({ ...task, responsible_role: v })}
+                  options={[{ value: "buyer", label: "Pembeli" }, ...(tx.agent ? [{ value: "agent", label: "Agen" }] : []), { value: "developer", label: "Developer" }, { value: "admin", label: "Admin Huniaja" }]} />
+                <TextInput type="date" value={task.due_at} onChange={(v) => setTask({ ...task, due_at: v })} aria-label="Tenggat" />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setTask(null)}>Batal</Button>
+                <Button size="sm" loading={busy === "task"} disabled={task.title.trim().length < 3} onClick={addTask}>Simpan</Button>
+              </div>
+            </div>
+          ))}
+        </Panel>
+
+        <Panel title="Catatan" desc="Catatan tidak bisa diubah atau dihapus.">
+          {notes.length === 0 && <p className="text-sm text-slate-500">Belum ada catatan.</p>}
+          <ul className="space-y-2.5">
+            {notes.map((n) => (
+              <li key={n.id} className="rounded-2xl bg-[#F5F6FA] p-3.5">
+                <p className="text-sm text-[#101828] whitespace-pre-line">{n.body}</p>
+                <p className="mt-1 text-[12px] text-slate-500">{n.author_name} ({ROLE_LABEL[n.author_role] || n.author_role}), {fmtDateTime(n.at)} · {NOTE_VIS[n.visibility]}</p>
+              </li>
+            ))}
+          </ul>
+          {tx.can.add_note && (
+            <div className="mt-3 space-y-2">
+              <TextArea rows={2} value={note.body} onChange={(v) => setNote({ ...note, body: v })} placeholder="Tulis catatan" />
+              <div className="flex gap-2">
+                <Select className="flex-1" value={note.visibility} onChange={(v) => setNote({ ...note, visibility: v })} options={noteVis.map((v) => ({ value: v, label: NOTE_VIS[v] }))} />
+                <Button size="sm" className="h-11" loading={busy === "note"} disabled={!note.body.trim()} onClick={addNote}>Simpan</Button>
+              </div>
+            </div>
+          )}
+        </Panel>
+
+        <Panel title="Peserta">
+          <ul className="divide-y divide-slate-100">
+            {participants.map((p) => (
+              <li key={p.id} className={`py-2.5 flex justify-between gap-3 text-sm ${p.active ? "" : "opacity-50"}`}>
+                <span className="font-semibold text-[#101828] truncate">{p.name || "Belum punya akun"}{p.agent_code ? ` (${p.agent_code})` : ""}</span>
+                <span className="text-slate-500 shrink-0">{p.role_label}{p.active ? "" : ", tidak aktif"}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------ halaman ------------------------------ */
 export default function TransactionDetail({ api, id, onBack, initialTab, canDelete = false }) {
   const [tx, setTx] = useState(null);
@@ -757,6 +1016,15 @@ export default function TransactionDetail({ api, id, onBack, initialTab, canDele
         </div>
       </div>
 
+      {["on_hold", "disputed", "rejected", "expired"].includes(tx.status) && (
+        <p className={`mb-4 rounded-2xl p-3.5 text-sm ${tx.status === "on_hold" ? "bg-amber-50 text-amber-900" : tx.status === "disputed" ? "bg-red-50 text-red-700" : "bg-slate-100 text-slate-700"}`}>
+          {tx.status === "on_hold" && <>Transaksi ditahan: {tx.hold_reason}. Tahap tidak bisa diubah sampai dilanjutkan.</>}
+          {tx.status === "disputed" && <>Ada sengketa terbuka. Tahap tidak bisa diubah sampai sengketa selesai. Lihat tab Booking &amp; tugas.</>}
+          {tx.status === "rejected" && <>Booking ditolak developer: {tx.close_reason}. Unit sudah kembali tersedia.</>}
+          {tx.status === "expired" && <>Booking kedaluwarsa karena belum dikonfirmasi sampai batas waktu. Unit sudah kembali tersedia.</>}
+        </p>
+      )}
+
       <div className="flex gap-1.5 overflow-x-auto pb-3 -mx-1 px-1 mb-2" role="tablist">
         {TABS.map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -769,6 +1037,7 @@ export default function TransactionDetail({ api, id, onBack, initialTab, canDele
       </div>
 
       {tab === "ringkasan" && <Overview tx={tx} api={api} reload={load} />}
+      {tab === "booking" && <Room tx={tx} api={api} reload={load} />}
       {tab === "bayar" && <Payments tx={tx} api={api} reload={load} />}
       {tab === "dokumen" && <Documents tx={tx} api={api} reload={load} />}
       {tab === "jadwal" && <Schedule tx={tx} api={api} reload={load} />}
