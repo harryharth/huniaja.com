@@ -22,6 +22,7 @@ import { Button } from "../components/ui/button";
 import { WA_URL, WA_DISPLAY } from "../components/ChatWidget";
 import { submitLead } from "../lib/publicApi";
 import { useT } from "../lib/i18n";
+import HjSelect from "../components/HjSelect";
 
 const chapters = [
   {
@@ -566,8 +567,10 @@ function SelectField({ name, label, value, onChange, options }) {
       <label className="text-xs font-semibold text-slate-600 ml-1">
         {label}
       </label>
-      <select
+      <HjSelect
         name={name}
+        icon="tune"
+        aria-label={label}
         value={value}
         onChange={onChange}
         className="mt-1 w-full rounded-full border border-slate-200 focus:border-[#001DF3] focus:ring-1 focus:ring-[#001DF3] outline-none px-4 py-3 text-sm text-slate-800 bg-white"
@@ -575,7 +578,7 @@ function SelectField({ name, label, value, onChange, options }) {
         {options.map((o) => (
           <option key={o}>{o}</option>
         ))}
-      </select>
+      </HjSelect>
     </div>
   );
 }

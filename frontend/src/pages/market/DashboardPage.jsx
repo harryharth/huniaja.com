@@ -14,6 +14,7 @@ import ProjectManager from "../../components/market/ProjectManager";
 import { FavoritTab, RiwayatTab } from "../AkunPage";
 import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
+import HjSelect from "../../components/HjSelect";
 
 /* Dashboard pembeli, agen, dan developer. Menu mengikuti peran akun; menu tersimpan di alamat (?menu=...). */
 
@@ -266,9 +267,9 @@ function Profile({ user, refresh }) {
             </ul>
           )}
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-            <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-11 rounded-xl border border-slate-300 px-3 text-sm" aria-label="Jenis dokumen">
+            <HjSelect icon="description" value={kind} onChange={(e) => setKind(e.target.value)} className="h-11 rounded-xl border border-slate-300 px-3 text-sm" aria-label="Jenis dokumen">
               {DOC_KINDS[role].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
+            </HjSelect>
             <label className="h-11 px-5 rounded-full bg-[#001DF3] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-[#0017C4] w-fit">
               <Upload className="w-4 h-4" /> Unggah dokumen
               <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={upload} />
@@ -328,10 +329,10 @@ function Catalog({ user }) {
       <PageHeader title="Katalog proyek" desc="Proyek dari developer terverifikasi yang terbuka untuk agen. Harga dan stok resmi dari developer." />
       <div className="mb-4 flex flex-col sm:flex-row gap-2">
         <TextInput value={q} onChange={setQ} placeholder="Cari nama proyek, lokasi, developer" className="flex-1" />
-        <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Filter kota" className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold">
+        <HjSelect icon="location_on" value={city} onChange={(e) => setCity(e.target.value)} aria-label="Filter kota" className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold">
           <option value="">Semua kota</option>
           {cities.map((c) => <option key={c}>{c}</option>)}
-        </select>
+        </HjSelect>
       </div>
       {data === null ? <Loading /> : shown.length === 0 ? (
         <Panel><Empty title={data.length ? "Tidak ada yang cocok" : "Belum ada proyek terbuka"} desc={data.length ? "Ubah kata kunci atau kota." : "Proyek baru muncul di sini setelah diverifikasi Huniaja."} /></Panel>

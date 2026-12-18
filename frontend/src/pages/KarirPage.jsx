@@ -17,6 +17,7 @@ import { PageShell, PageHero, Container, SectionTitle, btn } from "../components
 import { WA_URL } from "../components/ChatWidget";
 import { submitLead } from "../lib/publicApi";
 import { useContent } from "../content/SiteContent";
+import HjSelect from "../components/HjSelect";
 
 /* Lowongan diatur dari dashboard (Konten halaman > Karir): "Sedang dibuka" dan "Segera dibuka".
    Ikon dipilih otomatis dari nama posisi. */
@@ -187,7 +188,7 @@ export default function KarirPage() {
 
             <label className="block mt-6">
               <span className="text-sm font-semibold text-slate-700">Posisi</span>
-              <select className={`${input} mt-1.5 bg-white`} value={position} onChange={(e) => setPosition(e.target.value)}>
+              <HjSelect icon="work" aria-label="Posisi" className={`${input} mt-1.5 bg-white`} value={position} onChange={(e) => setPosition(e.target.value)}>
                 {OPEN.length > 0 && (
                   <optgroup label="Sedang dibuka">
                     {OPEN.map((j) => <option key={j.position} value={j.position}>{j.position}</option>)}
@@ -199,7 +200,7 @@ export default function KarirPage() {
                   </optgroup>
                 )}
                 {!OPEN.length && !LATER.length && <option value="">Posisi lain</option>}
-              </select>
+              </HjSelect>
             </label>
 
             <div className="mt-4 space-y-4">

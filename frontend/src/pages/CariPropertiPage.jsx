@@ -17,6 +17,7 @@ import { fetchProperties } from "../lib/publicApi";
 import { priceValueOf, formatRupiahShort } from "../lib/format";
 import { WA_URL } from "../components/ChatWidget";
 import { Slider } from "../components/ui/slider";
+import HjSelect from "../components/HjSelect";
 
 const TYPES = ["Rumah", "Apartemen", "Villa", "Ruko"];
 const CONDITIONS = ["Baru", "Second", "Lelang"];
@@ -285,9 +286,11 @@ export default function CariPropertiPage() {
                 </p>
                 <label className="flex items-center gap-2 text-sm text-slate-600">
                   Urutkan
-                  <select
+                  <HjSelect
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
+                    icon="swap_vert"
+                    aria-label="Urutkan"
                     className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#101828] outline-none"
                   >
                     {SORTS.map((s) => (
@@ -295,7 +298,7 @@ export default function CariPropertiPage() {
                         {s.label}
                       </option>
                     ))}
-                  </select>
+                  </HjSelect>
                 </label>
               </div>
 

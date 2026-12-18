@@ -23,6 +23,7 @@ import Footer from "../components/Footer";
 import WhyHuniaja from "../components/WhyHuniaja";
 import { Button } from "../components/ui/button";
 import { WA_URL } from "../components/ChatWidget";
+import HjSelect from "../components/HjSelect";
 
 const HERO_IMG =
   "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1400&q=85";
@@ -554,8 +555,10 @@ export default function KerjasamaPage() {
                 <label className="text-xs font-semibold text-slate-600">
                   Jenis Kerja Sama
                 </label>
-                <select
+                <HjSelect
                   name="type"
+                  icon="handshake"
+                  aria-label="Jenis kerja sama"
                   value={form.type}
                   onChange={handle}
                   className="mt-1 w-full rounded-full border border-slate-200 focus:border-[#001DF3] focus:ring-1 focus:ring-[#001DF3] outline-none px-4 py-3 text-sm text-slate-800 bg-white"
@@ -564,7 +567,7 @@ export default function KerjasamaPage() {
                     <option key={p.title}>{p.title}</option>
                   ))}
                   <option>Lainnya</option>
-                </select>
+                </HjSelect>
               </div>
               <textarea
                 name="message"

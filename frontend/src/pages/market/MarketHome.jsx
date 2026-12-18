@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
@@ -210,6 +211,7 @@ const CAT_SYMBOL = {
 function HeroSelect({ id, label, icon, value, options, onChange, align = "left" }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef(null);
+  const sheet = useRef(null);
   const btn = useRef(null);
   const items = useRef([]);
   const current = options.find((o) => o.value === value) || options[0];
@@ -217,28 +219,61 @@ function HeroSelect({ id, label, icon, value, options, onChange, align = "left" 
   useEffect(() => {
     if (!open) return undefined;
     const close = (e) => {
-      if (wrap.current && !wrap.current.contains(e.target)) setOpen(false);
+      if (wrap.current && wrap.current.contains(e.target)) return;
+      if (sheet.current && sheet.current.contains(e.target)) return;
+      setOpen(false);
     };
+    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", close);
     document.addEventListener("touchstart", close);
+    document.addEventListener("keydown", esc);
     const idx = Math.max(0, options.findIndex((o) => o.value === value));
-    requestAnimationFrame(() => items.current[idx] && items.current[idx].focus());
+    requestAnimationFrame(() => {
+      const el = items.current[idx];
+      if (el && el.offsetParent) el.focus({ preventScroll: true });
+    });
     return () => {
       document.removeEventListener("mousedown", close);
       document.removeEventListener("touchstart", close);
+      document.removeEventListener("keydown", esc);
     };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (v) => {
     onChange(v);
     setOpen(false);
-    btn.current && btn.current.focus();
+    btn.current && btn.current.focus({ preventScroll: true });
   };
   const onListKey = (e, n) => {
     if (e.key === "ArrowDown") { e.preventDefault(); (items.current[n + 1] || items.current[0]).focus(); }
     if (e.key === "ArrowUp") { e.preventDefault(); (items.current[n - 1] || items.current[options.length - 1]).focus(); }
-    if (e.key === "Escape" || e.key === "Tab") { setOpen(false); if (e.key === "Escape") btn.current.focus(); }
+    if (e.key === "Tab") setOpen(false);
   };
+
+  const list = (withRefs) =>
+    options.map((o, n) => {
+      const on = o.value === value;
+      return (
+        <li key={o.value || "all"} role="presentation">
+          <button
+            ref={withRefs ? (el) => { items.current[n] = el; } : undefined}
+            type="button"
+            role="option"
+            aria-selected={on}
+            onClick={() => pick(o.value)}
+            onKeyDown={(e) => onListKey(e, n)}
+            className={`w-full flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition focus:outline-none ${on ? "bg-white/[0.08]" : "hover:bg-white/[0.05] focus:bg-white/[0.05]"}`}
+          >
+            <Ms name={o.icon} fill={on} className={`text-[20px] ${on ? "text-[#8FA0FF]" : "text-white/45"}`} />
+            <span className={`flex-1 min-w-0 text-[14.5px] truncate ${on ? "text-white font-semibold" : "text-white/80"}`}>{o.label}</span>
+            {o.note && <span className="shrink-0 text-[12px] text-white/35 tabular-nums">{o.note}</span>}
+            <Ms name="check" className={`text-[18px] text-[#8FA0FF] ${on ? "" : "invisible"}`} />
+          </button>
+        </li>
+      );
+    });
+
+  const isWide = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(min-width: 640px)").matches;
 
   return (
     <div ref={wrap} className="relative flex-1 min-w-0">
@@ -250,53 +285,55 @@ function HeroSelect({ id, label, icon, value, options, onChange, align = "left" 
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); } }}
-        className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${open ? "bg-white/[0.1]" : "hover:bg-white/[0.06]"} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40`}
+        className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${open ? "bg-white/[0.08]" : "hover:bg-white/[0.05]"} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40`}
       >
-        <span className="w-9 h-9 shrink-0 rounded-full bg-white/[0.08] border border-white/10 inline-flex items-center justify-center text-[#AFC0FF]">
-          <Ms name={icon} className="text-[20px]" />
-        </span>
+        <Ms name={icon} className="text-[22px] text-[#8FA0FF]" />
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-medium text-white/45">{label}</span>
           <span className="block text-[14.5px] font-semibold text-white truncate">{current.label}</span>
         </span>
-        <Ms name="expand_more" className={`text-[20px] text-white/45 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+        <Ms name="expand_more" className={`text-[20px] text-white/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
 
-      {open && (
+      {/* Layar lebar: menu melayang di bawah kolom */}
+      {open && isWide && (
         <ul
           role="listbox"
           aria-labelledby={id}
-          className={`absolute z-40 top-full mt-3 ${align === "right" ? "right-0" : "left-0"} w-[min(300px,calc(100vw-48px))] max-h-80 overflow-auto rounded-2xl border border-white/12 bg-[#0B1233]/95 backdrop-blur-2xl p-1.5 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)] motion-safe:animate-[hj-pop_0.18s_ease-out] origin-top`}
+          className={`absolute z-40 top-full mt-3 ${align === "right" ? "right-0" : "left-0"} w-[300px] max-h-80 overflow-auto rounded-2xl border border-white/10 bg-[#0B1233]/95 backdrop-blur-2xl p-1.5 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)] motion-safe:animate-[hj-pop_0.18s_ease-out] origin-top`}
         >
-          {options.map((o, n) => {
-            const on = o.value === value;
-            return (
-              <li key={o.value || "all"} role="presentation">
-                <button
-                  ref={(el) => { items.current[n] = el; }}
-                  type="button"
-                  role="option"
-                  aria-selected={on}
-                  onClick={() => pick(o.value)}
-                  onKeyDown={(e) => onListKey(e, n)}
-                  className={`w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition focus:outline-none ${on ? "bg-[#001DF3]/25" : "hover:bg-white/[0.07] focus:bg-white/[0.07]"}`}
-                >
-                  <span className={`w-8 h-8 shrink-0 rounded-full inline-flex items-center justify-center ${on ? "bg-[#001DF3] text-white" : "bg-white/[0.06] text-white/70"}`}>
-                    <Ms name={o.icon} fill={on} className="text-[18px]" />
-                  </span>
-                  <span className="flex-1 min-w-0 text-[14px] text-white truncate">{o.label}</span>
-                  {o.note && <span className="shrink-0 text-[12px] text-white/45 tabular-nums">{o.note}</span>}
-                  {on && <Ms name="check" className="text-[18px] text-[#8FA0FF]" />}
-                </button>
-              </li>
-            );
-          })}
+          {list(true)}
         </ul>
+      )}
+
+      {/* HP: lembar dari bawah layar */}
+      {open && !isWide && createPortal(
+        <div className="fixed inset-0 z-[80]" role="presentation">
+          <div className="absolute inset-0 bg-[#050817]/60 backdrop-blur-sm motion-safe:animate-[hj-fade_0.2s_ease-out]" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div
+            ref={sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            className="absolute inset-x-0 bottom-0 rounded-t-[28px] border-t border-white/10 bg-[#0B1233] text-white pb-[calc(1rem+env(safe-area-inset-bottom))] motion-safe:animate-[hj-sheet_0.28s_cubic-bezier(0.2,0.8,0.2,1)]"
+          >
+            <div className="flex justify-center pt-3" aria-hidden="true"><span className="w-10 h-1 rounded-full bg-white/20" /></div>
+            <div className="flex items-center justify-between px-5 pt-3 pb-2">
+              <p className="text-[16px] font-semibold">{label}</p>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Tutup" className="w-9 h-9 rounded-full bg-white/[0.06] inline-flex items-center justify-center text-white/70">
+                <Ms name="close" className="text-[20px]" />
+              </button>
+            </div>
+            <ul role="listbox" aria-label={label} className="max-h-[60vh] overflow-auto px-3">
+              {list(true)}
+            </ul>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );
 }
-
 function HeroSearch({ cities, categories }) {
   const navigate = useNavigate();
   const [f, setF] = useState({ city: "", category: "", price_max: "" });

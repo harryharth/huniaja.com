@@ -12,6 +12,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { adminApi } from "../adminApi";
+import HjSelect from "../../../components/HjSelect";
 
 /* Komponen dasar dashboard admin Huniaja: tombol, panel, input, unggah foto, daftar. */
 
@@ -196,7 +197,7 @@ export function TextArea({ value, onChange, rows = 3, className = "", ...rest })
 export function Select({ value, onChange, options, className = "" }) {
   return (
     <div className={`relative ${className}`}>
-      <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={`${inputCls} h-11 pr-9 appearance-none`}>
+      <HjSelect value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={`${inputCls} h-11 w-full`}>
         {options.map((o) => {
           const v = typeof o === "string" ? o : o.value;
           const l = typeof o === "string" ? o : o.label;
@@ -206,8 +207,7 @@ export function Select({ value, onChange, options, className = "" }) {
             </option>
           );
         })}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      </HjSelect>
     </div>
   );
 }
