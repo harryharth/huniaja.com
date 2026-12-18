@@ -1323,6 +1323,27 @@ const INDEXES = [
   ["bookings", { developer_id: 1 }],
   // Second line of defence against double booking: one live booking per unit.
   ["bookings", { unit_id: 1 }, { unique: true, partialFilterExpression: { active_lock: true }, name: "one_live_booking_per_unit" }],
+  // Phase 4: payments. One open online payment per bill; webhooks and gateway transactions never twice.
+  ["payment_orders", { order_id: 1 }, { unique: true }],
+  ["payment_orders", { id: 1 }, { unique: true }],
+  ["payment_orders", { payment_id: 1 }, { unique: true, partialFilterExpression: { active_lock: true }, name: "one_open_order_per_bill" }],
+  ["payment_orders", { transaction_id: 1 }],
+  ["payment_orders", { status: 1, expires_at: 1 }],
+  ["payment_webhook_events", { dedupe_key: 1 }, { unique: true, partialFilterExpression: { signature_valid: true }, name: "webhook_once" }],
+  ["payment_webhook_events", { order_id: 1 }],
+  ["payment_webhook_events", { received_at: -1 }],
+  ["payment_transactions", { provider: 1, provider_txn_id: 1 }, { unique: true }],
+  ["payment_transactions", { order_id: 1 }],
+  ["payment_allocations", { payment_id: 1 }],
+  ["payment_allocations", { payment_order_id: 1 }, { unique: true }],
+  ["payment_refunds", { transaction_id: 1 }],
+  ["payment_refunds", { payment_id: 1, status: 1 }],
+  ["payment_reconciliations", { at: -1 }],
+  ["invoices", { payment_id: 1 }],
+  ["commission_agreements", { project_id: 1, agent_id: 1, status: 1 }],
+  ["commission_agreements", { developer_id: 1 }],
+  ["commission_payouts", { commission_id: 1 }],
+  ["commission_payouts", { agent_id: 1 }],
   ["booking_items", { booking_id: 1 }],
   ["booking_items", { unit_id: 1 }],
   ["transactions", { status: 1, stage: 1 }],
@@ -1448,6 +1469,16 @@ function configFromEnv(env) {
       .map((s) => s.trim().replace(/\/$/, ""))
       .filter(Boolean),
     corsPattern,
+    // Payment gateway. Secrets stay on the server; the browser only gets a payment link.
+    midtrans: {
+      serverKey: String(env.MIDTRANS_SERVER_KEY || "").trim(),
+      env: String(env.MIDTRANS_ENV || "sandbox").trim().toLowerCase() === "production" ? "production" : "sandbox",
+      // Live money needs a settlement structure the business has agreed with Midtrans (funds to the
+      // developer, not held by Huniaja). Until someone sets this, production keys are refused.
+      productionApproved: ["1", "true", "yes"].includes(String(env.PAYMENT_PRODUCTION_APPROVED || "").toLowerCase()),
+    },
+    publicApiUrl: String(env.PUBLIC_API_URL || "https://api.huniaja.com").replace(/\/$/, ""),
+    publicSiteUrl: String(env.PUBLIC_SITE_URL || "https://www.huniaja.com").replace(/\/$/, ""),
   };
 }
 

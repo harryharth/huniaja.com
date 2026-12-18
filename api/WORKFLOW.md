@@ -104,3 +104,16 @@ flowchart TD
 ```
 
 Tidak ada rute untuk mengubah atribusi sepihak.
+
+## 9. Pembayaran online & refund (Phase 4)
+
+1. Developer membuat tagihan (booking fee, DP, cicilan DP, pelunasan, biaya lain). Invoice terbit.
+2. Pembeli menekan **Bayar online** → server membuat order Midtrans Snap → pembeli memilih VA, QRIS, e-wallet, dll di halaman Midtrans.
+3. Midtrans mengirim notifikasi ke `/api/payments/webhooks/midtrans`. Server memeriksa tanda tangan, lalu menanyakan status asli ke API Midtrans.
+4. Bila lunas dan nominal cocok: tagihan `verified`, invoice `paid`, alokasi dicatat, timeline transaksi bertambah, developer & pembeli diberi notifikasi, syarat komisi dicek.
+5. Notifikasi yang hilang ditangkap rekonsiliasi tiap 10 menit. Order yang lewat 24 jam menjadi `expired`; pembeli bisa membuat order baru.
+6. Refund: diajukan → disetujui developer/admin → diproses (otomatis lewat Midtrans untuk kartu/QRIS/e-wallet, atau transfer manual) → dikonfirmasi dengan nomor referensi. Nilai terbayar transaksi berkurang.
+
+## 10. Komisi (Phase 4)
+
+`potential` (dicatat saat booking dikonfirmasi, memakai perjanjian yang dikunci saat booking) → `eligible` (syarat terjadi: booking dikonfirmasi / pembayaran pertama / DP lunas / akad / transaksi selesai) → `approved` (developer/admin) → `partially_paid` → `paid` (developer mencatat transfer, bisa bertahap) → agen mengonfirmasi atau melaporkan masalah. `cancelled` hanya sebelum ada pembayaran.
