@@ -22,6 +22,7 @@ import {
   Tags,
   ArrowLeftRight,
   Wallet,
+  Receipt,
   LifeBuoy,
   BarChart3,
   ScrollText,
@@ -39,6 +40,7 @@ import AccountSection from "./dashboard/AccountSection";
 import { UsersSection, AnalyticsSection, AuditLogSection } from "./dashboard/MarketAdmin";
 import ProjectManager from "../../components/market/ProjectManager";
 import CategoriesSection from "./dashboard/CategoriesSection";
+import { FinanceSection } from "../../components/market/Finance";
 import { TransactionsSection, CommissionsSection, ComplaintsSection, NotificationsSection, useUnread, BellButton } from "../../components/market/Sections";
 
 /* Dashboard admin Huniaja. Menu disimpan di alamat (?menu=...) supaya tetap di tempat saat halaman dimuat ulang. */
@@ -51,6 +53,7 @@ const NAV = [
   { id: "projects", label: "Proyek developer", Icon: Building2, group: "marketplace" },
   { id: "categories", label: "Kategori properti", Icon: Tags, group: "marketplace" },
   { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight, group: "marketplace" },
+  { id: "finance", label: "Keuangan & Midtrans", Icon: Receipt, group: "marketplace" },
   { id: "commissions", label: "Komisi", Icon: Wallet, group: "marketplace" },
   { id: "complaints", label: "Pengaduan", Icon: LifeBuoy, group: "marketplace" },
   { id: "analytics", label: "Analitik", Icon: BarChart3, group: "marketplace" },
@@ -315,6 +318,7 @@ function Dashboard() {
       const next = { menu: id };
       if (extra.page) next.page = extra.page;
       if (extra.tx) next.tx = extra.tx;
+      if (extra.tab) next.tab = extra.tab;
       setStartNew(extra.new ? id : "");
       setParams(next);
       setDrawer(false);
@@ -395,6 +399,7 @@ function Dashboard() {
   else if (menu === "transactions")
     body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} canDelete={isSuper} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
   else if (menu === "commissions") body = <CommissionsSection api={adminApi} role="admin" />;
+  else if (menu === "finance") body = <FinanceSection api={adminApi} role="admin" openTx={(id) => go("transactions", { tx: id, tab: "bayar" })} />;
   else if (menu === "complaints") body = <ComplaintsSection api={adminApi} admin />;
   else if (menu === "analytics") body = <AnalyticsSection />;
   else if (menu === "notifications") body = <NotificationsSection api={adminApi} go={goLink} />;
