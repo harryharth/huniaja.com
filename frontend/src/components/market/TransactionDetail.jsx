@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, Check, Circle, X as XIcon, FileText, Upload, Download, Receipt, CalendarClock, MessageSquare,
-  ChevronRight, History, Send, Ban, Loader2, Pause, Play, Scale, ShieldCheck,
+  ChevronRight, History, Send, Ban, Loader2, Pause, Play, Scale, ShieldCheck, CreditCard, RefreshCw, RotateCcw, ExternalLink, AlertTriangle,
 } from "lucide-react";
 import { Badge, Button, Field, Loading, Panel, Select, TextArea, TextInput, useNotify } from "../../pages/admin/dashboard/ui";
 import {
@@ -304,6 +304,89 @@ function Payments({ tx, api, reload }) {
     }
   };
 
+  // --- online payment (Midtrans) ---
+  const fin = tx.finance || {};
+  const gw = fin.gateway || {};
+  const orders = fin.orders || [];
+  const refunds = fin.refunds || [];
+  const orderOf = (p) => orders.find((o) => o.payment_id === p.id);
+  const idem = useRef({});
+
+  const payOnline = async (p) => {
+    // The tab is opened right away so the browser does not block it as a popup.
+    const w = window.open("", "_blank");
+    setBusy("pay" + p.id);
+    try {
+      idem.current[p.id] = idem.current[p.id] || `${p.id}-${Date.now()}`;
+      const r = await api.post(`/tx/${tx.id}/payments/${p.id}/checkout`, {}, { headers: { "Idempotency-Key": idem.current[p.id] } });
+      if (w) w.location.href = r.data.redirect_url;
+      else window.location.href = r.data.redirect_url;
+      notify("Halaman pembayaran Midtrans dibuka. Status lunas muncul otomatis setelah Midtrans mengonfirmasi.");
+      reload();
+    } catch (e) {
+      if (w) w.close();
+      idem.current[p.id] = undefined;
+      notify(errText(e), "error");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const checkOrder = async (o, quiet) => {
+    setBusy("chk" + o.id);
+    try {
+      const r = await api.post(`/payment-orders/${o.id}/check`, {});
+      if (!quiet) notify(r.data.status === "paid" ? "Pembayaran sudah diterima." : `Status: ${r.data.status_label}.`);
+      if (r.data.changed || !quiet) reload();
+    } catch (e) {
+      if (!quiet) notify(errText(e), "error");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  // Coming back from the payment page: ask the gateway once about open orders.
+  const checked = useRef(false);
+  useEffect(() => {
+    if (checked.current || tx.my_role === "agent") return;
+    checked.current = true;
+    orders.filter((o) => o.status === "pending").slice(0, 3).forEach((o) => checkOrder(o, true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // --- refunds ---
+  const [rfForm, setRfForm] = useState(null); // { payment, amount, reason }
+  const [rfNote, setRfNote] = useState({});
+  const sendRefund = async () => {
+    setBusy("rf");
+    try {
+      await api.post(`/tx/${tx.id}/payments/${rfForm.payment.id}/refunds`, { amount: rfForm.amount, reason: rfForm.reason });
+      notify("Pengajuan refund terkirim. Developer akan memeriksanya.");
+      setRfForm(null);
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setBusy("");
+    }
+  };
+  const decideRefund = async (rf, action) => {
+    setBusy(rf.id + action);
+    try {
+      const n = rfNote[rf.id] || "";
+      await api.patch(`/tx/${tx.id}/refunds/${rf.id}`, { action, note: n, transfer_reference: n });
+      notify("Refund diperbarui.");
+      setRfNote((x) => ({ ...x, [rf.id]: "" }));
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setBusy("");
+    }
+  };
+  const RF_TONE = { requested: "amber", approved: "blue", processing: "blue", completed: "green", rejected: "red", failed: "red" };
+  const ORDER_TONE = { pending: "amber", paid: "green", expired: "slate", failed: "red", cancelled: "slate", refunded: "slate", partially_refunded: "amber", amount_mismatch: "red", created: "amber" };
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -314,12 +397,25 @@ function Payments({ tx, api, reload }) {
           </div>
         ))}
       </div>
-      {tx.developer && tx.developer.bank && tx.developer.bank.account && (
-        <p className="rounded-2xl bg-white border border-slate-200 p-4 text-sm text-[#101828]">
-          Transfer ke rekening developer: <b>{tx.developer.bank.bank_name} {tx.developer.bank.account}</b> a.n. {tx.developer.bank.holder}. Huniaja tidak menerima atau menahan dana.
-        </p>
+      {tx.my_role !== "agent" && (
+        <div className="rounded-2xl bg-white border border-slate-200 p-4 text-sm text-[#101828] space-y-1.5">
+          {gw.enabled ? (
+            <p className="flex items-start gap-2">
+              <CreditCard className="w-4 h-4 mt-0.5 text-[#001DF3] shrink-0" />
+              <span>Bayar online lewat <b>Midtrans</b> (virtual account bank, QRIS, e-wallet). Status lunas berubah otomatis setelah Midtrans mengonfirmasi.
+                {gw.sandbox && <b className="text-amber-700"> Mode uji coba (sandbox): tidak ada uang sungguhan.</b>}</span>
+            </p>
+          ) : (
+            <p className="text-slate-500">Pembayaran online belum aktif. Bayar dengan transfer lalu unggah buktinya.</p>
+          )}
+          {tx.developer && tx.developer.bank && tx.developer.bank.account && (
+            <p className="text-slate-600">
+              Transfer manual ke rekening developer: <b>{tx.developer.bank.bank_name} {tx.developer.bank.account}</b> a.n. {tx.developer.bank.holder}. Huniaja tidak menerima atau menahan dana.
+            </p>
+          )}
+        </div>
       )}
-      <Panel title="Tagihan & pembayaran" desc="Status lunas hanya setelah diverifikasi developer, bukan saat bukti diunggah.">
+      <Panel title="Tagihan & pembayaran" desc="Status lunas hanya setelah dikonfirmasi Midtrans atau diverifikasi developer, bukan saat bukti diunggah.">
         {tx.payments.length === 0 ? (
           <p className="text-sm text-slate-500">Belum ada tagihan.</p>
         ) : (
@@ -337,12 +433,42 @@ function Payments({ tx, api, reload }) {
                     <p className="font-extrabold text-[#101828] tabular-nums">{rupiah(p.amount)}</p>
                     <Badge tone={st.tone}>{st.label}</Badge>
                   </div>
+                  {(() => {
+                    const o = orderOf(p);
+                    if (!o || tx.my_role === "agent") return null;
+                    return (
+                      <div className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span>Pembayaran online {o.order_id}</span>
+                        <Badge tone={ORDER_TONE[o.status] || "slate"}>{o.status_label}</Badge>
+                        {o.payment_type && <span>lewat {o.payment_type.replace(/_/g, " ")}</span>}
+                        {o.status === "pending" && <span>berlaku s/d {fmtDateTime(o.expires_at)}</span>}
+                        {o.duplicate_payment && (
+                          <span className="w-full flex items-center gap-1.5 text-red-600 font-semibold">
+                            <AlertTriangle className="w-3.5 h-3.5" /> Dana masuk untuk tagihan yang sudah lunas/dibatalkan. Perlu dikembalikan.
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
+                  {p.refunded_amount > 0 && <p className="text-[12px] text-slate-500">Sudah dikembalikan (refund): {rupiah(p.refunded_amount)}</p>}
                   <div className="flex flex-wrap gap-2">
                     {tx.my_role !== "agent" && (
                       <Button size="sm" variant="outline" icon={Receipt} onClick={() => open(`/tx/${tx.id}/payments/${p.id}/invoice`)}>
                         {p.status === "verified" ? "Kwitansi" : "Invoice"}
                       </Button>
                     )}
+                    {tx.can.pay && gw.enabled && ["pending", "rejected"].includes(p.status) && (() => {
+                      const o = orderOf(p);
+                      const live = o && o.status === "pending" && new Date(o.expires_at) > new Date();
+                      return live ? (
+                        <>
+                          <Button size="sm" variant="green" icon={ExternalLink} onClick={() => window.open(o.redirect_url, "_blank", "noopener")}>Lanjutkan pembayaran</Button>
+                          <Button size="sm" variant="outline" icon={RefreshCw} loading={busy === "chk" + o.id} onClick={() => checkOrder(o)}>Cek status</Button>
+                        </>
+                      ) : (
+                        <Button size="sm" variant="green" icon={CreditCard} loading={busy === "pay" + p.id} onClick={() => payOnline(p)}>Bayar online</Button>
+                      );
+                    })()}
                     {p.proof_doc_id && (
                       <Button size="sm" variant="ghost" icon={FileText} onClick={() => open(`/tx/${tx.id}/documents/${p.proof_doc_id}/download`)}>Lihat bukti</Button>
                     )}
@@ -365,7 +491,24 @@ function Payments({ tx, api, reload }) {
                     {tx.can.bill && p.status === "pending" && (
                       <Button size="sm" variant="ghost" onClick={() => act(p, "cancel")}>Batalkan tagihan</Button>
                     )}
+                    {tx.can.refund_request && p.status === "verified" && (p.refunded_amount || 0) < p.amount && (
+                      <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => setRfForm({ payment: p, amount: "", reason: "" })}>Ajukan refund</Button>
+                    )}
                   </div>
+                  {rfForm && rfForm.payment.id === p.id && (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                      <p className="text-[13px] font-bold text-[#101828]">Pengajuan refund untuk {p.reference}</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <TextInput inputMode="numeric" value={rfForm.amount} onChange={(v) => setRfForm({ ...rfForm, amount: v.replace(/\D/g, "") })} placeholder={`Nominal, maks ${rupiah(p.amount - (p.refunded_amount || 0))}`} />
+                        <div className="sm:col-span-2"><TextInput value={rfForm.reason} onChange={(v) => setRfForm({ ...rfForm, reason: v })} placeholder="Alasan refund (sesuai kontrak / kebijakan developer)" /></div>
+                      </div>
+                      <p className="text-[12px] text-slate-500">Refund harus disetujui developer. Pembayaran lewat kartu, QRIS, atau e-wallet dikembalikan lewat Midtrans; transfer bank dikembalikan developer dengan transfer.</p>
+                      <div className="flex gap-2 justify-end">
+                        <Button size="sm" variant="ghost" onClick={() => setRfForm(null)}>Batal</Button>
+                        <Button size="sm" loading={busy === "rf"} disabled={!rfForm.amount || rfForm.reason.trim().length < 5} onClick={sendRefund}>Kirim pengajuan</Button>
+                      </div>
+                    </div>
+                  )}
                   {p.history && p.history.length > 1 && (
                     <details className="text-[12px] text-slate-500">
                       <summary className="cursor-pointer">Riwayat</summary>
@@ -379,6 +522,49 @@ function Payments({ tx, api, reload }) {
         )}
         <input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={sendProof} />
       </Panel>
+      {refunds.length > 0 && (
+        <Panel title="Refund" desc="Diajukan, disetujui developer, diproses, lalu dikonfirmasi. Semua langkah tercatat.">
+          <ul className="divide-y divide-slate-100 -my-2">
+            {refunds.map((rf) => {
+              const staff = tx.can.refund_decide;
+              const mine = !staff && ["requested"].includes(rf.status);
+              return (
+                <li key={rf.id} className="py-3 space-y-2">
+                  <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+                    <div className="flex-1 min-w-[180px]">
+                      <p className="font-bold text-[#101828]">{rf.reference}: {rf.reason}</p>
+                      <p className="text-[12px] text-slate-500">
+                        Untuk {rf.payment_reference} · {rf.method === "gateway" ? "dikembalikan lewat Midtrans" : "dikembalikan dengan transfer"}
+                        {rf.transfer_reference ? ` · ref ${rf.transfer_reference}` : ""}
+                      </p>
+                    </div>
+                    <p className="font-extrabold text-[#101828] tabular-nums">{rupiah(rf.amount)}</p>
+                    <Badge tone={RF_TONE[rf.status] || "slate"}>{rf.status_label}</Badge>
+                  </div>
+                  {staff && ["requested", "approved", "processing"].includes(rf.status) && (
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <div className="flex-1 min-w-[200px]">
+                        <TextInput value={rfNote[rf.id] || ""} onChange={(v) => setRfNote((x) => ({ ...x, [rf.id]: v }))}
+                          placeholder={rf.status === "processing" ? "Nomor referensi transfer pengembalian" : "Catatan / dasar keputusan"} className="h-9" />
+                      </div>
+                      {rf.status === "requested" && <Button size="sm" variant="green" loading={busy === rf.id + "approve"} onClick={() => decideRefund(rf, "approve")}>Setujui</Button>}
+                      {rf.status === "approved" && <Button size="sm" loading={busy === rf.id + "process"} onClick={() => decideRefund(rf, "process")}>{rf.method === "gateway" ? "Proses lewat Midtrans" : "Tandai sedang ditransfer"}</Button>}
+                      {rf.status === "processing" && <Button size="sm" variant="green" loading={busy === rf.id + "confirm"} disabled={!rfNote[rf.id]} onClick={() => decideRefund(rf, "confirm")}>Dana sudah dikembalikan</Button>}
+                      {["requested", "approved"].includes(rf.status) && <Button size="sm" variant="danger" disabled={!rfNote[rf.id]} onClick={() => decideRefund(rf, "reject")}>Tolak</Button>}
+                    </div>
+                  )}
+                  {mine && <Button size="sm" variant="ghost" onClick={() => decideRefund(rf, "cancel")}>Batalkan pengajuan</Button>}
+                  {rf.last_error && <p className="text-[12px] text-red-600">{rf.last_error}</p>}
+                  <details className="text-[12px] text-slate-500">
+                    <summary className="cursor-pointer">Riwayat</summary>
+                    <ul className="mt-1 space-y-0.5">{(rf.history || []).map((h, i) => <li key={i}>{fmtDateTime(h.at)}: {h.action}{h.by ? ` oleh ${h.by}` : ""}{h.note ? ` (${h.note})` : ""}</li>)}</ul>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+      )}
       {tx.can.bill && (
         <Panel title="Buat tagihan" desc="Pembeli mendapat notifikasi dan invoice digital.">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">

@@ -206,10 +206,176 @@ export function LeadsSection({ api, role, projects = [] }) {
 }
 
 /* ------------------------------ Komisi ------------------------------ */
+const TRIGGER_OPTIONS = [
+  { value: "booking_confirmed", label: "Booking dikonfirmasi" },
+  { value: "first_payment", label: "Pembayaran pertama terverifikasi" },
+  { value: "dp_paid", label: "DP lunas" },
+  { value: "akad_completed", label: "Akad / PPJB selesai" },
+  { value: "completed", label: "Transaksi selesai" },
+];
+const AGREEMENT_STATUS = {
+  active: { label: "Berlaku", tone: "green" }, proposed: { label: "Menunggu jawaban agen", tone: "amber" },
+  declined: { label: "Ditolak agen", tone: "red" }, ended: { label: "Diakhiri", tone: "slate" }, superseded: { label: "Versi lama", tone: "slate" },
+};
+
+function CommissionAgreements({ api, role }) {
+  const notify = useNotify();
+  const { data, reload } = useFetch(api, "/commission-agreements");
+  const [projects, setProjects] = useState([]);
+  const [form, setForm] = useState(null);
+  const [showOld, setShowOld] = useState(false);
+  useEffect(() => {
+    if (role === "developer") api.get("/dev/projects").then((r) => setProjects(r.data || [])).catch(() => {});
+  }, [api, role]);
+
+  const act = async (ag, action) => {
+    try {
+      await api.patch(`/commission-agreements/${ag.id}`, { action });
+      notify(action === "accept" ? "Perjanjian komisi diterima." : action === "decline" ? "Tawaran ditolak." : "Perjanjian diakhiri.");
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+  };
+  const propose = async () => {
+    try {
+      await api.post(`/dev/projects/${form.project_id}/commission-agreements`, form);
+      notify("Tawaran komisi dikirim ke agen.");
+      setForm(null);
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+  };
+
+  const list = (data || []).filter((x) => showOld || ["active", "proposed"].includes(x.status));
+  return (
+    <Panel title="Perjanjian komisi" desc="Besaran dan syarat komisi dikunci saat booking. Perubahan berlaku untuk booking berikutnya saja.">
+      {data === null ? (
+        <Loading />
+      ) : list.length === 0 ? (
+        <p className="text-sm text-slate-500">Belum ada perjanjian. Syarat standar diatur di pengaturan komisi tiap proyek.</p>
+      ) : (
+        <ul className="divide-y divide-slate-100 -my-2">
+          {list.map((ag) => {
+            const st = AGREEMENT_STATUS[ag.status] || AGREEMENT_STATUS.ended;
+            return (
+              <li key={ag.id} className="py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="flex-1 min-w-[220px]">
+                  <p className="font-bold text-[#101828]">{ag.project_name}{ag.agent_id ? `, khusus ${ag.agent_name || ag.agent_code}` : ", semua agen mitra"}</p>
+                  <p className="text-[12px] text-slate-500">{ag.description} · versi {ag.version || 1}</p>
+                </div>
+                <Badge tone={st.tone}>{st.label}</Badge>
+                {role === "agent" && ag.status === "proposed" && (
+                  <span className="flex gap-2">
+                    <Button size="sm" variant="green" onClick={() => act(ag, "accept")}>Terima</Button>
+                    <Button size="sm" variant="ghost" onClick={() => act(ag, "decline")}>Tolak</Button>
+                  </span>
+                )}
+                {role !== "agent" && ag.agent_id && ["active", "proposed"].includes(ag.status) && (
+                  <Button size="sm" variant="ghost" onClick={() => act(ag, "end")}>Akhiri</Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" variant="ghost" onClick={() => setShowOld((v) => !v)}>{showOld ? "Sembunyikan versi lama" : "Tampilkan semua versi"}</Button>
+        {role === "developer" && !form && (
+          <Button size="sm" variant="outline" icon={Plus} onClick={() => setForm({ project_id: (projects[0] || {}).id || "", agent_code: "", basis: "percent", rate: "", trigger: "completed" })}>Komisi khusus untuk agen</Button>
+        )}
+      </div>
+      {form && (
+        <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
+          <Field label="Proyek">
+            <Select value={form.project_id} onChange={(v) => setForm({ ...form, project_id: v })} options={projects.map((p) => ({ value: p.id, label: p.name }))} />
+          </Field>
+          <Field label="Kode agen"><TextInput value={form.agent_code} onChange={(v) => setForm({ ...form, agent_code: v.toUpperCase() })} placeholder="AG-..." /></Field>
+          <Field label="Jenis">
+            <Select value={form.basis} onChange={(v) => setForm({ ...form, basis: v })} options={[{ value: "percent", label: "Persen dari harga" }, { value: "fixed", label: "Nominal tetap" }]} />
+          </Field>
+          <Field label={form.basis === "percent" ? "Besaran (%)" : "Nominal (Rp)"}>
+            <TextInput inputMode="decimal" value={form.rate} onChange={(v) => setForm({ ...form, rate: v.replace(/[^\d.]/g, "") })} />
+          </Field>
+          <Field label="Dibayar setelah">
+            <Select value={form.trigger} onChange={(v) => setForm({ ...form, trigger: v })} options={TRIGGER_OPTIONS} />
+          </Field>
+          <div className="md:col-span-5 flex gap-2 justify-end">
+            <Button size="sm" variant="ghost" onClick={() => setForm(null)}>Batal</Button>
+            <Button size="sm" disabled={!form.project_id || !form.agent_code || !form.rate} onClick={propose}>Kirim tawaran</Button>
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function CommissionPayouts({ api, c, role, reload }) {
+  const notify = useNotify();
+  const [detail, setDetail] = useState(null);
+  const [note, setNote] = useState("");
+  const load = useCallback(() => api.get(`/commissions/${c.id}/detail`).then((r) => setDetail(r.data)).catch((e) => notify(errText(e), "error")), [api, c.id, notify]);
+  useEffect(() => { load(); }, [load]);
+  const answer = async (po, action) => {
+    try {
+      await api.patch(`/commission-payouts/${po.id}`, { action, note });
+      notify(action === "confirm" ? "Terima kasih, penerimaan dikonfirmasi." : "Laporan masalah terkirim ke developer dan admin.");
+      setNote("");
+      load();
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+  };
+  const proof = async (po, file) => {
+    try {
+      await uploadTo(api, `/commission-payouts/${po.id}/proof`, file);
+      notify("Bukti transfer diunggah.");
+      load();
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+  };
+  if (!detail) return <Loading />;
+  if (!detail.payouts.length) return <p className="text-[12px] text-slate-500">Belum ada pembayaran tercatat.</p>;
+  const PO = { recorded: ["Menunggu konfirmasi agen", "amber"], confirmed: ["Diterima agen", "green"], disputed: ["Dipermasalahkan", "red"] };
+  return (
+    <ul className="space-y-2">
+      {detail.payouts.map((po) => (
+        <li key={po.id} className="rounded-xl bg-slate-50 px-3 py-2 text-[13px]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-bold text-[#101828] tabular-nums">{rupiah(po.amount)}</span>
+            <span className="text-slate-500">{fmtDate(po.paid_at)}{po.reference ? ` · ref ${po.reference}` : ""}</span>
+            <Badge tone={(PO[po.status] || PO.recorded)[1]}>{(PO[po.status] || PO.recorded)[0]}</Badge>
+            {po.proof && <Button size="sm" variant="ghost" icon={FileText} onClick={() => openProtected(api, `/commission-payouts/${po.id}/proof`).catch((er) => notify(er.message, "error"))}>Bukti</Button>}
+            {role !== "agent" && !po.proof && (
+              <label className="h-8 px-3 rounded-full border border-slate-300 text-[12px] font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer hover:bg-white">
+                <Upload className="w-3.5 h-3.5" /> Unggah bukti
+                <input type="file" accept="application/pdf,image/*" className="hidden" onChange={(ev) => ev.target.files[0] && proof(po, ev.target.files[0])} />
+              </label>
+            )}
+          </div>
+          {po.dispute_note && <p className="text-[12px] text-red-600 mt-1">Masalah: {po.dispute_note}</p>}
+          {role === "agent" && po.status === "recorded" && (
+            <div className="mt-2 flex flex-wrap gap-2 items-center">
+              <Button size="sm" variant="green" onClick={() => answer(po, "confirm")}>Dana sudah saya terima</Button>
+              <div className="flex-1 min-w-[180px]"><TextInput value={note} onChange={setNote} placeholder="Jika belum diterima, jelaskan" className="h-9" /></div>
+              <Button size="sm" variant="ghost" disabled={!note.trim()} onClick={() => answer(po, "dispute")}>Belum diterima</Button>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function CommissionsSection({ api, role }) {
   const notify = useNotify();
   const { data, reload } = useFetch(api, "/commissions");
   const [edit, setEdit] = useState({});
+  const [pay, setPay] = useState({});
+  const [open, setOpen] = useState({});
   const staff = role === "developer" || role === "admin";
 
   const act = async (c, action, extra = {}) => {
@@ -222,26 +388,33 @@ export function CommissionsSection({ api, role }) {
       notify(errText(e), "error");
     }
   };
-  const proof = async (c, file) => {
+  const recordPayout = async (c) => {
+    const p = pay[c.id];
     try {
-      await uploadTo(api, `/commissions/${c.id}/proof`, file);
-      notify("Bukti pembayaran komisi diunggah.");
+      await api.post(`/commissions/${c.id}/payouts`, p);
+      notify("Pembayaran komisi dicatat. Agen diminta mengonfirmasi.");
+      setPay((x) => ({ ...x, [c.id]: undefined }));
+      setOpen((x) => ({ ...x, [c.id]: false }));
       reload();
     } catch (e) {
       notify(errText(e), "error");
     }
   };
   const list = data || [];
-  const sum = (s) => list.filter((c) => c.status === s).reduce((n, c) => n + c.amount, 0);
+  const sum = (ss) => list.filter((c) => ss.includes(c.status)).reduce((n, c) => n + c.amount - (c.paid_amount || 0), 0);
+  const paidSum = list.reduce((n, c) => n + (c.paid_amount || 0), 0);
 
   return (
     <div>
-      <PageHeader title="Komisi agen" desc="Komisi dibuat otomatis saat booking dikonfirmasi. Perubahan nominal wajib beralasan dan tercatat." />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <Stat label="Potensial" value={rupiah(sum("potential"))} />
-        <Stat label="Disetujui" value={rupiah(sum("approved"))} />
-        <Stat label="Sudah dibayar" value={rupiah(sum("paid"))} />
+      <PageHeader title={role === "agent" ? "Komisi saya" : "Komisi agen"}
+        desc="Komisi dicatat saat booking dikonfirmasi, mengikuti perjanjian yang berlaku saat itu. Komisi bisa disetujui setelah syaratnya terpenuhi, lalu dibayar developer langsung ke agen." />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <Stat label="Potensial" value={rupiah(sum(["potential"]))} note="syarat belum terpenuhi" />
+        <Stat label="Siap disetujui" value={rupiah(sum(["eligible"]))} />
+        <Stat label="Disetujui, belum dibayar" value={rupiah(sum(["approved", "partially_paid"]))} />
+        <Stat label="Sudah dibayar" value={rupiah(paidSum)} />
       </div>
+      <div className="mb-4"><CommissionAgreements api={api} role={role} /></div>
       {data === null ? (
         <Loading />
       ) : list.length === 0 ? (
@@ -251,6 +424,9 @@ export function CommissionsSection({ api, role }) {
           {list.map((c) => {
             const st = COMMISSION_STATUS[c.status] || COMMISSION_STATUS.potential;
             const e = edit[c.id];
+            const p = pay[c.id];
+            const left = c.amount - (c.paid_amount || 0);
+            const locked = ["paid", "partially_paid", "cancelled"].includes(c.status);
             return (
               <li key={c.id} className="bg-white rounded-[20px] border border-slate-200/80 p-4 md:p-5">
                 <div className="flex flex-wrap items-start gap-3">
@@ -258,24 +434,39 @@ export function CommissionsSection({ api, role }) {
                     <p className="text-[12px] font-semibold text-slate-500">{c.transaction_code} · {c.agreement}</p>
                     <p className="font-extrabold text-[#101828]">{c.project_name}, unit {c.unit_code}</p>
                     {role !== "agent" && <p className="text-[13px] text-slate-500">Agen: {c.agent_name}</p>}
+                    {c.trigger_label && <p className="text-[12px] text-slate-500">Dibayar setelah: {c.trigger_label}</p>}
                   </div>
-                  <p className="text-[20px] font-extrabold text-[#101828] tabular-nums">{rupiah(c.amount)}</p>
-                  <Badge tone={st.tone}>{st.label}</Badge>
+                  <div className="text-right">
+                    <p className="text-[20px] font-extrabold text-[#101828] tabular-nums">{rupiah(c.amount)}</p>
+                    {c.paid_amount > 0 && c.status !== "paid" && <p className="text-[12px] text-slate-500">dibayar {rupiah(c.paid_amount)}, sisa {rupiah(left)}</p>}
+                  </div>
+                  <Badge tone={st.tone}>{c.status_label || st.label}</Badge>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {c.proof && <Button size="sm" variant="ghost" icon={FileText} onClick={() => openProtected(api, `/commissions/${c.id}/proof`).catch((er) => notify(er.message, "error"))}>Bukti bayar</Button>}
-                  {staff && c.status === "potential" && <Button size="sm" onClick={() => act(c, "approve")}>Setujui</Button>}
-                  {staff && c.status === "approved" && <Button size="sm" variant="green" onClick={() => act(c, "pay")}>Tandai dibayar</Button>}
-                  {staff && ["approved", "paid"].includes(c.status) && (
-                    <label className="h-9 px-3.5 rounded-full border border-slate-300 text-[13px] font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-50">
-                      <Upload className="w-4 h-4" /> Unggah bukti
-                      <input type="file" accept="application/pdf,image/*" className="hidden" onChange={(ev) => ev.target.files[0] && proof(c, ev.target.files[0])} />
-                    </label>
+                  {c.proof && <Button size="sm" variant="ghost" icon={FileText} onClick={() => openProtected(api, `/commissions/${c.id}/proof`).catch((er) => notify(er.message, "error"))}>Bukti bayar lama</Button>}
+                  {staff && c.status === "eligible" && <Button size="sm" onClick={() => act(c, "approve")}>Setujui</Button>}
+                  {staff && ["approved", "partially_paid"].includes(c.status) && !p && (
+                    <Button size="sm" variant="green" onClick={() => setPay((x) => ({ ...x, [c.id]: { amount: String(left), reference: "", paid_at: new Date().toISOString().slice(0, 10), note: "" } }))}>Catat pembayaran</Button>
                   )}
-                  {staff && !["paid", "cancelled"].includes(c.status) && !e && (
+                  {(c.paid_amount > 0 || ["paid", "partially_paid"].includes(c.status)) && (
+                    <Button size="sm" variant="outline" onClick={() => setOpen((x) => ({ ...x, [c.id]: !x[c.id] }))}>{open[c.id] ? "Tutup pembayaran" : "Lihat pembayaran"}</Button>
+                  )}
+                  {staff && !locked && !e && (
                     <Button size="sm" variant="outline" onClick={() => setEdit((x) => ({ ...x, [c.id]: { amount: String(c.amount), reason: "" } }))}>Ubah nominal / batalkan</Button>
                   )}
                 </div>
+                {p && (
+                  <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
+                    <Field label={`Nominal (maks ${rupiah(left)})`}><TextInput inputMode="numeric" value={p.amount} onChange={(v) => setPay((x) => ({ ...x, [c.id]: { ...p, amount: v.replace(/\D/g, "") } }))} /></Field>
+                    <Field label="Tanggal transfer"><TextInput type="date" value={p.paid_at} onChange={(v) => setPay((x) => ({ ...x, [c.id]: { ...p, paid_at: v } }))} /></Field>
+                    <Field label="No. referensi transfer"><TextInput value={p.reference} onChange={(v) => setPay((x) => ({ ...x, [c.id]: { ...p, reference: v } }))} /></Field>
+                    <div className="flex gap-2 justify-end">
+                      <Button size="sm" variant="ghost" onClick={() => setPay((x) => ({ ...x, [c.id]: undefined }))}>Batal</Button>
+                      <Button size="sm" variant="green" disabled={!p.amount} onClick={() => recordPayout(c)}>Simpan</Button>
+                    </div>
+                  </div>
+                )}
+                {open[c.id] && <div className="mt-3"><CommissionPayouts api={api} c={c} role={role} reload={reload} /></div>}
                 {e && (
                   <div className="mt-3 grid grid-cols-1 md:grid-cols-[180px_1fr_auto] gap-2 items-end">
                     <TextInput inputMode="numeric" value={e.amount} onChange={(v) => setEdit((x) => ({ ...x, [c.id]: { ...e, amount: v.replace(/\D/g, "") } }))} />
