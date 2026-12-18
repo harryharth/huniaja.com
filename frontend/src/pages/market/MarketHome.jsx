@@ -11,7 +11,7 @@ import { CompareBar } from "./ProjectsPage";
 import { userApi, fileUrl, shortRupiah, rememberRef } from "../../lib/market";
 import { useSeo, SITE_URL } from "../../lib/seo";
 import { LOGO_BLUE } from "../../mock";
-import { Eyebrow, Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
+import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 
 /* Beranda marketplace Huniaja, mengikuti gaya patnerku.com (latar titik, judul tebal dengan aksen biru,
    chip judul bagian, panel gelap bergradasi) dengan warna Huniaja.
@@ -263,99 +263,113 @@ function SearchPanel({ cities, categories }) {
   );
 }
 
-/* Etalase hero: satu kartu dengan foto listing yang berganti otomatis dan daftar listing terbaru. Semua data nyata. */
-function HeroShowcase({ slides, latest, totals }) {
+/* Hero: panggung gelap penuh dengan foto listing nyata yang bergerak pelan dan berganti otomatis. */
+const SLIDE_MS = 6000;
+
+function HeroStage({ slides, totals }) {
   const [i, setI] = useState(0);
+  const [still, setStill] = useState(false);
   useEffect(() => {
-    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still || slides.length < 2) return undefined;
-    const t = setInterval(() => setI((n) => (n + 1) % slides.length), 4500);
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setStill(!!reduce);
+    if (reduce || slides.length < 2) return undefined;
+    const t = setInterval(() => setI((n) => (n + 1) % slides.length), SLIDE_MS);
     return () => clearInterval(t);
   }, [slides.length]);
-  const cur = slides[i] || slides[0];
-  return (
-    <div className="relative mt-14 max-w-6xl mx-auto text-left">
-      <div className="pointer-events-none absolute -inset-x-10 -top-10 bottom-0 bg-[radial-gradient(ellipse_at_center,rgba(0,29,243,0.12),transparent_65%)]" aria-hidden="true" />
-      <div className="relative grid grid-cols-1 lg:grid-cols-[1.55fr_1fr] gap-3 rounded-[28px] bg-white p-3 border border-slate-200/80 shadow-[0_40px_90px_-50px_rgba(16,24,40,0.55)]">
-        {/* Foto besar berganti otomatis */}
-        <Link to={cur.url} className="group relative block overflow-hidden rounded-[20px] bg-slate-200 aspect-[16/11] lg:aspect-auto lg:min-h-[400px]" aria-label={`Lihat ${cur.title}`}>
-          {slides.map((s, n) => (
-            <img
-              key={s.id}
-              src={fileUrl(s.image)}
-              alt=""
-              loading={n === 0 ? "eager" : "lazy"}
-              className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1200ms] ease-out ${n === i ? "opacity-100 scale-100" : "opacity-0 scale-105"}`}
-            />
-          ))}
-          <span className="absolute inset-0 bg-gradient-to-t from-[#0A1033]/85 via-[#0A1033]/10 to-transparent" aria-hidden="true" />
-          <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[12px] font-semibold text-[#101828]">
-            <span className="relative flex w-2 h-2" aria-hidden="true">
-              <span className="absolute inline-flex w-full h-full rounded-full bg-[#00B512] opacity-75 motion-safe:animate-ping" />
-              <span className="relative inline-flex w-2 h-2 rounded-full bg-[#00B512]" />
-            </span>
-            Tayang sekarang
-          </span>
-          <span key={cur.id} className="absolute left-5 right-5 bottom-5 flex items-end justify-between gap-4 motion-safe:animate-[hj-rise_0.6s_ease-out]">
-            <span className="min-w-0">
-              <span className="block text-[22px] md:text-[26px] font-bold text-white leading-tight truncate">{cur.title}</span>
-              <span className="mt-1 inline-flex items-center gap-1 text-[13.5px] text-white/80"><MapPin className="w-3.5 h-3.5" aria-hidden="true" />{cur.city || cur.location}</span>
-            </span>
-            {cur.price_from > 0 && (
-              <span className="shrink-0 rounded-xl bg-white px-3.5 py-2 text-right">
-                <span className="block text-[11px] text-slate-500">Mulai</span>
-                <span className="block text-[16px] font-bold text-[#001DF3] tabular-nums leading-tight">{shortRupiah(cur.price_from)}</span>
-              </span>
-            )}
-          </span>
-          {slides.length > 1 && (
-            <span className="absolute top-5 right-5 flex gap-1.5" aria-hidden="true">
-              {slides.map((s, n) => (
-                <span key={s.id} className={`h-1.5 rounded-full transition-all duration-500 ${n === i ? "w-6 bg-white" : "w-1.5 bg-white/50"}`} />
-              ))}
-            </span>
-          )}
-        </Link>
+  const cur = slides[i] || null;
 
-        {/* Panel kanan: listing terbaru dan angka ringkas */}
-        <div className="flex flex-col rounded-[20px] bg-[#F8FAFC] p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-[15px] font-bold text-[#101828]">Baru tayang</p>
-            <Link to="/cari-properti?sort=newest" className="text-[12.5px] font-semibold text-[#001DF3] inline-flex items-center gap-1">
-              Lihat semua <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+  return (
+    <section className="relative isolate overflow-hidden bg-[#060A1F] text-white">
+      {/* Latar: foto berganti dengan zoom pelan */}
+      <div className="absolute inset-0 -z-10" aria-hidden="true">
+        {slides.map((s, n) => (
+          <img
+            key={s.id}
+            src={fileUrl(s.image)}
+            alt=""
+            loading={n === 0 ? "eager" : "lazy"}
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-[1600ms] ease-out ${n === i ? "opacity-100 hj-kenburns" : "opacity-0"}`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#060A1F_0%,rgba(6,10,31,0.92)_32%,rgba(6,10,31,0.55)_62%,rgba(6,10,31,0.25)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#060A1F] to-transparent" />
+        <div className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-[#001DF3]/30 blur-[120px]" />
+      </div>
+
+      <Container className="relative pt-20 pb-36 md:pt-28 md:pb-44 lg:min-h-[640px]">
+        <div className="max-w-2xl">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] backdrop-blur px-3.5 py-1.5 text-[12.5px] text-white/80">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#00B512] shadow-[0_0_10px_#00B512]" aria-hidden="true" />
+            {totals && totals.listings ? `${totals.listings} listing aktif di ${totals.cities} kota` : "Marketplace properti terintegrasi"}
+          </p>
+          <h1 className="mt-6 text-[40px] sm:text-[56px] lg:text-[68px] font-bold hj-display leading-[1.02]">
+            Temukan Properti Impian,{" "}
+            <span className="bg-gradient-to-r from-[#9DB0FF] via-white to-[#9DB0FF] bg-clip-text text-transparent">Kelola Transaksi dalam Satu Platform.</span>
+          </h1>
+          <p className="mt-6 max-w-lg text-[16.5px] md:text-[18px] text-white/70 leading-relaxed">
+            Properti dari developer terverifikasi, harga dan stok langsung dari sumbernya, dipantau sampai serah terima kunci.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <CtaPrimary to="/cari-properti">Cari Properti</CtaPrimary>
+            <Link
+              to="/untuk-developer"
+              className="h-12 px-5 rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur text-[15px] font-semibold inline-flex items-center gap-2 hover:bg-white/[0.12] transition"
+            >
+              Daftarkan Properti <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
-          <ul className="mt-3 space-y-2">
-            {latest.map((l) => (
-              <li key={l.id}>
-                <Link to={l.url} className="flex items-center gap-3 rounded-xl bg-white p-2.5 border border-transparent hover:border-[#001DF3]/25 transition-colors group">
-                  <span className="w-12 h-12 rounded-lg bg-slate-100 overflow-hidden shrink-0">
-                    {l.image && <img src={fileUrl(l.image)} alt="" loading="lazy" className="w-full h-full object-cover" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-semibold text-[#101828] truncate group-hover:text-[#001DF3]">{l.title}</span>
-                    <span className="block text-[12.5px] text-slate-500 truncate">{l.city || l.location}</span>
-                  </span>
-                  {l.price_from > 0 && <span className="shrink-0 text-[13px] font-bold text-[#101828] tabular-nums">{shortRupiah(l.price_from)}</span>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {totals && (
-            <div className="mt-auto pt-4 grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-[#001DF3] text-white p-3.5">
-                <span className="block text-[26px] font-bold tabular-nums leading-none">{totals.listings}</span>
-                <span className="mt-1.5 block text-[12px] text-white/75">listing aktif</span>
-              </div>
-              <div className="rounded-xl bg-white border border-slate-200/80 p-3.5">
-                <span className="block text-[26px] font-bold text-[#101828] tabular-nums leading-none">{totals.cities}</span>
-                <span className="mt-1.5 block text-[12px] text-slate-500">kota</span>
-              </div>
-            </div>
-          )}
         </div>
-      </div>
-    </div>
+
+        {/* Kartu listing yang sedang tampil */}
+        {cur && (
+          <Link
+            to={cur.url}
+            className="group absolute right-4 md:right-6 lg:right-8 bottom-28 md:bottom-32 hidden md:flex items-center gap-4 w-[340px] rounded-2xl border border-white/15 bg-[#0B1233]/60 backdrop-blur-xl p-3 pr-4 hover:border-white/30 transition"
+            aria-label={`Lihat ${cur.title}`}
+          >
+            <span className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-white/10">
+              <img src={fileUrl(cur.image)} alt="" className="w-full h-full object-cover" />
+            </span>
+            <span key={cur.id} className="min-w-0 flex-1 motion-safe:animate-[hj-rise_0.6s_ease-out]">
+              <span className="block text-[11.5px] text-white/55">Tayang sekarang</span>
+              <span className="block text-[15px] font-semibold truncate">{cur.title}</span>
+              <span className="flex items-center justify-between gap-2 text-[12.5px]">
+                <span className="text-white/60 truncate">{cur.city || cur.location}</span>
+                {cur.price_from > 0 && <span className="font-bold text-white tabular-nums">{shortRupiah(cur.price_from)}</span>}
+              </span>
+            </span>
+          </Link>
+        )}
+
+        {/* Penanda foto: garis tipis yang terisi */}
+        {slides.length > 1 && (
+          <div className="absolute left-4 md:left-6 lg:left-8 bottom-28 md:bottom-32 flex gap-2" role="tablist" aria-label="Foto listing">
+            {slides.map((s, n) => (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={n === i}
+                aria-label={`Tampilkan ${s.title}`}
+                onClick={() => setI(n)}
+                className="h-6 w-10 md:w-14 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded"
+              >
+                <span className="relative block h-[3px] w-full rounded-full bg-white/20 overflow-hidden">
+                  {n < i && <span className="absolute inset-0 bg-white/70" />}
+                  {n === i && (
+                    <span
+                      key={`fill-${i}`}
+                      className="absolute inset-y-0 left-0 bg-white"
+                      style={still ? { width: "100%" } : { animation: `hj-fill ${SLIDE_MS}ms linear forwards` }}
+                    />
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </Container>
+    </section>
   );
 }
 
@@ -393,7 +407,6 @@ export default function MarketHome() {
 
   const categories = (home ? home.categories : []).filter((c) => c.slug !== "lainnya");
   const picks = home ? (home.featured.length ? home.featured : home.latest) : [];
-  const latest = home ? home.latest.slice(0, 3) : [];
   // Foto etalase: listing dengan foto, maksimal 5.
   const slides = picks.filter((p) => p.image).slice(0, 5);
   const totals = home ? home.totals : null;
@@ -406,32 +419,12 @@ export default function MarketHome() {
   return (
     <PageShell>
       {/* Hero */}
-      <section className="hj-dots relative overflow-hidden">
-        <Container className="pt-12 pb-12 md:pt-20 md:pb-16 text-center">
-          <Eyebrow
-            Icon={Building2}
-            label={totals && totals.listings ? `${totals.listings} listing aktif di ${totals.cities} kota` : "Marketplace properti"}
-          />
-          <h1 className="mt-6 mx-auto max-w-4xl text-[38px] sm:text-[52px] lg:text-[64px] font-bold text-[#101828] hj-display">
-            Temukan Properti Impian, <span className="text-[#001DF3]">Kelola Transaksi dalam Satu Platform.</span>
-          </h1>
-          <p className="mt-5 mx-auto max-w-xl text-[16.5px] md:text-[17px] text-slate-500 leading-relaxed">
-            Properti dari developer dan agen terverifikasi, harga dan stok unit langsung dari sumbernya, lalu pantau setiap tahap transaksi sampai serah terima.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <CtaPrimary to="/cari-properti">Cari Properti</CtaPrimary>
-            <CtaLink to="/untuk-developer">Daftarkan Properti</CtaLink>
-          </div>
-          <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-slate-500">
-            {["Gratis untuk pencari properti", "Developer diverifikasi", "Pantau transaksi dari HP"].map((t) => (
-              <li key={t} className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-[#00B512]" aria-hidden="true" />{t}</li>
-            ))}
-          </ul>
+      <HeroStage slides={slides} totals={totals} />
 
-          {/* Etalase listing nyata */}
-          {home && slides.length > 0 && <HeroShowcase slides={slides} latest={latest} totals={totals} />}
-
-          <div id="cari" className="mt-12 scroll-mt-24 max-w-6xl mx-auto text-left">
+      {/* Pencarian melayang di tepi bawah hero */}
+      <section className="relative z-10 bg-[#F8FAFC] pb-12 md:pb-16">
+        <Container>
+          <div id="cari" className="-mt-20 md:-mt-24 scroll-mt-28 max-w-6xl mx-auto">
             <SearchPanel cities={cities} categories={categories} />
           </div>
         </Container>
