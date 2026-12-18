@@ -8,6 +8,7 @@ import {
   rupiah, fmtDateTime, fmtDate, errText, fileUrl, openProtected, uploadTo, TX_STATUS, PAY_STATUS, DOC_STATUS, COMMISSION_STATUS, ROLE_LABEL,
 } from "../../lib/market";
 import DangerDelete from "./DangerDelete";
+import HjSelect from "../HjSelect";
 
 /* Detail satu transaksi. Dipakai pembeli, agen, developer, dan admin: isi dan tombol mengikuti hak akses dari server. */
 
@@ -145,16 +146,16 @@ function Overview({ tx, api, reload }) {
               <div key={f} className="rounded-2xl bg-[#F5F6FA] p-3">
                 <p className="text-[12px] text-slate-500">{label}</p>
                 {tx.can.set_status ? (
-                  <select
+                  <HjSelect
                     value={tx[f]}
                     onChange={(e) => setSub(f, e.target.value)}
-                    className="mt-0.5 w-full bg-transparent font-bold text-[#101828] text-sm outline-none cursor-pointer"
+                    optionIcon="flag" className="mt-0.5 w-full bg-transparent font-bold text-[#101828] text-sm outline-none cursor-pointer"
                     aria-label={`Ubah status ${label}`}
                   >
                     {tx.can.sub_status[f].map((v) => (
                       <option key={v} value={v}>{tx.sub_labels[v] || v}</option>
                     ))}
-                  </select>
+                  </HjSelect>
                 ) : (
                   <p className="font-bold text-[#101828]">{tx.sub_labels[tx[f]] || tx[f]}</p>
                 )}
@@ -687,10 +688,10 @@ function Chat({ tx, api }) {
         <form onSubmit={send} className="mt-3 flex flex-col sm:flex-row gap-2">
           <TextInput value={text} onChange={setText} placeholder="Tulis pesan..." className="flex-1" />
           {tx.documents.length > 0 && (
-            <select value={attach} onChange={(e) => setAttach(e.target.value)} className="h-11 rounded-xl border border-slate-300 px-3 text-sm sm:w-44" aria-label="Lampirkan dokumen">
+            <HjSelect value={attach} onChange={(e) => setAttach(e.target.value)} icon="attach_file" className="h-11 rounded-xl border border-slate-300 px-3 text-sm sm:w-44" aria-label="Lampirkan dokumen">
               <option value="">Tanpa lampiran</option>
               {tx.documents.map((d) => <option key={d.id} value={d.id}>{d.category_label}</option>)}
-            </select>
+            </HjSelect>
           )}
           <Button type="submit" icon={Send} loading={busy}>Kirim</Button>
         </form>

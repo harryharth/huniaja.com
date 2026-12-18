@@ -6,6 +6,7 @@ import DangerDelete from "./DangerDelete";
 import { rupiah, errText, fileUrl, uploadTo, UNIT_STATUS, PROJECT_VERIFY, TX_TYPES } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
 import { useCategories, MarketingMaterials, PublishChecklist, AdminModeration, ProjectDocuments, UnitHistory, ProjectStats } from "./ProjectExtras";
+import HjSelect from "../HjSelect";
 
 /* Proyek & unit milik developer. Admin memakai komponen yang sama (mode admin) untuk meninjau dan memverifikasi. */
 
@@ -208,10 +209,10 @@ function Units({ api, project, onChange }) {
                     </td>
                     <td>
                       {free ? (
-                        <select value={u.status} onChange={(ev) => update(u, { status: ev.target.value })} className="h-8 rounded-full border border-slate-300 px-2 text-[12px] font-semibold" aria-label={`Status unit ${u.code}`}>
-                          <option value="available">Tersedia</option>
-                          <option value="unavailable">Tidak tersedia</option>
-                        </select>
+                        <HjSelect value={u.status} onChange={(ev) => update(u, { status: ev.target.value })} className="h-8 rounded-full border border-slate-300 px-2 text-[12px] font-semibold" aria-label={`Status unit ${u.code}`}>
+                          <option value="available" data-icon="check_circle">Tersedia</option>
+                          <option value="unavailable" data-icon="block">Tidak tersedia</option>
+                        </HjSelect>
                       ) : (
                         <Badge tone={st.tone}>{st.label}</Badge>
                       )}
