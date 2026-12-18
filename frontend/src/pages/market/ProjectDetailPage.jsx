@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { userApi, rupiah, fileUrl, rememberRef, installment, errText, UNIT_STATUS, TX_TYPES } from "../../lib/market";
 import { toggleCompare, useCompare, CompareBar } from "./ProjectsPage";
 import { useSeo, projectIdOf, projectPath, SITE_URL } from "../../lib/seo";
+import HjSelect from "../../components/HjSelect";
 
 /* Halaman proyek: unit & ketersediaan, simulasi cicilan, daftar minat, booking. */
 
@@ -90,23 +91,23 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
         ) : (
           <div className="mt-5 space-y-4">
             <label className="block text-[13px] font-semibold text-slate-700">Cara pembayaran
-              <select value={type} onChange={(e) => setType(e.target.value)} className={`${field} mt-1.5`}>
+              <HjSelect icon="payments" aria-label="Cara bayar" value={type} onChange={(e) => setType(e.target.value)} className={`${field} mt-1.5`}>
                 {TX_TYPES.filter((t) => !project.payment_methods || !project.payment_methods.length || project.payment_methods.includes(t.value)).map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
                 ))}
-              </select>
+              </HjSelect>
             </label>
             {forOther && (
               <div className="space-y-3 rounded-2xl bg-slate-50 p-4">
                 <p className="text-[13px] font-bold text-[#101828]">Data pembeli</p>
                 {leads.length > 0 && (
                   <label className="block text-[13px] font-semibold text-slate-700">Dari prospek
-                    <select value={leadId} onChange={(e) => pickLead(e.target.value)} className={`${field} mt-1.5 bg-white`}>
+                    <HjSelect icon="person" aria-label="Pembeli" value={leadId} onChange={(e) => pickLead(e.target.value)} className={`${field} mt-1.5 bg-white`}>
                       <option value="">Pembeli baru (bukan dari prospek)</option>
                       {leads.map((l) => (
                         <option key={l.id} value={l.id}>{l.name}{l.phone ? `, ${l.phone}` : ""}</option>
                       ))}
-                    </select>
+                    </HjSelect>
                     <span className="mt-1 block text-[12px] font-normal text-slate-500">Status prospek otomatis berubah menjadi Booking dan masuk hitungan konversi.</span>
                   </label>
                 )}

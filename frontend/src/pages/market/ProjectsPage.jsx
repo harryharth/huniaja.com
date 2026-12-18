@@ -4,6 +4,7 @@ import { Search, MapPin, Building2, ShieldCheck, Scale, X } from "lucide-react";
 import { PageShell, PageHero, Container, btn } from "../../components/site/ui";
 import { userApi, rupiah, fileUrl, rememberRef } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
+import HjSelect from "../../components/HjSelect";
 
 /* Katalog proyek dari developer terverifikasi + halaman bandingkan. */
 
@@ -128,11 +129,11 @@ export default function ProjectsPage() {
               className="w-full h-12 pl-11 pr-4 rounded-full bg-white border border-slate-200 outline-none focus:border-[#001DF3] text-sm"
             />
           </div>
-          <select value={city} onChange={(e) => setCity(e.target.value)} className="h-12 px-5 rounded-full bg-white border border-slate-200 text-sm font-semibold text-[#101828]">
+          <HjSelect icon="location_on" aria-label="Kota" value={city} onChange={(e) => setCity(e.target.value)} className="h-12 pl-4 pr-3 min-w-[180px] rounded-full bg-white border border-slate-200 text-sm font-semibold text-[#101828]">
             {cities.map((c) => (
               <option key={c}>{c}</option>
             ))}
-          </select>
+          </HjSelect>
         </div>
       </PageHero>
 

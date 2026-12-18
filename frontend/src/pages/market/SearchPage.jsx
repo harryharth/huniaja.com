@@ -6,6 +6,7 @@ import MarketCard, { useFavorites } from "../../components/market/MarketCard";
 import { CompareBar } from "./ProjectsPage";
 import { userApi, shortRupiah, rememberRef } from "../../lib/market";
 import { useSeo, SITE_URL } from "../../lib/seo";
+import HjSelect from "../../components/HjSelect";
 
 /* Pencarian properti: proyek developer + listing Huniaja dari /api/search.
    Semua filter tersimpan di URL sehingga hasil bisa dibagikan dan diindeks.
@@ -121,77 +122,77 @@ export default function SearchPage() {
     <div className="space-y-4">
       <div>
         <Label htmlFor="f-kind">Sumber listing</Label>
-        <select id="f-kind" className={field} value={filters.kind || ""} onChange={set("kind")}>
+        <HjSelect icon="domain" aria-label="Sumber listing" id="f-kind" className={field} value={filters.kind || ""} onChange={set("kind")}>
           <option value="">Semua</option>
           <option value="project">Proyek baru dari developer</option>
           <option value="listing">Listing Huniaja</option>
-        </select>
+        </HjSelect>
       </div>
       <div>
         <Label htmlFor="f-city">Lokasi</Label>
-        <select id="f-city" className={field} value={filters.city || ""} onChange={set("city")}>
+        <HjSelect icon="location_on" aria-label="Lokasi" id="f-city" className={field} value={filters.city || ""} onChange={set("city")}>
           <option value="">Semua lokasi</option>
           {facets.cities.map((c) => (
             <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
           ))}
-        </select>
+        </HjSelect>
       </div>
       <div>
         <Label htmlFor="f-cat">Jenis properti</Label>
-        <select id="f-cat" className={field} value={filters.category || ""} onChange={set("category")}>
+        <HjSelect icon="home_work" aria-label="Jenis properti" id="f-cat" className={field} value={filters.category || ""} onChange={set("category")}>
           <option value="">Semua jenis</option>
           {facets.categories.map((c) => (
             <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
           ))}
-        </select>
+        </HjSelect>
       </div>
       <div>
         <Label htmlFor="f-cond">Kondisi</Label>
-        <select id="f-cond" className={field} value={filters.condition || ""} onChange={set("condition")}>
+        <HjSelect icon="new_releases" aria-label="Kondisi" id="f-cond" className={field} value={filters.condition || ""} onChange={set("condition")}>
           <option value="">Semua kondisi</option>
           <option value="baru">Baru</option>
           <option value="second">Second</option>
           <option value="lelang">Lelang</option>
-        </select>
+        </HjSelect>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor="f-pmin">Harga min.</Label>
-          <select id="f-pmin" className={field} value={filters.price_min || ""} onChange={set("price_min")}>
+          <HjSelect icon="payments" aria-label="Harga minimal" id="f-pmin" className={field} value={filters.price_min || ""} onChange={set("price_min")}>
             <option value="">Bebas</option>
             {PRICE_STEPS.map((v) => <option key={v} value={v}>{shortRupiah(v)}</option>)}
-          </select>
+          </HjSelect>
         </div>
         <div>
           <Label htmlFor="f-pmax">Harga maks.</Label>
-          <select id="f-pmax" className={field} value={filters.price_max || ""} onChange={set("price_max")}>
+          <HjSelect icon="payments" aria-label="Harga maksimal" id="f-pmax" className={field} value={filters.price_max || ""} onChange={set("price_max")}>
             <option value="">Bebas</option>
             {PRICE_STEPS.map((v) => <option key={v} value={v}>{shortRupiah(v)}</option>)}
-          </select>
+          </HjSelect>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor="f-lt">Luas tanah min.</Label>
-          <select id="f-lt" className={field} value={filters.lt_min || ""} onChange={set("lt_min")}>
+          <HjSelect icon="landscape" aria-label="Luas tanah minimal" id="f-lt" className={field} value={filters.lt_min || ""} onChange={set("lt_min")}>
             <option value="">Bebas</option>
             {[60, 72, 90, 120, 150, 200, 300].map((v) => <option key={v} value={v}>{v} m²</option>)}
-          </select>
+          </HjSelect>
         </div>
         <div>
           <Label htmlFor="f-lb">Luas bangunan min.</Label>
-          <select id="f-lb" className={field} value={filters.lb_min || ""} onChange={set("lb_min")}>
+          <HjSelect icon="square_foot" aria-label="Luas bangunan minimal" id="f-lb" className={field} value={filters.lb_min || ""} onChange={set("lb_min")}>
             <option value="">Bebas</option>
             {[36, 45, 60, 90, 120, 150, 200].map((v) => <option key={v} value={v}>{v} m²</option>)}
-          </select>
+          </HjSelect>
         </div>
       </div>
       <div>
         <Label htmlFor="f-kt">Kamar tidur</Label>
-        <select id="f-kt" className={field} value={filters.kt_min || ""} onChange={set("kt_min")}>
+        <HjSelect icon="bed" aria-label="Kamar tidur" id="f-kt" className={field} value={filters.kt_min || ""} onChange={set("kt_min")}>
           <option value="">Bebas</option>
           {[1, 2, 3, 4, 5].map((v) => <option key={v} value={v}>{v}+ kamar</option>)}
-        </select>
+        </HjSelect>
       </div>
       <label className="flex items-center gap-2 text-[14px] text-[#101828] cursor-pointer">
         <input type="checkbox" className="w-4 h-4 accent-[#001DF3]" checked={filters.available === "1"} onChange={(e) => update({ available: e.target.checked ? "1" : "" })} />
@@ -246,9 +247,9 @@ export default function SearchPage() {
                 <SlidersHorizontal className="w-4 h-4" aria-hidden="true" /> Filter{active.length ? ` (${active.length})` : ""}
               </button>
               <label htmlFor="f-sort" className="sr-only">Urutkan</label>
-              <select id="f-sort" value={sort} onChange={(e) => update({ sort: e.target.value })} className="h-10 rounded-full border border-slate-300 bg-white px-3 text-[14px] font-semibold text-[#101828]">
+              <HjSelect icon="swap_vert" aria-label="Urutkan" id="f-sort" value={sort} onChange={(e) => update({ sort: e.target.value })} className="h-10 rounded-full border border-slate-300 bg-white px-3 text-[14px] font-semibold text-[#101828]">
                 {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
+              </HjSelect>
             </div>
           </div>
 
