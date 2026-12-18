@@ -64,19 +64,69 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
     const l = leads.find((x) => x.id === id);
     setBuyer(l ? { buyer_name: l.name || "", buyer_email: l.email || "", buyer_phone: l.phone || "" } : { buyer_name: "", buyer_email: "", buyer_phone: "" });
   };
+  // Price, fee, terms and deadline come from the server so the buyer sees exactly what will be recorded.
+  const [quote, setQuote] = useState(null);
+  const [agree, setAgree] = useState(false);
+  const [done, setDone] = useState(null);
+  useEffect(() => {
+    let live = true;
+    userApi.get(`/units/${unit.id}/booking-quote`)
+      .then(({ data }) => {
+        if (!live) return;
+        setQuote(data);
+        const keys = (data.methods || []).map((m) => m.key);
+        if (keys.length) setType((cur) => (keys.includes(cur) ? cur : keys[0]));
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [unit.id]);
+  const methods = quote && quote.methods && quote.methods.length
+    ? quote.methods.map((m) => ({ value: m.key, label: m.label, steps: m.flow.length }))
+    : TX_TYPES.filter((t) => !project.payment_methods || !project.payment_methods.length || project.payment_methods.includes(t.value));
+  const fee = quote ? quote.booking_fee : project.booking_fee;
+  const hold = quote ? quote.hold_hours : 48;
 
   const submit = async () => {
+    if (!agree) {
+      setErr("Centang persetujuan syarat booking dulu.");
+      return;
+    }
     setBusy(true);
     setErr("");
     try {
-      const { data } = await userApi.post("/tx", { unit_id: unit.id, type, note, ref: refCode, ...(forOther ? { ...buyer, ...(leadId ? { lead_id: leadId } : {}) } : {}) });
-      navigate(`/dashboard?menu=transaksi&tx=${data.id}`);
+      const { data } = await userApi.post("/tx", { unit_id: unit.id, type, note, ref: refCode, accept_terms: true, ...(forOther ? { ...buyer, ...(leadId ? { lead_id: leadId } : {}) } : {}) });
+      setDone(data);
     } catch (e) {
       setErr(errText(e, "Booking gagal. Coba lagi."));
     } finally {
       setBusy(false);
     }
   };
+  const until = (iso) => new Date(iso).toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+
+  if (done) {
+    return (
+      <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Booking terkirim">
+        <button type="button" aria-label="Tutup" onClick={onClose} className="absolute inset-0 bg-[#0A1033]/50 backdrop-blur-[2px]" />
+        <div className="relative w-full sm:max-w-lg bg-white rounded-t-[28px] sm:rounded-[28px] p-6 md:p-7 hj-pop">
+          <span className="w-12 h-12 rounded-2xl bg-[#00B512]/12 text-[#00B512] flex items-center justify-center"><Check className="w-6 h-6" /></span>
+          <h2 className="mt-4 text-[22px] font-extrabold text-[#101828]">Unit {unit.code} dikunci</h2>
+          <p className="mt-1 text-sm text-slate-600">Booking terkirim ke developer. Status di bawah juga terlihat di halaman transaksi.</p>
+          <dl className="mt-5 rounded-2xl border border-slate-200 divide-y divide-slate-100 text-sm">
+            <div className="flex justify-between gap-3 p-3.5"><dt className="text-slate-500">Kode booking</dt><dd className="font-bold text-[#101828] tabular-nums">{done.booking ? done.booking.code : "-"}</dd></div>
+            <div className="flex justify-between gap-3 p-3.5"><dt className="text-slate-500">Kode transaksi</dt><dd className="font-bold text-[#101828] tabular-nums">{done.code}</dd></div>
+            <div className="flex justify-between gap-3 p-3.5"><dt className="text-slate-500">Status</dt><dd className="font-bold text-amber-700">Menunggu konfirmasi developer</dd></div>
+            <div className="flex justify-between gap-3 p-3.5"><dt className="text-slate-500">Harga tercatat</dt><dd className="font-bold text-[#001DF3] tabular-nums">{done.value_label}</dd></div>
+            {done.booking_expires_at && (
+              <div className="flex justify-between gap-3 p-3.5"><dt className="text-slate-500">Konfirmasi sebelum</dt><dd className="font-semibold text-[#101828] text-right">{until(done.booking_expires_at)}</dd></div>
+            )}
+          </dl>
+          <p className="mt-3 text-[12px] text-slate-500">Jika developer belum mengonfirmasi sampai batas itu, booking otomatis kedaluwarsa dan unit kembali tersedia.</p>
+          <button type="button" onClick={() => navigate(`/dashboard?menu=transaksi&tx=${done.id}`)} className={`${btn.primary} w-full mt-5`}>Buka ruang transaksi</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Booking unit">
@@ -92,8 +142,8 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
           <div className="mt-5 space-y-4">
             <label className="block text-[13px] font-semibold text-slate-700">Cara pembayaran
               <HjSelect icon="payments" aria-label="Cara bayar" value={type} onChange={(e) => setType(e.target.value)} className={`${field} mt-1.5`}>
-                {TX_TYPES.filter((t) => !project.payment_methods || !project.payment_methods.length || project.payment_methods.includes(t.value)).map((t) => (
-                  <option key={t.value} value={t.value}>{t.label}</option>
+                {methods.map((t) => (
+                  <option key={t.value} value={t.value}>{t.label}{t.steps ? ` (${t.steps} tahap)` : ""}</option>
                 ))}
               </HjSelect>
             </label>
@@ -120,12 +170,33 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
             <label className="block text-[13px] font-semibold text-slate-700">Catatan (opsional)
               <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} h-auto py-2.5 mt-1.5`} />
             </label>
-            <div className="rounded-2xl border border-slate-200 p-4 text-[13px] text-slate-600 leading-relaxed">
-              Unit langsung dikunci untuk Anda. Developer akan mengonfirmasi booking dan mengirim tagihan booking fee
-              {project.booking_fee ? ` (${rupiah(project.booking_fee)})` : ""}. Pembayaran ke rekening developer, bukan ke Huniaja.
+            <div className="rounded-2xl border border-slate-200 overflow-hidden">
+              <div className="grid grid-cols-2 divide-x divide-slate-100 border-b border-slate-100">
+                <div className="p-3.5">
+                  <p className="text-[12px] text-slate-500">Booking fee</p>
+                  <p className="font-extrabold text-[#101828] tabular-nums">{fee ? rupiah(fee) : "Ditentukan developer"}</p>
+                </div>
+                <div className="p-3.5">
+                  <p className="text-[12px] text-slate-500">Unit dikunci</p>
+                  <p className="font-extrabold text-[#101828] tabular-nums">{hold} jam</p>
+                </div>
+              </div>
+              <div className="p-4 text-[13px] text-slate-600 leading-relaxed">
+                <p className="font-bold text-[#101828]">Syarat booking</p>
+                <ul className="mt-2 space-y-1.5">
+                  {(quote ? quote.standard_terms : ["Developer akan mengonfirmasi booking dan mengirim tagihan booking fee.", "Pembayaran ke rekening developer, bukan ke Huniaja."]).map((t) => (
+                    <li key={t} className="flex gap-2"><Check className="w-4 h-4 mt-0.5 shrink-0 text-[#00B512]" />{t}</li>
+                  ))}
+                </ul>
+                {quote && quote.terms && <p className="mt-3 rounded-xl bg-slate-50 p-3 whitespace-pre-line"><span className="font-semibold text-[#101828]">Dari developer: </span>{quote.terms}</p>}
+              </div>
             </div>
+            <label className="flex items-start gap-3 text-[13px] text-slate-700 cursor-pointer">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#001DF3]" />
+              <span>Saya sudah membaca dan menyetujui syarat booking di atas.</span>
+            </label>
             {err && <p className="text-sm font-semibold text-red-600" role="alert">{err}</p>}
-            <button type="button" onClick={submit} disabled={busy} className={`${btn.primary} w-full disabled:opacity-60`}>
+            <button type="button" onClick={submit} disabled={busy || !agree} className={`${btn.primary} w-full disabled:opacity-60`}>
               {busy && <Loader2 className="w-4 h-4 animate-spin" />} Booking sekarang
             </button>
           </div>

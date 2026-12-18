@@ -112,3 +112,57 @@ Koleksi baru:
 | `agent_referrals` | klik link referral per agen/proyek/hari | agent_id+project_id+day unik |
 
 Migrasi: tidak perlu skrip. Kategori bawaan dibuat otomatis saat pertama dibaca; indeks dibuat saat server mulai. Proyek lama tanpa `category` tetap tampil; kategorinya diturunkan dari `property_type`, tetapi proyek baru wajib memilih kategori sebelum diverifikasi.
+
+## Phase 3 (booking engine & transaksi terpusat)
+
+Semua koleksi baru dibuat otomatis saat pertama dipakai; indeks dibuat saat server mulai (`INDEXES` di `app.js`).
+
+| Koleksi | Isi | Indeks |
+|---|---|---|
+| `bookings` | satu booking per transaksi: `id` (`bk_…`), `code` (`BK-YYYYMM-XXXXXX`), `transaction_id`, `unit_id`, `project_id`, `developer_id`, `buyer_id`, `agent_id`, `lead_id`, `payment_method`, `status: requested\|confirmed\|rejected\|expired\|cancelled`, `active_lock`, `requested_at`, `expires_at`, `hold_hours`, `on_hold`, `terms_accepted`, `terms_snapshot`, `price_snapshot`, `attribution`, `confirmed_at`, `agreed_price`, `closed_at`, `close_reason` | id unik, code unik, transaction_id, status+expires_at, **unit_id unik bila `active_lock: true`** (satu booking hidup per unit) |
+| `booking_items` | unit di dalam booking: `booking_id`, `unit_id`, `unit_code`, `price`, `unit_snapshot` | booking_id, unit_id |
+| `transaction_participants` | pihak di transaksi: `transaction_id`, `role: buyer\|agent\|developer`, `user_id`, `name`, `agent_code`, `active`, `joined_at`, `left_at`, `left_reason` | transaction_id+role, user_id |
+| `transaction_statuses` | konfigurasi alur: baris `kind: stage` (20 tahap, `required`), `kind: status` (status alternatif), `kind: workflow` (per metode: `skip[]`, `enabled`, `label`) | kind+key unik |
+| `transaction_tasks` | tugas: `title`, `responsible_role`, `responsible_id`, `due_at`, `status: open\|done\|cancelled`, `evidence[]`, `completed_at`, `completed_by`, `stage`, `auto`, `auto_key`, `visibility` | id unik, transaction_id+status, responsible_id+status |
+| `transaction_notes` | catatan append-only: `body`, `visibility: all\|internal\|private`, `author_*`, `at`. Tidak ada rute ubah/hapus | transaction_id+at |
+| `transaction_disputes` | sengketa: `code` (`DSP-…`), `kind: attribution\|price\|document\|other`, `reason`, `evidence[]`, `status: open\|resolved\|rejected\|withdrawn`, `approvals[]`, `proposed_agent_*`, `current_agent_*`, `resolution`, `resolved_by`, `applied` | id unik, transaction_id+status |
+| `lead_sources` | katalog sumber prospek (website, referral, agent, developer, walk_in, social_media, event, other) | key unik |
+| `lead_assignments` | riwayat agen yang menangani prospek: `lead_id`, `agent_id`, `assigned_by*`, `reason`, `active`, `at`, `ended_at` | lead_id+at, agent_id+active |
+| `lead_activities` | setiap perubahan prospek: `kind` (created, status, note, assigned, booked, booking_expired, …), `from`, `to`, `note`, `actor_*`, `at` | lead_id+at |
+
+Kolom baru di koleksi lama:
+
+- `transactions`: `status` kini `active|on_hold|disputed|completed|cancelled|rejected|expired`; `booking_id`, `booking_code`, `booking_expires_at`, `payment_method`, `price_snapshot`, `unit_snapshot`, `attribution` (agent_id, agent_code, buyer_id, property_id, project_id, unit_id, referred_at, source, source_ref, evidence[], recorded_at, locked, version), `attribution_history[]`, `agreed_price`, `agreed_at`, `status_before_dispute`, `hold_reason`, `held_at`.
+- `transaction_events`: `action`, `previous_status`, `new_status`, `description`, `evidence[]`, `related_document`, `source: web_app|admin_dashboard|system`. Tetap append-only.
+- `projects`: `booking_terms`, `booking_hold_hours` (default 48 jam).
+- `property_units.transaction_id` diisi saat unit dikunci.
+
+Pemetaan nama di spesifikasi: `leads`, `transactions`, `transaction_events` memakai koleksi yang sudah ada.
+
+### ERD (ringkas)
+
+```mermaid
+erDiagram
+  users ||--o{ transactions : "buyer/agent/developer"
+  projects ||--o{ property_units : has
+  projects ||--o{ leads : receives
+  leads ||--o{ lead_activities : logs
+  leads ||--o{ lead_assignments : "assigned to"
+  lead_sources ||--o{ leads : "source"
+  property_units ||--o{ booking_items : "booked as"
+  bookings ||--|{ booking_items : contains
+  bookings ||--|| transactions : opens
+  leads |o--o| transactions : "converts to"
+  transactions ||--o{ transaction_participants : has
+  transactions ||--o{ transaction_events : "timeline"
+  transactions ||--o{ transaction_tasks : has
+  transactions ||--o{ transaction_notes : has
+  transactions ||--o{ transaction_disputes : has
+  transactions ||--o{ payments : has
+  transactions ||--o{ documents : has
+  transactions ||--o{ appointments : has
+  transactions ||--o| commissions : earns
+  transaction_statuses ||--o{ transactions : "workflow (copied into flow[])"
+```
+
+Migrasi: tidak perlu skrip. Transaksi lama tanpa `booking_id`/`attribution` tetap terbaca; ruang transaksi menampilkan bagian booking dan atribusi kosong.

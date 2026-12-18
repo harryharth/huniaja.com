@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Huniaja marketplace: developers, agents and buyers transact on one shared record.
  *
  *   projects ─┬─ property_units (Available/Reserved/Booked/Sold/Unavailable)
@@ -46,13 +46,61 @@ const STAGES = [
 const STAGE_KEYS = STAGES.map((s) => s[0]);
 const STAGE = Object.fromEntries(STAGES.map(([key, label, owner]) => [key, { key, label, owner }]));
 
+// Default workflows per purchase method. Admins can change which stages each one skips
+// (stored in transaction_statuses); a transaction keeps the flow it started with.
 const TX_TYPES = {
   kpr: { label: "KPR", skip: [] },
   cash: { label: "Cash / tunai", skip: ["financing_process"] },
   land: { label: "Tanah / kavling", skip: ["financing_process"] },
   secondary: { label: "Properti sekunder", skip: ["ppjb"] },
+  inhouse: { label: "Cicilan developer (in-house)", skip: ["financing_process"] },
 };
 const flowFor = (type) => STAGE_KEYS.filter((k) => !(TX_TYPES[type] || TX_TYPES.kpr).skip.includes(k));
+// Stages every workflow must keep.
+const REQUIRED_STAGES = ["booking_request", "booking_confirmed", "completed"];
+
+// Overall transaction status, next to the stage. Only "active" moves forward.
+const TX_STATUS = {
+  active: "Berjalan", on_hold: "Ditahan", disputed: "Dalam sengketa", completed: "Selesai",
+  cancelled: "Dibatalkan", rejected: "Ditolak developer", expired: "Kedaluwarsa",
+};
+const CLOSED_STATUS = ["completed", "cancelled", "rejected", "expired"];
+const BOOKING_STATUS = { requested: "Menunggu konfirmasi", confirmed: "Dikonfirmasi", rejected: "Ditolak", expired: "Kedaluwarsa", cancelled: "Dibatalkan" };
+const DEFAULT_HOLD_HOURS = 48;
+
+const DISPUTE_KINDS = { attribution: "Atribusi agen", price: "Harga / pembayaran", document: "Dokumen", other: "Lainnya" };
+const DISPUTE_STATUS = { open: "Terbuka", resolved: "Selesai", rejected: "Ditolak admin", withdrawn: "Ditarik" };
+const ATTRIBUTION_SOURCES = {
+  agent_booking: "Agen membuat booking untuk pembeli",
+  lead_referral: "Prospek dari tautan referral agen",
+  lead_agent: "Prospek didaftarkan agen",
+  lead_assignment: "Agen ditunjuk developer untuk prospek",
+  referral_link: "Pembeli booking lewat kode referral agen",
+  dispute_resolution: "Diubah lewat penyelesaian sengketa",
+};
+
+const LEAD_SOURCES = [
+  ["website", "Formulir website"], ["referral", "Tautan referral agen"], ["agent", "Didaftarkan agen"],
+  ["developer", "Didaftarkan developer"], ["walk_in", "Datang ke kantor pemasaran"], ["social_media", "Media sosial"],
+  ["event", "Pameran / acara"], ["other", "Lainnya"],
+];
+
+// Tasks created automatically when a transaction reaches a stage; closed when it moves on.
+const TASK_TEMPLATES = {
+  booking_request: [
+    { key: "confirm_unit", title: "Developer mengonfirmasi unit dan booking", role: "developer", until: "expires" },
+    { key: "agent_confirm_buyer", title: "Agen mengonfirmasi data calon pembeli", role: "agent", days: 1 },
+  ],
+  booking_confirmed: [{ key: "buyer_documents", title: "Pembeli melengkapi dokumen (KTP, NPWP, KK)", role: "buyer", days: 7 }],
+  booking_fee_payment: [{ key: "pay_booking_fee", title: "Pembeli membayar booking fee dan mengunggah bukti", role: "buyer", days: 3 }],
+  payment_verification: [{ key: "verify_booking_fee", title: "Developer memverifikasi pembayaran booking fee", role: "developer", days: 2 }],
+  legal_verification: [{ key: "legal_docs", title: "Developer mengunggah dokumen legalitas", role: "developer", days: 7 }],
+  akad_scheduling: [{ key: "schedule_akad", title: "Developer menjadwalkan akad", role: "developer", days: 7 }],
+  final_payment: [{ key: "pay_final", title: "Pembeli melunasi pembayaran", role: "buyer", days: 14 }],
+  handover: [{ key: "handover", title: "Developer menyerahkan unit dan berita acara", role: "developer", days: 14 }],
+};
+const TASK_STATUS = { open: "Belum selesai", done: "Selesai", cancelled: "Dibatalkan" };
+const ROLE_NAME = { buyer: "Pembeli", agent: "Agen", developer: "Developer", admin: "Admin Huniaja" };
 const stageLabel = (key, type) =>
   key === "kpr_approval" ? (type === "kpr" ? "Persetujuan KPR (SP3K)" : "Konfirmasi pembayaran cash") : (STAGE[key] || {}).label || key;
 
@@ -118,8 +166,34 @@ const CHANNELS = {
 
 function register(h) {
   const { route, col, HttpError, readJson, readBody, parseMultipartFile, requireAdmin, requireSuperAdmin, currentUser, audit,
-    limiter, ipOf, normRole, MAX_UPLOAD } = h;
+    limiter, ipOf, normRole, MAX_UPLOAD, dbClient } = h;
   const { uuid, hex, nowIso, str, int, strList, NO_ID, iregex, formatPrice } = h.util;
+
+  // --- database transactions ----------------------------------------------------
+  // Booking, rejection and expiry change several records at once (unit lock, booking,
+  // transaction, lead). With a replica set (MongoDB Atlas) they run in one database
+  // transaction; the guarded updates below stay correct even without one.
+  const txnUnsupported = (e) => e && (e.code === 20 || /Transaction numbers are only allowed|replica set|does not support transactions/i.test(e.message || ""));
+  async function runAtomic(fn) {
+    if (!dbClient || typeof dbClient.startSession !== "function") return fn(null);
+    const session = dbClient.startSession();
+    try {
+      let out;
+      await session.withTransaction(async () => {
+        out = await fn(session);
+      });
+      return out;
+    } catch (e) {
+      if (txnUnsupported(e)) return fn(null);
+      throw e;
+    } finally {
+      await session.endSession();
+    }
+  }
+  const S = (session) => (session ? { session } : {});
+  const isDupKey = (e) => e && (e.code === 11000 || /E11000|duplicate key/i.test(e.message || ""));
+  // Work done by the server itself (expiry sweep) is logged as the system.
+  const systemCtx = () => ({ actor: { kind: "system", id: "system", name: "Sistem Huniaja", role: "system" }, req: { headers: {}, socket: {} } });
   const num = (v) => {
     const n = Number(String(v == null ? "" : v).replace(/[^\d.-]/g, ""));
     return Number.isFinite(n) ? n : 0;
@@ -189,7 +263,12 @@ function register(h) {
       // A buyer who was booked for by an agent before registering gets linked now.
       const open = await col("transactions").find({ buyer_email: user.email, buyer_id: "" }, NO_ID).toArray();
       for (const tx of open) {
-        await col("transactions").updateOne({ id: tx.id }, { $set: { buyer_id: user.user_id } });
+        // Linking the account fills in the buyer; it is not a change of attribution.
+        const set = { buyer_id: user.user_id };
+        if (tx.attribution) set.attribution = { ...tx.attribution, buyer_id: user.user_id };
+        await col("transactions").updateOne({ id: tx.id }, { $set: set });
+        if (tx.booking_id) await col("bookings").updateOne({ id: tx.booking_id }, { $set: { buyer_id: user.user_id } });
+        await col("transaction_participants").updateOne({ transaction_id: tx.id, role: "buyer", user_id: "" }, { $set: { user_id: user.user_id, name: user.name, linked_at: nowIso() } });
         await notify([user.user_id], { title: `Transaksi ${tx.code} terhubung ke akun Anda`, tx });
       }
     },
@@ -339,6 +418,13 @@ function register(h) {
     if (b.commission_type !== undefined) out.commission_type = b.commission_type === "fixed" ? "fixed" : "percent";
     if (b.commission_value !== undefined) out.commission_value = Math.max(0, num(b.commission_value));
     if (b.booking_fee !== undefined) out.booking_fee = Math.max(0, num(b.booking_fee));
+    // Booking rules shown to buyers before they book.
+    if (b.booking_terms !== undefined) out.booking_terms = str(b.booking_terms).trim().slice(0, 3000);
+    if (b.booking_hold_hours !== undefined) {
+      const hrs = Math.round(num(b.booking_hold_hours));
+      if (hrs < 1 || hrs > 720) throw new HttpError(400, "Batas waktu konfirmasi booking 1 sampai 720 jam");
+      out.booking_hold_hours = hrs;
+    }
     if (b.open_to_agents !== undefined) out.open_to_agents = b.open_to_agents !== false;
     if (b.lat !== undefined) out.lat = num(b.lat);
     if (b.lng !== undefined) out.lng = num(b.lng);
@@ -526,7 +612,9 @@ function register(h) {
       if (dup) throw new HttpError(409, "Kode unit sudah dipakai");
     }
     set.updated_at = nowIso();
-    await col("property_units").updateOne({ id: unit.id }, { $set: set });
+    // Guard on the status we read: a booking that locked the unit meanwhile wins.
+    const upd = await col("property_units").updateOne({ id: unit.id, status: unit.status }, { $set: set });
+    if (!upd.matchedCount) throw new HttpError(409, "Status unit baru saja berubah (ada booking masuk). Muat ulang halaman.");
     await logUnit(ctx, unit, { price: set.price, status: set.status }, str(b.reason || b.history_note).slice(0, 300));
     await refreshProjectSummary(unit.project_id);
     const after = await col("property_units").findOne({ id: unit.id }, NO_ID);
@@ -679,6 +767,40 @@ function register(h) {
   // =========================================================================
   const LEAD_STATUS = ["new", "contacted", "survey", "negotiation", "booked", "lost"];
 
+  // Lead history lives in its own collections: lead_activities (every change) and
+  // lead_assignments (which agent handled the lead, and when). lead_sources is the catalog.
+  let leadSourcesReady = false;
+  async function leadSources() {
+    if (!leadSourcesReady) {
+      for (const [key, label] of LEAD_SOURCES) {
+        if (!(await col("lead_sources").findOne({ key }, NO_ID))) {
+          await col("lead_sources").insertOne({ id: "lsrc_" + key, key, label, active: true, created_at: nowIso() });
+        }
+      }
+      leadSourcesReady = true;
+    }
+    return col("lead_sources").find({ active: true }, NO_ID).toArray();
+  }
+  async function leadActivity(ctx, lead, kind, { from = "", to = "", note = "" } = {}) {
+    const a = (ctx && ctx.actor) || {};
+    await col("lead_activities").insertOne({
+      id: uuid(), lead_id: lead.id, project_id: lead.project_id, kind, from, to, note: str(note).slice(0, 1000),
+      actor_id: a.id || "", actor_name: a.name || a.email || "Sistem", actor_role: a.role || a.kind || "public", at: nowIso(),
+    });
+  }
+  async function leadAssign(ctx, lead, agentId, agentCode, reason) {
+    await col("lead_assignments").updateMany({ lead_id: lead.id, active: true }, { $set: { active: false, ended_at: nowIso() } });
+    if (!agentId) return;
+    const a = (ctx && ctx.actor) || {};
+    await col("lead_assignments").insertOne({
+      id: uuid(), lead_id: lead.id, project_id: lead.project_id, agent_id: agentId, agent_code: agentCode || "",
+      assigned_by: a.id || "", assigned_by_name: a.name || a.email || "Sistem", assigned_role: a.role || a.kind || "public",
+      reason: str(reason).slice(0, 300), active: true, at: nowIso(),
+    });
+  }
+
+  route("GET", "/api/lead-sources", async () => (await leadSources()).map(({ key, label }) => ({ key, label })));
+
   async function agentByCode(code) {
     if (!code) return null;
     const ag = await col("agents").findOne({ agent_code: str(code).toUpperCase() }, NO_ID);
@@ -720,7 +842,9 @@ function register(h) {
       consent_at: nowIso(), created_at: nowIso(), updated_at: nowIso(),
     };
     await col("leads").insertOne({ ...lead });
-    ctx.actor = ctx.actor || { kind: "public", email: data.email };
+    ctx.actor = ctx.actor || { kind: "public", email: data.email, name: data.name };
+    await leadActivity(ctx, lead, "created", { to: "new", note: ag ? `Masuk lewat referral ${ag.agent_code}` : "Formulir website" });
+    if (ag) await leadAssign(ctx, lead, ag.user_id, ag.agent_code, "Referral link agen");
     await audit(ctx, "lead.created", "leads", lead.id, null, lead);
     await notify([p.developer_id, lead.agent_id], {
       title: `Prospek baru: ${data.name}`, body: `Tertarik ${p.name}${ag ? ` lewat agen ${ag.agent_code}` : ""}.`,
@@ -742,13 +866,18 @@ function register(h) {
     const data = leadIn(b);
     const agentId = a.role === "agent" ? a.id : "";
     const ag = agentId ? await col("agents").findOne({ user_id: agentId }, NO_ID) : null;
+    // Where the prospect came from: walk-in, social media, event... (defaults to the creator's role).
+    const sources = (await leadSources()).map((s) => s.key);
+    const source = b.source && sources.includes(str(b.source)) && !["website", "referral"].includes(str(b.source)) ? str(b.source) : a.role === "agent" ? "agent" : "developer";
     const lead = {
       id: "lead_" + hex(6), project_id: p.id, project_name: p.name, developer_id: p.developer_id, unit_id: str(b.unit_id),
       agent_id: agentId, agent_code: ag ? ag.agent_code : "", buyer_id: "", ...data,
-      source: a.role === "agent" ? "agent" : "developer", status: "new", history: [], created_by: a.id,
+      source, status: "new", history: [], created_by: a.id,
       created_at: nowIso(), updated_at: nowIso(),
     };
     await col("leads").insertOne({ ...lead });
+    await leadActivity(ctx, lead, "created", { to: "new", note: `Didaftarkan ${a.role === "agent" ? "agen" : "developer"}` });
+    if (agentId) await leadAssign(ctx, lead, agentId, lead.agent_code, "Agen mendaftarkan prospek sendiri");
     await audit(ctx, "lead.created", "leads", lead.id, null, lead);
     if (a.role === "agent") {
       await notify([p.developer_id], { title: `Agen mendaftarkan prospek: ${data.name}`, body: p.name, link: "/dashboard?menu=prospek" });
@@ -784,6 +913,10 @@ function register(h) {
     }
     // Developer/admin assign an agent (Agent Assignment stage).
     if (b.agent_code !== undefined && (isAdmin(a) || a.role === "developer")) {
+      // Once booked, the agent is locked in the transaction's attribution.
+      if (lead.transaction_id && str(b.agent_code).toUpperCase() !== str(lead.agent_code).toUpperCase()) {
+        throw new HttpError(409, "Prospek ini sudah dibooking. Agen hanya bisa diubah lewat pengajuan sengketa atribusi di ruang transaksi.");
+      }
       if (b.agent_code === "") {
         set.agent_id = "";
         set.agent_code = "";
@@ -798,11 +931,30 @@ function register(h) {
     const entry = { at: nowIso(), by: a.name || a.email, role: a.role || "admin", status: set.status || lead.status, note };
     set.updated_at = nowIso();
     await col("leads").updateOne({ id: lead.id }, { $set: { ...set, history: [...(lead.history || []), entry] } });
+    if (set.status && set.status !== lead.status) await leadActivity(ctx, lead, "status", { from: lead.status, to: set.status, note });
+    else if (note) await leadActivity(ctx, lead, "note", { note });
+    if (set.agent_id !== undefined && set.agent_id !== lead.agent_id) {
+      await leadAssign(ctx, lead, set.agent_id, set.agent_code, note || "Ditunjuk developer");
+      await leadActivity(ctx, lead, "assigned", { from: lead.agent_code || "", to: set.agent_code || "", note });
+    }
     await audit(ctx, "lead.updated", "leads", lead.id, { status: lead.status, agent_id: lead.agent_id }, { ...set, note });
     if (set.agent_id && set.agent_id !== lead.agent_id) {
       await notify([set.agent_id], { title: `Anda ditunjuk menangani ${lead.name}`, body: lead.project_name, link: "/dashboard?menu=prospek" });
     }
     return { ok: true };
+  });
+
+  // One lead with its full activity and assignment history.
+  route("GET", "/api/leads/:id", async (ctx) => {
+    const a = await actor(ctx);
+    const lead = await col("leads").findOne({ id: ctx.params.id }, NO_ID);
+    if (!lead) throw new HttpError(404, "Prospek tidak ditemukan");
+    const mine = isAdmin(a) || (a.role === "developer" && lead.developer_id === a.id) || (a.role === "agent" && lead.agent_id === a.id);
+    if (!mine) throw new HttpError(403, "Ini bukan prospek Anda");
+    const activities = await col("lead_activities").find({ lead_id: lead.id }, NO_ID).sort({ at: 1 }).toArray();
+    const assignments = await col("lead_assignments").find({ lead_id: lead.id }, NO_ID).sort({ at: 1 }).toArray();
+    const src = (await leadSources()).find((s) => s.key === lead.source);
+    return { ...lead, source_label: src ? src.label : lead.source, activities, assignments };
   });
 
   // =========================================================================
@@ -831,15 +983,152 @@ function register(h) {
     return { a, tx, role };
   }
 
-  async function addEvent(ctx, tx, { kind = "stage", from = "", to = "", note = "", field = "", doc_ids = [] }) {
-    const a = ctx.actor || {};
+  // Timeline entry. Append-only: there is no API that edits or deletes events.
+  // Fields follow the spec: actor, action, timestamp, previous/new status, description,
+  // evidence, related document and source.
+  const EVENT_ACTION = {
+    stage: "stage_changed", status: "sub_status_changed", cancel: "cancelled", payment: "payment", document: "document",
+    appointment: "appointment", tx_status: "status_changed", booking: "booking", attribution: "attribution_changed",
+    dispute: "dispute", task: "task", note: "note",
+  };
+  async function addEvent(ctx, tx, { kind = "stage", from = "", to = "", note = "", field = "", doc_ids = [], evidence = [], source = "" }) {
+    const a = (ctx && ctx.actor) || {};
     const ev = {
-      id: uuid(), transaction_id: tx.id, kind, from, to, field, note: str(note).slice(0, 2000), doc_ids,
+      id: uuid(), transaction_id: tx.id, kind, action: EVENT_ACTION[kind] || kind, from, to, field,
+      previous_status: from, new_status: to, note: str(note).slice(0, 2000), description: str(note).slice(0, 2000), doc_ids,
+      related_document: doc_ids[0] || "", evidence: (evidence || []).slice(0, 10),
+      source: source || (a.kind === "admin" ? "admin_dashboard" : a.kind === "system" ? "system" : a.id ? "web_app" : "system"),
       actor_id: a.id || "", actor_name: a.name || a.email || "Sistem", actor_role: a.role || a.kind || "", at: new Date(),
     };
     await col("transaction_events").insertOne({ ...ev });
     return ev;
   }
+
+  // --- configurable workflows (transaction_statuses) ---------------------------
+  // Reference rows (stages and alternative statuses) plus one editable workflow row per purchase method.
+  let workflowCache = null;
+  async function workflows() {
+    if (workflowCache) return workflowCache;
+    const tbl = col("transaction_statuses");
+    if (!(await tbl.findOne({ kind: "stage", key: "completed" }, NO_ID))) {
+      for (const [i, [key, label, owner]] of STAGES.entries()) {
+        if (!(await tbl.findOne({ kind: "stage", key }, NO_ID))) await tbl.insertOne({ id: "st_" + key, kind: "stage", key, label, owner, order: i + 1, required: REQUIRED_STAGES.includes(key) });
+      }
+      for (const [key, label] of Object.entries(TX_STATUS)) {
+        if (!(await tbl.findOne({ kind: "status", key }, NO_ID))) await tbl.insertOne({ id: "ss_" + key, kind: "status", key, label, closed: CLOSED_STATUS.includes(key) });
+      }
+    }
+    const out = {};
+    for (const [type, def] of Object.entries(TX_TYPES)) {
+      let row = await tbl.findOne({ kind: "workflow", key: type }, NO_ID);
+      if (!row) {
+        row = { id: "wf_" + type, kind: "workflow", key: type, label: def.label, skip: def.skip, enabled: true, updated_at: nowIso(), updated_by: "Sistem" };
+        await tbl.insertOne({ ...row });
+      }
+      out[type] = { label: row.label || def.label, skip: (row.skip || []).filter((k) => STAGE_KEYS.includes(k) && !REQUIRED_STAGES.includes(k)), enabled: row.enabled !== false, updated_at: row.updated_at, updated_by: row.updated_by };
+    }
+    workflowCache = out;
+    return out;
+  }
+  async function flowOf(type) {
+    const wf = (await workflows())[type] || (await workflows()).kpr;
+    return STAGE_KEYS.filter((k) => !wf.skip.includes(k));
+  }
+
+  // --- tasks -----------------------------------------------------------------------
+  const roleUser = (tx, role) => ({ buyer: tx.buyer_id, agent: tx.agent_id, developer: tx.developer_id }[role] || "");
+  async function openStageTasks(ctx, tx, stage) {
+    for (const t of TASK_TEMPLATES[stage] || []) {
+      if (t.role === "agent" && !tx.agent_id) continue;
+      if (await col("transaction_tasks").findOne({ transaction_id: tx.id, auto_key: t.key }, NO_ID)) continue;
+      const due = t.until === "expires" && tx.booking_expires_at ? tx.booking_expires_at : new Date(Date.now() + (t.days || 3) * 86400000).toISOString();
+      await col("transaction_tasks").insertOne({
+        id: "tsk_" + hex(6), transaction_id: tx.id, title: t.title, description: "", stage, auto_key: t.key, auto: true,
+        responsible_role: t.role, responsible_id: roleUser(tx, t.role), due_at: due, status: "open", evidence: [],
+        completed_at: null, completed_by: "", created_by: "Sistem", created_at: nowIso(), updated_at: nowIso(),
+      });
+    }
+  }
+  // Leaving a stage closes the automatic tasks it opened (the stage change is the evidence).
+  async function closeStageTasks(ctx, tx, stage, how = "done", note = "") {
+    const a = (ctx && ctx.actor) || {};
+    const list = await col("transaction_tasks").find({ transaction_id: tx.id, stage, auto: true, status: "open" }, NO_ID).toArray();
+    for (const t of list) {
+      await col("transaction_tasks").updateOne({ id: t.id, status: "open" }, {
+        $set: {
+          status: how, completed_at: nowIso(), completed_by: a.name || a.email || "Sistem", updated_at: nowIso(),
+          evidence: [...(t.evidence || []), { note: note || (how === "done" ? "Selesai otomatis: tahap transaksi berlanjut" : "Ditutup otomatis"), at: nowIso(), by: a.name || "Sistem" }],
+        },
+      });
+    }
+  }
+  async function closeAllTasks(ctx, tx, note) {
+    await col("transaction_tasks").updateMany({ transaction_id: tx.id, status: "open" }, { $set: { status: "cancelled", completed_at: nowIso(), updated_at: nowIso(), cancel_note: str(note).slice(0, 300) } });
+  }
+
+  // --- participants ----------------------------------------------------------------
+  async function addParticipant(txId, role, user_id, name, extra = {}) {
+    await col("transaction_participants").insertOne({ id: uuid(), transaction_id: txId, role, user_id: user_id || "", name: name || "", active: true, joined_at: nowIso(), ...extra });
+  }
+
+  // --- releasing a booking (rejected, expired) -----------------------------------
+  // Everything that must change together runs atomically; the unit is only released
+  // when it is still locked by this very transaction.
+  async function releaseBooking(ctx, tx, { status, reason, bookingFrom = ["requested"] }) {
+    const now = nowIso();
+    const done = await runAtomic(async (session) => {
+      if (tx.booking_id) {
+        let hit = { matchedCount: 0 };
+        for (const from of bookingFrom) {
+          hit = await col("bookings").updateOne({ id: tx.booking_id, status: from }, { $set: { status, closed_at: now, close_reason: reason, active_lock: false, updated_at: now } }, S(session));
+          if (hit.matchedCount) break;
+        }
+        if (!hit.matchedCount) return false;
+      }
+      const t = await col("transactions").updateOne({ id: tx.id, status: tx.status }, { $set: { status, [`${status}_at`]: now, close_reason: reason, updated_at: now } }, S(session));
+      if (!t.matchedCount) throw new HttpError(409, "Status transaksi baru saja berubah. Muat ulang halaman.");
+      await col("property_units").updateOne({ id: tx.unit_id, transaction_id: tx.id }, { $set: { status: "available", transaction_id: "", updated_at: now } }, S(session));
+      if (tx.lead_id) await col("leads").updateOne({ id: tx.lead_id, transaction_id: tx.id }, { $set: { status: "negotiation", transaction_id: "", updated_at: now } }, S(session));
+      return true;
+    });
+    if (!done) return false;
+    const unit = await col("property_units").findOne({ id: tx.unit_id }, NO_ID);
+    if (unit) await logUnit(ctx, { ...unit, status: tx.stage === "booking_request" ? "reserved" : "booked" }, { status: "available" }, `${TX_STATUS[status]}: ${tx.code}`, tx.id);
+    await refreshProjectSummary(tx.project_id);
+    await col("commissions").updateOne({ transaction_id: tx.id, status: { $ne: "paid" } }, { $set: { status: "cancelled", updated_at: now } });
+    await closeAllTasks(ctx, tx, reason);
+    if (tx.lead_id) {
+      const lead = await col("leads").findOne({ id: tx.lead_id }, NO_ID);
+      if (lead) await leadActivity(ctx, lead, "booking_" + status, { from: "booked", to: "negotiation", note: `${tx.code}: ${reason}` });
+    }
+    await addEvent(ctx, tx, { kind: "tx_status", field: "status", from: tx.status, to: status, note: reason });
+    await audit(ctx, `transaction.${status}`, "transactions", tx.id, { status: tx.status, stage: tx.stage }, { status, reason });
+    await notify(txParties(tx).filter((x) => x !== ((ctx && ctx.actor) || {}).id), {
+      title: `${tx.code} ${TX_STATUS[status].toLowerCase()}`, body: `${reason} Unit ${tx.unit_code} kembali tersedia.`, tx, kind: "warning",
+    });
+    return true;
+  }
+
+  // Bookings not confirmed in time free their unit. Runs every few minutes and before reads.
+  let lastSweep = 0;
+  async function expireStale(force = false) {
+    if (!force && Date.now() - lastSweep < 20000) return 0;
+    lastSweep = Date.now();
+    const due = await col("bookings").find({ status: "requested", on_hold: { $ne: true }, expires_at: { $lt: nowIso() } }, NO_ID).limit(200).toArray();
+    let n = 0;
+    for (const bk of due) {
+      const tx = await col("transactions").findOne({ id: bk.transaction_id }, NO_ID);
+      if (!tx || tx.status !== "active" || tx.stage !== "booking_request") continue;
+      try {
+        if (await releaseBooking(systemCtx(), tx, { status: "expired", reason: "Developer belum mengonfirmasi booking sampai batas waktu." })) n++;
+      } catch (e) {
+        if (!(e instanceof HttpError)) console.error("[expire]", e.message);
+      }
+    }
+    return n;
+  }
+  const sweepTimer = setInterval(() => expireStale(true).catch((e) => console.error("[expire]", e.message)), 5 * 60 * 1000);
+  if (sweepTimer.unref) sweepTimer.unref();
 
   async function recalcPayments(tx) {
     const pays = await col("payments").find({ transaction_id: tx.id }, NO_ID).toArray();
@@ -855,12 +1144,46 @@ function register(h) {
     return set;
   }
 
+  // What a buyer sees before booking a unit: price, fee, terms, methods, hold time.
+  async function bookingQuote(unitId) {
+    const unit = await col("property_units").findOne({ id: str(unitId), is_deleted: { $ne: true } }, NO_ID);
+    if (!unit) throw new HttpError(404, "Unit tidak ditemukan");
+    const p = await col("projects").findOne({ id: unit.project_id, ...publicProjectQuery }, NO_ID);
+    if (!p) throw new HttpError(404, "Proyek tidak ditemukan");
+    const wf = await workflows();
+    const methods = (p.payment_methods && p.payment_methods.length ? p.payment_methods : Object.keys(TX_TYPES)).filter((m) => wf[m] && wf[m].enabled);
+    const flows = {};
+    for (const m of methods) flows[m] = (await flowOf(m)).map((k) => ({ key: k, label: stageLabel(k, m) }));
+    const hold = p.booking_hold_hours || DEFAULT_HOLD_HOURS;
+    return {
+      unit: publicUnit(unit), available: unit.status === "available",
+      project: { id: p.id, name: p.name, location: p.location, city: p.city, developer_name: p.developer_name, legal: p.legal || "", image: (p.images || [])[0] || "" },
+      price: unit.price, price_label: formatPrice(unit.price), booking_fee: num(p.booking_fee), booking_fee_label: num(p.booking_fee) ? formatPrice(num(p.booking_fee)) : "",
+      hold_hours: hold, terms: p.booking_terms || "",
+      standard_terms: [
+        `Unit dikunci untuk Anda selama ${hold} jam sambil menunggu konfirmasi developer.`,
+        "Jika developer tidak mengonfirmasi dalam batas waktu itu, booking kedaluwarsa dan unit kembali tersedia.",
+        "Harga dan spesifikasi unit dicatat saat booking dan tidak berubah untuk transaksi ini.",
+        "Huniaja tidak menerima atau menyimpan dana. Pembayaran ditransfer langsung ke rekening developer.",
+      ],
+      methods: methods.map((m) => ({ key: m, label: wf[m].label, flow: flows[m] })),
+    };
+  }
+
+  route("GET", "/api/units/:id/booking-quote", async (ctx) => {
+    await expireStale();
+    return bookingQuote(ctx.params.id);
+  });
+
   // Create a booking. Buyers book for themselves; agents/developers book for a buyer.
+  // One request locks the unit, writes the booking, its item and the central transaction
+  // record together, with snapshots of the price, specification and agent attribution.
   route("POST", "/api/tx", async (ctx) => {
     const a = await actor(ctx);
     if (isAdmin(a)) throw new HttpError(403, "Booking dibuat oleh pembeli, agen, atau developer");
     if (a.role !== "buyer" && a.status !== "active") throw new HttpError(403, "Akun Anda belum diverifikasi");
     limiter.hit("tx:" + a.id, 20, 3600 * 1000);
+    await expireStale();
     const b = await readJson(ctx.req);
     const unit = await col("property_units").findOne({ id: str(b.unit_id), is_deleted: { $ne: true } }, NO_ID);
     if (!unit) throw new HttpError(404, "Unit tidak ditemukan");
@@ -868,9 +1191,11 @@ function register(h) {
     if (!p || p.verification !== "verified" || p.status !== "published") throw new HttpError(409, "Proyek ini belum dibuka untuk booking");
     if (a.role === "developer" && p.developer_id !== a.id) throw new HttpError(403, "Ini bukan proyek Anda");
     if (a.role === "agent" && p.open_to_agents === false) throw new HttpError(403, "Proyek ini tidak dibuka untuk agen");
+    const wf = await workflows();
     const type = Object.keys(TX_TYPES).includes(b.type) ? b.type : "kpr";
+    if (!wf[type].enabled) throw new HttpError(400, `Metode ${wf[type].label} sedang tidak dipakai`);
     if (p.payment_methods && p.payment_methods.length && !p.payment_methods.includes(type)) {
-      throw new HttpError(400, `Proyek ini tidak menerima pembayaran ${TX_TYPES[type].label}`);
+      throw new HttpError(400, `Proyek ini tidak menerima pembayaran ${wf[type].label}`);
     }
 
     // Who is the buyer?
@@ -894,8 +1219,12 @@ function register(h) {
       if (bu) buyerId = bu.user_id;
     }
 
-    // Agent: the caller, the lead's agent, or a referral code.
+    // Agent attribution: the caller, the lead's agent, or a referral code. Recorded once.
     let agentId = a.role === "agent" ? a.id : "";
+    let source = agentId ? "agent_booking" : "";
+    let sourceRef = "";
+    let referredAt = "";
+    const evidence = [];
     let lead = null;
     if (b.lead_id && a.role !== "buyer") {
       lead = await col("leads").findOne({ id: str(b.lead_id) }, NO_ID);
@@ -903,57 +1232,144 @@ function register(h) {
       if (lead.project_id !== p.id) throw new HttpError(400, "Prospek ini untuk proyek lain");
       if (lead.transaction_id) throw new HttpError(409, "Prospek ini sudah punya booking");
       if (!agentId && lead.agent_id) agentId = lead.agent_id;
+      if (lead.agent_id && lead.agent_id === agentId) {
+        source = lead.source === "referral" ? "lead_referral" : lead.source === "agent" ? "lead_agent" : "lead_assignment";
+        sourceRef = lead.id;
+        referredAt = lead.created_at;
+        evidence.push({ type: "lead", ref: lead.id, note: `Prospek ${lead.name} tercatat ${lead.created_at.slice(0, 10)} (${lead.source})` });
+      }
     }
     if (!agentId && b.ref) {
       const ag = await agentByCode(b.ref);
-      if (ag) agentId = ag.user_id;
+      if (ag) {
+        agentId = ag.user_id;
+        source = "referral_link";
+        sourceRef = ag.agent_code;
+        evidence.push({ type: "referral_code", ref: ag.agent_code, note: "Pembeli datang lewat tautan/kode referral agen" });
+      }
     }
+    if (agentId && source === "agent_booking") evidence.push({ type: "agent_booking", ref: a.id, note: "Booking dibuat langsung dari akun agen" });
+    const agentDoc = agentId ? await col("agents").findOne({ user_id: agentId }, NO_ID) : null;
 
-    // Lock the unit atomically: only one booking can win.
-    const lock = await col("property_units").updateOne(
-      { id: unit.id, status: "available", is_deleted: { $ne: true } },
-      { $set: { status: "reserved", updated_at: nowIso() } }
-    );
-    if (!lock.matchedCount) throw new HttpError(409, "Unit ini baru saja dipesan orang lain. Pilih unit lain.");
+    const now = nowIso();
+    const hold = p.booking_hold_hours || DEFAULT_HOLD_HOURS;
+    const expiresAt = new Date(Date.now() + hold * 3600 * 1000).toISOString();
+    const priceSnapshot = { price: unit.price, price_label: formatPrice(unit.price), booking_fee: num(p.booking_fee), currency: "IDR", captured_at: now };
+    const unitSnapshot = { ...publicUnit(unit), specification: unit.specification || "", project_name: p.name, location: p.location || "", legal: p.legal || "", captured_at: now };
+    const attribution = agentId ? {
+      agent_id: agentId, agent_code: agentDoc ? agentDoc.agent_code : "", buyer_id: buyerId, buyer_email: buyerEmail,
+      property_id: p.id, project_id: p.id, unit_id: unit.id, referred_at: referredAt || now, source, source_label: ATTRIBUTION_SOURCES[source] || source,
+      source_ref: sourceRef, evidence, recorded_at: now, recorded_by: a.id, locked: true, version: 1,
+    } : null;
 
-    const value = unit.price;
+    const flow = await flowOf(type);
+    const bookingId = "bk_" + hex(8);
     const tx = {
-      id: "tx_" + hex(8), code: newTxCode(), type, type_label: TX_TYPES[type].label,
+      id: "tx_" + hex(8), code: newTxCode(), type, type_label: wf[type].label,
       project_id: p.id, project_name: p.name, property_id: p.id, unit_id: unit.id, unit_code: unit.code,
       developer_id: p.developer_id, developer_name: p.developer_name, agent_id: agentId, lead_id: lead ? lead.id : "",
       buyer_id: buyerId, buyer_name: buyerName, buyer_email: buyerEmail, buyer_phone: buyerPhone,
-      value, value_label: formatPrice(value), booking_date: nowIso(), flow: flowFor(type), stage: "booking_request", status: "active",
-      payment_status: "unpaid", paid_amount: 0, billed_amount: 0, outstanding: value,
+      value: unit.price, value_label: formatPrice(unit.price), booking_date: now, flow, stage: "booking_request", status: "active",
+      payment_method: type, booking_id: bookingId, booking_code: "", booking_expires_at: expiresAt,
+      price_snapshot: priceSnapshot, unit_snapshot: unitSnapshot, attribution, attribution_history: [],
+      agreed_price: 0, agreed_at: "",
+      payment_status: "unpaid", paid_amount: 0, billed_amount: 0, outstanding: unit.price,
       financing_status: type === "kpr" ? "not_started" : "cash", legal_status: "not_started",
-      contract_status: "none", handover_status: "not_ready", created_by: a.id, created_at: nowIso(), updated_at: nowIso(),
+      contract_status: "none", handover_status: "not_ready", created_by: a.id, created_at: now, updated_at: now,
     };
+    const booking = {
+      id: bookingId, code: "BK-" + now.slice(0, 7).replace("-", "") + "-" + hex(3).toUpperCase(), transaction_id: tx.id, transaction_code: tx.code,
+      unit_id: unit.id, unit_code: unit.code, project_id: p.id, project_name: p.name, developer_id: p.developer_id,
+      buyer_id: buyerId, buyer_name: buyerName, buyer_email: buyerEmail, agent_id: agentId, lead_id: tx.lead_id,
+      payment_method: type, status: "requested", active_lock: true, requested_at: now, expires_at: expiresAt, hold_hours: hold,
+      terms_accepted: b.accept_terms === true, terms_accepted_at: b.accept_terms === true ? now : "",
+      terms_snapshot: { terms: p.booking_terms || "", hold_hours: hold, booking_fee: num(p.booking_fee) },
+      price_snapshot: priceSnapshot, attribution, note: str(b.note).slice(0, 1000), created_by: a.id, created_at: now, updated_at: now,
+    };
+    tx.booking_code = booking.code;
+
+    // Lock the unit atomically: only one booking can win. A partial unique index on
+    // bookings(unit_id) where active_lock is true backs this up at database level.
     try {
-      await col("transactions").insertOne({ ...tx });
+      await runAtomic(async (session) => {
+        const lock = await col("property_units").updateOne(
+          { id: unit.id, status: "available", is_deleted: { $ne: true } },
+          { $set: { status: "reserved", transaction_id: tx.id, updated_at: now } }, S(session)
+        );
+        if (!lock.matchedCount) throw new HttpError(409, "Unit ini baru saja dipesan orang lain. Pilih unit lain.");
+        await col("bookings").insertOne({ ...booking }, S(session));
+        await col("booking_items").insertOne({ id: uuid(), booking_id: booking.id, unit_id: unit.id, unit_code: unit.code, project_id: p.id, price: unit.price, unit_snapshot: unitSnapshot, created_at: now }, S(session));
+        await col("transactions").insertOne({ ...tx }, S(session));
+        if (lead) {
+          const l = await col("leads").updateOne({ id: lead.id, transaction_id: { $in: ["", null] } }, { $set: { status: "booked", transaction_id: tx.id, updated_at: now } }, S(session));
+          if (!l.matchedCount) throw new HttpError(409, "Prospek ini sudah punya booking");
+        }
+      });
     } catch (e) {
-      // Release the unit if the record could not be written.
-      await col("property_units").updateOne({ id: unit.id }, { $set: { status: "available" } });
+      // With a database transaction nothing was written; without one, undo the partial writes.
+      await cleanupFailedBooking(unit.id, tx.id, booking.id);
+      if (isDupKey(e)) throw new HttpError(409, "Unit ini baru saja dipesan orang lain. Pilih unit lain.");
       throw e;
     }
-    await col("property_units").updateOne({ id: unit.id }, { $set: { transaction_id: tx.id } });
     await logUnit(ctx, { ...unit, status: "available" }, { status: "reserved" }, `Booking ${tx.code}`, tx.id);
     await refreshProjectSummary(p.id);
-    if (lead) await col("leads").updateOne({ id: lead.id }, { $set: { status: "booked", transaction_id: tx.id, updated_at: nowIso() } });
+    if (lead) await leadActivity(ctx, lead, "booked", { from: lead.status, to: "booked", note: `Booking ${booking.code} / ${tx.code}` });
+
+    await addParticipant(tx.id, "developer", p.developer_id, p.developer_name);
+    await addParticipant(tx.id, "buyer", buyerId, buyerName, { email: buyerEmail });
+    if (agentId) await addParticipant(tx.id, "agent", agentId, (await userNames([agentId])).get(agentId)?.name || "", { agent_code: attribution.agent_code });
 
     // Earlier stages happened before the booking; record them as passed.
     for (const st of ["inquiry", "prospect", "agent_assignment", "unit_selection"]) {
       if (st === "agent_assignment" && !agentId) continue;
+      if (!flow.includes(st)) continue;
       await addEvent(ctx, tx, { from: "", to: st, note: "Tercatat otomatis saat booking dibuat" });
     }
-    await addEvent(ctx, tx, { from: "unit_selection", to: "booking_request", note: str(b.note).slice(0, 1000) || `Booking unit ${unit.code}` });
+    await addEvent(ctx, tx, { from: "unit_selection", to: "booking_request", note: str(b.note).slice(0, 1000) || `Booking ${booking.code} unit ${unit.code}, berlaku sampai ${new Date(expiresAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}` });
+    if (attribution) {
+      await addEvent(ctx, tx, { kind: "attribution", from: "", to: attribution.agent_code, note: `Atribusi agen ${attribution.agent_code} dicatat: ${attribution.source_label}`, evidence });
+    }
+    await openStageTasks(ctx, tx, "booking_request");
     await audit(ctx, "transaction.created", "transactions", tx.id, null, tx);
+    await audit(ctx, "booking.created", "bookings", booking.id, null, booking);
     await notify(txParties(tx).filter((x) => x !== a.id), {
-      title: `Booking baru ${tx.code}`, body: `${buyerName} memesan unit ${unit.code} di ${p.name}.`, tx, kind: "action",
+      title: `Booking baru ${tx.code}`, body: `${buyerName} memesan unit ${unit.code} di ${p.name}. Konfirmasi sebelum ${new Date(expiresAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.`, tx, kind: "action",
     });
-    return tx;
+    return { ...tx, booking: { id: booking.id, code: booking.code, status: booking.status, expires_at: expiresAt } };
+  });
+
+  // Undo whatever part of a failed booking was written (guarded so another booking's lock is never touched).
+  async function cleanupFailedBooking(unitId, txId, bookingId) {
+    await col("transactions").deleteOne({ id: txId });
+    await col("booking_items").deleteMany({ booking_id: bookingId });
+    await col("bookings").deleteOne({ id: bookingId });
+    await col("property_units").updateOne({ id: unitId, transaction_id: txId }, { $set: { status: "available", transaction_id: "" } });
+  }
+
+  route("GET", "/api/bookings", async (ctx) => {
+    const a = await actor(ctx);
+    await expireStale();
+    let query;
+    if (isAdmin(a)) query = {};
+    else if (a.role === "buyer") query = { buyer_id: a.id };
+    else if (a.role === "agent") query = { agent_id: a.id };
+    else query = { developer_id: a.id };
+    if (ctx.query.get("status")) query.status = ctx.query.get("status");
+    const list = await col("bookings").find(query, NO_ID).sort({ created_at: -1 }).limit(1000).toArray();
+    return list.map((bk) => ({ ...bk, status_label: BOOKING_STATUS[bk.status] || bk.status, buyer_email: a.role === "agent" && bk.created_by !== a.id ? "" : bk.buyer_email }));
+  });
+
+  route("GET", "/api/bookings/:id", async (ctx) => {
+    const bk = await col("bookings").findOne({ id: ctx.params.id }, NO_ID);
+    if (!bk) throw new HttpError(404, "Booking tidak ditemukan");
+    const { a } = await loadTx(ctx, bk.transaction_id);
+    const items = await col("booking_items").find({ booking_id: bk.id }, NO_ID).toArray();
+    return { ...bk, status_label: BOOKING_STATUS[bk.status] || bk.status, items, buyer_email: a.role === "agent" && bk.created_by !== a.id ? "" : bk.buyer_email };
   });
 
   route("GET", "/api/tx", async (ctx) => {
     const a = await actor(ctx);
+    await expireStale();
     let query;
     if (isAdmin(a)) query = {};
     else if (a.role === "buyer") query = { buyer_id: a.id };
@@ -965,13 +1381,14 @@ function register(h) {
     if (q) query.$or = [{ code: iregex(q) }, { buyer_name: iregex(q) }, { project_name: iregex(q) }, { unit_code: iregex(q) }];
     const list = await col("transactions").find(query, NO_ID).sort({ updated_at: -1 }).limit(1000).toArray();
     return list.map((t) => ({
-      ...t, stage_label: stageLabel(t.stage, t.type), progress: Math.round(((t.flow.indexOf(t.stage) + 1) / t.flow.length) * 100),
+      ...t, stage_label: stageLabel(t.stage, t.type), status_label: TX_STATUS[t.status] || t.status, progress: Math.round(((t.flow.indexOf(t.stage) + 1) / t.flow.length) * 100),
       // Agents see who the buyer is, but not contact details beyond what they registered.
       buyer_email: a.role === "agent" && t.created_by !== a.id ? "" : t.buyer_email,
     }));
   });
 
   route("GET", "/api/tx/:id", async (ctx) => {
+    await expireStale();
     const { a, tx, role } = await loadTx(ctx, ctx.params.id);
     const names = await userNames([tx.buyer_id, tx.agent_id, tx.developer_id]);
     const person = (id, fallback = {}) => {
@@ -988,6 +1405,16 @@ function register(h) {
     if (role === "agent") documents = documents.filter((d) => !(DOC_CATEGORIES[d.category] || {}).personal);
     const appointments = await col("appointments").find({ transaction_id: tx.id }, NO_ID).sort({ at: 1 }).toArray();
     const commission = role === "buyer" ? null : await col("commissions").findOne({ transaction_id: tx.id }, NO_ID);
+    const booking = tx.booking_id ? await col("bookings").findOne({ id: tx.booking_id }, NO_ID) : null;
+    const participants = await col("transaction_participants").find({ transaction_id: tx.id }, NO_ID).sort({ joined_at: 1 }).toArray();
+    let tasks = await col("transaction_tasks").find({ transaction_id: tx.id }, NO_ID).sort({ created_at: 1 }).toArray();
+    // Buyers and agents see the tasks that are theirs plus the shared checklist, not internal developer work notes.
+    if (role === "buyer" || role === "agent") tasks = tasks.filter((t) => t.responsible_role === role || t.visibility !== "internal");
+    const notes = (await col("transaction_notes").find({ transaction_id: tx.id }, NO_ID).sort({ at: 1 }).toArray()).filter((n) => noteVisible(n, role, a));
+    const disputes = (await col("transaction_disputes").find({ transaction_id: tx.id }, NO_ID).sort({ created_at: 1 }).toArray())
+      // Attribution disputes concern the agents and the developer; other disputes are shown to every party.
+      .filter((d) => role === "admin" || role === "developer" || d.opened_by === a.id || (d.kind === "attribution" ? role === "agent" : true));
+    const closed = CLOSED_STATUS.includes(tx.status) && tx.status !== "completed";
 
     const flow = tx.flow.map((k) => {
       const ev = [...events].reverse().find((e) => e.kind === "stage" && e.to === k);
@@ -995,7 +1422,7 @@ function register(h) {
       const cur = tx.flow.indexOf(tx.stage);
       return {
         key: k, label: stageLabel(k, tx.type), owner: STAGE[k].owner,
-        state: tx.status === "cancelled" && idx >= cur ? "cancelled" : idx < cur || tx.stage === "completed" ? "done" : idx === cur ? "current" : "todo",
+        state: closed && idx >= cur ? "cancelled" : idx < cur || tx.stage === "completed" ? "done" : idx === cur ? "current" : "todo",
         at: ev ? ev.at : null, by: ev ? ev.actor_name : "", note: ev ? ev.note : "",
       };
     });
@@ -1018,17 +1445,53 @@ function register(h) {
       appointments,
       commission,
       sub_labels: SUB_LABEL,
+      status_label: TX_STATUS[tx.status] || tx.status,
+      booking: booking ? { ...booking, status_label: BOOKING_STATUS[booking.status] || booking.status, buyer_email: role === "agent" && booking.created_by !== a.id ? "" : booking.buyer_email,
+        attribution: undefined } : null,
+      // The buyer sees which agent is credited, not the evidence trail behind it.
+      attribution: tx.attribution ? (role === "buyer" ? { agent_code: tx.attribution.agent_code, source_label: tx.attribution.source_label, recorded_at: tx.attribution.recorded_at }
+        : { ...tx.attribution, history: tx.attribution_history || [] }) : null,
+      attribution_history: role === "buyer" ? [] : tx.attribution_history || [],
+      participants: participants.map((p) => ({ ...p, role_label: ROLE_NAME[p.role] || p.role, email: role === "agent" && p.role === "buyer" && tx.created_by !== a.id ? "" : p.email })),
+      tasks: tasks.map((t) => ({ ...t, status_label: TASK_STATUS[t.status] || t.status, responsible_label: ROLE_NAME[t.responsible_role] || t.responsible_role,
+        overdue: t.status === "open" && t.due_at && t.due_at < nowIso() })),
+      notes,
+      disputes: disputes.map((d) => ({ ...d, kind_label: DISPUTE_KINDS[d.kind] || d.kind, status_label: DISPUTE_STATUS[d.status] || d.status })),
+      // One place for each room section, so every party reads the same summary.
+      sections: {
+        financing: { status: tx.financing_status, label: SUB_LABEL[tx.financing_status] || tx.financing_status, bank: tx.financing_bank || "", applies: tx.type === "kpr" },
+        legal: { status: tx.legal_status, label: SUB_LABEL[tx.legal_status] || tx.legal_status, contract: tx.contract_status, contract_label: SUB_LABEL[tx.contract_status] || tx.contract_status },
+        akad: appointments.filter((x) => x.kind === "akad").slice(-1)[0] || null,
+        handover: { status: tx.handover_status, label: SUB_LABEL[tx.handover_status] || tx.handover_status },
+        payment: { status: tx.payment_status, paid: tx.paid_amount || 0, billed: tx.billed_amount || 0, outstanding: tx.outstanding || 0, agreed_price: tx.agreed_price || tx.value },
+      },
       can: permissions(role, tx),
     };
   });
 
+  // Who may read a note: everyone in the room, staff only (developer + admin), or the author alone.
+  function noteVisible(n, role, a) {
+    if (n.visibility === "private") return n.author_id === a.id;
+    if (n.visibility === "internal") return role === "admin" || role === "developer";
+    return true;
+  }
+
   function permissions(role, tx) {
     const staff = role === "admin" || role === "developer";
     const open = tx.status === "active";
+    const live = !CLOSED_STATUS.includes(tx.status);
     return {
       advance: open && staff && tx.stage !== "completed",
       set_status: open && staff,
-      cancel: open && staff,
+      cancel: live && staff && tx.status !== "disputed",
+      reject: open && staff && tx.stage === "booking_request",
+      hold: open && staff,
+      resume: tx.status === "on_hold" && staff,
+      dispute: live && !!role,
+      resolve_dispute: role === "admin",
+      add_task: live && staff,
+      add_note: live && !!role,
+      note_visibility: role === "admin" || role === "developer" ? ["all", "internal", "private"] : ["all", "private"],
       bill: open && staff,
       pay: open && (role === "buyer" || role === "admin"),
       verify_payment: staff,
@@ -1054,8 +1517,21 @@ function register(h) {
       set.status = "completed";
       set.completed_at = nowIso();
     }
-    await col("transactions").updateOne({ id: tx.id }, { $set: set });
+    const confirming = tx.stage === "booking_request" && tx.flow.indexOf(to) > tx.flow.indexOf("booking_request");
+    if (confirming) {
+      set.agreed_price = tx.value;
+      set.agreed_at = nowIso();
+    }
+    // Guarded on the stage and status we read, so two clicks cannot both move the transaction.
+    const upd = await col("transactions").updateOne({ id: tx.id, stage: tx.stage, status: tx.status }, { $set: set });
+    if (!upd.matchedCount) throw new HttpError(409, "Transaksi baru saja diubah orang lain. Muat ulang halaman.");
+    if (confirming && tx.booking_id) {
+      await col("bookings").updateOne({ id: tx.booking_id, status: "requested" }, { $set: { status: "confirmed", confirmed_at: nowIso(), confirmed_by: (ctx.actor || {}).id || "", agreed_price: tx.value, updated_at: nowIso() } });
+    }
     await addEvent(ctx, tx, { from: tx.stage, to, note });
+    await closeStageTasks(ctx, tx, tx.stage);
+    if (to !== "completed") await openStageTasks(ctx, { ...tx, ...set }, to);
+    else await closeAllTasks(ctx, tx, "Transaksi selesai");
 
     // Unit status follows the transaction.
     if (to === "booking_confirmed") {
@@ -1087,9 +1563,15 @@ function register(h) {
   }
 
   route("POST", "/api/tx/:id/advance", async (ctx) => {
+    await expireStale(true);
     const { tx, role } = await loadTx(ctx, ctx.params.id);
     const can = permissions(role, tx);
+    if (tx.status === "on_hold") throw new HttpError(409, "Transaksi sedang ditahan. Lanjutkan dulu sebelum memajukan tahap.");
+    if (tx.status === "disputed") throw new HttpError(409, "Transaksi sedang dalam sengketa. Tahap tidak bisa diubah sampai sengketa selesai.");
     if (!can.advance) throw new HttpError(403, "Anda tidak bisa memajukan tahap transaksi ini");
+    if (tx.stage === "booking_request" && tx.booking_expires_at && tx.booking_expires_at < nowIso()) {
+      throw new HttpError(409, "Batas waktu booking sudah lewat. Booking kedaluwarsa dan unit dilepas.");
+    }
     const b = await readJson(ctx.req);
     const note = str(b.note).trim();
     const cur = tx.flow.indexOf(tx.stage);
@@ -1124,14 +1606,313 @@ function register(h) {
     const reason = str(b.reason).trim();
     if (reason.length < 3) throw new HttpError(400, "Tulis alasan pembatalan");
     const set = { status: "cancelled", cancel_reason: reason, cancelled_at: nowIso(), updated_at: nowIso() };
-    await col("transactions").updateOne({ id: tx.id }, { $set: set });
-    await moveUnit(ctx, tx.unit_id, "available", `Transaksi ${tx.code} dibatalkan: ${reason}`, { transaction_id: "" }, {}, tx.id);
+    const upd = await col("transactions").updateOne({ id: tx.id, status: tx.status }, { $set: set });
+    if (!upd.matchedCount) throw new HttpError(409, "Transaksi baru saja diubah orang lain. Muat ulang halaman.");
+    if (tx.booking_id) await col("bookings").updateOne({ id: tx.booking_id }, { $set: { status: "cancelled", active_lock: false, closed_at: nowIso(), close_reason: reason, updated_at: nowIso() } });
+    // Only free the unit while this transaction still holds it.
+    const unitNow = await col("property_units").findOne({ id: tx.unit_id }, NO_ID);
+    if (unitNow && (!unitNow.transaction_id || unitNow.transaction_id === tx.id) && unitNow.status !== "sold") {
+      await moveUnit(ctx, tx.unit_id, "available", `Transaksi ${tx.code} dibatalkan: ${reason}`, { transaction_id: "" }, {}, tx.id);
+    }
+    if (tx.lead_id) await col("leads").updateOne({ id: tx.lead_id, transaction_id: tx.id }, { $set: { status: "lost", updated_at: nowIso() } });
     await col("commissions").updateOne({ transaction_id: tx.id, status: { $ne: "paid" } }, { $set: { status: "cancelled", updated_at: nowIso() } });
+    await closeAllTasks(ctx, tx, reason);
     await refreshProjectSummary(tx.project_id);
-    await addEvent(ctx, tx, { kind: "cancel", from: tx.stage, to: "cancelled", note: reason });
+    await addEvent(ctx, tx, { kind: "cancel", from: tx.stage, to: "cancelled", note: reason, evidence: strList(b.evidence).slice(0, 5).map((x) => ({ note: x })) });
     await audit(ctx, "transaction.cancelled", "transactions", tx.id, { status: tx.status }, set);
     await notify(txParties(tx), { title: `${tx.code} dibatalkan`, body: reason, tx, kind: "warning" });
     return { ok: true };
+  });
+
+  // Developer turns the booking down (unit not available after all, terms not met...).
+  route("POST", "/api/tx/:id/reject", async (ctx) => {
+    const { tx, role } = await loadTx(ctx, ctx.params.id);
+    if (!permissions(role, tx).reject) throw new HttpError(403, "Hanya developer atau admin yang bisa menolak booking yang belum dikonfirmasi");
+    const b = await readJson(ctx.req);
+    const reason = str(b.reason).trim().slice(0, 500);
+    if (reason.length < 3) throw new HttpError(400, "Tulis alasan penolakan");
+    const ok = await releaseBooking(ctx, tx, { status: "rejected", reason });
+    if (!ok) throw new HttpError(409, "Booking ini sudah tidak menunggu konfirmasi");
+    return { ok: true, status: "rejected" };
+  });
+
+  // Pause: nothing moves and the booking clock stops until the transaction is resumed.
+  route("POST", "/api/tx/:id/hold", async (ctx) => {
+    const { tx, role } = await loadTx(ctx, ctx.params.id);
+    if (!permissions(role, tx).hold) throw new HttpError(403, "Anda tidak bisa menahan transaksi ini");
+    const b = await readJson(ctx.req);
+    const reason = str(b.reason).trim().slice(0, 500);
+    if (reason.length < 3) throw new HttpError(400, "Tulis alasan transaksi ditahan");
+    const upd = await col("transactions").updateOne({ id: tx.id, status: "active" }, { $set: { status: "on_hold", hold_reason: reason, held_at: nowIso(), updated_at: nowIso() } });
+    if (!upd.matchedCount) throw new HttpError(409, "Transaksi baru saja diubah. Muat ulang halaman.");
+    if (tx.booking_id) await col("bookings").updateOne({ id: tx.booking_id, status: "requested" }, { $set: { on_hold: true, held_at: nowIso() } });
+    await addEvent(ctx, tx, { kind: "tx_status", field: "status", from: "active", to: "on_hold", note: reason });
+    await audit(ctx, "transaction.on_hold", "transactions", tx.id, { status: tx.status }, { status: "on_hold", reason });
+    await notify(txParties(tx).filter((x) => x !== ctx.actor.id), { title: `${tx.code} ditahan`, body: reason, tx, kind: "warning" });
+    return { ok: true, status: "on_hold" };
+  });
+
+  route("POST", "/api/tx/:id/resume", async (ctx) => {
+    const { tx, role } = await loadTx(ctx, ctx.params.id);
+    if (!permissions(role, tx).resume) throw new HttpError(403, "Anda tidak bisa melanjutkan transaksi ini");
+    const b = await readJson(ctx.req);
+    const note = str(b.note).trim().slice(0, 500);
+    const set = { status: "active", hold_reason: "", resumed_at: nowIso(), updated_at: nowIso() };
+    // A paused booking gets back the time it still had when it was paused.
+    if (tx.stage === "booking_request" && tx.booking_expires_at && tx.held_at) {
+      const left = Math.max(3600 * 1000, new Date(tx.booking_expires_at) - new Date(tx.held_at));
+      set.booking_expires_at = new Date(Date.now() + left).toISOString();
+    }
+    const upd = await col("transactions").updateOne({ id: tx.id, status: "on_hold" }, { $set: set });
+    if (!upd.matchedCount) throw new HttpError(409, "Transaksi baru saja diubah. Muat ulang halaman.");
+    if (tx.booking_id) {
+      await col("bookings").updateOne({ id: tx.booking_id, status: "requested" }, { $set: { on_hold: false, ...(set.booking_expires_at ? { expires_at: set.booking_expires_at } : {}) } });
+    }
+    await addEvent(ctx, tx, { kind: "tx_status", field: "status", from: "on_hold", to: "active", note: note || "Transaksi dilanjutkan" });
+    await audit(ctx, "transaction.resumed", "transactions", tx.id, { status: "on_hold" }, set);
+    await notify(txParties(tx).filter((x) => x !== ctx.actor.id), { title: `${tx.code} dilanjutkan`, body: note, tx });
+    return { ok: true, status: "active" };
+  });
+
+  // --- disputes (transaction_disputes) -------------------------------------------
+  // Any party can raise one. While a dispute is open the transaction is "disputed" and
+  // cannot move. Agent attribution can only change through here: either an admin decides,
+  // or the developer and the currently credited agent both approve the proposal.
+  async function restoreAfterDispute(ctx, tx) {
+    const open = await col("transaction_disputes").countDocuments({ transaction_id: tx.id, status: "open" });
+    if (open) return;
+    const fresh = await col("transactions").findOne({ id: tx.id }, NO_ID);
+    if (!fresh || fresh.status !== "disputed") return;
+    const back = fresh.status_before_dispute || "active";
+    await col("transactions").updateOne({ id: tx.id, status: "disputed" }, { $set: { status: back, updated_at: nowIso() } });
+    await addEvent(ctx, fresh, { kind: "tx_status", field: "status", from: "disputed", to: back, note: "Semua sengketa selesai, transaksi kembali berjalan" });
+  }
+
+  async function applyAttribution(ctx, tx, dispute) {
+    const fresh = await col("transactions").findOne({ id: tx.id }, NO_ID);
+    const newAgentId = dispute.proposed_agent_id || "";
+    const old = fresh.attribution || null;
+    const agentDoc = newAgentId ? await col("agents").findOne({ user_id: newAgentId }, NO_ID) : null;
+    const next = newAgentId ? {
+      agent_id: newAgentId, agent_code: agentDoc ? agentDoc.agent_code : "", buyer_id: fresh.buyer_id, buyer_email: fresh.buyer_email,
+      property_id: fresh.project_id, project_id: fresh.project_id, unit_id: fresh.unit_id,
+      referred_at: (old && old.referred_at) || fresh.created_at, source: "dispute_resolution", source_label: ATTRIBUTION_SOURCES.dispute_resolution,
+      source_ref: dispute.id, evidence: dispute.evidence || [], recorded_at: nowIso(), recorded_by: ((ctx && ctx.actor) || {}).id || "",
+      locked: true, version: ((old && old.version) || 0) + 1,
+    } : null;
+    const history = [...(fresh.attribution_history || []), { ...(old || { agent_id: "", agent_code: "" }), replaced_at: nowIso(), replaced_by_dispute: dispute.id }];
+    await col("transactions").updateOne({ id: tx.id }, { $set: { agent_id: newAgentId, attribution: next, attribution_history: history, updated_at: nowIso() } });
+    if (tx.booking_id) await col("bookings").updateOne({ id: tx.booking_id }, { $set: { agent_id: newAgentId, attribution: next } });
+    await col("transaction_participants").updateMany({ transaction_id: tx.id, role: "agent", active: true }, { $set: { active: false, left_at: nowIso(), left_reason: `Sengketa ${dispute.code}` } });
+    if (newAgentId) {
+      const nm = (await userNames([newAgentId])).get(newAgentId);
+      await addParticipant(tx.id, "agent", newAgentId, nm ? nm.name : "", { agent_code: next.agent_code });
+    }
+    // Commission follows the credited agent unless it was already paid.
+    const com = await col("commissions").findOne({ transaction_id: tx.id }, NO_ID);
+    if (com && com.status !== "paid") {
+      await col("commissions").updateOne({ id: com.id }, { $set: {
+        agent_id: newAgentId, status: newAgentId ? com.status : "cancelled", updated_at: nowIso(),
+        history: [...(com.history || []), { at: nowIso(), by: ((ctx && ctx.actor) || {}).name || "Sistem", action: `Agen diubah lewat sengketa ${dispute.code}`, amount: com.amount }],
+      } });
+    }
+    if (fresh.lead_id) {
+      await col("leads").updateOne({ id: fresh.lead_id }, { $set: { agent_id: newAgentId, agent_code: next ? next.agent_code : "", updated_at: nowIso() } });
+      await leadAssign(ctx, { id: fresh.lead_id, project_id: fresh.project_id }, newAgentId, next ? next.agent_code : "", `Sengketa ${dispute.code}`);
+    }
+    await addEvent(ctx, fresh, { kind: "attribution", from: (old && old.agent_code) || "", to: (next && next.agent_code) || "", note: `Atribusi agen diubah lewat sengketa ${dispute.code}: ${dispute.resolution || dispute.reason}`, evidence: dispute.evidence || [] });
+    await audit(ctx, "transaction.attribution_changed", "transactions", tx.id, old, next, { dispute_id: dispute.id });
+    await notify([...new Set([(old && old.agent_id) || "", newAgentId, fresh.developer_id])].filter(Boolean), { title: `${fresh.code}: atribusi agen diubah`, body: `Keputusan sengketa ${dispute.code}`, tx: fresh });
+  }
+
+  route("POST", "/api/tx/:id/disputes", async (ctx) => {
+    const { a, tx, role } = await loadTx(ctx, ctx.params.id);
+    if (!permissions(role, tx).dispute) throw new HttpError(403, "Transaksi ini sudah ditutup");
+    const b = await readJson(ctx.req);
+    const kind = DISPUTE_KINDS[b.kind] ? b.kind : "other";
+    const reason = str(b.reason).trim().slice(0, 2000);
+    if (reason.length < 10) throw new HttpError(400, "Jelaskan alasan sengketa minimal 10 karakter");
+    const evidence = (Array.isArray(b.evidence) ? b.evidence : []).slice(0, 10).map((e) => (typeof e === "string" ? { note: str(e).slice(0, 500) } : { note: str(e.note).slice(0, 500), url: str(e.url).slice(0, 500), doc_id: str(e.doc_id).slice(0, 60) }));
+    const d = {
+      id: "dsp_" + hex(6), code: "DSP-" + hex(3).toUpperCase(), transaction_id: tx.id, transaction_code: tx.code, kind, reason, evidence,
+      status: "open", opened_by: a.id, opened_by_name: ctx.actor.name || ctx.actor.email || "", opened_by_role: role,
+      approvals: [], created_at: nowIso(), updated_at: nowIso(),
+    };
+    if (kind === "attribution") {
+      if (role === "buyer") throw new HttpError(403, "Sengketa atribusi agen diajukan oleh agen, developer, atau admin");
+      const code = str(b.proposed_agent_code).trim().toUpperCase();
+      if (code) {
+        const ag = await agentByCode(code);
+        if (!ag) throw new HttpError(404, "Kode agen yang diusulkan tidak ditemukan");
+        if (ag.user_id === tx.agent_id) throw new HttpError(400, "Agen itu sudah tercatat di transaksi ini");
+        d.proposed_agent_id = ag.user_id;
+        d.proposed_agent_code = ag.agent_code;
+      } else if (!tx.agent_id) {
+        throw new HttpError(400, "Isi kode agen yang seharusnya tercatat");
+      } else {
+        d.proposed_agent_id = "";
+        d.proposed_agent_code = "";
+      }
+      d.current_agent_id = tx.agent_id || "";
+      d.current_agent_code = (tx.attribution && tx.attribution.agent_code) || "";
+    }
+    await col("transaction_disputes").insertOne({ ...d });
+    if (tx.status !== "disputed") {
+      await col("transactions").updateOne({ id: tx.id, status: tx.status }, { $set: { status: "disputed", status_before_dispute: tx.status, updated_at: nowIso() } });
+      await addEvent(ctx, tx, { kind: "tx_status", field: "status", from: tx.status, to: "disputed", note: `Sengketa ${d.code}: ${DISPUTE_KINDS[kind]}` });
+    }
+    await addEvent(ctx, tx, { kind: "dispute", to: "open", note: `${d.code} (${DISPUTE_KINDS[kind]}): ${reason}`, evidence });
+    await audit(ctx, "dispute.opened", "transaction_disputes", d.id, null, d);
+    const notifyIds = kind === "attribution" ? [tx.developer_id, tx.agent_id, d.proposed_agent_id, "admin"] : [...txParties(tx), "admin"];
+    await notify([...new Set(notifyIds)].filter((x) => x && x !== a.id), { title: `Sengketa baru ${tx.code}`, body: `${DISPUTE_KINDS[kind]}: ${reason.slice(0, 140)}`, tx, kind: "warning" });
+    return d;
+  });
+
+  route("PATCH", "/api/tx/:id/disputes/:did", async (ctx) => {
+    const { a, tx, role } = await loadTx(ctx, ctx.params.id);
+    const d = await col("transaction_disputes").findOne({ id: ctx.params.did, transaction_id: tx.id }, NO_ID);
+    if (!d) throw new HttpError(404, "Sengketa tidak ditemukan");
+    if (d.status !== "open") throw new HttpError(409, "Sengketa ini sudah ditutup");
+    const b = await readJson(ctx.req);
+    const action = str(b.action);
+    const note = str(b.note || b.resolution).trim().slice(0, 1000);
+    const now = nowIso();
+    let set = null;
+    let apply = false;
+    if (action === "approve") {
+      // Two-sided agreement for attribution: developer + the agent who is credited now.
+      if (d.kind !== "attribution") throw new HttpError(400, "Persetujuan dua pihak hanya untuk sengketa atribusi");
+      const side = role === "developer" ? "developer" : role === "agent" && a.id === d.current_agent_id ? "current_agent" : "";
+      if (!side) throw new HttpError(403, "Hanya developer dan agen yang tercatat sekarang yang memberi persetujuan");
+      const approvals = [...(d.approvals || []).filter((x) => x.side !== side), { side, by: a.id, name: ctx.actor.name || "", at: now, note }];
+      const need = d.current_agent_id ? ["developer", "current_agent"] : ["developer"];
+      const agreed = need.every((s) => approvals.some((x) => x.side === s));
+      set = { approvals, updated_at: now };
+      if (agreed) {
+        Object.assign(set, { status: "resolved", resolution: note || "Disetujui developer dan agen yang tercatat", resolved_by: "parties", resolved_at: now, applied: true });
+        apply = true;
+      }
+    } else if (action === "resolve" || action === "reject") {
+      if (role !== "admin") throw new HttpError(403, "Hanya admin Huniaja yang memutus sengketa");
+      if (note.length < 5) throw new HttpError(400, "Tulis keputusan dan alasannya");
+      apply = action === "resolve" && d.kind === "attribution" && b.apply_attribution !== false;
+      set = { status: action === "resolve" ? "resolved" : "rejected", resolution: note, resolved_by: a.id, resolved_by_name: ctx.actor.name || "", resolved_at: now, applied: apply, updated_at: now };
+    } else if (action === "withdraw") {
+      if (d.opened_by !== a.id && role !== "admin") throw new HttpError(403, "Hanya pengaju yang bisa menarik sengketa");
+      set = { status: "withdrawn", resolution: note || "Ditarik pengaju", resolved_at: now, updated_at: now };
+    } else {
+      throw new HttpError(400, "Aksi tidak dikenal");
+    }
+    const upd = await col("transaction_disputes").updateOne({ id: d.id, status: "open" }, { $set: set });
+    if (!upd.matchedCount) throw new HttpError(409, "Sengketa ini baru saja diubah");
+    const after = { ...d, ...set };
+    if (apply) await applyAttribution(ctx, tx, after);
+    if (after.status !== "open") {
+      await addEvent(ctx, tx, { kind: "dispute", from: "open", to: after.status, note: `${d.code}: ${DISPUTE_STATUS[after.status]}. ${after.resolution || ""}`.trim() });
+      await restoreAfterDispute(ctx, tx);
+    }
+    await audit(ctx, `dispute.${action}`, "transaction_disputes", d.id, { status: d.status }, set);
+    return after;
+  });
+
+  // --- tasks (transaction_tasks) --------------------------------------------------
+  route("POST", "/api/tx/:id/tasks", async (ctx) => {
+    const { tx, role } = await loadTx(ctx, ctx.params.id);
+    if (!permissions(role, tx).add_task) throw new HttpError(403, "Hanya developer atau admin yang membuat tugas");
+    const b = await readJson(ctx.req);
+    const title = str(b.title).trim().slice(0, 200);
+    if (title.length < 3) throw new HttpError(400, "Nama tugas wajib diisi");
+    const rr = ["buyer", "agent", "developer", "admin"].includes(b.responsible_role) ? b.responsible_role : "developer";
+    if (rr === "agent" && !tx.agent_id) throw new HttpError(400, "Transaksi ini tidak memakai agen");
+    const due = b.due_at ? new Date(b.due_at) : null;
+    if (due && isNaN(due)) throw new HttpError(400, "Tanggal tenggat tidak valid");
+    const t = {
+      id: "tsk_" + hex(6), transaction_id: tx.id, title, description: str(b.description).slice(0, 1000), stage: tx.stage, auto: false, auto_key: "",
+      responsible_role: rr, responsible_id: rr === "admin" ? "admin" : roleUser(tx, rr), due_at: due ? due.toISOString() : "",
+      visibility: b.visibility === "internal" ? "internal" : "all", status: "open", evidence: [], completed_at: null, completed_by: "",
+      created_by: ctx.actor.name || ctx.actor.email || "", created_at: nowIso(), updated_at: nowIso(),
+    };
+    await col("transaction_tasks").insertOne({ ...t });
+    await addEvent(ctx, tx, { kind: "task", to: "open", note: `Tugas baru untuk ${ROLE_NAME[rr]}: ${title}` });
+    if (t.responsible_id && t.responsible_id !== "admin") await notify([t.responsible_id], { title: `Tugas baru ${tx.code}`, body: title, tx, kind: "action" });
+    return t;
+  });
+
+  route("PATCH", "/api/tx/:id/tasks/:tid", async (ctx) => {
+    const { a, tx, role } = await loadTx(ctx, ctx.params.id);
+    const t = await col("transaction_tasks").findOne({ id: ctx.params.tid, transaction_id: tx.id }, NO_ID);
+    if (!t) throw new HttpError(404, "Tugas tidak ditemukan");
+    const staff = role === "admin" || role === "developer";
+    if (!staff && t.responsible_role !== role) throw new HttpError(403, "Ini bukan tugas Anda");
+    const b = await readJson(ctx.req);
+    const action = str(b.action);
+    const note = str(b.note).trim().slice(0, 1000);
+    const ev = { note, doc_id: str(b.doc_id).slice(0, 60), at: nowIso(), by: ctx.actor.name || "" };
+    let set;
+    if (action === "done") {
+      if (t.status !== "open") throw new HttpError(409, "Tugas ini sudah ditutup");
+      set = { status: "done", completed_at: nowIso(), completed_by: ctx.actor.name || a.id, evidence: [...(t.evidence || []), ev] };
+    } else if (action === "reopen" || action === "cancel") {
+      if (!staff) throw new HttpError(403, "Hanya developer atau admin");
+      set = action === "reopen" ? { status: "open", completed_at: null, completed_by: "" } : { status: "cancelled", completed_at: nowIso(), cancel_note: note };
+    } else if (action === "evidence") {
+      set = { evidence: [...(t.evidence || []), ev] };
+    } else {
+      throw new HttpError(400, "Aksi tidak dikenal");
+    }
+    set.updated_at = nowIso();
+    await col("transaction_tasks").updateOne({ id: t.id }, { $set: set });
+    if (action !== "evidence") await addEvent(ctx, tx, { kind: "task", from: t.status, to: set.status, note: `${t.title}${note ? `: ${note}` : ""}`, doc_ids: ev.doc_id ? [ev.doc_id] : [] });
+    return { ...t, ...set };
+  });
+
+  // --- notes (transaction_notes): append-only, never edited or deleted --------------
+  route("POST", "/api/tx/:id/notes", async (ctx) => {
+    const { a, tx, role } = await loadTx(ctx, ctx.params.id);
+    const can = permissions(role, tx);
+    if (!can.add_note) throw new HttpError(403, "Transaksi ini sudah ditutup");
+    const b = await readJson(ctx.req);
+    const body = str(b.body).trim().slice(0, 3000);
+    if (!body) throw new HttpError(400, "Catatan kosong");
+    const visibility = can.note_visibility.includes(b.visibility) ? b.visibility : "all";
+    const n = { id: uuid(), transaction_id: tx.id, body, visibility, author_id: a.id, author_name: ctx.actor.name || ctx.actor.email || "", author_role: role, at: nowIso() };
+    await col("transaction_notes").insertOne({ ...n });
+    await audit(ctx, "transaction.note_added", "transaction_notes", n.id, null, { visibility });
+    return n;
+  });
+
+  // --- configurable workflows -----------------------------------------------------
+  route("GET", "/api/admin/tx-workflows", async (ctx) => {
+    await requireAdmin(ctx);
+    const wf = await workflows();
+    return {
+      stages: STAGES.map(([key, label, owner]) => ({ key, label, owner, required: REQUIRED_STAGES.includes(key) })),
+      statuses: Object.entries(TX_STATUS).map(([key, label]) => ({ key, label, closed: CLOSED_STATUS.includes(key) })),
+      workflows: Object.entries(wf).map(([key, w]) => ({ key, ...w, flow: STAGE_KEYS.filter((k) => !w.skip.includes(k)) })),
+    };
+  });
+
+  route("PUT", "/api/admin/tx-workflows/:type", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    const type = ctx.params.type;
+    if (!TX_TYPES[type]) throw new HttpError(404, "Jenis alur tidak dikenal");
+    const b = await readJson(ctx.req);
+    const before = (await workflows())[type];
+    const set = { updated_at: nowIso(), updated_by: ctx.actor.email || "" };
+    if (b.skip !== undefined) {
+      const skip = [...new Set(strList(b.skip))];
+      const bad = skip.find((k) => !STAGE_KEYS.includes(k));
+      if (bad) throw new HttpError(400, `Tahap tidak dikenal: ${bad}`);
+      const req = skip.find((k) => REQUIRED_STAGES.includes(k));
+      if (req) throw new HttpError(400, `Tahap "${STAGE[req].label}" wajib ada di setiap alur`);
+      set.skip = skip;
+    }
+    if (b.enabled !== undefined) set.enabled = !!b.enabled;
+    if (b.label !== undefined && str(b.label).trim()) set.label = str(b.label).trim().slice(0, 60);
+    await col("transaction_statuses").updateOne({ kind: "workflow", key: type }, { $set: set });
+    workflowCache = null;
+    await audit(ctx, "workflow.updated", "transaction_statuses", "wf_" + type, before, set);
+    return (await workflows())[type];
   });
 
   route("PATCH", "/api/tx/:id/status", async (ctx) => {
@@ -2174,9 +2955,14 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     const comPaths = coms.map((c) => c.proof && c.proof.path).filter(Boolean);
     await col("private_blobs").deleteMany({ $or: [{ transaction_id: tx.id }, ...(comPaths.length ? [{ path: { $in: comPaths } }] : [])] });
     if (docIds.length) await col("document_versions").deleteMany({ document_id: { $in: docIds } });
-    for (const c of ["documents", "payments", "invoices", "commissions", "transaction_events", "appointments", "messages", "notifications"]) {
+    for (const c of ["documents", "payments", "invoices", "commissions", "transaction_events", "appointments", "messages", "notifications",
+      "transaction_participants", "transaction_tasks", "transaction_notes", "transaction_disputes"]) {
       await col(c).deleteMany({ transaction_id: tx.id });
     }
+    const bks = await col("bookings").find({ transaction_id: tx.id }, NO_ID).toArray();
+    if (bks.length) await col("booking_items").deleteMany({ booking_id: { $in: bks.map((x) => x.id) } });
+    await col("bookings").deleteMany({ transaction_id: tx.id });
+    if (tx.lead_id) await col("leads").updateOne({ id: tx.lead_id, transaction_id: tx.id }, { $set: { transaction_id: "", status: "negotiation" } });
     await col("transactions").deleteOne({ id: tx.id });
     if (tx.unit_id) {
       await moveUnit(null, tx.unit_id, "available", `Transaksi ${tx.code} dihapus admin`, { transaction_id: "" }, { transaction_id: tx.id });
@@ -2205,6 +2991,7 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     if (txCount) throw new HttpError(409, `Proyek ini masih punya ${txCount} transaksi. Hapus transaksinya dulu.`);
     await col("property_units").deleteMany({ project_id: p.id });
     await col("leads").deleteMany({ project_id: p.id });
+    for (const c of ["lead_activities", "lead_assignments"]) await col(c).deleteMany({ project_id: p.id });
     await col("user_favorites").deleteMany({ property_id: p.id });
     for (const c of ["property_documents", "property_prices", "property_availability", "agent_developer_partnerships", "agent_referrals"]) await col(c).deleteMany({ project_id: p.id });
     await col("private_blobs").deleteMany({ project_id: p.id });
@@ -2242,7 +3029,9 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
   // Reference data for the frontend.
   route("GET", "/api/meta", async () => ({
     stages: STAGES.map(([key, label, owner]) => ({ key, label, owner })),
-    tx_types: Object.entries(TX_TYPES).map(([key, t]) => ({ key, label: t.label, flow: flowFor(key) })),
+    tx_types: Object.entries(await workflows()).filter(([, w]) => w.enabled).map(([key, w]) => ({ key, label: w.label, flow: STAGE_KEYS.filter((k) => !w.skip.includes(k)) })),
+    tx_status: TX_STATUS, booking_status: BOOKING_STATUS, dispute_kinds: DISPUTE_KINDS, dispute_status: DISPUTE_STATUS, task_status: TASK_STATUS,
+    attribution_sources: ATTRIBUTION_SOURCES, lead_sources: LEAD_SOURCES.map(([key, label]) => ({ key, label })),
     payment_kinds: Object.entries(PAYMENT_KINDS).map(([key, label]) => ({ key, label })),
     doc_categories: Object.entries(DOC_CATEGORIES).map(([key, c]) => ({ key, label: c.label, personal: !!c.personal })),
     unit_status: UNIT_STATUS, lead_status: LEAD_STATUS, sub_status: SUB_STATUS, sub_labels: SUB_LABEL, appointment_kinds: APPT_KINDS,

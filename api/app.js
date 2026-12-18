@@ -314,7 +314,7 @@ function faqReply(msg) {
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
-function createApp({ db, hashPassword, checkPassword, config }) {
+function createApp({ db, client, hashPassword, checkPassword, config }) {
   const cfg = Object.assign(
     { adminEmail: "admin@huniaja.com", adminPassword: "", corsOrigins: [] },
     config || {}
@@ -1097,6 +1097,8 @@ function createApp({ db, hashPassword, checkPassword, config }) {
   const hooks = require("./marketplace").register({
     route, col, cfg, HttpError, readJson, readBody, parseMultipartFile, requireAdmin, requireSuperAdmin,
     currentUser, audit, limiter, ipOf, publicUser, normRole, ROLE_LABEL, MAX_UPLOAD,
+    // Mongo client for multi-document transactions (bookings); absent in the local test.
+    dbClient: client || db.client || null,
     util: { uuid, hex, nowIso, str, int, bool, strList, NO_ID, clean, iregex, formatPrice },
   });
   cfg.onRegistered = hooks.onRegistered;
@@ -1251,6 +1253,33 @@ const INDEXES = [
   ["agent_developer_partnerships", { project_id: 1, status: 1 }],
   ["agent_referrals", { agent_id: 1, project_id: 1, day: 1 }, { unique: true }],
   ["agent_referrals", { project_id: 1 }],
+  // Phase 3: booking engine and central transaction records
+  ["bookings", { id: 1 }, { unique: true }],
+  ["bookings", { code: 1 }, { unique: true }],
+  ["bookings", { transaction_id: 1 }],
+  ["bookings", { status: 1, expires_at: 1 }],
+  ["bookings", { buyer_id: 1 }],
+  ["bookings", { agent_id: 1 }],
+  ["bookings", { developer_id: 1 }],
+  // Second line of defence against double booking: one live booking per unit.
+  ["bookings", { unit_id: 1 }, { unique: true, partialFilterExpression: { active_lock: true }, name: "one_live_booking_per_unit" }],
+  ["booking_items", { booking_id: 1 }],
+  ["booking_items", { unit_id: 1 }],
+  ["transactions", { status: 1, stage: 1 }],
+  ["transactions", { booking_id: 1 }],
+  ["transaction_participants", { transaction_id: 1, role: 1 }],
+  ["transaction_participants", { user_id: 1 }],
+  ["transaction_tasks", { id: 1 }, { unique: true }],
+  ["transaction_tasks", { transaction_id: 1, status: 1 }],
+  ["transaction_tasks", { responsible_id: 1, status: 1 }],
+  ["transaction_notes", { transaction_id: 1, at: 1 }],
+  ["transaction_disputes", { id: 1 }, { unique: true }],
+  ["transaction_disputes", { transaction_id: 1, status: 1 }],
+  ["transaction_statuses", { kind: 1, key: 1 }, { unique: true }],
+  ["lead_sources", { key: 1 }, { unique: true }],
+  ["lead_assignments", { lead_id: 1, at: 1 }],
+  ["lead_assignments", { agent_id: 1, active: 1 }],
+  ["lead_activities", { lead_id: 1, at: 1 }],
 ];
 
 async function ensureIndexes(db) {
