@@ -436,81 +436,159 @@ function HeroStage({ slides, totals, cities, categories }) {
   );
 }
 
-/* Peta abstrak beranimasi untuk kartu kota: garis kontur, jalan, titik listing, dan pin berdenyut.
-   Polanya unik per kota (diturunkan dari slug), tanpa foto. */
-const seeded = (str) => {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
-  return () => {
-    h += 0x6d2b79f5;
-    let x = h;
-    x = Math.imul(x ^ (x >>> 15), x | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
+/* Peta titik Jabodetabek: tiap kota ditandai sesuai letak aslinya. Kota yang dipilih menyala dan
+   titik-titik di sekitarnya ikut terang; daftar di samping mengendalikan peta. */
+const GEO = {
+  "jakarta pusat": [-6.18, 106.83], "jakarta selatan": [-6.26, 106.81], "jakarta barat": [-6.17, 106.75],
+  "jakarta timur": [-6.23, 106.9], "jakarta utara": [-6.13, 106.87], depok: [-6.4, 106.82],
+  bogor: [-6.595, 106.8], "kota bogor": [-6.595, 106.8], "kab. bogor": [-6.49, 106.86],
+  "tangerang selatan": [-6.29, 106.71], tangerang: [-6.18, 106.63], "kota tangerang": [-6.18, 106.63],
+  "kab. tangerang": [-6.22, 106.5], bekasi: [-6.24, 106.99], "kota bekasi": [-6.24, 106.99], "kab. bekasi": [-6.3, 107.14],
 };
+const MAP_W = 600;
+const MAP_H = 520;
+const coastY = (x) => 56 + 9 * Math.sin(x / 48) + (x < 170 ? -26 * (1 - x / 170) : 0);
+const projectGeo = ([lat, lng]) => [((lng - 106.45) / 0.8) * MAP_W, ((-lat - 6.02) / 0.65) * MAP_H];
+const placeCity = (c) => {
+  const g = GEO[String(c.name || "").toLowerCase()];
+  if (g) return projectGeo(g);
+  let h = 0;
+  for (const ch of String(c.slug || c.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return [120 + (h % 360), 160 + ((h >> 9) % 280)];
+};
+const MAP_DOTS = (() => {
+  const out = [];
+  for (let x = 10; x < MAP_W; x += 15) {
+    for (let y = 10; y < MAP_H; y += 15) if (y > coastY(x) + 8) out.push([x, y]);
+  }
+  return out;
+})();
 
-function CityMap({ seed, count }) {
-  const rnd = seeded(seed || "kota");
-  const cx = 250 + (rnd() - 0.5) * 120;
-  const cy = 170 + (rnd() - 0.5) * 70;
-  const phases = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
-  const contours = [1, 2, 3, 4, 5, 6, 7].map((k) => {
-    const base = 26 + k * 30;
-    const pts = [];
-    for (let s = 0; s < 64; s++) {
-      const a = (s / 64) * Math.PI * 2;
-      const r = base * (1 + 0.16 * Math.sin(a * 2 + phases[0] + k * 0.3) + 0.08 * Math.sin(a * 3 + phases[1]) + 0.05 * Math.sin(a * 5 + phases[2] - k * 0.2));
-      pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * 0.78 * Math.sin(a)).toFixed(1)}`);
-    }
-    return `M${pts.join("L")}Z`;
-  });
-  const roads = [0, 1, 2, 3, 4].map(() => {
-    const a = rnd() * Math.PI;
-    const ox = cx + (rnd() - 0.5) * 260;
-    const oy = cy + (rnd() - 0.5) * 160;
-    const dx = Math.cos(a) * 520;
-    const dy = Math.sin(a) * 520;
-    return `M${(ox - dx).toFixed(0)},${(oy - dy).toFixed(0)}L${(ox + dx).toFixed(0)},${(oy + dy).toFixed(0)}`;
-  });
-  const n = Math.max(1, Math.min(count || 1, 30));
-  const dots = Array.from({ length: n }, (_, i) => {
-    const a = rnd() * Math.PI * 2;
-    const r = 34 + rnd() * 120;
-    return { x: cx + r * Math.cos(a), y: cy + r * 0.7 * Math.sin(a), d: (i * 0.37) % 3.2, s: 2 + rnd() * 1.6 };
-  });
-  const gid = `g-${(seed || "k").replace(/[^a-z0-9]/gi, "")}`;
+function CityAtlas({ locations, cityInfo }) {
+  const locs = locations.slice(0, 6);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || locs.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const t = setInterval(() => setActive((a) => (a + 1) % locs.length), 3800);
+    return () => clearInterval(t);
+  }, [paused, locs.length]);
+  const pts = locs.map(placeCity);
+  const [ax, ay] = pts[active] || [MAP_W / 2, MAP_H / 2];
+  const cur = locs[active] || locs[0];
+
   return (
-    <svg viewBox="0 0 500 340" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 -z-10 w-full h-full" aria-hidden="true">
-      <defs>
-        <radialGradient id={`${gid}-glow`} cx={cx / 500} cy={cy / 340} r="0.6">
-          <stop offset="0" stopColor="#2A45FF" stopOpacity="0.55" />
-          <stop offset="0.55" stopColor="#001DF3" stopOpacity="0.12" />
-          <stop offset="1" stopColor="#050817" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${gid}-dot`}>
-          <stop offset="0" stopColor="#B9C6FF" />
-          <stop offset="1" stopColor="#4D6BFF" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="500" height="340" fill="#060A1F" />
-      <rect width="500" height="340" fill={`url(#${gid}-glow)`} className="motion-safe:animate-[hj-breathe_7s_ease-in-out_infinite]" style={{ transformOrigin: `${cx}px ${cy}px` }} />
-      <g stroke="#FFFFFF" strokeOpacity="0.06" strokeWidth="1">
-        {roads.map((d, i) => <path key={i} d={d} strokeDasharray={i % 2 ? "2 6" : undefined} />)}
-      </g>
-      <g fill="none" stroke="#8FA0FF" strokeWidth="1" className="motion-safe:animate-[hj-spin_90s_linear_infinite]" style={{ transformOrigin: `${cx}px ${cy}px` }}>
-        {contours.map((d, i) => <path key={i} d={d} strokeOpacity={0.22 - i * 0.025} />)}
-      </g>
-      {dots.map((p, i) => (
-        <g key={i} className="motion-safe:animate-[hj-twinkle_3.2s_ease-in-out_infinite]" style={{ animationDelay: `${p.d}s` }}>
-          <circle cx={p.x} cy={p.y} r={p.s * 4} fill={`url(#${gid}-dot)`} opacity="0.5" />
-          <circle cx={p.x} cy={p.y} r={p.s} fill="#DDE4FF" />
-        </g>
-      ))}
-      <circle cx={cx} cy={cy} r="10" fill="none" stroke="#4ADE5C" strokeWidth="1.5" className="motion-safe:animate-[hj-radar_2.8s_ease-out_infinite]" style={{ transformOrigin: `${cx}px ${cy}px` }} />
-      <circle cx={cx} cy={cy} r="10" fill="none" stroke="#4ADE5C" strokeWidth="1.5" className="motion-safe:animate-[hj-radar_2.8s_ease-out_infinite]" style={{ transformOrigin: `${cx}px ${cy}px`, animationDelay: "1.4s" }} />
-      <circle cx={cx} cy={cy} r="6" fill="#00B512" stroke="#FFFFFF" strokeWidth="2" />
-    </svg>
+    <div
+      className="mt-12 grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-8 lg:gap-14 items-center"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div className="relative rounded-[32px] overflow-hidden bg-[#060A1F] aspect-[600/520] shadow-[0_40px_80px_-40px_rgba(0,29,243,0.55)]">
+        <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="absolute inset-0 w-full h-full" aria-hidden="true">
+          <defs>
+            <radialGradient id="atlas-glow">
+              <stop offset="0" stopColor="#2A45FF" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#2A45FF" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <g style={{ transform: `translate(${ax}px, ${ay}px)`, transition: "transform 900ms cubic-bezier(.2,.7,.2,1)" }}>
+            <circle r="190" fill="url(#atlas-glow)" />
+          </g>
+          <path
+            d={`M0,${coastY(0)} ${Array.from({ length: 41 }, (_, i) => `L${i * 15},${coastY(i * 15).toFixed(1)}`).join(" ")}`}
+            fill="none"
+            stroke="#8FA0FF"
+            strokeOpacity="0.35"
+            strokeWidth="1.2"
+          />
+          <text x="470" y="34" fill="#8FA0FF" fillOpacity="0.45" fontSize="13" fontStyle="italic">Laut Jawa</text>
+          {MAP_DOTS.map(([x, y]) => {
+            const d = Math.hypot(x - ax, y - ay);
+            return (
+              <circle
+                key={`${x}-${y}`}
+                cx={x}
+                cy={y}
+                r="1.6"
+                fill="#C7D2FF"
+                style={{ opacity: 0.1 + 0.6 * Math.max(0, 1 - d / 150), transition: "opacity 900ms ease" }}
+              />
+            );
+          })}
+          {pts.map(([x, y], i) => {
+            const on = i === active;
+            const r = 4 + Math.min(locs[i].count || 1, 20) * 0.35;
+            return (
+              <g key={locs[i].slug}>
+                {on && (
+                  <>
+                    <circle cx={x} cy={y} r={r + 4} fill="none" stroke="#4ADE5C" strokeWidth="1.5" className="motion-safe:animate-[hj-radar_2.6s_ease-out_infinite]" style={{ transformOrigin: `${x}px ${y}px` }} />
+                    <circle cx={x} cy={y} r={r + 4} fill="none" stroke="#4ADE5C" strokeWidth="1.5" className="motion-safe:animate-[hj-radar_2.6s_ease-out_infinite]" style={{ transformOrigin: `${x}px ${y}px`, animationDelay: "1.3s" }} />
+                  </>
+                )}
+                <circle cx={x} cy={y} r={r} fill={on ? "#00B512" : "#8FA0FF"} stroke="#FFFFFF" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.5} style={{ transition: "fill 400ms" }} />
+                {!on && (
+                  <text x={x + r + 7} y={y + 4} fill="#FFFFFF" fillOpacity="0.55" fontSize="13">{locs[i].name}</text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        {cur && (
+          <div
+            className="absolute pointer-events-none transition-all duration-700 ease-out"
+            style={{ left: `${(ax / MAP_W) * 100}%`, top: `${(ay / MAP_H) * 100}%`, transform: "translate(-50%, calc(-100% - 22px))" }}
+          >
+            <div className="whitespace-nowrap rounded-2xl bg-white px-4 py-2.5 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.5)]">
+              <p className="text-[14px] font-bold text-[#101828]">{cur.name}</p>
+              <p className="text-[12px] text-slate-500">{cur.count} listing aktif</p>
+            </div>
+          </div>
+        )}
+        <p className="absolute left-5 bottom-4 text-[12px] text-white/40">Jabodetabek</p>
+      </div>
+
+      <ul className="border-t border-slate-200">
+        {locs.map((c, i) => {
+          const on = i === active;
+          const info = cityInfo[c.name] || {};
+          const areas = info.areas ? [...info.areas].slice(0, 3) : [];
+          return (
+            <li key={c.slug} className="border-b border-slate-200">
+              <Link
+                to={`/cari-properti/lokasi/${c.slug}`}
+                onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                className="group relative flex items-center gap-5 py-5 pl-5 focus:outline-none"
+              >
+                <span className={`absolute left-0 top-4 bottom-4 w-[3px] rounded-full transition-colors duration-500 ${on ? "bg-[#001DF3]" : "bg-transparent"}`} aria-hidden="true" />
+                <span className="flex-1 min-w-0">
+                  <span className={`block hj-display font-bold leading-tight text-[24px] md:text-[30px] transition-colors duration-500 ${on ? "text-[#101828]" : "text-slate-300 group-hover:text-slate-500"}`}>
+                    {c.name}
+                  </span>
+                  <span className="mt-1 flex flex-wrap gap-x-4 text-[13.5px] text-slate-500">
+                    <span>{c.count} listing</span>
+                    {info.min > 0 && (
+                      <span>Mulai <span className="font-semibold text-[#101828]">{shortRupiah(info.min)}</span></span>
+                    )}
+                  </span>
+                  {on && areas.length > 0 && (
+                    <span className="mt-3 flex flex-wrap gap-1.5">
+                      {areas.map((a) => (
+                        <span key={a} className="rounded-full bg-[#001DF3]/[0.07] px-2.5 py-1 text-[12px] font-medium text-[#001DF3]">{a}</span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+                <span className={`w-11 h-11 shrink-0 rounded-full border inline-flex items-center justify-center transition-all duration-500 ${on ? "bg-[#001DF3] border-[#001DF3] text-white" : "border-slate-200 text-slate-300"}`} aria-hidden="true">
+                  <ArrowUpRight className="w-5 h-5" />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 /* Etalase listing: kartu potret penuh foto dengan panel kaca, digeser dalam carousel. */
@@ -613,7 +691,7 @@ function Showcase({ items, favs }) {
       <ul
         ref={track}
         onScroll={onScroll}
-        className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-5 overflow-x-auto snap-x snap-mandatory pt-2 pb-16 -mb-14 -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="Listing pilihan"
       >
         {items.map((l) => (
@@ -623,6 +701,10 @@ function Showcase({ items, favs }) {
         ))}
       </ul>
       <div className="mt-8 flex items-center gap-6">
+        <Link to="/cari-properti" className="group shrink-0 inline-flex items-center gap-2 text-[15px] font-semibold text-[#101828] hover:text-[#001DF3]">
+          Lihat semua properti
+          <Ms name="arrow_forward" className="text-[20px] transition-transform group-hover:translate-x-1" />
+        </Link>
         <div className="flex-1 h-[3px] rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
           <div className="h-full rounded-full bg-[#001DF3] transition-[width] duration-300" style={{ width: `${Math.max(12, prog * 100)}%` }} />
         </div>
@@ -741,77 +823,17 @@ export default function MarketHome() {
             <>
               <Showcase items={picks.slice(0, 10)} favs={favs} />
 
-              <div className="mt-10 flex justify-center">
-                <CtaPrimary to="/cari-properti">Lihat semua properti</CtaPrimary>
-              </div>
             </>
           )}
         </Container>
       </section>
 
-      {/* Lokasi populer: tata letak bento, kota teratas tampil besar */}
+      {/* Lokasi populer: peta titik Jabodetabek */}
       {home && home.locations.length > 0 && (
         <section className="py-16 md:py-24">
           <Container>
             <Heading Icon={MapPin} eyebrow="Lokasi populer" title="Mulai dari" accent="kota pilihan Anda." desc="Kota dengan listing aktif terbanyak di Huniaja." />
-            <ul className="mt-10 grid grid-cols-2 lg:grid-cols-4 auto-rows-[170px] md:auto-rows-[230px] gap-3 md:gap-4">
-              {home.locations.slice(0, 8).map((c, i) => {
-                const big = i === 0;
-                const wide = i === 1;
-                const info = cityInfo[c.name] || {};
-                const areas = info.areas ? [...info.areas].slice(0, 3) : [];
-                return (
-                  <li key={c.slug} className={big ? "col-span-2 row-span-2" : wide ? "col-span-2" : "col-span-1"}>
-                    <Link
-                      to={`/cari-properti/lokasi/${c.slug}`}
-                      className="group relative isolate flex h-full overflow-hidden rounded-[24px] bg-[#060A1F] shadow-[0_30px_60px_-30px_rgba(0,29,243,0.45)] transition-transform duration-500 hover:-translate-y-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#001DF3]/30"
-                    >
-                      <CityMap seed={c.slug} count={c.count} />
-                      <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#050817]/85 via-transparent to-transparent" aria-hidden="true" />
-                      <span className="absolute inset-0 -z-10 rounded-[24px] ring-1 ring-inset ring-white/10 transition-colors duration-500 group-hover:ring-[#4D6BFF]/60" aria-hidden="true" />
-
-                      <span className="absolute left-4 top-4 md:left-5 md:top-5 flex flex-wrap gap-2">
-                        <span className="rounded-full bg-white/[0.08] backdrop-blur-md border border-white/15 px-3 py-1 text-[12px] font-semibold text-white">
-                          {c.count} listing
-                        </span>
-                        {big && home.locations.length > 1 && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#101828]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#00B512]" aria-hidden="true" />
-                            Listing terbanyak
-                          </span>
-                        )}
-                      </span>
-
-                      <span className={`mt-auto w-full flex items-end justify-between gap-3 text-white ${big ? "p-5 md:p-8" : "p-4 md:p-5"}`}>
-                        <span className="min-w-0">
-                          <span className={`block hj-display font-bold leading-[1.05] ${big ? "text-[32px] md:text-[48px]" : wide ? "text-[24px] md:text-[30px]" : "text-[18px] md:text-[22px]"}`}>
-                            {c.name}
-                          </span>
-                          {info.min > 0 && (
-                            <span className={`block mt-1.5 text-white/75 ${big ? "text-[15px]" : "text-[13px]"}`}>
-                              Mulai <span className="font-semibold text-white">{shortRupiah(info.min)}</span>
-                            </span>
-                          )}
-                          {big && areas.length > 0 && (
-                            <span className="mt-4 hidden sm:flex flex-wrap gap-2">
-                              {areas.map((a) => (
-                                <span key={a} className="rounded-full border border-white/25 px-3 py-1 text-[12.5px] text-white/85">{a}</span>
-                              ))}
-                            </span>
-                          )}
-                        </span>
-                        <span
-                          className={`shrink-0 rounded-full border border-white/30 bg-white/10 backdrop-blur-md inline-flex items-center justify-center transition-all duration-300 group-hover:bg-white group-hover:text-[#001DF3] group-hover:border-white ${big ? "w-12 h-12" : "w-10 h-10"}`}
-                          aria-hidden="true"
-                        >
-                          <ArrowUpRight className="w-5 h-5 transition-transform duration-300 group-hover:rotate-45" />
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <CityAtlas locations={home.locations} cityInfo={cityInfo} />
           </Container>
         </section>
       )}
