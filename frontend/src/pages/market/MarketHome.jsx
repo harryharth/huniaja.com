@@ -197,12 +197,23 @@ const FAQ = [
   },
 ];
 
-const field =
-  "w-full h-12 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 text-[14px] text-[#101828] outline-none focus:bg-white focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15";
+/* Bilah pencarian kaca di dalam hero: tiap kolom berlabel, tombol biru menyala. */
+function SearchCell({ id, label, children }) {
+  return (
+    <label htmlFor={id} className="relative flex-1 min-w-0 rounded-xl px-4 py-2.5 hover:bg-white/[0.06] focus-within:bg-white/[0.08] transition cursor-pointer">
+      <span className="block text-[11px] font-medium text-white/45">{label}</span>
+      {children}
+      <ChevronDown className="pointer-events-none absolute right-3 bottom-3.5 w-4 h-4 text-white/40" aria-hidden="true" />
+    </label>
+  );
+}
 
-function SearchPanel({ cities, categories }) {
+const cellSelect =
+  "mt-0.5 w-full bg-transparent pr-6 text-[14.5px] font-semibold text-white outline-none appearance-none cursor-pointer [&>option]:text-[#101828]";
+
+function HeroSearch({ cities, categories }) {
   const navigate = useNavigate();
-  const [f, setF] = useState({ city: "", category: "", price_min: "", price_max: "", q: "" });
+  const [f, setF] = useState({ city: "", category: "", price_max: "" });
   const submit = (e) => {
     e.preventDefault();
     const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
@@ -211,62 +222,57 @@ function SearchPanel({ cities, categories }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return (
     <form
+      id="cari"
       onSubmit={submit}
-      className="rounded-[24px] bg-white border border-slate-200/80 p-4 md:p-5 shadow-[0_30px_70px_-40px_rgba(0,29,243,0.45)]"
       role="search"
       aria-label="Cari properti"
+      className="scroll-mt-28 relative rounded-[22px] p-[1px] bg-gradient-to-r from-white/25 via-white/10 to-[#4D6BFF]/50 shadow-[0_30px_70px_-30px_rgba(0,29,243,0.6)]"
     >
-      <div className="flex items-center gap-2 text-[13px]">
-        <span className="rounded-lg bg-[#001DF3] text-white font-semibold px-3 py-1">Dijual</span>
-        <span className="text-slate-500">Properti sewa belum tersedia</span>
-      </div>
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-2">
-        <label className="sr-only" htmlFor="hs-city">Lokasi</label>
-        <select id="hs-city" value={f.city} onChange={set("city")} className={field}>
-          <option value="">Semua lokasi</option>
-          {cities.map((c) => (
-            <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
-          ))}
-        </select>
-        <label className="sr-only" htmlFor="hs-cat">Jenis properti</label>
-        <select id="hs-cat" value={f.category} onChange={set("category")} className={field}>
-          <option value="">Semua jenis</option>
-          {categories.map((c) => (
-            <option key={c.slug} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
-        <label className="sr-only" htmlFor="hs-min">Harga minimum</label>
-        <select id="hs-min" value={f.price_min} onChange={set("price_min")} className={field}>
-          <option value="">Harga min.</option>
-          {PRICE_STEPS.map((v) => (
-            <option key={v} value={v}>{shortRupiah(v)}</option>
-          ))}
-        </select>
-        <label className="sr-only" htmlFor="hs-max">Harga maksimum</label>
-        <select id="hs-max" value={f.price_max} onChange={set("price_max")} className={field}>
-          <option value="">Harga maks.</option>
-          {PRICE_STEPS.map((v) => (
-            <option key={v} value={v}>{shortRupiah(v)}</option>
-          ))}
-        </select>
+      <div className="rounded-[21px] bg-[#0A1030]/80 backdrop-blur-xl p-2 flex flex-col sm:flex-row sm:items-stretch gap-1 sm:gap-0">
+        <SearchCell id="hs-city" label="Lokasi">
+          <select id="hs-city" value={f.city} onChange={set("city")} className={cellSelect}>
+            <option value="">Semua lokasi</option>
+            {cities.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
+            ))}
+          </select>
+        </SearchCell>
+        <span className="hidden sm:block w-px my-3 bg-white/10" aria-hidden="true" />
+        <SearchCell id="hs-cat" label="Jenis properti">
+          <select id="hs-cat" value={f.category} onChange={set("category")} className={cellSelect}>
+            <option value="">Semua jenis</option>
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name}</option>
+            ))}
+          </select>
+        </SearchCell>
+        <span className="hidden sm:block w-px my-3 bg-white/10" aria-hidden="true" />
+        <SearchCell id="hs-max" label="Harga maksimal">
+          <select id="hs-max" value={f.price_max} onChange={set("price_max")} className={cellSelect}>
+            <option value="">Berapa saja</option>
+            {PRICE_STEPS.map((v) => (
+              <option key={v} value={v}>{shortRupiah(v)}</option>
+            ))}
+          </select>
+        </SearchCell>
         <button
           type="submit"
-          className="h-12 pl-5 pr-2 rounded-xl bg-[#001DF3] text-white font-semibold inline-flex items-center justify-center gap-3 hover:bg-[#0017C4] sm:col-span-2 lg:col-span-1"
+          className="group relative overflow-hidden sm:ml-2 h-14 sm:h-auto pl-5 pr-2 rounded-2xl bg-gradient-to-br from-[#2A45FF] via-[#001DF3] to-[#0014B0] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-3 shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_14px_34px_-10px_rgba(0,29,243,0.9)] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.2)_inset,0_18px_44px_-10px_rgba(0,29,243,1)] transition-shadow"
         >
-          Cari
-          <span className="w-8 h-8 rounded-lg bg-white text-[#001DF3] inline-flex items-center justify-center">
-            <Search className="w-4 h-4" aria-hidden="true" />
+          <span className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent translate-x-0 group-hover:translate-x-[320%] transition-transform duration-1000 ease-out" aria-hidden="true" />
+          <span className="relative">Cari</span>
+          <span className="relative w-10 h-10 rounded-xl bg-white text-[#001DF3] inline-flex items-center justify-center transition-transform group-hover:scale-105">
+            <Search className="w-[18px] h-[18px]" aria-hidden="true" />
           </span>
         </button>
       </div>
     </form>
   );
 }
-
-/* Hero: panggung gelap penuh dengan foto listing nyata yang bergerak pelan dan berganti otomatis. */
+/* Hero: foto listing nyata di dalam bingkai lengkung, seperti jendela arsitektur. */
 const SLIDE_MS = 6000;
 
-function HeroStage({ slides, totals }) {
+function HeroStage({ slides, totals, cities, categories }) {
   const [i, setI] = useState(0);
   const [still, setStill] = useState(false);
   useEffect(() => {
@@ -277,97 +283,121 @@ function HeroStage({ slides, totals }) {
     return () => clearInterval(t);
   }, [slides.length]);
   const cur = slides[i] || null;
+  const pad = (n) => String(n).padStart(2, "0");
 
   return (
-    <section className="relative isolate overflow-hidden bg-[#060A1F] text-white">
-      {/* Latar: foto berganti dengan zoom pelan */}
+    <section className="relative isolate overflow-hidden bg-[#050817] text-white">
+      {/* Cahaya lembut dan garis arsitektur tipis */}
       <div className="absolute inset-0 -z-10" aria-hidden="true">
-        {slides.map((s, n) => (
-          <img
-            key={s.id}
-            src={fileUrl(s.image)}
-            alt=""
-            loading={n === 0 ? "eager" : "lazy"}
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-[1600ms] ease-out ${n === i ? "opacity-100 hj-kenburns" : "opacity-0"}`}
-          />
-        ))}
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,#060A1F_0%,rgba(6,10,31,0.92)_32%,rgba(6,10,31,0.55)_62%,rgba(6,10,31,0.25)_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#060A1F] to-transparent" />
-        <div className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-[#001DF3]/30 blur-[120px]" />
+        <div className="absolute right-[-10%] top-[-20%] w-[780px] h-[780px] rounded-full bg-[#001DF3]/35 blur-[140px]" />
+        <div className="absolute left-[-15%] bottom-[-30%] w-[560px] h-[560px] rounded-full bg-[#00B512]/10 blur-[140px]" />
+        <div className="absolute inset-0 opacity-[0.07] bg-[linear-gradient(to_right,#fff_1px,transparent_1px)] bg-[size:120px_100%]" />
       </div>
 
-      <Container className="relative pt-20 pb-36 md:pt-28 md:pb-44 lg:min-h-[640px]">
-        <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] backdrop-blur px-3.5 py-1.5 text-[12.5px] text-white/80">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00B512] shadow-[0_0_10px_#00B512]" aria-hidden="true" />
-            {totals && totals.listings ? `${totals.listings} listing aktif di ${totals.cities} kota` : "Marketplace properti terintegrasi"}
-          </p>
-          <h1 className="mt-6 text-[40px] sm:text-[56px] lg:text-[68px] font-bold hj-display leading-[1.02]">
-            Temukan Properti Impian,{" "}
-            <span className="bg-gradient-to-r from-[#9DB0FF] via-white to-[#9DB0FF] bg-clip-text text-transparent">Kelola Transaksi dalam Satu Platform.</span>
-          </h1>
-          <p className="mt-6 max-w-lg text-[16.5px] md:text-[18px] text-white/70 leading-relaxed">
-            Properti dari developer terverifikasi, harga dan stok langsung dari sumbernya, dipantau sampai serah terima kunci.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <CtaPrimary to="/cari-properti">Cari Properti</CtaPrimary>
-            <Link
-              to="/untuk-developer"
-              className="h-12 px-5 rounded-xl border border-white/20 bg-white/[0.06] backdrop-blur text-[15px] font-semibold inline-flex items-center gap-2 hover:bg-white/[0.12] transition"
-            >
-              Daftarkan Properti <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
+      <Container className="relative pt-14 pb-16 md:pt-20 md:pb-24">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-12 lg:gap-16 items-center">
+          {/* Teks */}
+          <div>
+            <p className="inline-flex items-center gap-3 text-[13px] text-white/60">
+              <span className="w-10 h-px bg-white/40" aria-hidden="true" />
+              {totals && totals.listings ? `${totals.listings} listing aktif di ${totals.cities} kota` : "Marketplace properti terverifikasi"}
+            </p>
+            <h1 className="mt-6 text-[40px] sm:text-[56px] xl:text-[68px] hj-display leading-[1.02]">
+              <span className="block font-bold">Temukan Properti Impian,</span>
+              <span className="block font-normal text-white/55">Kelola Transaksi dalam Satu Platform.</span>
+            </h1>
+            <p className="mt-7 max-w-md text-[16px] md:text-[17px] text-white/60 leading-relaxed">
+              Properti dari developer terverifikasi, harga dan stok langsung dari sumbernya, dipantau sampai serah terima kunci.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <CtaPrimary to="/cari-properti">Cari Properti</CtaPrimary>
+              <Link to="/untuk-developer" className="h-12 px-3 text-[15px] font-semibold text-white/85 inline-flex items-center gap-2 hover:text-white group">
+                Daftarkan Properti
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="mt-10 max-w-2xl">
+              <HeroSearch cities={cities} categories={categories} />
+            </div>
           </div>
-        </div>
 
-        {/* Kartu listing yang sedang tampil */}
-        {cur && (
-          <Link
-            to={cur.url}
-            className="group absolute right-4 md:right-6 lg:right-8 bottom-28 md:bottom-32 hidden md:flex items-center gap-4 w-[340px] rounded-2xl border border-white/15 bg-[#0B1233]/60 backdrop-blur-xl p-3 pr-4 hover:border-white/30 transition"
-            aria-label={`Lihat ${cur.title}`}
-          >
-            <span className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-white/10">
-              <img src={fileUrl(cur.image)} alt="" className="w-full h-full object-cover" />
-            </span>
-            <span key={cur.id} className="min-w-0 flex-1 motion-safe:animate-[hj-rise_0.6s_ease-out]">
-              <span className="block text-[11.5px] text-white/55">Tayang sekarang</span>
-              <span className="block text-[15px] font-semibold truncate">{cur.title}</span>
-              <span className="flex items-center justify-between gap-2 text-[12.5px]">
-                <span className="text-white/60 truncate">{cur.city || cur.location}</span>
-                {cur.price_from > 0 && <span className="font-bold text-white tabular-nums">{shortRupiah(cur.price_from)}</span>}
-              </span>
-            </span>
-          </Link>
-        )}
-
-        {/* Penanda foto: garis tipis yang terisi */}
-        {slides.length > 1 && (
-          <div className="absolute left-4 md:left-6 lg:left-8 bottom-28 md:bottom-32 flex gap-2" role="tablist" aria-label="Foto listing">
-            {slides.map((s, n) => (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={n === i}
-                aria-label={`Tampilkan ${s.title}`}
-                onClick={() => setI(n)}
-                className="h-6 w-10 md:w-14 flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded"
-              >
-                <span className="relative block h-[3px] w-full rounded-full bg-white/20 overflow-hidden">
-                  {n < i && <span className="absolute inset-0 bg-white/70" />}
-                  {n === i && (
-                    <span
-                      key={`fill-${i}`}
-                      className="absolute inset-y-0 left-0 bg-white"
-                      style={still ? { width: "100%" } : { animation: `hj-fill ${SLIDE_MS}ms linear forwards` }}
-                    />
+          {/* Bingkai lengkung */}
+          {cur ? (
+            <div className="relative mx-auto w-full max-w-[420px] lg:max-w-none">
+              <div className="absolute -inset-3 md:-inset-4 rounded-t-[999px] rounded-b-[36px] border border-white/15" aria-hidden="true" />
+              <div className="absolute -inset-7 md:-inset-8 rounded-t-[999px] rounded-b-[44px] border border-white/[0.06]" aria-hidden="true" />
+              <Link to={cur.url} aria-label={`Lihat ${cur.title}`} className="relative block aspect-[4/5] rounded-t-[999px] rounded-b-[28px] overflow-hidden bg-white/5">
+                {slides.map((s, n) => (
+                  <img
+                    key={s.id}
+                    src={fileUrl(s.image)}
+                    alt=""
+                    loading={n === 0 ? "eager" : "lazy"}
+                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-[1600ms] ease-out ${n === i ? "opacity-100 hj-kenburns" : "opacity-0"}`}
+                  />
+                ))}
+                <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#050817]/90 to-transparent" aria-hidden="true" />
+                <span key={cur.id} className="absolute left-6 right-6 bottom-6 flex items-end justify-between gap-4 motion-safe:animate-[hj-rise_0.7s_ease-out]">
+                  <span className="min-w-0">
+                    <span className="block text-[12px] text-white/60 inline-flex items-center gap-1"><MapPin className="w-3 h-3" aria-hidden="true" />{cur.city || cur.location}</span>
+                    <span className="block mt-1 text-[20px] font-semibold leading-tight truncate">{cur.title}</span>
+                  </span>
+                  {cur.price_from > 0 && (
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[11px] text-white/55">Mulai</span>
+                      <span className="block text-[18px] font-bold tabular-nums">{shortRupiah(cur.price_from)}</span>
+                    </span>
                   )}
                 </span>
-              </button>
-            ))}
-          </div>
-        )}
+              </Link>
+
+              {/* Penghitung foto */}
+              {slides.length > 1 && (
+                <div className="absolute -right-2 md:-right-12 top-1/2 -translate-y-1/2 hidden sm:flex flex-col items-center gap-3">
+                  <span className="text-[12px] tabular-nums text-white/80">{pad(i + 1)}</span>
+                  <div className="flex flex-col gap-1.5" role="tablist" aria-label="Foto listing">
+                    {slides.map((s, n) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={n === i}
+                        aria-label={`Tampilkan ${s.title}`}
+                        onClick={() => setI(n)}
+                        className="w-5 h-6 flex justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded"
+                      >
+                        <span className="relative block w-[2px] h-full rounded-full bg-white/20 overflow-hidden">
+                          {n < i && <span className="absolute inset-0 bg-white/70" />}
+                          {n === i && (
+                            <span
+                              key={`fill-${i}`}
+                              className="absolute inset-x-0 top-0 bg-white"
+                              style={still ? { height: "100%" } : { animation: `hj-fill-y ${SLIDE_MS}ms linear forwards` }}
+                            />
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-[12px] tabular-nums text-white/40">{pad(slides.length)}</span>
+                </div>
+              )}
+
+              {/* Kartu developer terverifikasi (hanya bila listing memang terverifikasi) */}
+              {cur.verified && (
+              <div className="absolute -left-4 md:-left-10 top-[18%] hidden sm:flex items-center gap-3 rounded-2xl border border-white/15 bg-[#0B1233]/70 backdrop-blur-xl px-4 py-3 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.7)]">
+                <BadgeCheck className="w-5 h-5 text-[#4ADE5C]" aria-hidden="true" />
+                <span className="text-[12.5px] leading-tight">
+                  <span className="block font-semibold">{cur.by || "Developer"}</span>
+                  <span className="block text-white/55">Listing terverifikasi</span>
+                </span>
+              </div>
+              )}
+            </div>
+          ) : (
+            <div className="hidden lg:block aspect-[4/5] rounded-t-[999px] rounded-b-[28px] border border-white/10 bg-white/[0.03]" aria-hidden="true" />
+          )}
+        </div>
       </Container>
     </section>
   );
@@ -419,16 +449,8 @@ export default function MarketHome() {
   return (
     <PageShell>
       {/* Hero */}
-      <HeroStage slides={slides} totals={totals} />
+      <HeroStage slides={slides} totals={totals} cities={cities} categories={categories} />
 
-      {/* Pencarian melayang di tepi bawah hero */}
-      <section className="relative z-10 bg-[#F8FAFC] pb-12 md:pb-16">
-        <Container>
-          <div id="cari" className="-mt-20 md:-mt-24 scroll-mt-28">
-            <SearchPanel cities={cities} categories={categories} />
-          </div>
-        </Container>
-      </section>
 
       {/* Lajur lokasi dan jenis properti */}
       {strip.length > 0 && (
