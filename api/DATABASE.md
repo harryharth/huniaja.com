@@ -166,3 +166,20 @@ erDiagram
 ```
 
 Migrasi: tidak perlu skrip. Transaksi lama tanpa `booking_id`/`attribution` tetap terbaca; ruang transaksi menampilkan bagian booking dan atribusi kosong.
+## Phase 4 (pembayaran, refund, komisi)
+
+| Koleksi | Isi | Indeks penting |
+|---|---|---|
+| `payment_orders` | Satu percobaan bayar online untuk satu tagihan (`payment_id`). `order_id` = `<ref tagihan>-<acak>`, status `created/pending/paid/expired/failed/cancelled/amount_mismatch/refunded/partially_refunded`, `active_lock` | `order_id` unik, `id` unik, `{payment_id}` unik parsial bila `active_lock:true` (satu order aktif per tagihan) |
+| `payment_transactions` | Catatan transaksi dari Midtrans (id Midtrans, metode, status, waktu) | `{provider, provider_txn_id}` unik |
+| `payment_webhook_events` | Semua notifikasi masuk, tanda tangan valid/tidak, hasil proses | `dedupe_key` unik parsial (signature valid) |
+| `payment_allocations` | Uang dari satu order dialokasikan ke satu tagihan | `payment_order_id` unik |
+| `payment_refunds` | Pengajuan sampai selesai refund + riwayat | `id` unik, `transaction_id` |
+| `payment_reconciliations` | Laporan rekonsiliasi (dicek, berubah, selisih, galat) | `at` |
+| `invoices` | Ditambah `status` (`issued/paid/cancelled`) dan `events` (riwayat terbit/lunas/batal) | |
+| `payments` (tagihan) | Ditambah `method: gateway_midtrans`, `gateway_order_id`, `refunded_amount` | |
+| `commission_agreements` | Perjanjian komisi: `scope standard|agent`, `basis`, `rate`, `trigger`, `version`, `status active/proposed/declined/ended/superseded` | `{project_id, agent_id, status}` |
+| `commissions` | Ditambah `agreement_id`, `agreement_version`, `basis`, `rate`, `trigger`, `base_value`, `paid_amount`, status `potential/eligible/approved/partially_paid/paid/cancelled` | |
+| `commission_payouts` | Tiap pembayaran komisi (bertahap), bukti, konfirmasi agen | `commission_id` |
+
+Aturan integritas: Huniaja tidak punya dompet atau rekening penampung. Uang Midtrans dicairkan Midtrans ke rekening pemilik akun Midtrans; transfer manual langsung ke rekening developer. Tagihan hanya `verified` lewat (1) status Midtrans yang sudah dicek ke API atau (2) verifikasi developer. Uang yang masuk untuk tagihan yang sudah lunas/dibatalkan ditandai `duplicate_payment` dan tidak dihitung.

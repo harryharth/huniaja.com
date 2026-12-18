@@ -98,6 +98,54 @@ const checkPassword = async (pw, h) => h === "h:" + pw;
 const config = { adminEmail: "admin@huniaja.com", adminPassword: "rahasia123", corsOrigins: ["https://huniajacom.vercel.app"] };
 const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", title: "Artikel 1", excerpt: "x", tags: ["KPR"] }] });
 
+// ---- fake Midtrans sandbox (Snap + Core API) ----------------------------------
+const crypto = require("crypto");
+const MT_KEY = "SB-Mid-server-TESTKEY";
+const mt = { orders: {}, calls: [], down: false, refunds: [] };
+const mtSign = (o, code, gross) => crypto.createHash("sha512").update(`${o}${code}${gross}${MT_KEY}`).digest("hex");
+async function midtransFetch(url, opts = {}) {
+  const u = new URL(url);
+  mt.calls.push({ method: opts.method, path: u.pathname, auth: (opts.headers || {}).Authorization, notify: (opts.headers || {})["X-Override-Notification"] });
+  const res = (status, json) => ({ ok: status < 300, status, json: async () => json });
+  if (mt.down) throw new Error("network down");
+  if (u.pathname === "/snap/v1/transactions") {
+    const b = JSON.parse(opts.body);
+    if (b.transaction_details.gross_amount <= 0) return res(400, { error_messages: ["gross_amount invalid"] });
+    mt.orders[b.transaction_details.order_id] = { gross: b.transaction_details.gross_amount, body: b, state: null };
+    return res(201, { token: "tok-" + b.transaction_details.order_id, redirect_url: "https://app.sandbox.midtrans.com/snap/v4/redirection/tok-" + b.transaction_details.order_id });
+  }
+  const m = u.pathname.match(/^\/v2\/([^/]+)\/(status|refund|expire)$/);
+  if (m) {
+    const id = decodeURIComponent(m[1]);
+    const o = mt.orders[id];
+    if (m[2] === "refund") {
+      mt.refunds.push({ id, body: JSON.parse(opts.body) });
+      return res(200, { status_code: "200", transaction_status: "refund", refund_key: JSON.parse(opts.body).refund_key });
+    }
+    if (!o || !o.state) return res(404, { status_code: "404", status_message: "Transaction doesn't exist." });
+    return res(200, { status_code: o.state === "settlement" ? "200" : "201", ...mtStatus(id) });
+  }
+  return res(404, {});
+}
+function mtStatus(id) {
+  const o = mt.orders[id];
+  return {
+    order_id: id, transaction_id: "mt-" + id, transaction_status: o.state, fraud_status: "accept", payment_type: o.type || "bank_transfer",
+    gross_amount: (o.paidGross != null ? o.paidGross : o.gross).toFixed(2), va_numbers: [{ bank: "bca", va_number: "123" }],
+    transaction_time: "2026-12-18 10:00:00", settlement_time: o.state === "settlement" ? "2026-12-18 10:05:00" : undefined,
+  };
+}
+// The notification Midtrans would POST to us for the order's current state.
+function mtNotification(id) {
+  const s = mtStatus(id);
+  const code = s.transaction_status === "settlement" ? "200" : s.transaction_status === "pending" ? "201" : "202";
+  return { ...s, status_code: code, signature_key: mtSign(id, code, s.gross_amount) };
+}
+config.midtrans = { serverKey: MT_KEY, env: "sandbox" };
+config.fetch = midtransFetch;
+config.publicApiUrl = "https://api.huniaja.com";
+config.publicSiteUrl = "https://www.huniaja.com";
+
 (async () => {
   await seed(db, { hashPassword, checkPassword, config, fetchImpl: fakeFetch });
   // Fake Mongo client: records multi-document transactions. The first one fails like a
@@ -464,10 +512,9 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok((await call("PATCH", `/api/commissions/${comId}`, { action: "set_amount", amount: 15000000 }, DEV)).status === 400, "amount change needs reason");
   ok((await call("PATCH", `/api/commissions/${comId}`, { action: "set_amount", amount: 15000000, reason: "Kesepakatan baru" }, DEV)).body.ok, "amount changed");
   ok((await call("PATCH", `/api/commissions/${comId}`, { action: "pay" }, DEV)).status === 409, "pay before approve blocked");
-  await call("PATCH", `/api/commissions/${comId}`, { action: "approve" }, DEV);
-  ok((await call("PATCH", `/api/commissions/${comId}`, { action: "pay" }, DEV)).body.ok, "commission paid");
-  r = await call("GET", "/api/commissions", null, AGT);
-  ok(r.body[0].status === "paid" && r.body[0].amount === 15000000 && r.body[0].history.length === 4, "commission history");
+  // Phase 4: the agreed trigger (default: transaction completed) has not happened yet.
+  ok(views[2].body.commission.trigger === "completed" && views[2].body.commission.agreement_id, "commission made under the project agreement");
+  ok((await call("PATCH", `/api/commissions/${comId}`, { action: "approve" }, DEV)).status === 409, "approve blocked before the agreed trigger");
 
   // --- finish the transaction (final payment gate) ---
   let guard = 0;
@@ -490,6 +537,12 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok((await call("GET", `/api/projects/${prj}`)).body.units.find((u) => u.id === u1).status === "sold", "unit sold");
   r = await call("GET", `/api/tx/${tx1}`, null, BUY2);
   ok(r.body.flow.every((s) => s.state === "done") && r.body.events.length > 20, "full timeline");
+  // Trigger reached → eligible → approve → pay (recorded as a payout).
+  ok((await call("GET", `/api/commissions/${comId}/detail`, null, AGT)).body.status === "eligible", "commission eligible after completion");
+  await call("PATCH", `/api/commissions/${comId}`, { action: "approve" }, DEV);
+  ok((await call("PATCH", `/api/commissions/${comId}`, { action: "pay", reference: "TRF-1" }, DEV)).body.ok, "commission paid");
+  r = await call("GET", "/api/commissions", null, AGT);
+  ok(r.body[0].status === "paid" && r.body[0].amount === 15000000 && r.body[0].paid_amount === 15000000 && r.body[0].history.length === 5, "commission history " + (r.body[0] && r.body[0].history.length));
 
   // --- cancel releases unit ---
   const tx2 = both.find((x) => x.status === 200).body.id;
@@ -816,6 +869,190 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
     ok(r.status === 200 && r.body.write.ok && r.body.write.mode === "transaksi database" && r.body.write.session && r.body.rollback && r.body.counts.workflows === 5 &&
       !cols.system_checks.docs.length, "system check runs and cleans up " + JSON.stringify(r.body.write));
     ok(txn.unsupported > 1 && txn.runs > 5, "bookings run inside database transactions (with fallback) " + JSON.stringify(txn));
+  }
+
+  // =====================================================================
+  // Phase 4: payment gateway, webhooks, reconciliation, refunds, commission agreements & payouts
+  // =====================================================================
+  {
+    const hook = (body) => call("POST", "/api/payments/webhooks/midtrans", body);
+    ok((await call("GET", "/api/payment-gateway")).body.enabled === true && (await call("GET", "/api/payment-gateway")).body.sandbox, "gateway enabled in sandbox");
+    // Project terms: 2% commission, payable after the first verified payment.
+    r = await call("PUT", `/api/dev/projects/${prj}`, { commission_type: "percent", commission_value: 2, commission_trigger: "first_payment" }, DEV);
+    ok(r.status === 200, "commission trigger saved " + r.status);
+    const pu = (await call("POST", `/api/dev/projects/${prj}/units`, { units: [{ code: "PAY-1", price: 500000000 }, { code: "PAY-2", price: 400000000 }] }, DEV)).body;
+    // Agent books for the buyer → agreement snapshotted at booking.
+    r = await call("POST", "/api/tx", { unit_id: pu[0].id, type: "cash", accept_terms: true, buyer_name: "Pembeli Baru", buyer_email: "baru@ex.com" }, AGT);
+    const ptx = r.body;
+    ok(ptx.id && cols.transactions.docs.find((t) => t.id === ptx.id).commission_agreement_id, "agreement snapshotted at booking");
+    const agId0 = cols.transactions.docs.find((t) => t.id === ptx.id).commission_agreement_id;
+    // Developer changes terms afterwards: the booked deal keeps the old ones.
+    await call("PUT", `/api/dev/projects/${prj}`, { commission_value: 3 }, DEV);
+    await call("POST", `/api/tx/${ptx.id}/advance`, {}, DEV);
+    const com = cols.commissions.docs.find((c) => c.transaction_id === ptx.id);
+    ok(com && com.agreement_id === agId0 && com.rate === 2 && com.amount === 10000000 && com.status === "potential" && com.trigger === "first_payment",
+      "commission 2% of Rp500jt = Rp10jt under the booked agreement " + JSON.stringify(com && { r: com.rate, a: com.amount, s: com.status }));
+    ok(cols.commission_agreements.docs.filter((x) => x.project_id === prj && x.agent_id === "").length >= 2 &&
+      cols.commission_agreements.docs.find((x) => x.id === agId0).status === "superseded", "agreements are versioned");
+
+    // Bill and online checkout.
+    const bill = (await call("POST", `/api/tx/${ptx.id}/payments`, { kind: "booking_fee", amount: 5000000, description: "Booking fee PAY-1" }, DEV)).body;
+    ok((await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/checkout`, {}, AGT)).status === 403, "agent cannot pay");
+    r = await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/checkout`, {}, { ...BUY2, "Idempotency-Key": "k-1" });
+    const ord = r.body;
+    ok(r.status === 200 && ord.status === "pending" && /^https:\/\/app\.sandbox\.midtrans\.com/.test(ord.redirect_url) && ord.amount === 5000000, "payment order created " + r.status + JSON.stringify(r.body).slice(0, 200));
+    const snapCall = mt.calls.find((c) => c.path === "/snap/v1/transactions");
+    ok(snapCall.auth === "Basic " + Buffer.from(MT_KEY + ":").toString("base64") && snapCall.notify === "https://api.huniaja.com/api/payments/webhooks/midtrans", "server key in auth header, webhook URL set per order");
+    ok(!JSON.stringify(ord).includes(MT_KEY), "secret never returned");
+    r = await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/checkout`, {}, { ...BUY2, "Idempotency-Key": "k-1" });
+    ok(r.body.id === ord.id && r.body.reused, "same idempotency key returns the same order");
+    r = await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/checkout`, {}, BUY2);
+    ok(r.body.id === ord.id && cols.payment_orders.docs.filter((o) => o.payment_id === bill.id).length === 1, "open order reused, no second order");
+    // Manual proof is blocked while an online payment is open.
+    const pfx = new FormData();
+    pfx.append("file", new Blob([Buffer.from("%PDF x")], { type: "application/pdf" }), "x.pdf");
+    ok((await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/proof`, pfx, BUY2)).status === 409, "no manual proof during online payment");
+
+    // Frontend "I have paid" without payment does nothing.
+    r = await call("POST", `/api/payment-orders/${ord.id}/check`, {}, BUY2);
+    ok(r.body.status === "pending" && cols.payments.docs.find((p) => p.id === bill.id).status === "pending", "status check without payment keeps it unpaid");
+
+    // Webhook with a wrong signature is refused and changes nothing.
+    mt.orders[ord.order_id].state = "settlement";
+    const good = mtNotification(ord.order_id);
+    r = await hook({ ...good, signature_key: "00" + good.signature_key.slice(2) });
+    ok(r.status === 401 && cols.payments.docs.find((p) => p.id === bill.id).status === "pending", "bad signature rejected");
+    ok(cols.payment_webhook_events.docs.some((e) => e.signature_valid === false), "rejected webhook logged");
+    // Forged "paid" status with a valid signature but the API says pending: the status API wins.
+    mt.orders[ord.order_id].state = "pending";
+    const forgedBody = { ...mtNotification(ord.order_id), transaction_status: "settlement", status_code: "200" };
+    forgedBody.signature_key = mtSign(ord.order_id, "200", forgedBody.gross_amount);
+    await hook(forgedBody);
+    ok(cols.payments.docs.find((p) => p.id === bill.id).status === "pending", "status API overrides the notification body");
+    // Real settlement.
+    mt.orders[ord.order_id].state = "settlement";
+    r = await hook(mtNotification(ord.order_id));
+    ok(r.status === 200 && r.body.ok, "valid webhook accepted");
+    const paidBill = cols.payments.docs.find((p) => p.id === bill.id);
+    ok(paidBill.status === "verified" && paidBill.method === "gateway_midtrans" && paidBill.receipt_number && paidBill.gateway_order_id === ord.order_id, "bill paid by webhook");
+    ok(cols.payment_orders.docs.find((o) => o.id === ord.id).status === "paid" && cols.payment_orders.docs.find((o) => o.id === ord.id).settled_at, "order paid and settled");
+    ok(cols.payment_allocations.docs.filter((x) => x.payment_id === bill.id).length === 1 && cols.payment_transactions.docs.some((x) => x.provider_txn_id === "mt-" + ord.order_id), "allocation and gateway transaction recorded");
+    ok(cols.invoices.docs.find((i) => i.payment_id === bill.id).status === "paid", "invoice marked paid");
+    // Same webhook again (Midtrans retries): no double effect.
+    r = await hook(mtNotification(ord.order_id));
+    ok(r.body.duplicate === true && cols.payment_allocations.docs.filter((x) => x.payment_id === bill.id).length === 1, "duplicate webhook ignored");
+    const txAfter = cols.transactions.docs.find((t) => t.id === ptx.id);
+    ok(txAfter.paid_amount === 5000000 && txAfter.payment_status === "partial", "transaction payment status synced");
+    ok(cols.transaction_events.docs.some((e) => e.transaction_id === ptx.id && e.source === "payment_gateway"), "timeline updated by gateway");
+    ok(cols.notifications.docs.some((n) => n.user_id === ptx.developer_id && /diterima/.test(n.title)), "developer notified");
+    // Trigger "first payment" reached → commission eligible.
+    ok(cols.commissions.docs.find((c) => c.id === com.id).status === "eligible", "commission eligible after first payment");
+    // A late "pending" notification cannot undo a paid order.
+    mt.orders[ord.order_id].state = "pending";
+    await hook(mtNotification(ord.order_id));
+    ok(cols.payment_orders.docs.find((o) => o.id === ord.id).status === "paid", "paid order stays paid");
+    mt.orders[ord.order_id].state = "settlement";
+    ok((await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/checkout`, {}, BUY2)).status === 409, "paid bill cannot be checked out again");
+
+    // Amount mismatch is flagged, not paid.
+    const bill2 = (await call("POST", `/api/tx/${ptx.id}/payments`, { kind: "dp", amount: 45000000 }, DEV)).body;
+    const ord2 = (await call("POST", `/api/tx/${ptx.id}/payments/${bill2.id}/checkout`, {}, BUY2)).body;
+    Object.assign(mt.orders[ord2.order_id], { state: "settlement", paidGross: 1000 });
+    await hook(mtNotification(ord2.order_id));
+    ok(cols.payment_orders.docs.find((o) => o.id === ord2.id).status === "amount_mismatch" && cols.payments.docs.find((p) => p.id === bill2.id).status === "pending", "amount mismatch not counted as paid");
+    // Expired order via reconciliation; a new order can then be made.
+    const bill3 = (await call("POST", `/api/tx/${ptx.id}/payments`, { kind: "other", amount: 1500000, description: "Biaya administrasi" }, DEV)).body;
+    const ord3 = (await call("POST", `/api/tx/${ptx.id}/payments/${bill3.id}/checkout`, {}, BUY2)).body;
+    mt.orders[ord3.order_id].state = "expire";
+    r = await call("POST", "/api/admin/payments/reconcile", {}, SA);
+    ok(r.status === 200 && r.body.checked >= 1 && cols.payment_orders.docs.find((o) => o.id === ord3.id).status === "expired", "reconciliation expires order " + JSON.stringify(r.body).slice(0, 160));
+    ok(cols.payment_reconciliations.docs.length >= 1, "reconciliation report stored");
+    r = await call("POST", `/api/tx/${ptx.id}/payments/${bill3.id}/checkout`, {}, BUY2);
+    ok(r.status === 200 && r.body.id !== ord3.id, "new order after expiry");
+    // Paid through reconciliation when the webhook never came.
+    mt.orders[r.body.order_id].state = "settlement";
+    await call("POST", "/api/admin/payments/reconcile", {}, SA);
+    ok(cols.payments.docs.find((p) => p.id === bill3.id).status === "verified", "reconciliation catches a missed webhook");
+    // Gateway down: checkout fails cleanly, order closed.
+    const bill4 = (await call("POST", `/api/tx/${ptx.id}/payments`, { kind: "other", amount: 200000 }, DEV)).body;
+    mt.down = true;
+    r = await call("POST", `/api/tx/${ptx.id}/payments/${bill4.id}/checkout`, {}, BUY2);
+    mt.down = false;
+    ok(r.status === 502 && cols.payment_orders.docs.some((o) => o.payment_id === bill4.id && o.status === "failed" && !o.active_lock), "gateway failure handled");
+    // Cancelled bill closes its online order and its invoice.
+    const ord4 = (await call("POST", `/api/tx/${ptx.id}/payments/${bill4.id}/checkout`, {}, BUY2)).body;
+    await call("PATCH", `/api/tx/${ptx.id}/payments/${bill4.id}`, { action: "cancel", reason: "Tidak jadi" }, DEV);
+    ok(cols.payment_orders.docs.find((o) => o.id === ord4.id).status === "cancelled" && cols.invoices.docs.find((i) => i.payment_id === bill4.id).status === "cancelled", "cancel closes order and invoice");
+    // Paid after cancellation (buyer was still on the payment page) → flagged duplicate, needs refund.
+    mt.orders[ord4.order_id].state = "settlement";
+    await hook(mtNotification(ord4.order_id));
+    ok(cols.payment_orders.docs.find((o) => o.id === ord4.id).duplicate_payment === true && cols.payments.docs.find((p) => p.id === bill4.id).status === "cancelled" &&
+      cols.notifications.docs.some((n) => n.user_id === "admin" && /perlu dikembalikan/.test(n.title)), "late payment on a cancelled bill is flagged for refund, not counted");
+
+    // Agent sees payment progress only.
+    r = await call("GET", `/api/tx/${ptx.id}`, null, AGT);
+    ok(r.body.finance && !r.body.finance.orders && !r.body.finance.refunds, "agent gets no payment orders or refunds");
+    r = await call("GET", "/api/finance/summary", null, AGT);
+    ok(r.body.role === "agent" && r.body.transactions.some((t) => t.id === ptx.id && t.paid_percent >= 1) && !r.body.bills, "agent finance view without bills");
+    r = await call("GET", "/api/finance/summary", null, BUY2);
+    ok(r.body.role === "buyer" && r.body.totals.verified >= 6500000 && r.body.bills.some((b) => b.id === bill.id), "buyer finance summary");
+    r = await call("GET", "/api/finance/summary", null, DEV);
+    ok(r.body.role === "developer" && r.body.by_project.length && r.body.settlements.some((s) => s.order_id === ord.order_id), "developer finance summary with settlements");
+    r = await call("GET", "/api/finance/summary", null, SA);
+    ok(r.body.role === "admin" && r.body.gateway_status.enabled && r.body.gateway_status.rejected_webhooks >= 1 && r.body.gateway_status.mismatches >= 1, "admin gateway status");
+
+    // Refund: request → approval → process (bank transfer = manual) → confirm.
+    ok((await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/refunds`, { amount: 1000000, reason: "Pembeli batal" }, AGT)).status === 403, "agent cannot request refund");
+    ok((await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/refunds`, { amount: 9000000, reason: "Terlalu besar" }, BUY2)).status === 400, "refund above paid amount refused");
+    const rf = (await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/refunds`, { amount: 2000000, reason: "Sebagian booking fee dikembalikan sesuai kebijakan" }, BUY2)).body;
+    ok(rf.status === "requested" && rf.method === "transfer", "refund requested (manual for VA)");
+    ok((await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf.id}`, { action: "process" }, DEV)).status === 409, "refund needs approval first");
+    ok((await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf.id}`, { action: "approve" }, BUY2)).status === 403, "buyer cannot approve refund");
+    ok((await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf.id}`, { action: "approve" }, SA)).status === 400, "admin approval needs a basis");
+    await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf.id}`, { action: "approve", note: "Sesuai syarat booking" }, DEV);
+    await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf.id}`, { action: "process" }, DEV);
+    ok((await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf.id}`, { action: "confirm" }, DEV)).status === 400, "confirm needs transfer reference");
+    r = await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf.id}`, { action: "confirm", transfer_reference: "TRF-RF-01" }, DEV);
+    ok(r.body.status === "completed" && cols.payments.docs.find((p) => p.id === bill.id).refunded_amount === 2000000, "refund completed");
+    ok(cols.transactions.docs.find((t) => t.id === ptx.id).paid_amount === 4500000, "refund lowers paid amount " + cols.transactions.docs.find((t) => t.id === ptx.id).paid_amount);
+    // Gateway refund for a QRIS payment goes through the Midtrans API.
+    cols.payment_orders.docs.find((o) => o.id === ord.id).payment_type = "qris";
+    const rf2 = (await call("POST", `/api/tx/${ptx.id}/payments/${bill.id}/refunds`, { amount: 500000, reason: "Kelebihan bayar biaya" }, DEV)).body;
+    ok(rf2.method === "gateway", "QRIS refund goes through the gateway");
+    await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf2.id}`, { action: "approve" }, DEV);
+    r = await call("PATCH", `/api/tx/${ptx.id}/refunds/${rf2.id}`, { action: "process" }, DEV);
+    ok(r.body.status === "completed" && mt.refunds.some((x) => x.id === ord.order_id && x.body.refund_key === rf2.id && x.body.amount === 500000), "gateway refund called with idempotent refund key");
+
+    // Commission approval and partial payouts.
+    ok((await call("PATCH", `/api/commissions/${com.id}`, { action: "approve" }, AGT)).status === 403, "agent cannot approve");
+    await call("PATCH", `/api/commissions/${com.id}`, { action: "approve" }, DEV);
+    ok((await call("POST", `/api/commissions/${com.id}/payouts`, { amount: 20000000 }, DEV)).status === 400, "payout above commission refused");
+    r = await call("POST", `/api/commissions/${com.id}/payouts`, { amount: 4000000, reference: "TRF-K1" }, DEV);
+    ok(r.body.status === "partially_paid" && r.body.paid_amount === 4000000, "partial payout");
+    const po = r.body.payout;
+    ok((await call("PATCH", `/api/commission-payouts/${po.id}`, { action: "confirm" }, DEV)).status === 403, "only agent confirms receipt");
+    ok((await call("PATCH", `/api/commission-payouts/${po.id}`, { action: "confirm" }, AGT)).body.status === "confirmed", "agent confirms receipt");
+    r = await call("POST", `/api/commissions/${com.id}/payouts`, { amount: 6000000, reference: "TRF-K2" }, DEV);
+    ok(r.body.status === "paid", "commission fully paid");
+    r = await call("GET", `/api/commissions/${com.id}/detail`, null, AGT);
+    ok(r.body.payouts.length === 2 && r.body.agreement && r.body.agreement.rate === 2, "commission detail with payouts and agreement");
+    ok((await call("GET", `/api/commissions/${com.id}/detail`, null, AG2)).status === 403, "other agent cannot read commission");
+
+    // Agent-specific agreement: proposed → accepted by the agent → used for the next booking.
+    const agCode = (await call("GET", "/api/auth/me", null, AGT)).body.agent_code;
+    const sp = (await call("POST", `/api/dev/projects/${prj}/commission-agreements`, { agent_code: agCode, basis: "fixed", rate: 7500000, trigger: "booking_confirmed" }, DEV)).body;
+    ok(sp.status === "proposed", "special agreement proposed");
+    ok((await call("PATCH", `/api/commission-agreements/${sp.id}`, { action: "accept" }, AG2)).status === 403, "other agent cannot accept");
+    await call("PATCH", `/api/commission-agreements/${sp.id}`, { action: "accept" }, AGT);
+    r = await call("POST", "/api/tx", { unit_id: pu[1].id, type: "cash", accept_terms: true, buyer_name: "Pembeli Baru", buyer_email: "baru@ex.com" }, AGT);
+    await call("POST", `/api/tx/${r.body.id}/advance`, {}, DEV);
+    const com2 = cols.commissions.docs.find((c) => c.transaction_id === r.body.id);
+    ok(com2.amount === 7500000 && com2.status === "eligible" && com2.agreement_id === sp.id, "special agreement applied and triggered on confirmation");
+    r = await call("GET", "/api/commission-agreements", null, AGT);
+    ok(r.body.some((x) => x.id === sp.id) && r.body.every((x) => x.agent_id === "" || x.agent_id === com2.agent_id), "agent sees own agreements");
+    // Production keys are refused until approved.
+    const { midtransAdapter } = require("./finance");
+    ok(midtransAdapter({ serverKey: MT_KEY, env: "sandbox" }, midtransFetch).verifyNotification(mtNotification(ord.order_id)), "adapter verifies signature");
   }
 
   // --- test accounts without passwords (super admin) ---

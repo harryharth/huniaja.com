@@ -132,6 +132,7 @@ const STAGE_EFFECTS = {
   completed: { handover_status: "done", contract_status: "ajb_done" },
 };
 
+const { COMMISSION_TRIGGERS } = require("./finance");
 const UNIT_STATUS = ["available", "reserved", "booked", "sold", "unavailable"];
 const PAYMENT_KINDS = { booking_fee: "Booking fee", dp: "Uang muka (DP)", dp_installment: "Cicilan DP", final: "Pelunasan", other: "Biaya lainnya" };
 
@@ -200,6 +201,8 @@ function register(h) {
     }
   }
   const S = (session) => (session ? { session } : {});
+  // Payment and commission module (finance.js), set at the end of register().
+  let fin = null;
   const isDupKey = (e) => e && (e.code === 11000 || /E11000|duplicate key/i.test(e.message || ""));
   // Work done by the server itself (expiry sweep) is logged as the system.
   const systemCtx = () => ({ actor: { kind: "system", id: "system", name: "Sistem Huniaja", role: "system" }, req: { headers: {}, socket: {} } });
@@ -426,6 +429,8 @@ function register(h) {
     }
     if (b.commission_type !== undefined) out.commission_type = b.commission_type === "fixed" ? "fixed" : "percent";
     if (b.commission_value !== undefined) out.commission_value = Math.max(0, num(b.commission_value));
+    // When an agent's commission becomes payable (agreed before any transaction).
+    if (b.commission_trigger !== undefined) out.commission_trigger = COMMISSION_TRIGGERS[b.commission_trigger] ? b.commission_trigger : "completed";
     if (b.booking_fee !== undefined) out.booking_fee = Math.max(0, num(b.booking_fee));
     // Booking rules shown to buyers before they book.
     if (b.booking_terms !== undefined) out.booking_terms = str(b.booking_terms).trim().slice(0, 3000);
@@ -567,6 +572,8 @@ function register(h) {
     set.updated_at = nowIso();
     await col("projects").updateOne({ id: before.id }, { $set: set });
     const after = await col("projects").findOne({ id: before.id }, NO_ID);
+    // New commission terms become a new agreement version at once; bookings made earlier keep theirs.
+    if (["commission_type", "commission_value", "commission_trigger"].some((k) => k in set)) await fin.standardAgreement(after);
     await audit(ctx, "project.updated", "projects", before.id, before, after);
     return after;
   });
@@ -1142,7 +1149,8 @@ function register(h) {
   async function recalcPayments(tx) {
     const pays = await col("payments").find({ transaction_id: tx.id }, NO_ID).toArray();
     const active = pays.filter((p) => p.status !== "cancelled");
-    const verified = active.filter((p) => p.status === "verified").reduce((s, p) => s + p.amount, 0);
+    // Money that was refunded no longer counts as paid.
+    const verified = active.filter((p) => p.status === "verified").reduce((s, p) => s + p.amount - (p.refunded_amount || 0), 0);
     const billed = active.reduce((s, p) => s + p.amount, 0);
     let status = "unpaid";
     if (active.some((p) => p.status === "submitted")) status = "waiting";
@@ -1327,6 +1335,8 @@ function register(h) {
     await addParticipant(tx.id, "developer", p.developer_id, p.developer_name);
     await addParticipant(tx.id, "buyer", buyerId, buyerName, { email: buyerEmail });
     if (agentId) await addParticipant(tx.id, "agent", agentId, (await userNames([agentId])).get(agentId)?.name || "", { agent_code: attribution.agent_code });
+    // The commission terms in force at booking are the ones that count later.
+    if (agentId) await fin.snapshotAgreement(tx);
 
     // Earlier stages happened before the booking; record them as passed.
     for (const st of ["inquiry", "prospect", "agent_assignment", "unit_selection"]) {
@@ -1474,7 +1484,9 @@ function register(h) {
         handover: { status: tx.handover_status, label: SUB_LABEL[tx.handover_status] || tx.handover_status },
         payment: { status: tx.payment_status, paid: tx.paid_amount || 0, billed: tx.billed_amount || 0, outstanding: tx.outstanding || 0, agreed_price: tx.agreed_price || tx.value },
       },
-      can: permissions(role, tx),
+      can: { ...permissions(role, tx), refund_request: role !== "agent", refund_decide: role === "admin" || role === "developer" },
+      // Online payment orders, refunds and invoice history (not for agents).
+      finance: await fin.txFinance(tx, role),
     };
   });
 
@@ -1545,23 +1557,12 @@ function register(h) {
     // Unit status follows the transaction.
     if (to === "booking_confirmed") {
       await moveUnit(ctx, tx.unit_id, "booked", `Booking ${tx.code} dikonfirmasi`, {}, {}, tx.id);
-      if (tx.agent_id && !(await col("commissions").findOne({ transaction_id: tx.id }, NO_ID))) {
-        const p = await col("projects").findOne({ id: tx.project_id }, NO_ID);
-        const basis = (p && p.commission_type) || "percent";
-        const rate = (p && p.commission_value) || 0;
-        const amount = basis === "percent" ? Math.round((tx.value * rate) / 100) : rate;
-        const com = {
-          id: "com_" + hex(6), transaction_id: tx.id, transaction_code: tx.code, project_name: tx.project_name, unit_code: tx.unit_code,
-          agent_id: tx.agent_id, developer_id: tx.developer_id, basis, rate, amount, status: "potential",
-          agreement: basis === "percent" ? `${rate}% dari nilai transaksi` : `${formatPrice(rate)} per unit`,
-          history: [{ at: nowIso(), by: "Sistem", action: "Komisi potensial dibuat saat booking dikonfirmasi", amount }],
-          created_at: nowIso(), updated_at: nowIso(),
-        };
-        await col("commissions").insertOne({ ...com });
-        await notify([tx.agent_id], { title: `Komisi potensial ${formatPrice(amount)}`, body: `${tx.code} ${tx.project_name}`, tx });
-      }
+      // Potential commission under the agreement snapshotted at booking.
+      await fin.createCommission(ctx, { ...tx, ...set });
     }
     if (to === "completed") await moveUnit(ctx, tx.unit_id, "sold", `Transaksi ${tx.code} selesai`, {}, {}, tx.id);
+    // A stage can be the agreed commission trigger (akad, completion...).
+    await fin.evaluateCommission(ctx, { ...tx, ...set });
     await refreshProjectSummary(tx.project_id);
     await audit(ctx, "transaction.stage_changed", "transactions", tx.id, { stage: tx.stage }, set);
     const after = { ...tx, ...set };
@@ -1718,8 +1719,8 @@ function register(h) {
       await addParticipant(tx.id, "agent", newAgentId, nm ? nm.name : "", { agent_code: next.agent_code });
     }
     // Commission follows the credited agent unless it was already paid.
-    const com = await col("commissions").findOne({ transaction_id: tx.id }, NO_ID);
-    if (com && com.status !== "paid") {
+    const com = await col("commissions").findOne({ transaction_id: tx.id, status: { $ne: "cancelled" } }, NO_ID);
+    if (com && com.status !== "paid" && !(com.paid_amount > 0)) {
       await col("commissions").updateOne({ id: com.id }, { $set: {
         agent_id: newAgentId, status: newAgentId ? com.status : "cancelled", updated_at: nowIso(),
         history: [...(com.history || []), { at: nowIso(), by: ((ctx && ctx.actor) || {}).name || "Sistem", action: `Agen diubah lewat sengketa ${dispute.code}`, amount: com.amount }],
@@ -2002,7 +2003,8 @@ function register(h) {
       created_by: ctx.actor.id, created_at: nowIso(), updated_at: nowIso(), history: [{ at: nowIso(), by: ctx.actor.name, action: "Tagihan dibuat" }],
     };
     await col("payments").insertOne({ ...pay });
-    await col("invoices").insertOne({ number: pay.invoice_number, payment_id: pay.id, transaction_id: tx.id, amount, issued_at: nowIso() });
+    await col("invoices").insertOne({ number: pay.invoice_number, payment_id: pay.id, transaction_id: tx.id, amount, issued_at: nowIso(), status: "issued",
+      events: [{ at: nowIso(), status: "issued", by: ctx.actor.name || ctx.actor.email || "", note: "Invoice diterbitkan" }] });
     await recalcPayments(tx);
     await addEvent(ctx, tx, { kind: "payment", to: "billed", note: `Tagihan ${pay.description} ${formatPrice(amount)} (${pay.reference})` });
     await audit(ctx, "payment.billed", "payments", pay.id, null, pay);
@@ -2017,6 +2019,12 @@ function register(h) {
     const pay = await col("payments").findOne({ id: ctx.params.pid, transaction_id: tx.id }, NO_ID);
     if (!pay) throw new HttpError(404, "Tagihan tidak ditemukan");
     if (pay.status === "verified") throw new HttpError(409, "Pembayaran ini sudah terverifikasi");
+    if (pay.status === "cancelled") throw new HttpError(409, "Tagihan ini dibatalkan");
+    // One way at a time: an open online payment must finish or expire first (no double payment).
+    const openOrder = await col("payment_orders").findOne({ payment_id: pay.id, active_lock: true }, NO_ID);
+    if (openOrder && new Date(openOrder.expires_at) > new Date()) {
+      throw new HttpError(409, "Ada pembayaran online yang masih berjalan untuk tagihan ini. Selesaikan atau tunggu sampai kedaluwarsa.");
+    }
     const file = await readPrivateFile(ctx);
     const doc = await storeDocument(ctx, tx, "bukti_bayar", file, `Bukti bayar ${pay.reference}`);
     const set = { status: "submitted", proof_doc_id: doc.id, paid_at_claimed: str(ctx.query.get("paid_at")).slice(0, 10), updated_at: nowIso(),
@@ -2058,7 +2066,17 @@ function register(h) {
         checked_by: ctx.actor.name, checked_at: nowIso(), updated_at: nowIso(),
       } });
     }
+    if (action === "verify") await fin.invoiceEvent(pay.id, "paid", ctx.actor.name, "Transfer manual diverifikasi");
+    if (action === "cancel") {
+      await fin.invoiceEvent(pay.id, "cancelled", ctx.actor.name, reason || "Tagihan dibatalkan");
+      // A cancelled bill cannot be paid online any more.
+      await col("payment_orders").updateMany({ payment_id: pay.id, active_lock: true }, { $set: { status: "cancelled", active_lock: false, updated_at: nowIso() } });
+    }
+    if (action === "verify") {
+      await col("payment_orders").updateMany({ payment_id: pay.id, active_lock: true }, { $set: { status: "cancelled", active_lock: false, updated_at: nowIso() } });
+    }
     const sums = await recalcPayments(tx);
+    if (action === "verify") await fin.evaluateCommission(ctx, { ...tx, ...sums });
     await addEvent(ctx, tx, { kind: "payment", to: set.status, note: `${pay.description} ${formatPrice(pay.amount)}: ${set.history.slice(-1)[0].action}${reason ? ` (${reason})` : ""}` });
     await audit(ctx, `payment.${action}`, "payments", pay.id, { status: pay.status }, { status: set.status, reason });
     await notify([tx.buyer_id, tx.agent_id], {
@@ -2075,6 +2093,7 @@ function register(h) {
     const pay = await col("payments").findOne({ id: ctx.params.pid, transaction_id: tx.id }, NO_ID);
     if (!pay) throw new HttpError(404, "Tagihan tidak ditemukan");
     const dev = await col("developers").findOne({ user_id: tx.developer_id }, NO_ID) || {};
+    const inv = await col("invoices").findOne({ payment_id: pay.id }, NO_ID);
     const receipt = pay.status === "verified";
     const row = (k, v) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`;
     const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${receipt ? "Kwitansi" : "Invoice"} ${esc(pay.invoice_number)}</title>
@@ -2091,8 +2110,11 @@ background:${receipt ? "#dcfce7;color:#166534" : "#fef3c7;color:#92400e"}}.note{
 ${row("Pembeli", tx.buyer_name)}${row("Properti", `${tx.project_name}, unit ${tx.unit_code}`)}${row("Keterangan", pay.description)}
 ${row("Jatuh tempo", pay.due_date || "-")}${receipt ? row("Diverifikasi", `${pay.verified_by}, ${new Date(pay.verified_at).toLocaleString("id-ID")}`) : ""}
 ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank_account} a.n. ${dev.bank_holder}`) : ""}
+${pay.gateway_order_id ? row("Dibayar lewat", `Midtrans (${pay.payment_type || "online"}), order ${pay.gateway_order_id}`) : ""}
+${pay.refunded_amount ? row("Dikembalikan (refund)", formatPrice(pay.refunded_amount)) : ""}
+${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
 <tr><td>Jumlah</td><td class="total">${esc(formatPrice(pay.amount))}</td></tr></table>
-<p class="note">Pembayaran dilakukan langsung ke rekening developer. Huniaja tidak menyimpan atau menahan dana. Status "lunas" hanya berlaku setelah pembayaran diverifikasi, bukan saat bukti transfer diunggah.</p>
+<p class="note">${pay.gateway_order_id ? "Pembayaran diproses oleh Midtrans dan dikonfirmasi otomatis lewat notifikasi resmi Midtrans." : "Pembayaran dilakukan langsung ke rekening developer."} Huniaja tidak menyimpan atau menahan dana. Status "lunas" hanya berlaku setelah pembayaran diverifikasi, bukan saat bukti transfer diunggah.</p>
 <button onclick="window.print()" style="margin-top:16px;padding:10px 22px;border-radius:99px;border:0;background:#1C3AC6;color:#fff;font-weight:bold">Cetak / simpan PDF</button>
 </body></html>`;
     await audit(ctx, "invoice.viewed", "payments", pay.id);
@@ -2256,7 +2278,8 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     else throw new HttpError(403, "Akun Anda tidak punya akses ke fitur ini");
     const list = await col("commissions").find(query, NO_ID).sort({ created_at: -1 }).limit(1000).toArray();
     const names = await userNames(list.map((c) => c.agent_id));
-    return list.map((c) => ({ ...c, agent_name: (names.get(c.agent_id) || {}).name || "" }));
+    return list.map((c) => ({ ...c, agent_name: (names.get(c.agent_id) || {}).name || "", status_label: fin.COMMISSION_STATUS[c.status] || c.status,
+      trigger_label: COMMISSION_TRIGGERS[c.trigger] || (c.trigger ? c.trigger : "Booking dikonfirmasi"), paid_amount: c.paid_amount || (c.status === "paid" ? c.amount : 0) }));
   });
 
   route("PATCH", "/api/commissions/:id", async (ctx) => {
@@ -2269,21 +2292,28 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     const set = { updated_at: nowIso() };
     let action;
     if (b.action === "set_amount") {
-      if (com.status === "paid") throw new HttpError(409, "Komisi sudah dibayar");
+      if (["paid", "partially_paid", "cancelled"].includes(com.status)) throw new HttpError(409, "Komisi sudah (sebagian) dibayar atau dibatalkan");
       if (!reason) throw new HttpError(400, "Perubahan nominal komisi wajib disertai alasan");
       set.amount = Math.max(0, Math.round(num(b.amount)));
       action = `Nominal diubah dari ${formatPrice(com.amount)} ke ${formatPrice(set.amount)}`;
     } else if (b.action === "approve") {
-      if (com.status !== "potential") throw new HttpError(409, "Hanya komisi potensial yang bisa disetujui");
+      // Commissions made under an agreement are approved once the agreed trigger happened.
+      // Older ones (made before agreements existed) keep the previous rule.
+      const legacy = com.status === "potential" && !com.trigger;
+      if (com.status === "potential" && !legacy) throw new HttpError(409, "Syarat komisi belum terpenuhi. Komisi bisa disetujui setelah syaratnya tercapai.");
+      if (com.status !== "eligible" && !legacy) throw new HttpError(409, "Hanya komisi yang berhak dibayar yang bisa disetujui");
       set.status = "approved";
+      set.approved_at = nowIso();
+      set.approved_by = a.name || a.email;
       action = "Komisi disetujui";
     } else if (b.action === "pay") {
-      if (com.status !== "approved") throw new HttpError(409, "Setujui komisi sebelum menandai dibayar");
-      set.status = "paid";
-      set.paid_at = nowIso();
-      action = "Komisi ditandai dibayar";
+      // Records one payout for the remaining amount (shortcut for the full payment).
+      const res = await fin.addPayout({ ...ctx, actor: { ...(ctx.actor || {}), name: a.name, email: a.email, id: a.id } }, com, {
+        amount: com.amount - (com.paid_amount || 0), paid_at: str(b.paid_at), method: str(b.method || "transfer"), reference: str(b.reference), note: reason,
+      });
+      return { ok: true, ...res };
     } else if (b.action === "cancel") {
-      if (com.status === "paid") throw new HttpError(409, "Komisi sudah dibayar");
+      if (com.status === "paid" || com.status === "partially_paid") throw new HttpError(409, "Komisi sudah (sebagian) dibayar");
       if (!reason) throw new HttpError(400, "Tulis alasan pembatalan");
       set.status = "cancelled";
       action = "Komisi dibatalkan";
@@ -3007,7 +3037,8 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     await col("private_blobs").deleteMany({ $or: [{ transaction_id: tx.id }, ...(comPaths.length ? [{ path: { $in: comPaths } }] : [])] });
     if (docIds.length) await col("document_versions").deleteMany({ document_id: { $in: docIds } });
     for (const c of ["documents", "payments", "invoices", "commissions", "transaction_events", "appointments", "messages", "notifications",
-      "transaction_participants", "transaction_tasks", "transaction_notes", "transaction_disputes"]) {
+      "transaction_participants", "transaction_tasks", "transaction_notes", "transaction_disputes",
+      "payment_orders", "payment_transactions", "payment_webhook_events", "payment_allocations", "payment_refunds", "commission_payouts"]) {
       await col(c).deleteMany({ transaction_id: tx.id });
     }
     const bks = await col("bookings").find({ transaction_id: tx.id }, NO_ID).toArray();
@@ -3044,7 +3075,7 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     await col("leads").deleteMany({ project_id: p.id });
     for (const c of ["lead_activities", "lead_assignments"]) await col(c).deleteMany({ project_id: p.id });
     await col("user_favorites").deleteMany({ property_id: p.id });
-    for (const c of ["property_documents", "property_prices", "property_availability", "agent_developer_partnerships", "agent_referrals"]) await col(c).deleteMany({ project_id: p.id });
+    for (const c of ["property_documents", "property_prices", "property_availability", "agent_developer_partnerships", "agent_referrals", "commission_agreements"]) await col(c).deleteMany({ project_id: p.id });
     await col("private_blobs").deleteMany({ project_id: p.id });
     await col("projects").deleteOne({ id: p.id });
     await audit(ctx, "project.deleted", "projects", p.id, { name: p.name, developer_name: p.developer_name, unit_total: p.unit_total }, null);
@@ -3071,7 +3102,7 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     for (const p of projects) {
       // Transactions on a test project by real accounts would be unexpected; keep the project then.
       if (await col("transactions").countDocuments({ project_id: p.id })) continue;
-      for (const c of ["property_units", "leads", "lead_activities", "lead_assignments", "user_favorites", "property_documents", "property_prices", "property_availability", "agent_developer_partnerships", "agent_referrals", "private_blobs"]) {
+      for (const c of ["property_units", "leads", "lead_activities", "lead_assignments", "user_favorites", "property_documents", "property_prices", "property_availability", "agent_developer_partnerships", "agent_referrals", "private_blobs", "commission_agreements"]) {
         await col(c).deleteMany(c === "user_favorites" ? { property_id: p.id } : { project_id: p.id });
       }
       await col("bookings").deleteMany({ project_id: p.id });
@@ -3116,7 +3147,15 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     payment_kinds: Object.entries(PAYMENT_KINDS).map(([key, label]) => ({ key, label })),
     doc_categories: Object.entries(DOC_CATEGORIES).map(([key, c]) => ({ key, label: c.label, personal: !!c.personal })),
     unit_status: UNIT_STATUS, lead_status: LEAD_STATUS, sub_status: SUB_STATUS, sub_labels: SUB_LABEL, appointment_kinds: APPT_KINDS,
+    commission_triggers: Object.entries(COMMISSION_TRIGGERS).map(([key, label]) => ({ key, label })),
+    commission_status: fin.COMMISSION_STATUS, payment_order_status: fin.ORDER_STATUS, refund_status: fin.REFUND_STATUS,
   }));
+
+  // Phase 4: payment gateway, refunds, commission agreements and payouts.
+  fin = require("./finance").register({
+    ...h, actor, isAdmin, loadTx, addEvent, notify, txParties, recalcPayments, systemCtx, runAtomic, S, isDupKey,
+    readPrivateFile, sendBlob, userNames, flowIndex: (tx, k) => (tx.flow || []).indexOf(k),
+  });
 
   return hooks;
 }

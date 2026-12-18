@@ -256,3 +256,30 @@ Tambahan: `status_label`, `booking`, `attribution` (pembeli hanya melihat kode a
 | GET | `/api/lead-sources` | katalog sumber prospek |
 | GET | `/api/leads/:id` | detail + `activities` + `assignments` (developer pemilik, agen yang ditunjuk, admin) |
 | POST | `/api/leads` | kini menerima `source` (walk_in, social_media, event, other) |
+## Phase 4: Pembayaran (Midtrans), refund, komisi
+
+Semua rute butuh login kecuali webhook. Kunci Midtrans hanya di environment server (`MIDTRANS_SERVER_KEY`, `MIDTRANS_ENV=sandbox|production`, `PAYMENT_PRODUCTION_APPROVED=true` untuk produksi, `PUBLIC_API_URL`, `PUBLIC_SITE_URL`) dan tidak pernah dikirim ke browser.
+
+| Metode | Rute | Siapa | Keterangan |
+|---|---|---|---|
+| GET | `/api/payment-gateway` | publik | `{enabled, sandbox, provider, reason}` |
+| POST | `/api/tx/:id/payments/:pid/checkout` | pembeli, admin | Buat/ambil order Midtrans Snap untuk satu tagihan. Header `Idempotency-Key` opsional. Order terbuka dipakai ulang (satu order aktif per tagihan). Balikan `redirect_url`. Berlaku 24 jam. |
+| POST | `/api/payment-orders/:id/check` | pembeli, developer, admin | Tanya status ke API Midtrans lalu terapkan (tidak percaya kiriman browser). |
+| POST | `/api/payments/webhooks/midtrans` | Midtrans | Tanda tangan SHA512 diverifikasi; salah → 401 dan dicatat. Status diambil ulang dari API Midtrans. Duplikat diabaikan (`duplicate:true`). |
+| POST | `/api/admin/payments/reconcile` | admin | Cek semua order terbuka ke Midtrans; juga jalan otomatis tiap 10 menit. Laporan di `payment_reconciliations`. |
+| POST | `/api/tx/:id/payments/:pid/refunds` | pembeli, developer, admin | `{amount, reason}`. Maks = terbayar − sudah direfund. Metode otomatis: `gateway` (kartu, QRIS, GoPay, ShopeePay, dll) atau `transfer` (VA/bank). |
+| PATCH | `/api/tx/:id/refunds/:rid` | developer, admin (pemohon: cancel) | `approve` (admin wajib `note`), `reject` (wajib `note`), `process` (gateway: panggil API refund Midtrans dengan `refund_key` = id refund), `confirm` (transfer: wajib `transfer_reference`), `cancel`. |
+| GET | `/api/finance/summary` | semua peran | Pembeli: tagihan, refund. Developer: + per proyek, per unit, settlement, per bulan. Admin: + `gateway_status`, `orders`. Agen: hanya persentase terbayar per transaksi. |
+| GET | `/api/commission-agreements` | developer, agen, admin | Perjanjian standar (per proyek, berversi) dan khusus agen. |
+| POST | `/api/dev/projects/:id/commission-agreements` | developer proyek, admin | `{agent_code, basis: percent|fixed, rate, trigger, note}` → status `proposed`. |
+| PATCH | `/api/commission-agreements/:id` | agen (accept/decline), developer/admin (end) | |
+| GET | `/api/commissions/:id/detail` | agen penerima, developer, admin | + `agreement`, `payouts`. |
+| POST | `/api/commissions/:id/payouts` | developer, admin | `{amount, paid_at, reference, method, note}`; boleh bertahap. Status jadi `partially_paid` / `paid`. |
+| POST/GET | `/api/commission-payouts/:id/proof` | developer (unggah); agen, developer, admin (lihat) | Bukti transfer komisi. |
+| PATCH | `/api/commission-payouts/:id` | agen penerima | `confirm` atau `dispute` (wajib `note`). |
+
+Perubahan rute lama:
+- `PATCH /api/commissions/:id` `approve` hanya untuk komisi `eligible` (syarat perjanjian sudah terjadi). `pay` sekarang mencatat payout sebesar sisa. Nominal tidak bisa diubah/dibatalkan setelah ada pembayaran.
+- `POST /api/tx/:id/payments/:pid/proof` ditolak (409) bila ada order online yang masih berjalan.
+- `GET /api/tx/:id` menambah `finance` (`gateway`, `orders`, `refunds`; agen tidak menerima order/refund) dan `can.refund_request`, `can.refund_decide`.
+- `PUT /api/dev/projects/:id` menerima `commission_trigger` (`booking_confirmed`, `first_payment`, `dp_paid`, `akad_completed`, `completed`; bawaan `completed`). Perubahan syarat komisi membuat versi perjanjian baru; booking lama tetap memakai versinya.

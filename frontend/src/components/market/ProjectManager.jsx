@@ -13,7 +13,7 @@ import HjSelect from "../HjSelect";
 const EMPTY = {
   name: "", location: "", city: "", address: "", property_type: "Rumah", category: "", description: "", legal: "SHM", promo: "", specification: "",
   facilities: [], images: [], map_url: "", video_url: "", tour_url: "", payment_methods: ["kpr", "cash"],
-  commission_type: "percent", commission_value: 0, booking_fee: 0, open_to_agents: true,
+  commission_type: "percent", commission_value: 0, commission_trigger: "completed", booking_fee: 0, open_to_agents: true,
   brochure_url: "", marketing_materials: [],
 };
 
@@ -120,6 +120,12 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
               <Select value={f.commission_type} onChange={set("commission_type")} className="w-32" options={[{ value: "percent", label: "Persen" }, { value: "fixed", label: "Nominal" }]} />
               <TextInput inputMode="decimal" value={String(f.commission_value || "")} onChange={(v) => set("commission_value")(Number(v.replace(/[^\d.]/g, "")) || 0)} placeholder={f.commission_type === "percent" ? "contoh 2" : "contoh 10000000"} />
             </div>
+          </Field>
+          <Field label="Komisi dibayar setelah">
+            <Select value={f.commission_trigger || "completed"} onChange={set("commission_trigger")} options={[
+              { value: "booking_confirmed", label: "Booking dikonfirmasi" }, { value: "first_payment", label: "Pembayaran pertama terverifikasi" },
+              { value: "dp_paid", label: "DP lunas" }, { value: "akad_completed", label: "Akad / PPJB selesai" }, { value: "completed", label: "Transaksi selesai" },
+            ]} />
           </Field>
           <div className="pt-6"><Toggle checked={f.open_to_agents} onChange={set("open_to_agents")} label="Buka untuk dipasarkan agen Huniaja" /></div>
         </div>
