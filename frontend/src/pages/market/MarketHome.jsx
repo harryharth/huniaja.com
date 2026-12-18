@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
@@ -197,19 +197,105 @@ const FAQ = [
   },
 ];
 
-/* Bilah pencarian kaca di dalam hero: tiap kolom berlabel, tombol biru menyala. */
-function SearchCell({ id, label, children }) {
+/* Bilah pencarian kaca di dalam hero, dengan menu pilihan sendiri (bukan dropdown bawaan browser). */
+const Ms = ({ name, className = "", fill = false }) => (
+  <span className={`ms ${fill ? "ms-fill" : ""} ${className}`} aria-hidden="true">{name}</span>
+);
+
+const CAT_SYMBOL = {
+  rumah: "home", tanah: "landscape", apartemen: "apartment", ruko: "storefront", rukan: "domain",
+  villa: "villa", gudang: "warehouse", komersial: "store", lainnya: "category",
+};
+
+function HeroSelect({ id, label, icon, value, options, onChange, align = "left" }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef(null);
+  const btn = useRef(null);
+  const items = useRef([]);
+  const current = options.find((o) => o.value === value) || options[0];
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => {
+      if (wrap.current && !wrap.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("touchstart", close);
+    const idx = Math.max(0, options.findIndex((o) => o.value === value));
+    requestAnimationFrame(() => items.current[idx] && items.current[idx].focus());
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("touchstart", close);
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pick = (v) => {
+    onChange(v);
+    setOpen(false);
+    btn.current && btn.current.focus();
+  };
+  const onListKey = (e, n) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); (items.current[n + 1] || items.current[0]).focus(); }
+    if (e.key === "ArrowUp") { e.preventDefault(); (items.current[n - 1] || items.current[options.length - 1]).focus(); }
+    if (e.key === "Escape" || e.key === "Tab") { setOpen(false); if (e.key === "Escape") btn.current.focus(); }
+  };
+
   return (
-    <label htmlFor={id} className="relative flex-1 min-w-0 rounded-xl px-4 py-2.5 hover:bg-white/[0.06] focus-within:bg-white/[0.08] transition cursor-pointer">
-      <span className="block text-[11px] font-medium text-white/45">{label}</span>
-      {children}
-      <ChevronDown className="pointer-events-none absolute right-3 bottom-3.5 w-4 h-4 text-white/40" aria-hidden="true" />
-    </label>
+    <div ref={wrap} className="relative flex-1 min-w-0">
+      <button
+        ref={btn}
+        id={id}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); } }}
+        className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${open ? "bg-white/[0.1]" : "hover:bg-white/[0.06]"} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40`}
+      >
+        <span className="w-9 h-9 shrink-0 rounded-full bg-white/[0.08] border border-white/10 inline-flex items-center justify-center text-[#AFC0FF]">
+          <Ms name={icon} className="text-[20px]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-medium text-white/45">{label}</span>
+          <span className="block text-[14.5px] font-semibold text-white truncate">{current.label}</span>
+        </span>
+        <Ms name="expand_more" className={`text-[20px] text-white/45 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-labelledby={id}
+          className={`absolute z-40 top-full mt-3 ${align === "right" ? "right-0" : "left-0"} w-[min(300px,calc(100vw-48px))] max-h-80 overflow-auto rounded-2xl border border-white/12 bg-[#0B1233]/95 backdrop-blur-2xl p-1.5 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)] motion-safe:animate-[hj-pop_0.18s_ease-out] origin-top`}
+        >
+          {options.map((o, n) => {
+            const on = o.value === value;
+            return (
+              <li key={o.value || "all"} role="presentation">
+                <button
+                  ref={(el) => { items.current[n] = el; }}
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  onClick={() => pick(o.value)}
+                  onKeyDown={(e) => onListKey(e, n)}
+                  className={`w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition focus:outline-none ${on ? "bg-[#001DF3]/25" : "hover:bg-white/[0.07] focus:bg-white/[0.07]"}`}
+                >
+                  <span className={`w-8 h-8 shrink-0 rounded-full inline-flex items-center justify-center ${on ? "bg-[#001DF3] text-white" : "bg-white/[0.06] text-white/70"}`}>
+                    <Ms name={o.icon} fill={on} className="text-[18px]" />
+                  </span>
+                  <span className="flex-1 min-w-0 text-[14px] text-white truncate">{o.label}</span>
+                  {o.note && <span className="shrink-0 text-[12px] text-white/45 tabular-nums">{o.note}</span>}
+                  {on && <Ms name="check" className="text-[18px] text-[#8FA0FF]" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
-
-const cellSelect =
-  "mt-0.5 w-full bg-transparent pr-6 text-[14.5px] font-semibold text-white outline-none appearance-none cursor-pointer [&>option]:text-[#101828]";
 
 function HeroSearch({ cities, categories }) {
   const navigate = useNavigate();
@@ -219,7 +305,16 @@ function HeroSearch({ cities, categories }) {
     const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
     navigate(`/cari-properti${qs.toString() ? `?${qs}` : ""}`);
   };
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const set = (k) => (v) => setF((cur) => ({ ...cur, [k]: v }));
+  const cityOpts = [{ value: "", label: "Semua lokasi", icon: "travel_explore" }].concat(
+    cities.map((c) => ({ value: c.slug, label: c.name, icon: "location_on", note: `${c.count} listing` }))
+  );
+  const catOpts = [{ value: "", label: "Semua jenis", icon: "apps" }].concat(
+    categories.map((c) => ({ value: c.slug, label: c.name, icon: CAT_SYMBOL[c.slug] || "home_work", note: c.count ? `${c.count}` : "" }))
+  );
+  const priceOpts = [{ value: "", label: "Berapa saja", icon: "all_inclusive" }].concat(
+    PRICE_STEPS.map((v) => ({ value: String(v), label: `Sampai ${shortRupiah(v)}`, icon: "payments" }))
+  );
   return (
     <form
       id="cari"
@@ -229,46 +324,26 @@ function HeroSearch({ cities, categories }) {
       className="scroll-mt-28 relative rounded-[22px] p-[1px] bg-gradient-to-r from-white/25 via-white/10 to-[#4D6BFF]/50 shadow-[0_30px_70px_-30px_rgba(0,29,243,0.6)]"
     >
       <div className="rounded-[21px] bg-[#0A1030]/80 backdrop-blur-xl p-2 flex flex-col sm:flex-row sm:items-stretch gap-1 sm:gap-0">
-        <SearchCell id="hs-city" label="Lokasi">
-          <select id="hs-city" value={f.city} onChange={set("city")} className={cellSelect}>
-            <option value="">Semua lokasi</option>
-            {cities.map((c) => (
-              <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
-            ))}
-          </select>
-        </SearchCell>
+        <HeroSelect id="hs-city" label="Lokasi" icon="location_on" value={f.city} options={cityOpts} onChange={set("city")} />
         <span className="hidden sm:block w-px my-3 bg-white/10" aria-hidden="true" />
-        <SearchCell id="hs-cat" label="Jenis properti">
-          <select id="hs-cat" value={f.category} onChange={set("category")} className={cellSelect}>
-            <option value="">Semua jenis</option>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>{c.name}</option>
-            ))}
-          </select>
-        </SearchCell>
+        <HeroSelect id="hs-cat" label="Jenis properti" icon="home_work" value={f.category} options={catOpts} onChange={set("category")} />
         <span className="hidden sm:block w-px my-3 bg-white/10" aria-hidden="true" />
-        <SearchCell id="hs-max" label="Harga maksimal">
-          <select id="hs-max" value={f.price_max} onChange={set("price_max")} className={cellSelect}>
-            <option value="">Berapa saja</option>
-            {PRICE_STEPS.map((v) => (
-              <option key={v} value={v}>{shortRupiah(v)}</option>
-            ))}
-          </select>
-        </SearchCell>
+        <HeroSelect id="hs-max" label="Harga maksimal" icon="payments" value={f.price_max} options={priceOpts} onChange={set("price_max")} align="right" />
         <button
           type="submit"
           className="group relative overflow-hidden sm:ml-2 h-14 sm:h-auto pl-5 pr-2 rounded-2xl bg-gradient-to-br from-[#2A45FF] via-[#001DF3] to-[#0014B0] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-3 shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_14px_34px_-10px_rgba(0,29,243,0.9)] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.2)_inset,0_18px_44px_-10px_rgba(0,29,243,1)] transition-shadow"
         >
-          <span className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent translate-x-0 group-hover:translate-x-[320%] transition-transform duration-1000 ease-out" aria-hidden="true" />
+          <span className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent group-hover:translate-x-[320%] transition-transform duration-1000 ease-out" aria-hidden="true" />
           <span className="relative">Cari</span>
-          <span className="relative w-10 h-10 rounded-xl bg-white text-[#001DF3] inline-flex items-center justify-center transition-transform group-hover:scale-105">
-            <Search className="w-[18px] h-[18px]" aria-hidden="true" />
+          <span className="relative w-10 h-10 rounded-full bg-white text-[#001DF3] inline-flex items-center justify-center transition-transform group-hover:scale-105">
+            <Ms name="search" className="text-[22px]" />
           </span>
         </button>
       </div>
     </form>
   );
 }
+
 /* Hero: foto listing nyata di dalam bingkai lengkung, seperti jendela arsitektur. */
 const SLIDE_MS = 6000;
 
@@ -286,9 +361,9 @@ function HeroStage({ slides, totals, cities, categories }) {
   const pad = (n) => String(n).padStart(2, "0");
 
   return (
-    <section className="relative isolate overflow-hidden bg-[#050817] text-white">
+    <section className="relative z-20 isolate [overflow-x:clip] bg-[#050817] text-white">
       {/* Cahaya lembut dan garis arsitektur tipis */}
-      <div className="absolute inset-0 -z-10" aria-hidden="true">
+      <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute right-[-10%] top-[-20%] w-[780px] h-[780px] rounded-full bg-[#001DF3]/35 blur-[140px]" />
         <div className="absolute left-[-15%] bottom-[-30%] w-[560px] h-[560px] rounded-full bg-[#00B512]/10 blur-[140px]" />
         <div className="absolute inset-0 opacity-[0.07] bg-[linear-gradient(to_right,#fff_1px,transparent_1px)] bg-[size:120px_100%]" />
