@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
@@ -13,6 +12,7 @@ import { userApi, fileUrl, shortRupiah, rememberRef } from "../../lib/market";
 import { useSeo, SITE_URL } from "../../lib/seo";
 import { LOGO_BLUE } from "../../mock";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
+import HjSelect from "../../components/HjSelect";
 
 /* Beranda marketplace Huniaja, mengikuti gaya patnerku.com (latar titik, judul tebal dengan aksen biru,
    chip judul bagian, panel gelap bergradasi) dengan warna Huniaja.
@@ -198,189 +198,110 @@ const FAQ = [
   },
 ];
 
-/* Bilah pencarian kaca di dalam hero, dengan menu pilihan sendiri (bukan dropdown bawaan browser). */
+/* Pencarian hero: tab jenis properti, kapsul putih dengan kolom ketik bebas, dan tautan kota populer. */
 const Ms = ({ name, className = "", fill = false }) => (
   <span className={`ms ${fill ? "ms-fill" : ""} ${className}`} aria-hidden="true">{name}</span>
 );
 
 const CAT_SYMBOL = {
-  rumah: "home", tanah: "landscape", apartemen: "apartment", ruko: "storefront", rukan: "domain",
+  rumah: "home", tanah: "landscape", apartemen: "apartment", ruko: "storefront", rukan: "business_center",
   villa: "villa", gudang: "warehouse", komersial: "store", lainnya: "category",
 };
 
-function HeroSelect({ id, label, icon, value, options, onChange, align = "left" }) {
-  const [open, setOpen] = useState(false);
-  const wrap = useRef(null);
-  const sheet = useRef(null);
-  const btn = useRef(null);
-  const items = useRef([]);
-  const current = options.find((o) => o.value === value) || options[0];
+const pillSelect =
+  "h-12 w-full sm:w-auto sm:min-w-[170px] px-4 rounded-full text-[14px] font-semibold text-[#101828] hover:bg-[#F3F5FA] transition";
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const close = (e) => {
-      if (wrap.current && wrap.current.contains(e.target)) return;
-      if (sheet.current && sheet.current.contains(e.target)) return;
-      setOpen(false);
-    };
-    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("touchstart", close);
-    document.addEventListener("keydown", esc);
-    const idx = Math.max(0, options.findIndex((o) => o.value === value));
-    requestAnimationFrame(() => {
-      const el = items.current[idx];
-      if (el && el.offsetParent) el.focus({ preventScroll: true });
-    });
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("touchstart", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const pick = (v) => {
-    onChange(v);
-    setOpen(false);
-    btn.current && btn.current.focus({ preventScroll: true });
-  };
-  const onListKey = (e, n) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); (items.current[n + 1] || items.current[0]).focus(); }
-    if (e.key === "ArrowUp") { e.preventDefault(); (items.current[n - 1] || items.current[options.length - 1]).focus(); }
-    if (e.key === "Tab") setOpen(false);
-  };
-
-  const list = (withRefs) =>
-    options.map((o, n) => {
-      const on = o.value === value;
-      return (
-        <li key={o.value || "all"} role="presentation">
-          <button
-            ref={withRefs ? (el) => { items.current[n] = el; } : undefined}
-            type="button"
-            role="option"
-            aria-selected={on}
-            onClick={() => pick(o.value)}
-            onKeyDown={(e) => onListKey(e, n)}
-            className={`w-full flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition focus:outline-none ${on ? "bg-white/[0.08]" : "hover:bg-white/[0.05] focus:bg-white/[0.05]"}`}
-          >
-            <Ms name={o.icon} fill={on} className={`text-[20px] ${on ? "text-[#8FA0FF]" : "text-white/45"}`} />
-            <span className={`flex-1 min-w-0 text-[14.5px] truncate ${on ? "text-white font-semibold" : "text-white/80"}`}>{o.label}</span>
-            {o.note && <span className="shrink-0 text-[12px] text-white/35 tabular-nums">{o.note}</span>}
-            <Ms name="check" className={`text-[18px] text-[#8FA0FF] ${on ? "" : "invisible"}`} />
-          </button>
-        </li>
-      );
-    });
-
-  const isWide = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(min-width: 640px)").matches;
-
-  return (
-    <div ref={wrap} className="relative flex-1 min-w-0">
-      <button
-        ref={btn}
-        id={id}
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); } }}
-        className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${open ? "bg-white/[0.08]" : "hover:bg-white/[0.05]"} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40`}
-      >
-        <Ms name={icon} className="text-[22px] text-[#8FA0FF]" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-medium text-white/45">{label}</span>
-          <span className="block text-[14.5px] font-semibold text-white truncate">{current.label}</span>
-        </span>
-        <Ms name="expand_more" className={`text-[20px] text-white/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
-      </button>
-
-      {/* Layar lebar: menu melayang di bawah kolom */}
-      {open && isWide && (
-        <ul
-          role="listbox"
-          aria-labelledby={id}
-          className={`absolute z-40 top-full mt-3 ${align === "right" ? "right-0" : "left-0"} w-[300px] max-h-80 overflow-auto rounded-2xl border border-white/10 bg-[#0B1233]/95 backdrop-blur-2xl p-1.5 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)] motion-safe:animate-[hj-pop_0.18s_ease-out] origin-top`}
-        >
-          {list(true)}
-        </ul>
-      )}
-
-      {/* HP: lembar dari bawah layar */}
-      {open && !isWide && createPortal(
-        <div className="fixed inset-0 z-[80]" role="presentation">
-          <div className="absolute inset-0 bg-[#050817]/60 backdrop-blur-sm motion-safe:animate-[hj-fade_0.2s_ease-out]" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div
-            ref={sheet}
-            role="dialog"
-            aria-modal="true"
-            aria-label={label}
-            className="absolute inset-x-0 bottom-0 rounded-t-[28px] border-t border-white/10 bg-[#0B1233] text-white pb-[calc(1rem+env(safe-area-inset-bottom))] motion-safe:animate-[hj-sheet_0.28s_cubic-bezier(0.2,0.8,0.2,1)]"
-          >
-            <div className="flex justify-center pt-3" aria-hidden="true"><span className="w-10 h-1 rounded-full bg-white/20" /></div>
-            <div className="flex items-center justify-between px-5 pt-3 pb-2">
-              <p className="text-[16px] font-semibold">{label}</p>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Tutup" className="w-9 h-9 rounded-full bg-white/[0.06] inline-flex items-center justify-center text-white/70">
-                <Ms name="close" className="text-[20px]" />
-              </button>
-            </div>
-            <ul role="listbox" aria-label={label} className="max-h-[60vh] overflow-auto px-3">
-              {list(true)}
-            </ul>
-          </div>
-        </div>,
-        document.body
-      )}
-    </div>
-  );
-}
 function HeroSearch({ cities, categories }) {
   const navigate = useNavigate();
-  const [f, setF] = useState({ city: "", category: "", price_max: "" });
+  const [f, setF] = useState({ q: "", city: "", category: "", price_max: "" });
+  const set = (k) => (e) => setF((cur) => ({ ...cur, [k]: e.target.value }));
   const submit = (e) => {
     e.preventDefault();
-    const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
+    const qs = new URLSearchParams(Object.entries(f).map(([k, v]) => [k, String(v).trim()]).filter(([, v]) => v));
     navigate(`/cari-properti${qs.toString() ? `?${qs}` : ""}`);
   };
-  const set = (k) => (v) => setF((cur) => ({ ...cur, [k]: v }));
-  const cityOpts = [{ value: "", label: "Semua lokasi", icon: "travel_explore" }].concat(
-    cities.map((c) => ({ value: c.slug, label: c.name, icon: "location_on", note: `${c.count} listing` }))
-  );
-  const catOpts = [{ value: "", label: "Semua jenis", icon: "apps" }].concat(
-    categories.map((c) => ({ value: c.slug, label: c.name, icon: CAT_SYMBOL[c.slug] || "home_work", note: c.count ? `${c.count}` : "" }))
-  );
-  const priceOpts = [{ value: "", label: "Berapa saja", icon: "all_inclusive" }].concat(
-    PRICE_STEPS.map((v) => ({ value: String(v), label: `Sampai ${shortRupiah(v)}`, icon: "payments" }))
-  );
+  const tabs = [{ slug: "", name: "Semua" }].concat(categories.filter((c) => c.count > 0));
+  const popular = cities.slice(0, 4);
+
   return (
-    <form
-      id="cari"
-      onSubmit={submit}
-      role="search"
-      aria-label="Cari properti"
-      className="scroll-mt-28 relative rounded-[22px] p-[1px] bg-gradient-to-r from-white/25 via-white/10 to-[#4D6BFF]/50 shadow-[0_30px_70px_-30px_rgba(0,29,243,0.6)]"
-    >
-      <div className="rounded-[21px] bg-[#0A1030]/80 backdrop-blur-xl p-2 flex flex-col sm:flex-row sm:items-stretch gap-1 sm:gap-0">
-        <HeroSelect id="hs-city" label="Lokasi" icon="location_on" value={f.city} options={cityOpts} onChange={set("city")} />
-        <span className="hidden sm:block w-px my-3 bg-white/10" aria-hidden="true" />
-        <HeroSelect id="hs-cat" label="Jenis properti" icon="home_work" value={f.category} options={catOpts} onChange={set("category")} />
-        <span className="hidden sm:block w-px my-3 bg-white/10" aria-hidden="true" />
-        <HeroSelect id="hs-max" label="Harga maksimal" icon="payments" value={f.price_max} options={priceOpts} onChange={set("price_max")} align="right" />
-        <button
-          type="submit"
-          className="group relative overflow-hidden sm:ml-2 h-14 sm:h-auto pl-5 pr-2 rounded-2xl bg-gradient-to-br from-[#2A45FF] via-[#001DF3] to-[#0014B0] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-3 shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_14px_34px_-10px_rgba(0,29,243,0.9)] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.2)_inset,0_18px_44px_-10px_rgba(0,29,243,1)] transition-shadow"
-        >
-          <span className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent group-hover:translate-x-[320%] transition-transform duration-1000 ease-out" aria-hidden="true" />
-          <span className="relative">Cari</span>
-          <span className="relative w-10 h-10 rounded-full bg-white text-[#001DF3] inline-flex items-center justify-center transition-transform group-hover:scale-105">
-            <Ms name="search" className="text-[22px]" />
-          </span>
-        </button>
+    <form id="cari" onSubmit={submit} role="search" aria-label="Cari properti" className="scroll-mt-28">
+      {/* Tab jenis properti */}
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Jenis properti">
+        {tabs.map((c) => {
+          const on = f.category === c.slug;
+          return (
+            <button
+              key={c.slug || "all"}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setF((cur) => ({ ...cur, category: c.slug }))}
+              className={`h-10 pl-3 pr-4 rounded-full inline-flex items-center gap-2 text-[13.5px] font-semibold transition ${
+                on ? "bg-white text-[#060A1F] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.5)]" : "bg-white/[0.06] text-white/70 border border-white/10 hover:bg-white/[0.12] hover:text-white"
+              }`}
+            >
+              <Ms name={c.slug ? CAT_SYMBOL[c.slug] || "home_work" : "apps"} fill={on} className={`text-[18px] ${on ? "text-[#001DF3]" : ""}`} />
+              {c.name}
+            </button>
+          );
+        })}
       </div>
+
+      {/* Kapsul pencarian */}
+      <div className="relative mt-4">
+        <div className="absolute -inset-1 rounded-[30px] bg-gradient-to-r from-[#4D6BFF]/40 via-[#001DF3]/20 to-[#00B512]/30 blur-xl opacity-70" aria-hidden="true" />
+        <div className="relative rounded-[26px] sm:rounded-full bg-white p-2 flex flex-col sm:flex-row sm:items-center gap-1 shadow-[0_30px_80px_-30px_rgba(0,29,243,0.7)]">
+          <label className="flex-1 min-w-0 flex items-center gap-3 h-12 pl-4 pr-2 rounded-full focus-within:bg-[#F3F5FA] transition">
+            <Ms name="search" className="text-[22px] text-[#001DF3]" />
+            <span className="sr-only">Kata kunci</span>
+            <input
+              type="text"
+              value={f.q}
+              onChange={set("q")}
+              placeholder="Cari kota, kawasan, atau nama proyek"
+              className="w-full min-w-0 bg-transparent outline-none text-[15px] text-[#101828] placeholder:text-slate-400"
+            />
+          </label>
+          <span className="hidden sm:block w-px h-8 bg-slate-200" aria-hidden="true" />
+          <HjSelect id="hs-city" icon="location_on" aria-label="Lokasi" value={f.city} onChange={set("city")} className={pillSelect}>
+            <option value="">Semua lokasi</option>
+            {cities.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name}</option>
+            ))}
+          </HjSelect>
+          <span className="hidden sm:block w-px h-8 bg-slate-200" aria-hidden="true" />
+          <HjSelect id="hs-max" icon="payments" aria-label="Harga maksimal" value={f.price_max} onChange={set("price_max")} className={pillSelect}>
+            <option value="">Harga berapa saja</option>
+            {PRICE_STEPS.map((v) => (
+              <option key={v} value={v}>Sampai {shortRupiah(v)}</option>
+            ))}
+          </HjSelect>
+          <button
+            type="submit"
+            className="group sm:ml-1 h-12 sm:h-14 sm:w-14 px-6 sm:px-0 rounded-full bg-[#001DF3] text-white inline-flex items-center justify-center gap-2 font-semibold shadow-[0_12px_30px_-8px_rgba(0,29,243,0.8)] hover:bg-[#0017C4] transition"
+            aria-label="Cari properti"
+          >
+            <Ms name="search" className="text-[24px] transition-transform group-hover:scale-110" />
+            <span className="sm:hidden">Cari properti</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Kota populer */}
+      {popular.length > 0 && (
+        <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13.5px] text-white/50">
+          <span>Populer:</span>
+          {popular.map((c) => (
+            <Link key={c.slug} to={`/cari-properti/lokasi/${c.slug}`} className="inline-flex items-center gap-1 text-white/80 hover:text-white underline-offset-4 hover:underline">
+              <Ms name="location_on" className="text-[16px] text-[#8FA0FF]" />
+              {c.name}
+            </Link>
+          ))}
+        </p>
+      )}
     </form>
   );
 }
-
 /* Hero: foto listing nyata di dalam bingkai lengkung, seperti jendela arsitektur. */
 const SLIDE_MS = 6000;
 
