@@ -49,7 +49,7 @@ async function connect() {
     await client.connect();
     const db = client.db(process.env.DB_NAME || "huniaja");
     await db.command({ ping: 1 });
-    handler = createApp({ db, hashPassword, checkPassword, config });
+    handler = createApp({ db, client, hashPassword, checkPassword, config });
     console.log("MongoDB connected");
     seed(db, { hashPassword, checkPassword, config, fetchImpl: globalThis.fetch }).catch((e) =>
       console.error("[seed] failed:", e)

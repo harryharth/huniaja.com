@@ -1,4 +1,4 @@
-﻿/* Local smoke test with an in-memory fake of the MongoDB collection API.
+/* Local smoke test with an in-memory fake of the MongoDB collection API.
  * Run: node test.js   (no npm install needed) */
 "use strict";
 const http = require("http");
@@ -9,8 +9,17 @@ const { createApp, seed } = require("./app");
 const get = (doc, key) => key.split(".").reduce((v, k) => (v == null ? undefined : v[k]), doc);
 function matchValue(v, cond) {
   if (cond && typeof cond === "object" && !Array.isArray(cond) && !(cond instanceof Date)) {
-    if ("$ne" in cond) return Array.isArray(v) ? !v.includes(cond.$ne) : v !== cond.$ne;
-    if ("$in" in cond) return cond.$in.includes(v);
+    const ops = Object.keys(cond).filter((k) => k.startsWith("$") && k !== "$options");
+    if (ops.length > 1) return ops.every((k) => matchValue(v, { [k]: cond[k], ...(k === "$regex" ? { $options: cond.$options } : {}) }));
+    if ("$ne" in cond) return Array.isArray(v) ? !v.includes(cond.$ne) : v !== cond.$ne && !(cond.$ne === null && v === undefined);
+    // Like MongoDB, null in $in also matches a missing field.
+    if ("$in" in cond) return cond.$in.includes(v) || (v === undefined && cond.$in.includes(null));
+    if ("$nin" in cond) return !(cond.$nin.includes(v) || (v === undefined && cond.$nin.includes(null)));
+    if ("$exists" in cond) return (v !== undefined) === !!cond.$exists;
+    if ("$lt" in cond) return v != null && v < cond.$lt;
+    if ("$lte" in cond) return v != null && v <= cond.$lte;
+    if ("$gt" in cond) return v != null && v > cond.$gt;
+    if ("$gte" in cond) return v != null && v >= cond.$gte;
     if ("$regex" in cond) {
       const re = new RegExp(cond.$regex, cond.$options || "");
       return Array.isArray(v) ? v.some((x) => re.test(String(x))) : v != null && re.test(String(v));
@@ -91,7 +100,20 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
 
 (async () => {
   await seed(db, { hashPassword, checkPassword, config, fetchImpl: fakeFetch });
-  const server = http.createServer(createApp({ db, hashPassword, checkPassword, config })).listen(0);
+  // Fake Mongo client: records multi-document transactions. The first one fails like a
+  // standalone server without replica set (code 20) to exercise the fallback path.
+  const txn = { runs: 0, unsupported: 0 };
+  const client = {
+    startSession: () => ({
+      async withTransaction(fn) {
+        if (!txn.unsupported++) throw Object.assign(new Error("Transaction numbers are only allowed on a replica set member or mongos"), { code: 20 });
+        txn.runs++;
+        await fn();
+      },
+      async endSession() {},
+    }),
+  };
+  const server = http.createServer(createApp({ db, client, hashPassword, checkPassword, config })).listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const ORIGIN = "https://huniajacom.vercel.app";
   const call = async (method, p, body, headers = {}) => {
@@ -633,6 +655,164 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
   ok((await call("POST", `/api/admin/users`, { email: "s@ex.com", password: "123456" }, ST)).body.ok, "admin creates user");
   const sid = (await call("GET", "/api/admin/users?q=s%40ex.com", null, ST)).body[0].user_id;
   ok((await call("DELETE", `/api/admin/users/${sid}`, null, ST)).status === 403, "only super admin deletes users");
+
+  // =====================================================================
+  // Phase 3: booking engine, attribution, alternative statuses, tasks, notes, workflows
+  // =====================================================================
+  {
+    const ag2Code = (await call("GET", "/api/auth/me", null, AG2)).body.agent_code;
+    await call("PUT", `/api/dev/projects/${prj}`, { booking_hold_hours: 24, booking_terms: "Booking fee tidak dapat dikembalikan setelah dikonfirmasi." }, DEV);
+    ok((await call("PUT", `/api/dev/projects/${prj}`, { booking_hold_hours: 0 }, DEV)).status === 400, "hold hours validated");
+    await call("PATCH", `/api/admin/projects/${prj}/verify`, { verification: "verified" }, SA);
+    r = await call("POST", `/api/dev/projects/${prj}/units`, { units: [{ code: "B-1", price: 900000000, kt: 3, lt: 90 }, { code: "B-2", price: 910000000 }, { code: "B-3", price: 920000000 }, { code: "B-4", price: 930000000 }] }, DEV);
+    const [u3, u4, u5, u6] = r.body.map((u) => u.id);
+
+    // Booking quote: price, fee, terms, methods, hold time.
+    r = await call("GET", `/api/units/${u3}/booking-quote`);
+    ok(r.status === 200 && r.body.price === 900000000 && r.body.hold_hours === 24 && /tidak dapat dikembalikan/.test(r.body.terms) &&
+      r.body.methods.map((m) => m.key).join() === "kpr,cash" && r.body.methods[1].flow.every((s) => s.key !== "financing_process") && r.body.available, "booking quote");
+
+    // Concurrency: ten simultaneous bookings of one unit, exactly one wins.
+    const who = [BUY, BUY2, BUY, BUY2, BUY, BUY2, BUY, BUY2, BUY, BUY2];
+    const race = await Promise.all(who.map((c, i) => call("POST", "/api/tx", { unit_id: u3, type: i % 2 ? "cash" : "kpr", accept_terms: true }, c)));
+    const wins = race.filter((x) => x.status === 200);
+    ok(wins.length === 1 && race.filter((x) => x.status === 409).length === 9, "10 concurrent bookings: exactly one wins " + JSON.stringify(race.map((x) => x.status)));
+    const won = wins[0].body;
+    ok(/^BK-\d{6}-[0-9A-F]{6}$/.test(won.booking.code) && won.booking.status === "requested" && won.booking_expires_at > new Date().toISOString(), "booking record with expiry");
+    ok(cols.bookings.docs.filter((b) => b.unit_id === u3 && b.active_lock).length === 1 && cols.booking_items.docs.filter((x) => x.unit_id === u3).length === 1, "one live booking + item per unit");
+    ok(cols.property_units.docs.find((u) => u.id === u3).transaction_id === won.id, "unit locked by the winning transaction");
+    ok(cols.transactions.docs.filter((t) => t.unit_id === u3).length === 1, "losers leave no transaction behind");
+    ok(won.price_snapshot.price === 900000000 && won.unit_snapshot.code === "B-1" && won.unit_snapshot.kt === 3, "price and unit snapshot");
+    await call("PUT", `/api/dev/units/${u3}`, { price: 999000000, reason: "Kenaikan harga" }, DEV);
+    r = await call("GET", `/api/tx/${won.id}`, null, DEV);
+    ok(r.body.price_snapshot.price === 900000000 && r.body.value === 900000000, "price change after booking does not touch the transaction");
+    ok(r.body.tasks.some((t) => t.auto_key === "confirm_unit" && t.due_at === won.booking_expires_at), "auto task due at booking expiry");
+    ok((await call("PUT", `/api/dev/units/${u3}`, { status: "unavailable" }, DEV)).status === 409, "developer cannot switch off a reserved unit");
+
+    // Reject releases the unit.
+    ok((await call("POST", `/api/tx/${won.id}/reject`, { reason: "Unit dipakai kantor pemasaran" }, AGT)).status === 403, "agent cannot reject");
+    ok((await call("POST", `/api/tx/${won.id}/reject`, { reason: "x" }, DEV)).status === 400, "reject needs reason");
+    ok((await call("POST", `/api/tx/${won.id}/reject`, { reason: "Unit dipakai kantor pemasaran" }, DEV)).body.status === "rejected", "developer rejects booking");
+    r = await call("GET", `/api/tx/${won.id}`, null, SA);
+    ok(r.body.status === "rejected" && r.body.booking.status === "rejected" && r.body.booking.active_lock === false && r.body.tasks.every((t) => t.status !== "open"), "booking rejected, tasks closed");
+    ok(cols.property_units.docs.find((u) => u.id === u3).status === "available", "unit released after rejection");
+    ok((await call("POST", `/api/tx/${won.id}/reject`, { reason: "lagi lagi" }, DEV)).status === 403, "cannot reject twice");
+    ok((await call("POST", `/api/tx/${won.id}/advance`, {}, DEV)).status === 403, "rejected transaction is closed");
+
+    // Expiry: an unconfirmed booking past its deadline frees the unit automatically.
+    r = await call("POST", "/api/tx", { unit_id: u5, type: "cash" }, BUY);
+    const txExp = r.body.id;
+    const past = new Date(Date.now() - 60000).toISOString();
+    cols.bookings.docs.find((b) => b.transaction_id === txExp).expires_at = past;
+    cols.transactions.docs.find((t) => t.id === txExp).booking_expires_at = past;
+    ok((await call("POST", `/api/tx/${txExp}/advance`, {}, DEV)).status === 403, "expired booking cannot be confirmed");
+    r = await call("GET", `/api/tx/${txExp}`, null, BUY);
+    ok(r.body.status === "expired" && r.body.booking.status === "expired" && r.body.status_label === "Kedaluwarsa", "booking expired");
+    ok(r.body.events.some((e) => e.to === "expired" && e.source === "system" && e.actor_name === "Sistem Huniaja"), "expiry logged by the system");
+    ok(cols.property_units.docs.find((u) => u.id === u5).status === "available", "unit released on expiry");
+    ok((await call("POST", "/api/tx", { unit_id: u5, type: "cash" }, BUY2)).status === 200, "expired unit can be booked again");
+
+    // Agent booking with immutable attribution.
+    r = await call("POST", "/api/tx", { unit_id: u4, type: "kpr", buyer_name: "Pembeli Baru", buyer_email: "baru@ex.com" }, AGT);
+    const t4 = r.body;
+    ok(t4.attribution.agent_code === me.agent_code && t4.attribution.source === "agent_booking" && t4.attribution.locked && t4.attribution.evidence.length === 1 &&
+      t4.attribution.buyer_id && t4.attribution.unit_id === u4 && t4.attribution.referred_at, "attribution recorded");
+    r = await call("GET", `/api/tx/${t4.id}`, null, BUY2);
+    ok(r.body.attribution.agent_code === me.agent_code && !("evidence" in r.body.attribution), "buyer sees credited agent without evidence");
+    ok(r.body.participants.length === 3 && r.body.participants.every((p) => p.user_id), "participants recorded");
+    ok(r.body.sections && r.body.sections.payment.agreed_price === 910000000 && r.body.can.dispute && !r.body.can.reject, "room sections and buyer permissions");
+    ok((await call("GET", `/api/bookings/${t4.booking_id}`, null, AG2)).status === 403, "other agent cannot read booking");
+    ok((await call("GET", "/api/bookings", null, BUY2)).body.some((b) => b.id === t4.booking_id), "buyer lists own booking");
+    ok(!(await call("GET", "/api/bookings", null, BUY)).body.some((b) => b.id === t4.booking_id), "other buyer does not see booking");
+    ok((await call("PATCH", `/api/leads/${leadId}`, { agent_code: ag2Code }, DEV)).status === 409, "lead agent locked after booking");
+
+    // Tasks: owners and responsible parties.
+    r = await call("GET", `/api/tx/${t4.id}`, null, AGT);
+    const agTask = r.body.tasks.find((t) => t.responsible_role === "agent");
+    const devTask = r.body.tasks.find((t) => t.responsible_role === "developer");
+    ok(agTask && devTask, "stage tasks for agent and developer");
+    ok((await call("PATCH", `/api/tx/${t4.id}/tasks/${devTask.id}`, { action: "done" }, AGT)).status === 403, "agent cannot close developer task");
+    ok((await call("PATCH", `/api/tx/${t4.id}/tasks/${agTask.id}`, { action: "done", note: "Sudah telepon pembeli" }, AGT)).body.status === "done", "agent closes own task with evidence");
+    ok((await call("POST", `/api/tx/${t4.id}/tasks`, { title: "Siapkan PPJB" }, AGT)).status === 403, "agent cannot create tasks");
+    r = await call("POST", `/api/tx/${t4.id}/tasks`, { title: "Kirim brosur spesifikasi", responsible_role: "buyer", due_at: "2027-01-05" }, DEV);
+    ok(r.body.responsible_id && r.body.status === "open", "developer assigns task to buyer");
+
+    // Notes: shared, staff-only, private. Append-only.
+    await call("POST", `/api/tx/${t4.id}/notes`, { body: "Harga nego final", visibility: "internal" }, DEV);
+    await call("POST", `/api/tx/${t4.id}/notes`, { body: "Mohon info jadwal survei", visibility: "all" }, BUY2);
+    await call("POST", `/api/tx/${t4.id}/notes`, { body: "Catatan pribadi agen", visibility: "private" }, AGT);
+    ok((await call("POST", `/api/tx/${t4.id}/notes`, { body: "coba", visibility: "internal" }, AGT)).body.visibility === "all", "agent cannot post staff-only note");
+    const noteOf = async (c) => (await call("GET", `/api/tx/${t4.id}`, null, c)).body.notes.map((x) => x.body);
+    ok((await noteOf(DEV)).includes("Harga nego final") && !(await noteOf(DEV)).includes("Catatan pribadi agen"), "developer sees internal, not agent private");
+    ok(!(await noteOf(AGT)).includes("Harga nego final") && (await noteOf(AGT)).includes("Catatan pribadi agen"), "agent sees own private, not internal");
+    ok(!(await noteOf(BUY2)).includes("Harga nego final") && (await noteOf(BUY2)).includes("Mohon info jadwal survei"), "buyer sees shared notes only");
+    ok((await call("DELETE", `/api/tx/${t4.id}/notes/x`, null, DEV)).status === 404, "notes cannot be deleted");
+
+    // Hold / resume.
+    ok((await call("POST", `/api/tx/${t4.id}/hold`, { reason: "Menunggu keputusan keluarga" }, DEV)).body.status === "on_hold", "transaction on hold");
+    ok((await call("POST", `/api/tx/${t4.id}/advance`, {}, DEV)).status === 409, "on hold blocks advance");
+    ok((await call("POST", `/api/tx/${t4.id}/resume`, {}, BUY2)).status === 403, "buyer cannot resume");
+    ok((await call("POST", `/api/tx/${t4.id}/resume`, { note: "Lanjut" }, DEV)).body.status === "active", "resumed");
+
+    // Attribution dispute, two-sided approval.
+    ok((await call("POST", `/api/tx/${t4.id}/disputes`, { kind: "attribution", reason: "Pembeli datang dari agen lain", proposed_agent_code: ag2Code }, BUY2)).status === 403, "buyer cannot open attribution dispute");
+    ok((await call("POST", `/api/tx/${t4.id}/disputes`, { kind: "attribution", reason: "pendek" }, DEV)).status === 400, "dispute needs a real reason");
+    r = await call("POST", `/api/tx/${t4.id}/disputes`, { kind: "attribution", reason: "Pembeli pertama kali datang lewat Agen Dua di pameran", proposed_agent_code: ag2Code, evidence: ["Foto buku tamu pameran 12 Des"] }, DEV);
+    const dsp = r.body;
+    ok(dsp.status === "open" && dsp.proposed_agent_code === ag2Code && dsp.current_agent_code === me.agent_code, "attribution dispute opened");
+    ok((await call("GET", `/api/tx/${t4.id}`, null, DEV)).body.status === "disputed", "transaction disputed");
+    ok((await call("POST", `/api/tx/${t4.id}/advance`, {}, DEV)).status === 409, "dispute blocks advance");
+    ok((await call("PATCH", `/api/tx/${t4.id}/disputes/${dsp.id}`, { action: "approve" }, BUY2)).status === 403, "buyer cannot approve attribution");
+    r = await call("PATCH", `/api/tx/${t4.id}/disputes/${dsp.id}`, { action: "approve" }, DEV);
+    ok(r.body.status === "open" && r.body.approvals.length === 1, "one side approved: still open");
+    ok((await call("GET", `/api/tx/${t4.id}`, null, AGT)).body.agent_id === (await call("GET", "/api/auth/me", null, AGT)).body.user_id, "attribution unchanged by one side");
+    r = await call("PATCH", `/api/tx/${t4.id}/disputes/${dsp.id}`, { action: "approve", note: "Setuju, memang dari Agen Dua" }, AGT);
+    ok(r.body.status === "resolved" && r.body.applied, "both sides approved: resolved");
+    r = await call("GET", `/api/tx/${t4.id}`, null, AG2);
+    ok(r.status === 200 && r.body.status === "active" && r.body.attribution.agent_code === ag2Code && r.body.attribution.version === 2 &&
+      r.body.attribution_history.length === 1 && r.body.attribution_history[0].agent_code === me.agent_code, "attribution moved with history");
+    ok(r.body.participants.filter((p) => p.role === "agent" && p.active).length === 1, "one active agent participant");
+    ok(r.body.events.some((e) => e.kind === "attribution" && e.from === me.agent_code && e.to === ag2Code), "attribution change on timeline");
+    ok((await call("GET", `/api/tx/${t4.id}`, null, AGT)).status === 403, "previous agent loses access");
+    ok((await call("GET", `/api/admin/audit-logs?action=transaction.attribution_changed`, null, SA)).body.length === 1, "attribution change audited");
+
+    // Other dispute decided by admin.
+    r = await call("POST", `/api/tx/${t4.id}/disputes`, { kind: "price", reason: "Harga di brosur berbeda dengan tagihan" }, BUY2);
+    ok((await call("PATCH", `/api/tx/${t4.id}/disputes/${r.body.id}`, { action: "resolve", note: "Dicek" }, DEV)).status === 403, "developer cannot decide dispute");
+    ok((await call("PATCH", `/api/tx/${t4.id}/disputes/${r.body.id}`, { action: "reject", note: "Harga sesuai snapshot booking" }, SA)).body.status === "rejected", "admin rejects dispute");
+    ok((await call("GET", `/api/tx/${t4.id}`, null, DEV)).body.status === "active", "status restored after dispute");
+
+    // Confirmation: booking confirmed, agreed price, next tasks.
+    r = await call("POST", `/api/tx/${t4.id}/advance`, { note: "Unit tersedia" }, DEV);
+    ok(r.status === 200 && r.body.stage === "booking_confirmed" && r.body.agreed_price === 910000000 && r.body.agreed_at, "booking confirmed with agreed price");
+    r = await call("GET", `/api/tx/${t4.id}`, null, DEV);
+    ok(r.body.booking.status === "confirmed" && r.body.tasks.find((t) => t.auto_key === "confirm_unit").status === "done" &&
+      r.body.tasks.some((t) => t.auto_key === "buyer_documents" && t.status === "open"), "tasks follow the stage");
+    ok(r.body.commission && r.body.commission.agent_id === (await call("GET", "/api/auth/me", null, AG2)).body.user_id, "commission goes to credited agent");
+    ok(r.body.events.every((e) => e.action && e.source && "previous_status" in e && "new_status" in e && "description" in e), "event fields complete");
+    ok(r.body.events.some((e) => e.source === "admin_dashboard"), "admin actions marked as admin source");
+
+    // Workflows: configurable per method, required stages protected.
+    r = await call("GET", "/api/admin/tx-workflows", null, ST);
+    ok(r.body.workflows.length === 5 && r.body.statuses.some((s) => s.key === "disputed"), "workflow list");
+    ok((await call("PUT", "/api/admin/tx-workflows/cash", { skip: ["booking_confirmed"] }, SA)).status === 400, "required stage protected");
+    ok((await call("PUT", "/api/admin/tx-workflows/cash", { skip: ["financing_process", "ppjb"] }, ST)).status === 403, "only super admin edits workflows");
+    r = await call("PUT", "/api/admin/tx-workflows/cash", { skip: ["financing_process", "ppjb"] }, SA);
+    ok(r.body.skip.includes("ppjb"), "workflow updated");
+    r = await call("POST", "/api/tx", { unit_id: u6, type: "cash" }, BUY);
+    ok(!r.body.flow.includes("ppjb") && !r.body.flow.includes("financing_process"), "new transaction uses configured flow");
+    ok((await call("GET", `/api/tx/${t4.id}`, null, DEV)).body.flow.some((s) => s.key === "ppjb"), "running transaction keeps its flow");
+    await call("PUT", "/api/admin/tx-workflows/cash", { skip: ["financing_process"] }, SA);
+    ok((await call("POST", "/api/tx", { unit_id: u3, type: "inhouse" }, BUY)).status === 400, "method not offered by project");
+
+    // Lead history tables.
+    r = await call("GET", `/api/leads/${leadId}`, null, AGT);
+    ok(r.body.activities.some((x) => x.kind === "created") && r.body.activities.some((x) => x.kind === "booked") && r.body.assignments.length >= 1, "lead activities and assignments");
+    ok((await call("GET", `/api/leads/${leadId}`, null, AG2)).status === 403, "other agent cannot read lead history");
+    ok((await call("GET", "/api/lead-sources")).body.length === 8, "lead sources catalog");
+    ok((await call("GET", "/api/meta")).body.tx_status.disputed === "Dalam sengketa", "meta has statuses");
+    ok(txn.unsupported > 1 && txn.runs > 5, "bookings run inside database transactions (with fallback) " + JSON.stringify(txn));
+  }
 
   // --- permanent removal of test data (super admin only) ---
   {

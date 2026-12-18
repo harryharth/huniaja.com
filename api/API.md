@@ -180,3 +180,69 @@ Satu sumber data: proyek developer (`projects` + `property_units`) dan listing H
 
 ### Koleksi baru
 `property_categories, property_documents, property_prices, property_availability, agent_developer_partnerships, agent_referrals`. Indeks dibuat otomatis saat server mulai (`app.js`, daftar INDEXES).
+
+## Phase 3: booking engine, atribusi, sengketa, tugas, catatan, alur
+
+Diagram alur ada di `WORKFLOW.md`; struktur data dan ERD di `DATABASE.md`.
+
+### Booking
+
+| Metode | Rute | Keterangan |
+|---|---|---|
+| GET | `/api/units/:id/booking-quote` | publik: harga, booking fee, syarat proyek + syarat standar, batas waktu konfirmasi (`hold_hours`), metode bayar yang diterima beserta alurnya |
+| POST | `/api/tx` | seperti sebelumnya, ditambah `accept_terms` dan `type: inhouse`. Dalam satu transaksi database: kunci unit (`available → reserved`), buat `bookings` + `booking_items` + `transactions` (snapshot harga & spesifikasi, atribusi agen), tandai prospek. Respons memuat `booking: { id, code, status, expires_at }`. 409 bila unit sudah dikunci |
+| GET | `/api/bookings?status=` | booking sesuai peran |
+| GET | `/api/bookings/:id` | detail + `items`; hanya pihak transaksi |
+| POST | `/api/tx/:id/reject` | developer/admin, hanya saat `booking_request`: `{ reason }`. Booking & transaksi `rejected`, unit kembali tersedia |
+
+Kedaluwarsa: booking `requested` yang lewat `expires_at` (default 48 jam, atur per proyek lewat `booking_hold_hours`) otomatis menjadi `expired` oleh sistem (dicek tiap 5 menit dan sebelum daftar/detail/advance dibaca). Unit dilepas hanya bila masih dikunci oleh transaksi itu. Mengonfirmasi booking yang sudah lewat waktu ditolak.
+
+### Status alternatif
+
+| Metode | Rute | Keterangan |
+|---|---|---|
+| POST | `/api/tx/:id/hold` | developer/admin `{ reason }` → `on_hold`. Tahap terkunci, jam booking berhenti |
+| POST | `/api/tx/:id/resume` | developer/admin `{ note? }` → `active`; sisa waktu booking dikembalikan |
+| POST | `/api/tx/:id/cancel` | sekarang juga menutup booking, tugas, dan mengembalikan prospek ke `lost` |
+
+Status transaksi: `active`, `on_hold`, `disputed`, `completed`, `cancelled`, `rejected`, `expired`. Hanya `active` yang bisa maju tahap.
+
+### Atribusi agen dan sengketa
+
+`tx.attribution` dicatat saat booking dan **tidak punya rute ubah**. Perubahan hanya lewat sengketa atribusi:
+
+| Metode | Rute | Keterangan |
+|---|---|---|
+| POST | `/api/tx/:id/disputes` | pihak transaksi: `{ kind: attribution\|price\|document\|other, reason (≥10 huruf), evidence[], proposed_agent_code? }`. Atribusi tidak bisa diajukan pembeli. Transaksi menjadi `disputed` |
+| PATCH | `/api/tx/:id/disputes/:did` | `{ action: approve }` developer / agen yang tercatat (atribusi; berlaku bila keduanya setuju) · `{ action: resolve\|reject, note }` admin · `{ action: withdraw }` pengaju |
+
+Bila atribusi berubah: versi naik, versi lama masuk `attribution_history`, peserta agen diganti, komisi yang belum dibayar pindah ke agen baru, log audit `transaction.attribution_changed`. Setelah semua sengketa ditutup status kembali ke sebelumnya. Developer tidak bisa lagi mengganti agen di prospek yang sudah dibooking (409).
+
+### Tugas dan catatan
+
+| Metode | Rute | Keterangan |
+|---|---|---|
+| POST | `/api/tx/:id/tasks` | developer/admin: `{ title, responsible_role, due_at?, description?, visibility? }` |
+| PATCH | `/api/tx/:id/tasks/:tid` | `{ action: done\|evidence\|reopen\|cancel, note?, doc_id? }`. Pihak hanya menutup tugasnya sendiri |
+| POST | `/api/tx/:id/notes` | `{ body, visibility: all\|internal\|private }`. `internal` hanya developer/admin. Tidak bisa diubah/dihapus |
+
+Tugas otomatis dibuat saat tahap dimulai (mis. konfirmasi unit dengan tenggat = batas booking) dan ditutup otomatis saat tahap berlanjut.
+
+### Ruang transaksi (`GET /api/tx/:id`)
+
+Tambahan: `status_label`, `booking`, `attribution` (pembeli hanya melihat kode agen dan sumber), `attribution_history`, `participants`, `tasks` (dengan `overdue`), `notes` (sesuai visibilitas), `disputes`, `sections` (financing, legal, akad, handover, payment), `can.{reject, hold, resume, dispute, resolve_dispute, add_task, add_note, note_visibility}`. Event memuat `action`, `previous_status`, `new_status`, `description`, `evidence`, `related_document`, `source`.
+
+### Alur yang bisa diatur
+
+| Metode | Rute | Keterangan |
+|---|---|---|
+| GET | `/api/admin/tx-workflows` | admin: tahap (dengan `required`), status, alur per metode (kpr, cash, land, secondary, inhouse) |
+| PUT | `/api/admin/tx-workflows/:type` | super admin: `{ skip[], enabled?, label? }`. Tahap wajib (`booking_request`, `booking_confirmed`, `completed`) tidak bisa dilewati. Transaksi yang sedang berjalan memakai alur saat dibuat |
+
+### Prospek
+
+| Metode | Rute | Keterangan |
+|---|---|---|
+| GET | `/api/lead-sources` | katalog sumber prospek |
+| GET | `/api/leads/:id` | detail + `activities` + `assignments` (developer pemilik, agen yang ditunjuk, admin) |
+| POST | `/api/leads` | kini menerima `source` (walk_in, social_media, event, other) |
