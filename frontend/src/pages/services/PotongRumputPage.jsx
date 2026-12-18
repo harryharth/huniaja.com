@@ -19,12 +19,12 @@ import {
   Quote,
   CheckCircle2,
   MapPin,
-  ChevronDown,
 } from "lucide-react";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import { Button } from "../../components/ui/button";
 import { WA_URL, WA_DISPLAY } from "../../components/ChatWidget";
+import HjSelect from "../../components/HjSelect";
 
 /**
  * Digital Marketing Properti — landing page storytelling B2B
@@ -927,19 +927,18 @@ function Select({ label, value, onChange, options, testid }) {
     <label className="block">
       <span className="text-xs font-bold text-slate-700">{label}</span>
       <div className="relative mt-1.5">
-        <select
+        <HjSelect
           value={value}
           onChange={(e) => onChange(e.target.value)}
           data-testid={testid}
-          className="w-full h-11 pl-4 pr-9 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#001DF3] focus:bg-white transition appearance-none"
+          className="w-full h-11 pl-4 pr-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#001DF3] focus:bg-white transition appearance-none"
         >
           {options.map((o) => (
             <option key={o} value={o}>
               {o}
             </option>
           ))}
-        </select>
-        <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </HjSelect>
       </div>
     </label>
   );
