@@ -192,6 +192,29 @@ h1, h2 { text-wrap: balance; }
   .hj-kenburns { animation: none; }
 }
 
+/* Ikon Material Symbols Rounded (gaya ikon Google) */
+.ms {
+  font-family: "Material Symbols Rounded";
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  display: inline-block;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
+.ms-fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+
+/* Menu pilihan muncul halus */
+@keyframes hj-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* Teks naik pelan saat isi berganti (etalase hero) */
 @keyframes hj-rise {
   from { opacity: 0; transform: translateY(10px); }
