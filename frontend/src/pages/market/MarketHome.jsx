@@ -513,6 +513,123 @@ function CityMap({ seed, count }) {
     </svg>
   );
 }
+/* Etalase listing: kartu potret penuh foto dengan panel kaca, digeser dalam carousel. */
+function ShowcaseCard({ l, fav, onFav }) {
+  const specs = [
+    l.kt ? { i: "bed", v: l.kt, t: "kamar tidur" } : null,
+    l.km ? { i: "bathtub", v: l.km, t: "kamar mandi" } : null,
+    l.lt ? { i: "landscape", v: `${l.lt} m²`, t: "luas tanah" } : null,
+    l.lb ? { i: "square_foot", v: `${l.lb} m²`, t: "luas bangunan" } : null,
+  ].filter(Boolean);
+  return (
+    <article className="group relative isolate h-full overflow-hidden rounded-[28px] bg-[#060A1F] shadow-[0_30px_60px_-30px_rgba(16,24,40,0.6)]">
+      {l.image && (
+        <img
+          src={fileUrl(l.image)}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 -z-10 w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.07]"
+        />
+      )}
+      <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#050817] via-[#050817]/30 to-[#050817]/10" aria-hidden="true" />
+
+      <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-2">
+        <span className="flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-semibold text-[#101828]">{l.kind === "project" ? "Proyek baru" : l.condition === "second" ? "Second" : "Dijual, baru"}</span>
+          {l.verified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#050817]/50 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-white">
+              <Ms name="verified" fill className="text-[14px] text-[#4ADE5C]" />
+              Terverifikasi
+            </span>
+          )}
+        </span>
+        {onFav && (
+          <button
+            type="button"
+            onClick={() => onFav(l)}
+            aria-pressed={fav}
+            aria-label={fav ? `Hapus ${l.title} dari favorit` : `Simpan ${l.title} ke favorit`}
+            className="relative z-10 w-10 h-10 shrink-0 rounded-full bg-[#050817]/45 backdrop-blur-md border border-white/20 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#E0245E] transition"
+          >
+            <Ms name="favorite" fill={fav} className={`text-[20px] ${fav ? "text-[#FF4D7A]" : ""}`} />
+          </button>
+        )}
+      </div>
+
+      <div className="absolute inset-x-3 bottom-3 rounded-[22px] border border-white/15 bg-white/[0.08] backdrop-blur-xl p-4 text-white transition-transform duration-500 group-hover:-translate-y-1">
+        <p className="text-[12px] text-white/60">{l.kind === "project" ? "Mulai dari" : "Harga"}</p>
+        <p className="text-[24px] font-bold leading-tight tabular-nums">{l.price_from > 0 ? shortRupiah(l.price_from) : "Hubungi agen"}</p>
+        <h3 className="mt-2 text-[16px] font-semibold leading-snug line-clamp-1">
+          <Link to={l.url} className="after:absolute after:inset-0 focus:outline-none">{l.title}</Link>
+        </h3>
+        <p className="mt-0.5 flex items-center gap-1 text-[12.5px] text-white/60 truncate">
+          <Ms name="location_on" className="text-[15px]" />
+          <span className="truncate">{l.location || l.city}</span>
+        </p>
+        {specs.length > 0 && (
+          <ul className="mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-white/85">
+            {specs.map((s) => (
+              <li key={s.t} className="inline-flex items-center gap-1.5" title={s.t}>
+                <Ms name={s.i} className="text-[17px] text-[#AFC0FF]" />
+                {s.v}
+                <span className="sr-only">{s.t}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function Showcase({ items, favs }) {
+  const track = React.useRef(null);
+  const [prog, setProg] = useState(0);
+  const onScroll = () => {
+    const el = track.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setProg(max > 0 ? el.scrollLeft / max : 1);
+  };
+  useEffect(() => { onScroll(); }, [items.length]);
+  const go = (dir) => {
+    const el = track.current;
+    if (!el) return;
+    const card = el.querySelector("li");
+    const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth * 0.8;
+    el.scrollBy({ left: dir * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const btn = "w-12 h-12 rounded-full border border-slate-300 bg-white text-[#101828] inline-flex items-center justify-center hover:bg-[#101828] hover:text-white hover:border-[#101828] transition disabled:opacity-30 disabled:pointer-events-none";
+  return (
+    <div className="mt-10">
+      <ul
+        ref={track}
+        onScroll={onScroll}
+        className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="Listing pilihan"
+      >
+        {items.map((l) => (
+          <li key={l.id} className="snap-start shrink-0 w-[80%] sm:w-[46%] lg:w-[calc((100%-40px)/3)] xl:w-[calc((100%-60px)/4)] aspect-[3/4]">
+            <ShowcaseCard l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
+          </li>
+        ))}
+      </ul>
+      <div className="mt-8 flex items-center gap-6">
+        <div className="flex-1 h-[3px] rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
+          <div className="h-full rounded-full bg-[#001DF3] transition-[width] duration-300" style={{ width: `${Math.max(12, prog * 100)}%` }} />
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => go(-1)} disabled={prog <= 0.001} className={btn} aria-label="Listing sebelumnya">
+            <Ms name="arrow_back" className="text-[22px]" />
+          </button>
+          <button type="button" onClick={() => go(1)} disabled={prog >= 0.999} className={btn} aria-label="Listing berikutnya">
+            <Ms name="arrow_forward" className="text-[22px]" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 export default function MarketHome() {
   const [home, setHome] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -614,11 +731,8 @@ export default function MarketHome() {
             <p className="mt-10 rounded-2xl bg-white border border-slate-200 p-6 text-slate-600 text-center">Belum ada listing yang tayang. Listing baru tampil setelah diverifikasi.</p>
           ) : (
             <>
-              <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {picks.slice(0, 6).map((l) => (
-                  <MarketCard key={l.id} l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
-                ))}
-              </div>
+              <Showcase items={picks.slice(0, 10)} favs={favs} />
+
               <div className="mt-10 flex justify-center">
                 <CtaPrimary to="/cari-properti">Lihat semua properti</CtaPrimary>
               </div>
