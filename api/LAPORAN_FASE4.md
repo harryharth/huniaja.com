@@ -90,10 +90,32 @@ transactions 1─0..1 commissions 1─* commission_payouts
 | Pembayaran komisi bertahap Rp4 jt + Rp6 jt, konfirmasi agen, agen lain tidak bisa melihat | lulus |
 | Perjanjian khusus agen (nominal tetap Rp7,5 jt) diusulkan → diterima agen → dipakai di booking berikutnya | lulus |
 
-## 6. Yang belum dites
+## 6. Uji sandbox Midtrans sungguhan (18 Des 2026, www.huniaja.com + api.huniaja.com)
 
-- **Sandbox Midtrans sungguhan**: menunggu akun Midtrans dan kunci sandbox dipasang di Hostinger. Sampai itu, pembayaran online tampil "belum aktif" dan sistem tetap bisa dipakai dengan transfer manual.
-- Tampilan di layar HP dan tampilan akun pembeli/developer belum dicek secara visual.
+Memakai akun tes tanpa kata sandi (developer, pembeli, agen), proyek "TES SISTEM - abaikan", unit Rp500 jt, komisi 2% dibayar setelah pembayaran pertama.
+
+| Langkah | Hasil |
+|---|---|
+| Server membaca kunci sandbox, status gateway aktif (sandbox) | lulus (setelah perbaikan: kunci sandbox akun Midtrans baru tidak lagi berawalan `SB-`) |
+| Checkout booking fee Rp1.000.000 → order dibuat di Midtrans, halaman Snap sandbox terbuka | lulus |
+| Bayar lewat BCA VA di simulator Midtrans → webhook asli Midtrans masuk, tagihan lunas 0,3 detik kemudian | lulus |
+| Invoice/kwitansi, timeline "dibayar lewat Midtrans", notifikasi | lulus |
+| Komisi agen Rp10 jt otomatis "Syarat terpenuhi" setelah pembayaran pertama | lulus |
+| Bayar tagihan kedua Rp250.000 lewat GoPay QRIS simulator → lunas otomatis | lulus |
+| Refund QRIS Rp100.000 diproses lewat API refund Midtrans → selesai | lulus |
+| Refund VA Rp200.000 lewat transfer manual (setujui → proses → konfirmasi dengan nomor referensi) | lulus |
+| Nilai terbayar transaksi turun ke Rp950.000 | lulus |
+| Agen tidak bisa mengajukan refund / menyetujui komisi; pembeli tidak bisa menyetujui refund | lulus |
+| Rekonsiliasi manual oleh admin: 0 selisih, 0 galat | lulus |
+| Komisi disetujui, dibayar sebagian Rp4 jt, agen konfirmasi diterima | lulus |
+| Tampilan tab Pembayaran dan menu Keuangan dari akun pembeli | dicek, tampil benar |
+| Data tes dihapus (3 akun, 1 transaksi, 1 proyek, order, refund) | lulus |
+
+Catatan: akun Midtrans yang dipakai adalah milik Patnerku.com (mode sandbox). Notification URL di dashboard Midtrans tidak diubah; Huniaja mengirim alamat webhook-nya sendiri di setiap order (`X-Override-Notification`).
+
+## 6b. Yang belum dites
+
+- Tampilan di layar HP.
 - Mode produksi Midtrans (sengaja dikunci).
 
 ## 7. Catatan bisnis yang perlu diputuskan sebelum produksi

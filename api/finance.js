@@ -146,9 +146,9 @@ function register(h) {
     if (mconf.env === "production" && !mconf.productionApproved) {
       return { enabled: false, reason: "Mode produksi Midtrans belum disetujui (PAYMENT_PRODUCTION_APPROVED)." };
     }
-    if (mconf.env === "sandbox" && /^Mid-server-/.test(mconf.serverKey)) {
-      return { enabled: false, reason: "Kunci produksi dipasang dengan MIDTRANS_ENV=sandbox. Pakai kunci sandbox (SB-Mid-server-...)." };
-    }
+    // Newer Midtrans accounts use the same "Mid-server-" prefix in sandbox and production, so the
+    // key cannot tell them apart. Safety comes from MIDTRANS_ENV: in sandbox every call goes to the
+    // sandbox hosts only, where a production key is simply refused.
     return { enabled: true, adapter: midtransAdapter(mconf, fetchImpl) };
   }
   const gatewayInfo = () => {
