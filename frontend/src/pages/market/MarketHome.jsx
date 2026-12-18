@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
-  ChevronDown, ChevronRight, Check, Store, Trees, Warehouse, Hotel, Briefcase, LandPlot, LayoutGrid,
+  ChevronDown, ArrowUpRight, Check, Store, Trees, Warehouse, Hotel, Briefcase, LandPlot, LayoutGrid,
   Heart, CalendarCheck, LineChart, Link2, Megaphone, ClipboardList, Route, KeyRound, ArrowRight,
 } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
@@ -515,6 +515,83 @@ function HeroStage({ slides, totals, cities, categories }) {
   );
 }
 
+/* Peta abstrak beranimasi untuk kartu kota: garis kontur, jalan, titik listing, dan pin berdenyut.
+   Polanya unik per kota (diturunkan dari slug), tanpa foto. */
+const seeded = (str) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return () => {
+    h += 0x6d2b79f5;
+    let x = h;
+    x = Math.imul(x ^ (x >>> 15), x | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+function CityMap({ seed, count }) {
+  const rnd = seeded(seed || "kota");
+  const cx = 250 + (rnd() - 0.5) * 120;
+  const cy = 170 + (rnd() - 0.5) * 70;
+  const phases = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+  const contours = [1, 2, 3, 4, 5, 6, 7].map((k) => {
+    const base = 26 + k * 30;
+    const pts = [];
+    for (let s = 0; s < 64; s++) {
+      const a = (s / 64) * Math.PI * 2;
+      const r = base * (1 + 0.16 * Math.sin(a * 2 + phases[0] + k * 0.3) + 0.08 * Math.sin(a * 3 + phases[1]) + 0.05 * Math.sin(a * 5 + phases[2] - k * 0.2));
+      pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * 0.78 * Math.sin(a)).toFixed(1)}`);
+    }
+    return `M${pts.join("L")}Z`;
+  });
+  const roads = [0, 1, 2, 3, 4].map(() => {
+    const a = rnd() * Math.PI;
+    const ox = cx + (rnd() - 0.5) * 260;
+    const oy = cy + (rnd() - 0.5) * 160;
+    const dx = Math.cos(a) * 520;
+    const dy = Math.sin(a) * 520;
+    return `M${(ox - dx).toFixed(0)},${(oy - dy).toFixed(0)}L${(ox + dx).toFixed(0)},${(oy + dy).toFixed(0)}`;
+  });
+  const n = Math.max(1, Math.min(count || 1, 30));
+  const dots = Array.from({ length: n }, (_, i) => {
+    const a = rnd() * Math.PI * 2;
+    const r = 34 + rnd() * 120;
+    return { x: cx + r * Math.cos(a), y: cy + r * 0.7 * Math.sin(a), d: (i * 0.37) % 3.2, s: 2 + rnd() * 1.6 };
+  });
+  const gid = `g-${(seed || "k").replace(/[^a-z0-9]/gi, "")}`;
+  return (
+    <svg viewBox="0 0 500 340" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 -z-10 w-full h-full" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${gid}-glow`} cx={cx / 500} cy={cy / 340} r="0.6">
+          <stop offset="0" stopColor="#2A45FF" stopOpacity="0.55" />
+          <stop offset="0.55" stopColor="#001DF3" stopOpacity="0.12" />
+          <stop offset="1" stopColor="#050817" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${gid}-dot`}>
+          <stop offset="0" stopColor="#B9C6FF" />
+          <stop offset="1" stopColor="#4D6BFF" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="500" height="340" fill="#060A1F" />
+      <rect width="500" height="340" fill={`url(#${gid}-glow)`} className="motion-safe:animate-[hj-breathe_7s_ease-in-out_infinite]" style={{ transformOrigin: `${cx}px ${cy}px` }} />
+      <g stroke="#FFFFFF" strokeOpacity="0.06" strokeWidth="1">
+        {roads.map((d, i) => <path key={i} d={d} strokeDasharray={i % 2 ? "2 6" : undefined} />)}
+      </g>
+      <g fill="none" stroke="#8FA0FF" strokeWidth="1" className="motion-safe:animate-[hj-spin_90s_linear_infinite]" style={{ transformOrigin: `${cx}px ${cy}px` }}>
+        {contours.map((d, i) => <path key={i} d={d} strokeOpacity={0.22 - i * 0.025} />)}
+      </g>
+      {dots.map((p, i) => (
+        <g key={i} className="motion-safe:animate-[hj-twinkle_3.2s_ease-in-out_infinite]" style={{ animationDelay: `${p.d}s` }}>
+          <circle cx={p.x} cy={p.y} r={p.s * 4} fill={`url(#${gid}-dot)`} opacity="0.5" />
+          <circle cx={p.x} cy={p.y} r={p.s} fill="#DDE4FF" />
+        </g>
+      ))}
+      <circle cx={cx} cy={cy} r="10" fill="none" stroke="#4ADE5C" strokeWidth="1.5" className="motion-safe:animate-[hj-radar_2.8s_ease-out_infinite]" style={{ transformOrigin: `${cx}px ${cy}px` }} />
+      <circle cx={cx} cy={cy} r="10" fill="none" stroke="#4ADE5C" strokeWidth="1.5" className="motion-safe:animate-[hj-radar_2.8s_ease-out_infinite]" style={{ transformOrigin: `${cx}px ${cy}px`, animationDelay: "1.4s" }} />
+      <circle cx={cx} cy={cy} r="6" fill="#00B512" stroke="#FFFFFF" strokeWidth="2" />
+    </svg>
+  );
+}
 export default function MarketHome() {
   const [home, setHome] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -552,6 +629,15 @@ export default function MarketHome() {
   // Foto etalase: listing dengan foto, maksimal 5.
   const slides = picks.filter((p) => p.image).slice(0, 5);
   const totals = home ? home.totals : null;
+  // Harga termurah dan kawasan per kota, dari listing yang sudah dimuat.
+  const cityInfo = {};
+  (home ? [...(home.latest || []), ...(home.recommended || []), ...(home.featured || [])] : []).forEach((l) => {
+    if (!l || !l.city) return;
+    const ci = cityInfo[l.city] || (cityInfo[l.city] = { min: 0, areas: new Set() });
+    if (l.price_from > 0 && (!ci.min || l.price_from < ci.min)) ci.min = l.price_from;
+    const parts = String(l.location || "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 2) ci.areas.add(parts[parts.length - 2]);
+  });
   const activeRole = ROLES.find((r) => r.key === role) || ROLES[0];
   const strip = home ? [
     ...home.locations.map((c) => ({ key: `l-${c.slug}`, Icon: MapPin, name: c.name, note: `${c.count} listing`, to: `/cari-properti/lokasi/${c.slug}` })),
@@ -620,34 +706,72 @@ export default function MarketHome() {
         </Container>
       </section>
 
-      {/* Lokasi populer */}
+      {/* Lokasi populer: tata letak bento, kota teratas tampil besar */}
       {home && home.locations.length > 0 && (
         <section className="py-16 md:py-24">
           <Container>
             <Heading Icon={MapPin} eyebrow="Lokasi populer" title="Mulai dari" accent="kota pilihan Anda." desc="Kota dengan listing aktif terbanyak di Huniaja." />
-            <ul className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-4">
-              {home.locations.map((c) => (
-                <li key={c.slug}>
-                  <Link to={`/cari-properti/lokasi/${c.slug}`} className="group relative block rounded-[20px] overflow-hidden aspect-[4/3] bg-slate-200">
-                    {c.image && <img src={fileUrl(c.image)} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500" />}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#101828]/80 via-[#101828]/10 to-transparent" />
-                    <div className="absolute left-3 right-3 bottom-3 flex items-end justify-between text-white">
-                      <span>
-                        <span className="block font-semibold text-[16px]">{c.name}</span>
-                        <span className="block text-[12.5px] text-white/80">{c.count} listing</span>
+            <ul className="mt-10 grid grid-cols-2 lg:grid-cols-4 auto-rows-[170px] md:auto-rows-[230px] gap-3 md:gap-4">
+              {home.locations.slice(0, 8).map((c, i) => {
+                const big = i === 0;
+                const wide = i === 1;
+                const info = cityInfo[c.name] || {};
+                const areas = info.areas ? [...info.areas].slice(0, 3) : [];
+                return (
+                  <li key={c.slug} className={big ? "col-span-2 row-span-2" : wide ? "col-span-2" : "col-span-1"}>
+                    <Link
+                      to={`/cari-properti/lokasi/${c.slug}`}
+                      className="group relative isolate flex h-full overflow-hidden rounded-[24px] bg-[#060A1F] shadow-[0_30px_60px_-30px_rgba(0,29,243,0.45)] transition-transform duration-500 hover:-translate-y-1 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#001DF3]/30"
+                    >
+                      <CityMap seed={c.slug} count={c.count} />
+                      <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#050817]/85 via-transparent to-transparent" aria-hidden="true" />
+                      <span className="absolute inset-0 -z-10 rounded-[24px] ring-1 ring-inset ring-white/10 transition-colors duration-500 group-hover:ring-[#4D6BFF]/60" aria-hidden="true" />
+
+                      <span className="absolute left-4 top-4 md:left-5 md:top-5 flex flex-wrap gap-2">
+                        <span className="rounded-full bg-white/[0.08] backdrop-blur-md border border-white/15 px-3 py-1 text-[12px] font-semibold text-white">
+                          {c.count} listing
+                        </span>
+                        {big && home.locations.length > 1 && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#101828]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#00B512]" aria-hidden="true" />
+                            Listing terbanyak
+                          </span>
+                        )}
                       </span>
-                      <span className="w-8 h-8 rounded-lg bg-white text-[#001DF3] inline-flex items-center justify-center">
-                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+
+                      <span className={`mt-auto w-full flex items-end justify-between gap-3 text-white ${big ? "p-5 md:p-8" : "p-4 md:p-5"}`}>
+                        <span className="min-w-0">
+                          <span className={`block hj-display font-bold leading-[1.05] ${big ? "text-[32px] md:text-[48px]" : wide ? "text-[24px] md:text-[30px]" : "text-[18px] md:text-[22px]"}`}>
+                            {c.name}
+                          </span>
+                          {info.min > 0 && (
+                            <span className={`block mt-1.5 text-white/75 ${big ? "text-[15px]" : "text-[13px]"}`}>
+                              Mulai <span className="font-semibold text-white">{shortRupiah(info.min)}</span>
+                            </span>
+                          )}
+                          {big && areas.length > 0 && (
+                            <span className="mt-4 hidden sm:flex flex-wrap gap-2">
+                              {areas.map((a) => (
+                                <span key={a} className="rounded-full border border-white/25 px-3 py-1 text-[12.5px] text-white/85">{a}</span>
+                              ))}
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full border border-white/30 bg-white/10 backdrop-blur-md inline-flex items-center justify-center transition-all duration-300 group-hover:bg-white group-hover:text-[#001DF3] group-hover:border-white ${big ? "w-12 h-12" : "w-10 h-10"}`}
+                          aria-hidden="true"
+                        >
+                          <ArrowUpRight className="w-5 h-5 transition-transform duration-300 group-hover:rotate-45" />
+                        </span>
                       </span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </Container>
         </section>
       )}
-
       {/* Cara kerja */}
       <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
         <Container>
