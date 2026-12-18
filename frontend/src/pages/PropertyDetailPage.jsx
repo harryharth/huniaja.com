@@ -128,12 +128,19 @@ export default function PropertyDetailPage() {
     }
   };
 
+  // Nilai "0", "0 m²", atau "-" dianggap belum diisi.
+  const filled = (v) => v != null && !/^\s*(0+([.,]0+)?(\s*m²?)?|-)?\s*$/i.test(String(v));
+  // Ringkasan fakta utama: spesifikasi yang terisi, dilengkapi info umum supaya baris selalu penuh.
   const specList = [
     { Icon: BedDouble, label: "Kamar tidur", value: specs.kt },
     { Icon: Bath, label: "Kamar mandi", value: specs.km },
     { Icon: Ruler, label: "Luas tanah", value: specs.lt },
     { Icon: Home, label: "Luas bangunan", value: specs.lb },
-  ].filter((s) => s.value);
+    { Icon: Home, label: "Tipe properti", value: item.type },
+    { Icon: CheckCircle2, label: "Kondisi", value: item.condition },
+    { Icon: BadgeCheck, label: "Developer", value: item.developer },
+    { Icon: MapPin, label: "Kota", value: item.city },
+  ].filter((s) => filled(s.value)).slice(0, 4);
 
   const details = [
     ["Tipe properti", item.type],
@@ -272,15 +279,22 @@ export default function PropertyDetailPage() {
             </div>
 
             {specList.length > 0 && (
-              <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {specList.map(({ Icon, label, value }) => (
-                  <div key={label} className="rounded-xl border border-slate-200 p-4">
-                    <Icon className="w-5 h-5 text-[#001DF3]" />
-                    <p className="mt-2 text-lg font-bold text-[#101828]">{value}</p>
-                    <p className="text-xs text-slate-500">{label}</p>
+              <dl className={`mt-6 grid grid-cols-2 ${specList.length >= 4 ? "sm:grid-cols-4" : specList.length === 3 ? "sm:grid-cols-3" : ""} rounded-2xl border border-slate-200 bg-[#F8FAFC] overflow-hidden`}>
+                {specList.map(({ Icon, label, value }, n) => (
+                  <div
+                    key={label}
+                    className={`flex items-center gap-3 p-4 sm:p-5 bg-white ${n % 2 ? "border-l border-slate-200" : ""} ${n >= 2 ? "border-t sm:border-t-0 border-slate-200" : ""} ${n === 2 ? "sm:border-l" : ""}`}
+                  >
+                    <span className="w-10 h-10 shrink-0 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] inline-flex items-center justify-center">
+                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <dt className="text-[12px] text-slate-500">{label}</dt>
+                      <dd className="text-[15px] font-bold text-[#101828] truncate" title={String(value)}>{value}</dd>
+                    </span>
                   </div>
                 ))}
-              </div>
+              </dl>
             )}
 
             <section className="mt-10">
