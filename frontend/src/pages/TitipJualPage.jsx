@@ -23,6 +23,7 @@ import {
 import { WA_URL } from "../components/ChatWidget";
 import { submitLead } from "../lib/publicApi";
 import { useContent } from "../content/SiteContent";
+import HjSelect from "../components/HjSelect";
 
 const PAIN_ICONS = [Clock, EyeOff, BadgeDollarSign];
 const OFFER_ICONS = [LineChart, Camera, Users, FileCheck2];
@@ -76,11 +77,11 @@ function LeadForm() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block">
           <span className="text-sm font-semibold text-slate-700">Jenis properti</span>
-          <select className={`${input} mt-1.5 bg-white`} value={form.tipe} onChange={set("tipe")}>
+          <HjSelect icon="home_work" aria-label="Tipe properti" className={`${input} mt-1.5 bg-white`} value={form.tipe} onChange={set("tipe")}>
             {TYPES.map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>
+          </HjSelect>
         </label>
         <label className="block">
           <span className="text-sm font-semibold text-slate-700">Harga harapan</span>
