@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
-  Contact, Store, Megaphone, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
+  Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
 } from "lucide-react";
 import { LOGO_BLUE } from "../../mock";
 import { useAuth } from "../../context/AuthContext";
@@ -11,6 +11,7 @@ import {
   TransactionsSection, LeadsSection, CommissionsSection, NotificationsSection, ComplaintsSection, Stat, useFetch, useUnread, BellButton,
 } from "../../components/market/Sections";
 import ProjectManager from "../../components/market/ProjectManager";
+import { FinanceSection } from "../../components/market/Finance";
 import { FavoritTab, RiwayatTab } from "../AkunPage";
 import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
@@ -21,6 +22,7 @@ import HjSelect from "../../components/HjSelect";
 const COMMON_TOP = [
   { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
   { id: "transaksi", label: "Transaksi", Icon: ArrowLeftRight },
+  { id: "keuangan", label: "Keuangan", Icon: Receipt },
 ];
 const COMMON_BOTTOM = [
   { id: "notifikasi", label: "Notifikasi", Icon: Bell },
@@ -567,6 +569,7 @@ function Dashboard({ user, refresh, logout }) {
       if (id === "bandingkan") return navigate("/bandingkan");
       const next = { menu: id };
       if (extra.tx) next.tx = extra.tx;
+      if (extra.tab) next.tab = extra.tab;
       setParams(next);
       setDrawer(false);
       window.scrollTo(0, 0);
@@ -589,6 +592,7 @@ function Dashboard({ user, refresh, logout }) {
   if (menu === "home") body = <Overview user={user} go={go} />;
   else if (menu === "transaksi")
     body = <TransactionsSection api={userApi} txId={txId} tab={params.get("tab") || ""} openTx={(id) => go("transaksi", { tx: id })} />;
+  else if (menu === "keuangan") body = <FinanceSection api={userApi} role={user.role} openTx={(id) => go("transaksi", { tx: id, tab: "bayar" })} />;
   else if (menu === "notifikasi") body = <NotificationsSection api={userApi} go={goLink} />;
   else if (menu === "bantuan") body = <ComplaintsSection api={userApi} transactions={myTx.data || []} />;
   else if (menu === "profil") body = <Profile user={user} refresh={refresh} />;
