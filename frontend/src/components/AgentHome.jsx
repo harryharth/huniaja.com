@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageCircle, Search, ChevronDown } from "lucide-react";
+import { CheckCircle2, MessageCircle, Search } from "lucide-react";
 import Footer from "./Footer";
 import Header from "./Header";
 import ListingCard from "./ListingCard";
@@ -9,6 +9,7 @@ import { fetchProperties } from "../lib/publicApi";
 import { WA_URL } from "./ChatWidget";
 import { formatRupiah, monthlyInstallment, priceValueOf } from "../lib/format";
 import { useContent } from "../content/SiteContent";
+import HjSelect from "./HjSelect";
 
 const Container = ({ className = "", children }) => (
   <div className={`max-w-7xl mx-auto px-4 md:px-6 ${className}`}>{children}</div>
@@ -148,15 +149,15 @@ function HomeHeader({ items }) {
         >
           <label className="relative shrink-0">
             <span className="sr-only">Jenis pencarian</span>
-            <select
+            <HjSelect
+              aria-label="Jenis pencarian"
               value={mode}
               onChange={(e) => setMode(e.target.value)}
-              className="appearance-none h-10 md:h-11 pl-4 pr-8 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] text-[14px] font-bold cursor-pointer outline-none"
+              className="appearance-none h-10 md:h-11 pl-4 pr-2.5 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] text-[14px] font-bold cursor-pointer outline-none"
             >
-              <option value="beli">Beli</option>
-              <option value="jual">Jual</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#001DF3]" />
+              <option value="beli" data-icon="home">Beli</option>
+              <option value="jual" data-icon="sell">Jual</option>
+            </HjSelect>
           </label>
           <input
             value={query}
