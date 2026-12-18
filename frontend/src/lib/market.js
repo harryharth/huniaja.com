@@ -83,7 +83,9 @@ export const LEAD_STATUS = {
 
 export const COMMISSION_STATUS = {
   potential: { label: "Potensial", tone: "slate" },
+  eligible: { label: "Syarat terpenuhi", tone: "amber" },
   approved: { label: "Disetujui", tone: "blue" },
+  partially_paid: { label: "Dibayar sebagian", tone: "blue" },
   paid: { label: "Dibayar", tone: "green" },
   cancelled: { label: "Dibatalkan", tone: "red" },
 };
