@@ -52,6 +52,10 @@ export const TX_STATUS = {
   active: { label: "Berjalan", tone: "blue" },
   completed: { label: "Selesai", tone: "green" },
   cancelled: { label: "Dibatalkan", tone: "red" },
+  on_hold: { label: "Ditahan", tone: "amber" },
+  disputed: { label: "Dalam sengketa", tone: "red" },
+  rejected: { label: "Ditolak developer", tone: "red" },
+  expired: { label: "Kedaluwarsa", tone: "slate" },
 };
 
 export const PAY_STATUS = {
@@ -96,6 +100,7 @@ export const TX_TYPES = [
   { value: "cash", label: "Cash / tunai" },
   { value: "land", label: "Tanah / kavling" },
   { value: "secondary", label: "Properti sekunder" },
+  { value: "inhouse", label: "Cicilan developer (in-house)" },
 ];
 
 export const fileUrl = (u) => (u && u.startsWith("/api/") ? `${BACKEND}${u}` : u || "");
