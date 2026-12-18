@@ -243,6 +243,10 @@ Tambahan: `status_label`, `booking`, `attribution` (pembeli hanya melihat kode a
 
 | Metode | Rute | Keterangan |
 |---|---|---|
+| POST | `/api/admin/test-accounts` | super admin: buat akun tes `{role}` (buyer/developer/agent) tanpa password yang diketahui siapa pun, email `tes-…@huniaja.test`, aktif; balikan `token` Bearer berlaku 3 jam |
+| POST | `/api/admin/test-accounts/:id/login` | super admin: login-kan browser sebagai akun tes (cookie 3 jam). Hanya untuk akun bertanda `test_account` |
+| GET | `/api/admin/test-accounts` | super admin: daftar akun tes |
+| DELETE | `/api/admin/test-accounts` | super admin: hapus semua akun tes beserta transaksi, booking, proyek, unit, dan prospeknya |
 | GET | `/api/admin/system-check` | super admin: uji tulis di dalam transaksi database, uji rollback, daftar indeks booking, jalankan sapuan kedaluwarsa, hitung data. Tidak mengubah data (data uji langsung dihapus). Tercatat di audit |
 
 ### Prospek

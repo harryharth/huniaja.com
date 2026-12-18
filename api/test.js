@@ -818,6 +818,31 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
     ok(txn.unsupported > 1 && txn.runs > 5, "bookings run inside database transactions (with fallback) " + JSON.stringify(txn));
   }
 
+  // --- test accounts without passwords (super admin) ---
+  {
+    ok((await call("POST", "/api/admin/test-accounts", { role: "developer" }, ST)).status === 403, "only super admin creates test accounts");
+    const td = (await call("POST", "/api/admin/test-accounts", { role: "developer" }, SA)).body;
+    const tb = (await call("POST", "/api/admin/test-accounts", { role: "buyer" }, SA)).body;
+    ok(/^tes-developer-[0-9a-f]{6}@huniaja\.test$/.test(td.user.email) && td.user.status === "active" && td.token, "test developer created active");
+    const TD = { Authorization: "Bearer " + td.token };
+    const TB = { Authorization: "Bearer " + tb.token };
+    ok((await call("GET", "/api/auth/me", null, TD)).body.role === "developer", "test token acts as the account");
+    ok((await call("POST", "/api/auth/login", { email: td.user.email, password: "" })).status === 401, "test account has no usable password");
+    r = await call("POST", "/api/dev/projects", { name: "TES SISTEM - abaikan", location: "Depok", city: "Depok", category: "rumah", legal: "SHM", images: [photoUrl], payment_methods: ["kpr", "cash"] }, TD);
+    const tp = r.body.id;
+    const tu = (await call("POST", `/api/dev/projects/${tp}/units`, { units: [{ code: "T-1", price: 500000000 }] }, TD)).body[0].id;
+    await call("PUT", `/api/dev/projects/${tp}`, { status: "published" }, TD);
+    await call("PATCH", `/api/admin/projects/${tp}/verify`, { verification: "verified" }, SA);
+    ok((await call("POST", "/api/tx", { unit_id: tu, type: "cash", accept_terms: true }, TB)).status === 200, "test buyer books test unit");
+    r = await call("POST", `/api/admin/test-accounts/${tb.user.user_id}/login`, {}, SA);
+    ok(r.status === 200 && /session_token=/.test(r.headers.get("set-cookie") || ""), "admin signs browser in as test account");
+    ok((await call("POST", `/api/admin/test-accounts/${agId}/login`, {}, SA)).status === 404, "cannot sign in as a real account");
+    r = await call("DELETE", "/api/admin/test-accounts", null, SA);
+    ok(r.body.users === 2 && r.body.removed.transactions === 1 && r.body.removed.projects === 1, "test data purged " + JSON.stringify(r.body));
+    ok((await call("GET", "/api/auth/me", null, TD)).status === 401 && !cols.projects.docs.some((p) => p.id === tp) && !cols.property_units.docs.some((u) => u.id === tu) &&
+      !cols.bookings.docs.some((b) => b.unit_id === tu), "nothing left of test accounts");
+  }
+
   // --- permanent removal of test data (super admin only) ---
   {
     const win = both.find((x) => x.status === 200).body;

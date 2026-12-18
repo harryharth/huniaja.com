@@ -29,7 +29,7 @@ Tanggal: 18 Desember 2026. Kode: PR #32 (sudah digabung ke `redesign-agen`).
 
 ## Hasil uji (otomatis, `node test.js`)
 
-344 pemeriksaan lulus (263 lama + 81 baru), termasuk:
+353 pemeriksaan lulus (263 lama + 90 baru), termasuk:
 
 - **Uji konkurensi:** 10 booking bersamaan untuk satu unit → tepat 1 berhasil, 9 ditolak (409), tidak ada transaksi/booking sisa dari yang kalah. Uji lama 2 booking bersamaan juga lulus.
 - **Uji transaksi database:** booking berjalan di dalam transaksi database; jika server database tidak mendukung, otomatis memakai jalur cadangan yang tetap aman.
@@ -45,6 +45,17 @@ Build frontend di Vercel untuk PR #32: berhasil.
 
 - API baru sudah terpasang di Hostinger (18 Des 2026 10:49, api-phase3.zip). Log: MongoDB tersambung, tidak ada error indeks. `/api/meta` live sudah menampilkan 7 status dan 5 metode bayar dari Atlas. Beranda www.huniaja.com tampil normal.
 - **Pengecekan di database Atlas sungguhan** (18 Des 2026 16:57, `GET /api/admin/system-check`, super admin, tanpa akun tes): penulisan berjalan di dalam **transaksi database** (bukan jalur cadangan); transaksi yang gagal **tidak meninggalkan data** (rollback bekerja); indeks `one_live_booking_per_unit` dan indeks booking lain sudah terbentuk; 5 alur dan 8 sumber prospek sudah tersimpan; sapuan kedaluwarsa jalan (0 booking menunggu). Hasil ini juga tercatat di log audit.
-- **Belum diuji langsung:** booking sungguhan di Atlas (kunci unit di transaksi database, kedaluwarsa, sengketa) dan tampilan tab "Booking & tugas" di website. Marketplace live belum punya proyek terverifikasi, jadi uji ini butuh data tes (akun tes developer/pembeli + proyek "TES SISTEM - abaikan") yang dihapus lagi sesudahnya.
+- **Uji booking langsung di website asli** (18 Des 2026 17:06, akun tes tanpa password dibuat lewat `POST /api/admin/test-accounts`, semua 19 pemeriksaan lulus):
+  - 8 booking unit yang sama dikirim bersamaan: tepat 1 berhasil, 7 ditolak (409). Anti double booking terbukti di database asli.
+  - Kode booking BK-…, batas waktu sesuai jam tahan proyek (24 jam), syarat booking tercatat.
+  - Agen membuat booking untuk pembeli: atribusi terkunci dengan kode agen.
+  - Hak akses: agen tidak bisa menolak booking; pembeli tidak melihat bukti atribusi dan komisi; catatan internal tersembunyi dari agen.
+  - Tahan → tahap terkunci → lanjutkan; sengketa dibuka → tahap terkunci → ditolak admin.
+  - Konfirmasi booking: harga sepakat tercatat, booking "Dikonfirmasi", komisi potensial terbentuk, tugas berpindah tahap.
+  - Penolakan booking melepas unit kembali menjadi tersedia.
+  - Tab "Booking & tugas" di dashboard admin (desktop) tampil lengkap tanpa error.
+  - Semua data tes (3 akun, 2 transaksi, 1 proyek, unit, booking) sudah dihapus dan dicek kosong.
+- **Belum diuji langsung:** tampilan tab "Booking & tugas" di ukuran HP (jendela Chrome tidak bisa dikecilkan), dan tampilan dari sisi akun pembeli/developer (yang diuji: tampilan admin dan API untuk tiap peran). Catatan: selama tes (±5 menit) proyek tes sempat terlihat di beranda publik.
+- **Sebelumnya tercatat belum diuji (sudah selesai di atas):** booking sungguhan di Atlas (kunci unit di transaksi database, kedaluwarsa, sengketa) dan tampilan tab "Booking & tugas" di website. Marketplace live belum punya proyek terverifikasi, jadi uji ini butuh data tes (akun tes developer/pembeli + proyek "TES SISTEM - abaikan") yang dihapus lagi sesudahnya.
 - Pengaturan alur saat ini lewat API (super admin); belum ada layar pengaturan di dashboard admin.
 - Agen di luar transaksi belum bisa mengajukan klaim atribusi sendiri; klaim disampaikan lewat developer atau admin, yang membuka sengketa.

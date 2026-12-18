@@ -1106,6 +1106,66 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
   cfg.beforeUserDelete = hooks.beforeUserDelete;
   cfg.afterUserDelete = hooks.afterUserDelete;
 
+  // --- test accounts (super admin) ---------------------------------------------
+  // For checking the live site without anyone typing a password: accounts are marked
+  // test_account, use a @huniaja.test address and a random password nobody knows, and get
+  // a short session. One call removes every test account with all of its data.
+  const TEST_SESSION_MS = 3 * 3600 * 1000;
+  async function testSession(user) {
+    const token = crypto.randomBytes(32).toString("base64url");
+    await col("user_sessions").insertOne({ user_id: user.user_id, session_token: token, test: true, expires_at: new Date(Date.now() + TEST_SESSION_MS), created_at: new Date() });
+    return token;
+  }
+
+  route("POST", "/api/admin/test-accounts", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    const b = await readJson(ctx.req);
+    const role = ["buyer", "developer", "agent"].includes(b.role) ? b.role : "buyer";
+    const tag = hex(3);
+    const user = {
+      user_id: `user_${hex(6)}`, email: `tes-${role}-${tag}@huniaja.test`, name: `TES SISTEM - abaikan (${ROLE_LABEL[role] || role})`,
+      phone: "080000000000", picture: "", role, status: "active", status_reason: "",
+      password_hash: await hashPassword(crypto.randomBytes(24).toString("base64url")), auth_type: "test",
+      test_account: true, created_by_admin: ctx.adminEmail, consent: { privacy: true, terms: true, at: nowIso(), ip: "test" },
+      created_at: nowIso(),
+    };
+    await col("users").insertOne({ ...user });
+    await ensureRoleProfile(user, { company_name: "TES SISTEM - abaikan", agency: "TES SISTEM - abaikan", phone: user.phone });
+    const token = await testSession(user);
+    await audit(ctx, "test_account.created", "users", user.user_id, null, { email: user.email, role });
+    // The token lets the admin page act as this account (Authorization: Bearer) for a few hours.
+    return { user: publicUser(user), token };
+  });
+
+  // Sign this browser in as a test account (sets the normal session cookie).
+  route("POST", "/api/admin/test-accounts/:id/login", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    const user = await col("users").findOne({ user_id: ctx.params.id, test_account: true }, NO_ID);
+    if (!user) throw new HttpError(404, "Akun tes tidak ditemukan");
+    const token = await testSession(user);
+    await audit(ctx, "test_account.login", "users", user.user_id);
+    return { setCookie: sessionCookie(token, TEST_SESSION_MS / 1000), body: { ok: true, user: publicUser(user) } };
+  });
+
+  route("GET", "/api/admin/test-accounts", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    return (await col("users").find({ test_account: true }, { projection: { _id: 0, password_hash: 0 } }).toArray()).map(publicUser);
+  });
+
+  route("DELETE", "/api/admin/test-accounts", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    const users = await col("users").find({ test_account: true }, NO_ID).toArray();
+    const ids = users.map((u) => u.user_id);
+    const removed = ids.length && hooks.purgeTestUsers ? await hooks.purgeTestUsers(ids) : {};
+    for (const id of ids) {
+      await col("users").deleteOne({ user_id: id, test_account: true });
+      await col("user_sessions").deleteMany({ user_id: id });
+      if (cfg.afterUserDelete) await cfg.afterUserDelete(id);
+    }
+    await audit(ctx, "test_account.purged", "users", "", { emails: users.map((u) => u.email) }, null, { removed });
+    return { ok: true, users: ids.length, removed };
+  });
+
   // --- request handler ------------------------------------------------------
   function corsHeaders(req) {
     const origin = req.headers.origin;

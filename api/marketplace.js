@@ -3058,6 +3058,36 @@ ${!receipt && dev.bank_account ? row("Transfer ke", `${dev.bank_name} ${dev.bank
     const pCount = await col("projects").countDocuments({ developer_id: userId });
     if (pCount) throw new HttpError(409, `Akun ini masih punya ${pCount} proyek. Hapus proyeknya dulu.`);
   };
+  // Removes everything that belongs to test accounts: their transactions (with bookings,
+  // payments, documents...), the projects of test developers (with units, leads, history).
+  hooks.purgeTestUsers = async (ids) => {
+    const removed = { transactions: 0, projects: 0, leads: 0 };
+    const txs = await col("transactions").find({ $or: [{ buyer_id: { $in: ids } }, { agent_id: { $in: ids } }, { developer_id: { $in: ids } }, { created_by: { $in: ids } }] }, NO_ID).toArray();
+    for (const tx of txs) {
+      await purgeTransaction(tx);
+      removed.transactions++;
+    }
+    const projects = await col("projects").find({ developer_id: { $in: ids } }, NO_ID).toArray();
+    for (const p of projects) {
+      // Transactions on a test project by real accounts would be unexpected; keep the project then.
+      if (await col("transactions").countDocuments({ project_id: p.id })) continue;
+      for (const c of ["property_units", "leads", "lead_activities", "lead_assignments", "user_favorites", "property_documents", "property_prices", "property_availability", "agent_developer_partnerships", "agent_referrals", "private_blobs"]) {
+        await col(c).deleteMany(c === "user_favorites" ? { property_id: p.id } : { project_id: p.id });
+      }
+      await col("bookings").deleteMany({ project_id: p.id });
+      await col("projects").deleteOne({ id: p.id });
+      removed.projects++;
+    }
+    const leads = await col("leads").find({ $or: [{ agent_id: { $in: ids } }, { created_by: { $in: ids } }] }, NO_ID).toArray();
+    for (const l of leads) {
+      await col("lead_activities").deleteMany({ lead_id: l.id });
+      await col("lead_assignments").deleteMany({ lead_id: l.id });
+      await col("leads").deleteOne({ id: l.id });
+      removed.leads++;
+    }
+    await col("file_blobs").deleteMany({ owner: { $in: ids } });
+    return removed;
+  };
   hooks.afterUserDelete = async (userId) => {
     for (const c of ["developers", "agents", "user_favorites", "notifications", "complaints"]) await col(c).deleteMany({ user_id: userId });
     for (const c of ["agent_developer_partnerships", "agent_referrals"]) await col(c).deleteMany({ agent_id: userId });
