@@ -4,10 +4,12 @@ import { useAuth } from "../context/AuthContext";
 import { WA_URL } from "./ChatWidget";
 
 const Ms = ({ name, fill }) => (
-  <span className={`ms ${fill ? "ms-fill" : ""} text-[22px]`} aria-hidden="true">{name}</span>
+  <span className={`ms ${fill ? "ms-fill" : ""} text-[24px] leading-none`} aria-hidden="true">{name}</span>
 );
 
-// Menu bawah ala aplikasi: pil kaca gelap mengambang, hanya tampil di HP/tablet
+const item = "h-full flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors";
+
+// Menu bawah ala aplikasi: putih, rata, minimalis; hanya tampil di HP/tablet
 export default function MobileTabBar() {
   const { pathname } = useLocation();
   const { user } = useAuth();
@@ -15,7 +17,7 @@ export default function MobileTabBar() {
   const tabs = [
     { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
     { to: "/cari-properti", label: "Cari", icon: "search", match: (p) => p.startsWith("/cari-properti") || p.startsWith("/properti") },
-    { label: "Chat", wa: true },
+    { label: "Chat", icon: "chat", wa: true },
     { to: "/kpr", label: "KPR", icon: "calculate", match: (p) => p.startsWith("/kpr") },
     { to: user ? "/akun" : "/login", label: "Akun", icon: "person", match: (p) => p.startsWith("/akun") },
   ];
@@ -23,37 +25,36 @@ export default function MobileTabBar() {
   return (
     <>
       {/* ruang kosong agar isi halaman tidak tertutup menu */}
-      <div className="h-24 lg:hidden bg-[#0A1033]" aria-hidden="true" />
+      <div className="h-16 lg:hidden bg-[#0A1033]" aria-hidden="true" />
       <nav
         aria-label="Menu utama"
-        className="lg:hidden fixed inset-x-3 z-40 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] rounded-[26px] border border-white/10 bg-[#0B1233]/90 backdrop-blur-xl shadow-[0_18px_40px_-12px_rgba(5,8,23,0.7)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="grid grid-cols-5 items-center h-16 px-1.5">
+        <ul className="grid grid-cols-5 h-16">
           {tabs.map(({ to, label, icon, match, wa }) => {
             if (wa) {
               return (
-                <li key={label} className="flex justify-center">
+                <li key={label}>
                   <a
                     href={WA_URL("Halo Huniaja, saya ingin bertanya tentang properti.")}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Chat agen lewat WhatsApp"
-                    className="w-12 h-12 rounded-full bg-[#00B512] text-white inline-flex items-center justify-center shadow-[0_8px_20px_-6px_rgba(0,181,18,0.8)] active:scale-95 transition"
+                    className={`${item} text-[#00B512]`}
                   >
-                    <Ms name="chat" fill />
+                    <Ms name={icon} fill />
+                    {label}
                   </a>
                 </li>
               );
             }
             const active = match(pathname);
             return (
-              <li key={label} className="flex justify-center">
+              <li key={label}>
                 <Link
                   to={to}
                   aria-current={active ? "page" : undefined}
-                  className={`w-full mx-0.5 h-12 rounded-[18px] flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold transition ${
-                    active ? "bg-white/10 text-white" : "text-white/50 active:bg-white/5"
-                  }`}
+                  className={`${item} ${active ? "text-[#001DF3] font-semibold" : "text-slate-400 hover:text-slate-600"}`}
                 >
                   <Ms name={icon} fill={active} />
                   {label}
