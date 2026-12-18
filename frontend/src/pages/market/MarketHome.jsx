@@ -746,11 +746,43 @@ export default function MarketHome() {
   const [role, setRole] = useState("buyer");
   const favs = useFavorites();
 
+  // Server kadang lambat bangun: coba ulang otomatis beberapa kali sebelum menyerah.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     rememberRef();
-    userApi.get("/market/home").then((r) => setHome(r.data)).catch(() => setFailed(true));
-    userApi.get("/search", { params: { per_page: 1 } }).then((r) => setCities(r.data.facets.cities || [])).catch(() => {});
   }, []);
+  useEffect(() => {
+    let alive = true;
+    const waits = [0, 1500, 4000, 8000];
+    const load = (n) => {
+      setTimeout(() => {
+        if (!alive) return;
+        userApi
+          .get("/market/home", { timeout: 15000 })
+          .then((r) => alive && setHome(r.data))
+          .catch(() => {
+            if (!alive) return;
+            if (n + 1 < waits.length) load(n + 1);
+            else setFailed(true);
+          });
+      }, waits[n]);
+    };
+    const loadCities = (n) => {
+      setTimeout(() => {
+        if (!alive) return;
+        userApi
+          .get("/search", { params: { per_page: 1 }, timeout: 15000 })
+          .then((r) => alive && setCities(r.data.facets.cities || []))
+          .catch(() => alive && n + 1 < waits.length && loadCities(n + 1));
+      }, waits[n]);
+    };
+    setFailed(false);
+    load(0);
+    loadCities(0);
+    return () => {
+      alive = false;
+    };
+  }, [attempt]);
 
   useSeo({
     title: "Huniaja | Marketplace Properti dan Pemantauan Transaksi dalam Satu Platform",
@@ -829,7 +861,13 @@ export default function MarketHome() {
             desc="Setiap listing di bawah ini aktif dan sudah diperiksa tim Huniaja sebelum tayang."
           />
           {failed ? (
-            <p className="mt-10 rounded-2xl bg-white border border-slate-200 p-6 text-slate-600 text-center">Daftar properti belum bisa dimuat. Muat ulang halaman sebentar lagi.</p>
+            <div className="mt-10 rounded-2xl bg-white border border-slate-200 p-6 text-center">
+              <p className="text-slate-600">Daftar properti belum bisa dimuat. Koneksi ke server sedang lambat.</p>
+              <button type="button" onClick={() => setAttempt((a) => a + 1)} className="mt-4 h-11 px-5 rounded-full bg-[#001DF3] text-white text-[14px] font-semibold inline-flex items-center gap-2 hover:bg-[#0017C4] transition">
+                <Ms name="refresh" className="text-[20px]" />
+                Coba lagi
+              </button>
+            </div>
           ) : !home ? (
             <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
               {[0, 1, 2].map((i) => (
