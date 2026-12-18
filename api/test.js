@@ -811,6 +811,10 @@ const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", tit
     ok((await call("GET", `/api/leads/${leadId}`, null, AG2)).status === 403, "other agent cannot read lead history");
     ok((await call("GET", "/api/lead-sources")).body.length === 8, "lead sources catalog");
     ok((await call("GET", "/api/meta")).body.tx_status.disputed === "Dalam sengketa", "meta has statuses");
+    ok((await call("GET", "/api/admin/system-check", null, ST)).status === 403, "system check is super admin only");
+    r = await call("GET", "/api/admin/system-check", null, SA);
+    ok(r.status === 200 && r.body.write.ok && r.body.write.mode === "transaksi database" && r.body.write.session && r.body.rollback && r.body.counts.workflows === 5 &&
+      !cols.system_checks.docs.length, "system check runs and cleans up " + JSON.stringify(r.body.write));
     ok(txn.unsupported > 1 && txn.runs > 5, "bookings run inside database transactions (with fallback) " + JSON.stringify(txn));
   }
 

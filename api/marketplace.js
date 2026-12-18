@@ -174,8 +174,14 @@ function register(h) {
   // transaction, lead). With a replica set (MongoDB Atlas) they run in one database
   // transaction; the guarded updates below stay correct even without one.
   const txnUnsupported = (e) => e && (e.code === 20 || /Transaction numbers are only allowed|replica set|does not support transactions/i.test(e.message || ""));
+  // How the last multi-record write ran, for the admin system check.
+  let atomicMode = "belum dipakai";
   async function runAtomic(fn) {
-    if (!dbClient || typeof dbClient.startSession !== "function") return fn(null);
+    if (!dbClient || typeof dbClient.startSession !== "function") {
+      atomicMode = "cadangan: tanpa klien database";
+      return fn(null);
+    }
+    atomicMode = "transaksi database";
     const session = dbClient.startSession();
     try {
       let out;
@@ -184,7 +190,10 @@ function register(h) {
       });
       return out;
     } catch (e) {
-      if (txnUnsupported(e)) return fn(null);
+      if (txnUnsupported(e)) {
+        atomicMode = "cadangan: database tidak mendukung transaksi";
+        return fn(null);
+      }
       throw e;
     } finally {
       await session.endSession();
@@ -1913,6 +1922,48 @@ function register(h) {
     workflowCache = null;
     await audit(ctx, "workflow.updated", "transaction_statuses", "wf_" + type, before, set);
     return (await workflows())[type];
+  });
+
+  // Super admin health check for the booking engine on the real database, without test accounts:
+  // runs a throwaway multi-document write inside runAtomic, checks that an aborted transaction
+  // leaves nothing behind, lists the booking indexes and runs the expiry sweep once.
+  route("GET", "/api/admin/system-check", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    const id = "chk_" + hex(6);
+    const out = { at: nowIso() };
+    try {
+      const usedSession = await runAtomic(async (session) => {
+        await col("system_checks").insertOne({ id, step: 1, at: nowIso() }, S(session));
+        await col("system_checks").updateOne({ id }, { $set: { step: 2 } }, S(session));
+        return !!session;
+      });
+      out.write = { ok: (await col("system_checks").findOne({ id }, NO_ID) || {}).step === 2, mode: atomicMode, session: usedSession };
+    } catch (e) {
+      out.write = { ok: false, mode: atomicMode, error: e.message };
+    }
+    // Rollback: a failure inside the transaction must undo the insert.
+    const rid = id + "_rb";
+    try {
+      await runAtomic(async (session) => {
+        await col("system_checks").insertOne({ id: rid, at: nowIso() }, S(session));
+        throw new HttpError(409, "rollback-check");
+      });
+    } catch (e) {
+      out.rollback = { left_behind: !!(await col("system_checks").findOne({ id: rid }, NO_ID)), mode: atomicMode };
+    }
+    await col("system_checks").deleteMany({ id: { $in: [id, rid] } });
+    const c = col("bookings");
+    out.indexes = typeof c.indexes === "function" ? (await c.indexes().catch(() => [])).map((x) => x.name) : "tidak tersedia";
+    out.expired_now = await expireStale(true);
+    out.counts = {
+      bookings: await col("bookings").countDocuments({}),
+      requested: await col("bookings").countDocuments({ status: "requested" }),
+      workflows: await col("transaction_statuses").countDocuments({ kind: "workflow" }),
+      lead_sources: await col("lead_sources").countDocuments({}),
+    };
+    out.ok = !!(out.write && out.write.ok) && !!out.rollback && (out.write.mode !== "transaksi database" || !out.rollback.left_behind);
+    await audit(ctx, "system.check", "system", "booking_engine", null, out);
+    return out;
   });
 
   route("PATCH", "/api/tx/:id/status", async (ctx) => {

@@ -239,6 +239,12 @@ Tambahan: `status_label`, `booking`, `attribution` (pembeli hanya melihat kode a
 | GET | `/api/admin/tx-workflows` | admin: tahap (dengan `required`), status, alur per metode (kpr, cash, land, secondary, inhouse) |
 | PUT | `/api/admin/tx-workflows/:type` | super admin: `{ skip[], enabled?, label? }`. Tahap wajib (`booking_request`, `booking_confirmed`, `completed`) tidak bisa dilewati. Transaksi yang sedang berjalan memakai alur saat dibuat |
 
+### Pengecekan sistem
+
+| Metode | Rute | Keterangan |
+|---|---|---|
+| GET | `/api/admin/system-check` | super admin: uji tulis di dalam transaksi database, uji rollback, daftar indeks booking, jalankan sapuan kedaluwarsa, hitung data. Tidak mengubah data (data uji langsung dihapus). Tercatat di audit |
+
 ### Prospek
 
 | Metode | Rute | Keterangan |
