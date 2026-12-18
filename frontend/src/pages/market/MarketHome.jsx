@@ -456,13 +456,30 @@ const placeCity = (c) => {
   for (const ch of String(c.slug || c.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return [120 + (h % 360), 160 + ((h >> 9) % 280)];
 };
-const MAP_DOTS = (() => {
-  const out = [];
-  for (let x = 10; x < MAP_W; x += 15) {
-    for (let y = 10; y < MAP_H; y += 15) if (y > coastY(x) + 8) out.push([x, y]);
+// Peta diperbesar otomatis supaya semua kota mengisi panel; titik latar dihitung di ruang layar.
+const fitMap = (raw) => {
+  const xs = raw.map((q) => q[0]);
+  const ys = raw.map((q) => q[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const sx = Math.max(Math.max(...xs) - Math.min(...xs), 180);
+  const sy = Math.max(Math.max(...ys) - Math.min(...ys), 150);
+  const s = Math.min((MAP_W - 200) / sx, (MAP_H - 200) / sy, 2.6);
+  const tx = MAP_W / 2 - cx * s;
+  const ty = MAP_H / 2 + 15 - cy * s;
+  const dots = [];
+  for (let x = 9; x < MAP_W; x += 14) {
+    for (let y = 9; y < MAP_H; y += 14) {
+      const rx = (x - tx) / s;
+      if ((y - ty) / s > coastY(rx) + 6) dots.push([x, y]);
+    }
   }
-  return out;
-})();
+  const coast = Array.from({ length: 61 }, (_, i) => {
+    const x = i * 10;
+    return `${i ? "L" : "M"}${x},${(coastY((x - tx) / s) * s + ty).toFixed(1)}`;
+  }).join(" ");
+  return { at: ([x, y]) => [x * s + tx, y * s + ty], dots, coast };
+};
 
 function CityAtlas({ locations, cityInfo }) {
   const locs = locations.slice(0, 6);
@@ -473,7 +490,9 @@ function CityAtlas({ locations, cityInfo }) {
     const t = setInterval(() => setActive((a) => (a + 1) % locs.length), 3800);
     return () => clearInterval(t);
   }, [paused, locs.length]);
-  const pts = locs.map(placeCity);
+  const raw = locs.map(placeCity);
+  const fit = fitMap(raw.length ? raw : [[MAP_W / 2, MAP_H / 2]]);
+  const pts = raw.map(fit.at);
   const [ax, ay] = pts[active] || [MAP_W / 2, MAP_H / 2];
   const cur = locs[active] || locs[0];
 
@@ -495,29 +514,29 @@ function CityAtlas({ locations, cityInfo }) {
             <circle r="190" fill="url(#atlas-glow)" />
           </g>
           <path
-            d={`M0,${coastY(0)} ${Array.from({ length: 41 }, (_, i) => `L${i * 15},${coastY(i * 15).toFixed(1)}`).join(" ")}`}
+            d={fit.coast}
             fill="none"
             stroke="#8FA0FF"
             strokeOpacity="0.35"
             strokeWidth="1.2"
           />
-          <text x="470" y="34" fill="#8FA0FF" fillOpacity="0.45" fontSize="13" fontStyle="italic">Laut Jawa</text>
-          {MAP_DOTS.map(([x, y]) => {
+          
+          {fit.dots.map(([x, y]) => {
             const d = Math.hypot(x - ax, y - ay);
             return (
               <circle
                 key={`${x}-${y}`}
                 cx={x}
                 cy={y}
-                r="1.6"
+                r="1.7"
                 fill="#C7D2FF"
-                style={{ opacity: 0.1 + 0.6 * Math.max(0, 1 - d / 150), transition: "opacity 900ms ease" }}
+                style={{ opacity: 0.08 + 0.62 * Math.max(0, 1 - d / 170), transition: "opacity 900ms ease" }}
               />
             );
           })}
           {pts.map(([x, y], i) => {
             const on = i === active;
-            const r = 4 + Math.min(locs[i].count || 1, 20) * 0.35;
+            const r = 6 + Math.min(locs[i].count || 1, 20) * 0.4;
             return (
               <g key={locs[i].slug}>
                 {on && (
@@ -528,7 +547,7 @@ function CityAtlas({ locations, cityInfo }) {
                 )}
                 <circle cx={x} cy={y} r={r} fill={on ? "#00B512" : "#8FA0FF"} stroke="#FFFFFF" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.5} style={{ transition: "fill 400ms" }} />
                 {!on && (
-                  <text x={x + r + 7} y={y + 4} fill="#FFFFFF" fillOpacity="0.55" fontSize="13">{locs[i].name}</text>
+                  <text x={x + r + 8} y={y + 5} fill="#FFFFFF" fillOpacity="0.7" fontSize="15" fontWeight="600">{locs[i].name}</text>
                 )}
               </g>
             );
