@@ -515,12 +515,20 @@ function CityMap({ seed, count }) {
 }
 /* Etalase listing: kartu potret penuh foto dengan panel kaca, digeser dalam carousel. */
 function ShowcaseCard({ l, fav, onFav }) {
+  // Nilai spesifikasi bisa angka atau rentang [min, max]; angka 0 berarti belum diisi.
+  const range = (v, unit = "") => {
+    const arr = (Array.isArray(v) ? v : [v]).map(Number).filter((n) => n > 0);
+    if (!arr.length) return null;
+    const lo = Math.min(...arr);
+    const hi = Math.max(...arr);
+    return `${lo === hi ? lo : `${lo}–${hi}`}${unit}`;
+  };
   const specs = [
-    l.kt ? { i: "bed", v: l.kt, t: "kamar tidur" } : null,
-    l.km ? { i: "bathtub", v: l.km, t: "kamar mandi" } : null,
-    l.lt ? { i: "landscape", v: `${l.lt} m²`, t: "luas tanah" } : null,
-    l.lb ? { i: "square_foot", v: `${l.lb} m²`, t: "luas bangunan" } : null,
-  ].filter(Boolean);
+    { i: "bed", v: range(l.kt), t: "kamar tidur" },
+    { i: "bathtub", v: range(l.km), t: "kamar mandi" },
+    { i: "landscape", v: range(l.lt, " m²"), t: "luas tanah" },
+    { i: "square_foot", v: range(l.lb, " m²"), t: "luas bangunan" },
+  ].filter((s) => s.v);
   return (
     <article className="group relative isolate h-full overflow-hidden rounded-[28px] bg-[#060A1F] shadow-[0_30px_60px_-30px_rgba(16,24,40,0.6)]">
       {l.image && (
