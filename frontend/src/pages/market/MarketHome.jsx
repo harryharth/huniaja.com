@@ -391,9 +391,6 @@ function HeroStage({ slides, totals, cities, categories }) {
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </div>
-            <div className="mt-10 max-w-2xl">
-              <HeroSearch cities={cities} categories={categories} />
-            </div>
           </div>
 
           {/* Bingkai lengkung */}
@@ -472,6 +469,9 @@ function HeroStage({ slides, totals, cities, categories }) {
           ) : (
             <div className="hidden lg:block aspect-[4/5] rounded-t-[999px] rounded-b-[28px] border border-white/10 bg-white/[0.03]" aria-hidden="true" />
           )}
+        </div>
+        <div className="relative z-30 mt-12 lg:mt-14">
+          <HeroSearch cities={cities} categories={categories} />
         </div>
       </Container>
     </section>
