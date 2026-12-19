@@ -1,28 +1,26 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, Check, Circle, X as XIcon, FileText, Upload, Download, Receipt, CalendarClock, MessageSquare,
-  ChevronRight, History, Send, Ban, Loader2, Pause, Play, Scale, ShieldCheck, CreditCard, RefreshCw, RotateCcw, ExternalLink, AlertTriangle,
+  ArrowLeft, Check, Circle, X as XIcon, FileText, Upload, Receipt, MessageSquare,
+  ChevronRight, Send, Ban, Loader2, Pause, Play, Scale, ShieldCheck, CreditCard, RefreshCw, RotateCcw, ExternalLink, AlertTriangle,
 } from "lucide-react";
 import { Badge, Button, Field, Loading, Panel, Select, TextArea, TextInput, useNotify } from "../../pages/admin/dashboard/ui";
 import {
-  rupiah, fmtDateTime, fmtDate, errText, fileUrl, openProtected, uploadTo, TX_STATUS, PAY_STATUS, DOC_STATUS, COMMISSION_STATUS, ROLE_LABEL,
+  rupiah, fmtDateTime, fmtDate, errText, fileUrl, openProtected, uploadTo, TX_STATUS, PAY_STATUS, COMMISSION_STATUS, ROLE_LABEL,
 } from "../../lib/market";
 import DangerDelete from "./DangerDelete";
+import { DocumentCenter, Financing, LegalContracts, AkadHandover } from "./LegalCenter";
 import HjSelect from "../HjSelect";
 
 /* Detail satu transaksi. Dipakai pembeli, agen, developer, dan admin: isi dan tombol mengikuti hak akses dari server. */
-
-const DOC_ACTION = {
-  uploaded: "diunggah", downloaded: "dibuka", viewed: "dilihat", verify: "diverifikasi", verified: "diverifikasi",
-  reject: "ditolak", rejected: "ditolak",
-};
 
 const TABS = [
   ["ringkasan", "Ringkasan"],
   ["booking", "Booking & tugas"],
   ["bayar", "Pembayaran"],
   ["dokumen", "Dokumen"],
-  ["jadwal", "Jadwal"],
+  ["kpr", "KPR"],
+  ["legal", "Legal & kontrak"],
+  ["jadwal", "Akad & serah terima"],
   ["chat", "Pesan"],
 ];
 
@@ -586,213 +584,6 @@ function Payments({ tx, api, reload }) {
 }
 
 /* ------------------------------ Dokumen ------------------------------ */
-function Documents({ tx, api, reload }) {
-  const notify = useNotify();
-  const [cat, setCat] = useState(tx.can.doc_categories[0] ? tx.can.doc_categories[0].key : "");
-  const [busy, setBusy] = useState("");
-  const [reject, setReject] = useState({});
-  const [hist, setHist] = useState(null);
-  const fileRef = useRef(null);
-
-  const upload = async (e) => {
-    const f = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!f) return;
-    setBusy("up");
-    try {
-      await uploadTo(api, `/tx/${tx.id}/documents?category=${encodeURIComponent(cat)}`, f);
-      notify("Dokumen diunggah.");
-      reload();
-    } catch (err) {
-      notify(errText(err), "error");
-    } finally {
-      setBusy("");
-    }
-  };
-  const act = async (d, action) => {
-    setBusy(d.id);
-    try {
-      await api.patch(`/tx/${tx.id}/documents/${d.id}`, { action, reason: reject[d.id] || "" });
-      notify(action === "verify" ? "Dokumen diverifikasi." : "Dokumen ditolak, pengunggah mendapat notifikasi.");
-      setReject((r) => ({ ...r, [d.id]: undefined }));
-      reload();
-    } catch (e) {
-      notify(errText(e), "error");
-    } finally {
-      setBusy("");
-    }
-  };
-  const open = async (d, v) => {
-    try {
-      await openProtected(api, `/tx/${tx.id}/documents/${d.id}/download${v ? `?v=${v}` : ""}`);
-    } catch (e) {
-      notify(e.message, "error");
-    }
-  };
-  const showHistory = async (d) => {
-    try {
-      const { data } = await api.get(`/tx/${tx.id}/documents/${d.id}/versions`);
-      setHist({ doc: d, ...data });
-    } catch (e) {
-      notify(errText(e), "error");
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <Panel title="Dokumen transaksi" desc="Dokumen pribadi (KTP, KK, NPWP, dokumen KPR) hanya bisa dilihat pembeli, developer, dan admin.">
-        {tx.documents.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada dokumen.</p>
-        ) : (
-          <ul className="divide-y divide-slate-100 -my-2">
-            {tx.documents.map((d) => {
-              const st = DOC_STATUS[d.status] || DOC_STATUS.uploaded;
-              return (
-                <li key={d.id} className="py-3 space-y-2">
-                  <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                    <FileText className="w-5 h-5 text-[#001DF3] mt-0.5" />
-                    <div className="flex-1 min-w-[180px]">
-                      <p className="font-bold text-[#101828]">{d.category_label} <span className="text-[12px] font-semibold text-slate-400">v{d.current_version}</span></p>
-                      <p className="text-[12px] text-slate-500">{d.filename} · {d.uploaded_by} ({ROLE_LABEL[d.uploaded_by_role] || d.uploaded_by_role}) · {fmtDateTime(d.updated_at)}</p>
-                      {d.reject_reason && <p className="text-[12px] text-red-600">Ditolak: {d.reject_reason}</p>}
-                    </div>
-                    <Badge tone={st.tone}>{st.label}</Badge>
-                  </div>
-                  <div className="flex flex-wrap gap-2 pl-8">
-                    <Button size="sm" variant="outline" icon={Download} onClick={() => open(d)}>Buka</Button>
-                    <Button size="sm" variant="ghost" icon={History} onClick={() => showHistory(d)}>Versi & akses</Button>
-                    {tx.can.verify_doc && d.status === "uploaded" && (
-                      <>
-                        <Button size="sm" variant="green" icon={Check} loading={busy === d.id} onClick={() => act(d, "verify")}>Verifikasi</Button>
-                        {reject[d.id] === undefined ? (
-                          <Button size="sm" variant="danger" onClick={() => setReject((r) => ({ ...r, [d.id]: "" }))}>Tolak</Button>
-                        ) : (
-                          <span className="flex gap-2 w-full sm:w-auto">
-                            <TextInput value={reject[d.id]} onChange={(v) => setReject((r) => ({ ...r, [d.id]: v }))} placeholder="Alasan penolakan" className="h-9" />
-                            <Button size="sm" variant="danger" disabled={!reject[d.id]} onClick={() => act(d, "reject")}>Kirim</Button>
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
-      {tx.can.upload_doc && (
-        <Panel title="Unggah dokumen" desc="PDF, JPG, PNG, atau WebP, maksimal 8 MB. Unggah ulang di jenis yang sama menjadi versi baru.">
-          <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
-            <Field label="Jenis dokumen" className="sm:w-72">
-              <Select value={cat} onChange={setCat} options={tx.can.doc_categories.map((c) => ({ value: c.key, label: c.label }))} />
-            </Field>
-            <Button icon={Upload} loading={busy === "up"} onClick={() => fileRef.current && fileRef.current.click()}>Pilih file</Button>
-          </div>
-          <input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={upload} />
-          <p className="mt-3 text-[12px] text-slate-500">Tanda tangan elektronik resmi belum terhubung. Dokumen yang ditandatangani di notaris/PPAT diunggah sebagai hasil pindaian.</p>
-        </Panel>
-      )}
-      {hist && (
-        <Panel title={`Riwayat ${hist.doc.category_label}`} actions={<Button size="sm" variant="ghost" onClick={() => setHist(null)}>Tutup</Button>}>
-          <h3 className="text-sm font-bold text-[#101828]">Versi</h3>
-          <ul className="mt-2 space-y-1.5 text-sm">
-            {hist.versions.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">v{v.version}</span>
-                <span className="text-slate-500">{v.filename}, {v.uploaded_by}, {fmtDateTime(v.at)}</span>
-                <button type="button" className="text-[#001DF3] font-semibold" onClick={() => open(hist.doc, v.version)}>Buka</button>
-              </li>
-            ))}
-          </ul>
-          {hist.access.length > 0 && (
-            <>
-              <h3 className="mt-4 text-sm font-bold text-[#101828]">Riwayat akses</h3>
-              <ul className="mt-2 space-y-1 text-[12px] text-slate-600 max-h-48 overflow-y-auto">
-                {hist.access.map((l, i) => (
-                  <li key={i}>{fmtDateTime(l.at)}: {DOC_ACTION[l.action.replace("document.", "")] || l.action.replace("document.", "")} oleh {l.by} ({ROLE_LABEL[l.role] || l.role})</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Panel>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------ Jadwal ------------------------------ */
-function Schedule({ tx, api, reload }) {
-  const notify = useNotify();
-  const [f, setF] = useState({ kind: "akad", at: "", place: "", notary: "", note: "" });
-  const [busy, setBusy] = useState(false);
-  const create = async () => {
-    setBusy(true);
-    try {
-      await api.post(`/tx/${tx.id}/appointments`, { ...f, at: f.at ? new Date(f.at).toISOString() : "" });
-      setF({ kind: "akad", at: "", place: "", notary: "", note: "" });
-      notify("Jadwal dibuat. Semua pihak mendapat notifikasi.");
-      reload();
-    } catch (e) {
-      notify(errText(e), "error");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const mark = async (a, status) => {
-    try {
-      await api.patch(`/tx/${tx.id}/appointments/${a.id}`, { status });
-      reload();
-    } catch (e) {
-      notify(errText(e), "error");
-    }
-  };
-  return (
-    <div className="space-y-4">
-      <Panel title="Jadwal" desc="Survei, akad, pertemuan notaris, dan serah terima.">
-        {tx.appointments.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada jadwal.</p>
-        ) : (
-          <ul className="divide-y divide-slate-100 -my-2">
-            {tx.appointments.map((a) => (
-              <li key={a.id} className="py-3 flex flex-wrap items-start gap-3">
-                <CalendarClock className="w-5 h-5 text-[#001DF3] mt-0.5" />
-                <div className="flex-1 min-w-[180px]">
-                  <p className="font-bold text-[#101828]">{a.kind_label}: {fmtDateTime(a.at)}</p>
-                  <p className="text-[13px] text-slate-500">{[a.place, a.notary && `Notaris/PPAT ${a.notary}`, a.note].filter(Boolean).join(" · ")}</p>
-                </div>
-                <Badge tone={a.status === "done" ? "green" : a.status === "cancelled" ? "red" : "blue"}>{{ scheduled: "Terjadwal", done: "Selesai", cancelled: "Batal" }[a.status]}</Badge>
-                {tx.can.schedule && a.status === "scheduled" && (
-                  <span className="flex gap-1">
-                    <Button size="sm" variant="outline" onClick={() => mark(a, "done")}>Selesai</Button>
-                    <Button size="sm" variant="ghost" onClick={() => mark(a, "cancelled")}>Batal</Button>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-      {tx.can.schedule && (
-        <Panel title="Buat jadwal">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Field label="Jenis">
-              <Select value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[
-                { value: "survey", label: "Survei lokasi" }, { value: "akad", label: "Akad" }, { value: "notary", label: "Pertemuan notaris" },
-                { value: "handover", label: "Serah terima" }, { value: "other", label: "Lainnya" },
-              ]} />
-            </Field>
-            <Field label="Tanggal & jam"><TextInput type="datetime-local" value={f.at} onChange={(v) => setF({ ...f, at: v })} /></Field>
-            <Field label="Tempat"><TextInput value={f.place} onChange={(v) => setF({ ...f, place: v })} /></Field>
-            <Field label="Notaris / PPAT"><TextInput value={f.notary} onChange={(v) => setF({ ...f, notary: v })} placeholder="Opsional" /></Field>
-          </div>
-          <Button className="mt-4" onClick={create} loading={busy} disabled={!f.at}>Simpan jadwal</Button>
-        </Panel>
-      )}
-    </div>
-  );
-}
-
 /* ------------------------------ Pesan ------------------------------ */
 function Chat({ tx, api }) {
   const notify = useNotify();
@@ -1225,8 +1016,10 @@ export default function TransactionDetail({ api, id, onBack, initialTab, canDele
       {tab === "ringkasan" && <Overview tx={tx} api={api} reload={load} />}
       {tab === "booking" && <Room tx={tx} api={api} reload={load} />}
       {tab === "bayar" && <Payments tx={tx} api={api} reload={load} />}
-      {tab === "dokumen" && <Documents tx={tx} api={api} reload={load} />}
-      {tab === "jadwal" && <Schedule tx={tx} api={api} reload={load} />}
+      {tab === "dokumen" && <DocumentCenter tx={tx} api={api} reload={load} />}
+      {tab === "kpr" && <Financing tx={tx} api={api} reload={load} />}
+      {tab === "legal" && <LegalContracts tx={tx} api={api} reload={load} />}
+      {tab === "jadwal" && <AkadHandover tx={tx} api={api} reload={load} />}
       {tab === "chat" && <Chat tx={tx} api={api} />}
       {canDelete && tx.my_role === "admin" && tab === "ringkasan" && (
         <DangerDelete

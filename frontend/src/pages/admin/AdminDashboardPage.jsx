@@ -41,6 +41,7 @@ import { UsersSection, AnalyticsSection, AuditLogSection } from "./dashboard/Mar
 import ProjectManager from "../../components/market/ProjectManager";
 import CategoriesSection from "./dashboard/CategoriesSection";
 import { FinanceSection } from "../../components/market/Finance";
+import { ContractTemplates, RetentionPanel } from "../../components/market/LegalCenter";
 import { TransactionsSection, CommissionsSection, ComplaintsSection, NotificationsSection, useUnread, BellButton } from "../../components/market/Sections";
 
 /* Dashboard admin Huniaja. Menu disimpan di alamat (?menu=...) supaya tetap di tempat saat halaman dimuat ulang. */
@@ -55,6 +56,7 @@ const NAV = [
   { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight, group: "marketplace" },
   { id: "finance", label: "Keuangan & Midtrans", Icon: Receipt, group: "marketplace" },
   { id: "commissions", label: "Komisi", Icon: Wallet, group: "marketplace" },
+  { id: "contracts", label: "Template kontrak", Icon: FileText, group: "marketplace" },
   { id: "complaints", label: "Pengaduan", Icon: LifeBuoy, group: "marketplace" },
   { id: "analytics", label: "Analitik", Icon: BarChart3, group: "marketplace" },
   { id: "submissions", label: "Pengajuan", Icon: Inbox, group: "website" },
@@ -64,6 +66,7 @@ const NAV = [
   { id: "content", label: "Konten halaman", Icon: FileText, group: "website" },
   { id: "settings", label: "Pengaturan website", Icon: Settings, group: "system" },
   { id: "audit", label: "Log aktivitas", Icon: ScrollText, group: "system", superOnly: true },
+  { id: "retention", label: "Retensi dokumen", Icon: ScrollText, group: "system", superOnly: true },
   { id: "account", label: "Akun admin", Icon: Users, group: "system" },
 ];
 const NAV_GROUPS = [
@@ -400,6 +403,8 @@ function Dashboard() {
     body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} canDelete={isSuper} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
   else if (menu === "commissions") body = <CommissionsSection api={adminApi} role="admin" />;
   else if (menu === "finance") body = <FinanceSection api={adminApi} role="admin" openTx={(id) => go("transactions", { tx: id, tab: "bayar" })} />;
+  else if (menu === "contracts") body = <ContractTemplates api={adminApi} />;
+  else if (menu === "retention") body = isSuper ? <RetentionPanel api={adminApi} /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka retensi dokumen.</p></Panel>;
   else if (menu === "complaints") body = <ComplaintsSection api={adminApi} admin />;
   else if (menu === "analytics") body = <AnalyticsSection />;
   else if (menu === "notifications") body = <NotificationsSection api={adminApi} go={goLink} />;

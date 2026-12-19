@@ -183,3 +183,25 @@ Migrasi: tidak perlu skrip. Transaksi lama tanpa `booking_id`/`attribution` teta
 | `commission_payouts` | Tiap pembayaran komisi (bertahap), bukti, konfirmasi agen | `commission_id` |
 
 Aturan integritas: Huniaja tidak punya dompet atau rekening penampung. Uang Midtrans dicairkan Midtrans ke rekening pemilik akun Midtrans; transfer manual langsung ke rekening developer. Tagihan hanya `verified` lewat (1) status Midtrans yang sudah dicek ke API atau (2) verifikasi developer. Uang yang masuk untuk tagihan yang sudah lunas/dibatalkan ditandai `duplicate_payment` dan tidak dihitung.
+
+## Phase 5: koleksi baru dan perubahan
+
+| Koleksi | Isi |
+|---|---|
+| `documents` (diubah) | + `group`, `sha256`, `expires_at`, `checked_by_role`, `retention_deleted`. Status: `uploaded, under_review, approved, rejected, expired, revision_required` (lama `verified` dibaca sebagai `approved`) |
+| `document_versions` (diubah) | + `sha256`, `encrypted`, `uploaded_by_role`, `note` |
+| `document_access_logs` | Setiap unggah, unduh, pembuatan dan pembukaan tautan: dokumen, versi, aksi, pelaku, peran, IP, waktu |
+| `document_approvals` | Setiap perubahan status dokumen: dari, ke, alasan, pelaku, peran, waktu, versi |
+| `document_links` | Tautan sementara: `token_hash` (SHA-256), dokumen, versi, berlaku sampai, jumlah dibuka |
+| `privacy_consents` | Persetujuan privasi per pengguna per transaksi: versi, waktu, IP, perangkat, `withdrawn_at` |
+| `financing_applications` | Pengajuan KPR: bank, jenis, tanggal, no. referensi, status, verifikasi bank, survei, plafon, tenor, info bunga, alasan ditolak, `approval_doc_id` (SP3K) |
+| `financing_status_events` | Linimasa KPR: dari, ke, catatan, bukti, pelaku, waktu |
+| `legal_processes` | Satu baris per tahap legal per transaksi: penanggung jawab, status, tenggat, catatan bukti, `doc_ids`, selesai kapan/oleh siapa, riwayat |
+| `contract_templates` | Template: pemilik (`huniaja` atau developer), jenis, isi, versi, riwayat isi, aktif |
+| `contracts` | Kontrak per transaksi: jenis, status, `document_id`, versi (sumber template/unggah, SHA-256), persetujuan per pihak per versi, pengesahan, riwayat |
+| `contract_signatures` | Permintaan tanda tangan: metode, penanda tangan, urutan, status, SHA-256 berkas saat diminta, bukti (nama diketik, IP, perangkat, waktu, atau pindaian) |
+| `appointments` (diubah) | + `bank`, `required_docs`, `attendees` (status hadir per pihak), `evidence_doc_ids`, `evidence_note`, `history`. Status `done` lama dibaca `completed` |
+| `handover_records` | Serah terima: status, daftar periksa, pelunasan (+alasan admin), kunci, konfirmasi pembeli, no. laporan, riwayat |
+| `private_blobs` (diubah) | + `sha256`; bila `DOC_ENCRYPTION_KEY` diisi: `enc`, `iv`, `tag` (AES-256-GCM) |
+
+Penghapusan transaksi (super admin) dan pembersihan akun tes ikut menghapus semua koleksi di atas.

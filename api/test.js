@@ -145,6 +145,8 @@ config.midtrans = { serverKey: MT_KEY, env: "sandbox" };
 config.fetch = midtransFetch;
 config.publicApiUrl = "https://api.huniaja.com";
 config.publicSiteUrl = "https://www.huniaja.com";
+// Phase 5: private files encrypted at rest in tests too.
+process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
 
 (async () => {
   await seed(db, { hashPassword, checkPassword, config, fetchImpl: fakeFetch });
@@ -457,7 +459,7 @@ config.publicSiteUrl = "https://www.huniaja.com";
   {
     const d = (await call("GET", `/api/tx/${tx1}`, null, DEV)).body;
     const p = d.payments.find((x) => x.id === pay1);
-    ok(p.proof_doc_id && d.documents.find((x) => x.id === p.proof_doc_id).status === "verified", "proof document follows payment verification");
+    ok(p.proof_doc_id && d.documents.find((x) => x.id === p.proof_doc_id).status === "approved", "proof document follows payment verification");
     ok(d.project && "booking_fee" in d.project, "tx detail carries project booking fee");
   }
   r = await call("GET", `/api/tx/${tx1}/payments/${pay1}/invoice`, null, BUY2);
@@ -468,7 +470,11 @@ config.publicSiteUrl = "https://www.huniaja.com";
   // --- documents ---
   const kf = new FormData();
   kf.append("file", new Blob([Buffer.from([0xff, 0xd8, 0xff, 1])], { type: "image/jpeg" }), "ktp.jpg");
-  r = await call("POST", `/api/tx/${tx1}/documents?category=ktp`, kf, BUY2);
+  ok((await call("POST", `/api/tx/${tx1}/documents?category=ktp`, kf, BUY2)).status === 428, "personal upload needs privacy consent");
+  ok((await call("POST", `/api/tx/${tx1}/privacy-consent`, { agree: true }, BUY2)).body.ok, "buyer gives privacy consent");
+  const kfb = new FormData();
+  kfb.append("file", new Blob([Buffer.from([0xff, 0xd8, 0xff, 1])], { type: "image/jpeg" }), "ktp.jpg");
+  r = await call("POST", `/api/tx/${tx1}/documents?category=ktp`, kfb, BUY2);
   ok(r.body.current_version === 1, "buyer uploads KTP");
   const ktp = r.body.id;
   const kf2 = new FormData();
@@ -486,7 +492,7 @@ config.publicSiteUrl = "https://www.huniaja.com";
   ok((await call("PATCH", `/api/tx/${tx1}/documents/${ktp}`, { action: "reject" }, DEV)).status === 400, "reject needs reason");
   ok((await call("PATCH", `/api/tx/${tx1}/documents/${ktp}`, { action: "reject", reason: "Buram" }, DEV)).body.ok, "reject with reason");
   r = await call("GET", `/api/tx/${tx1}/documents/${ktp}/versions`, null, BUY2);
-  ok(r.body.versions.length === 2 && r.body.access.some((l) => l.action === "document.downloaded"), "versions + access log");
+  ok(r.body.versions.length === 2 && r.body.access.some((l) => l.action === "download") && r.body.approvals.some((x) => x.to === "rejected" && x.reason === "Buram"), "versions + access log + approval log");
   const bad2 = new FormData();
   bad2.append("file", new Blob(["<html>"], { type: "text/html" }), "x.html");
   ok((await call("POST", `/api/tx/${tx1}/documents?category=lainnya`, bad2, DEV)).status === 400, "reject html document");
@@ -1055,6 +1061,239 @@ config.publicSiteUrl = "https://www.huniaja.com";
     ok(midtransAdapter({ serverKey: MT_KEY, env: "sandbox" }, midtransFetch).verifyNotification(mtNotification(ord.order_id)), "adapter verifies signature");
   }
 
+  // =====================================================================
+  // Phase 5: document center, KPR, legal process, contracts, signatures, akad, handover
+  // =====================================================================
+  {
+    const file = (bytes, type, name) => { const f = new FormData(); f.append("file", new Blob([Buffer.from(bytes)], { type }), name); return f; };
+    const PDF = (s) => file("%PDF-1.4 " + s, "application/pdf", s + ".pdf");
+    const TX = (id) => cols.transactions.docs.find((t) => t.id === id);
+    const u5 = (await call("POST", `/api/dev/projects/${prj}/units`, { units: [{ code: "LGL-1", price: 600000000 }] }, DEV)).body[0];
+    r = await call("POST", "/api/tx", { unit_id: u5.id, type: "kpr", accept_terms: true, buyer_name: "Pembeli Baru", buyer_email: "baru@ex.com" }, AGT);
+    const L = r.body.id;
+    await call("POST", `/api/tx/${L}/advance`, {}, DEV);
+
+    // --- document center, validation, review flow ---
+    r = await call("GET", `/api/tx/${L}/document-center`, null, BUY2);
+    let items = r.body.groups.flatMap((g) => g.items);
+    ok(items.find((i) => i.category === "ktp").status === "not_uploaded" && items.find((i) => i.category === "sp3k").expected && r.body.consent.needed && !r.body.consent.given, "document center lists expected papers as not uploaded");
+    r = await call("GET", `/api/tx/${L}/document-center`, null, AGT);
+    ok(!r.body.groups.flatMap((g) => g.items).some((i) => i.personal), "agent document center hides personal papers");
+    ok((await call("POST", `/api/tx/${L}/documents?category=surat_pemesanan`, file("MZ fake", "application/pdf", "x.pdf"), BUY2)).status === 400, "fake pdf refused (content check)");
+    ok((await call("POST", `/api/tx/${L}/documents?category=ajb`, PDF("ajb"), BUY2)).status === 403, "buyer cannot upload developer-side papers");
+    ok((await call("POST", `/api/tx/${L}/documents?category=foto_serah_terima`, PDF("foto"), DEV)).status === 400, "unit photos must be images");
+    r = await call("POST", `/api/tx/${L}/documents?category=surat_pemesanan&expires_at=2027-12-31`, PDF("sp"), BUY2);
+    const sp = r.body;
+    ok(sp.status === "uploaded" && sp.expires_at.startsWith("2027-12-31") && /^[0-9a-f]{64}$/.test(sp.sha256) && sp.uploaded_by_role === "buyer", "upload keeps hash, expiry and uploader");
+    ok((await call("PATCH", `/api/tx/${L}/documents/${sp.id}`, { action: "review" }, BUY2)).status === 403, "buyer cannot review documents");
+    ok((await call("PATCH", `/api/tx/${L}/documents/${sp.id}`, { action: "review" }, DEV)).body.status === "under_review", "under review");
+    ok((await call("PATCH", `/api/tx/${L}/documents/${sp.id}`, { action: "revision" }, DEV)).status === 400, "revision needs a reason");
+    ok((await call("PATCH", `/api/tx/${L}/documents/${sp.id}`, { action: "revision", reason: "Tanda tangan kurang" }, DEV)).body.status === "revision_required", "revision required");
+    r = await call("POST", `/api/tx/${L}/documents?category=surat_pemesanan`, PDF("sp2"), BUY2);
+    ok(r.body.current_version === 2 && r.body.status === "uploaded", "revision upload becomes version 2");
+    const raw2 = cols.private_blobs.docs.find((b) => b.path === cols.document_versions.docs.find((v) => v.document_id === sp.id && v.version === 2).path);
+    ok(raw2.enc === "aes-256-gcm" && !raw2.data.toString("latin1").includes("%PDF"), "stored file is encrypted at rest");
+    ok((await call("PATCH", `/api/tx/${L}/documents/${sp.id}`, { action: "approve" }, DEV)).body.status === "approved", "approved");
+    ok((await call("PATCH", `/api/tx/${L}/documents/${sp.id}`, { action: "reject" }, DEV)).status === 400, "changing an approved document needs a reason");
+    await call("PATCH", `/api/tx/${L}/documents/${sp.id}`, { action: "set_expiry", expires_at: "2020-01-01" }, DEV);
+    r = await call("GET", `/api/tx/${L}`, null, BUY2);
+    ok(r.body.documents.find((d) => d.id === sp.id).status === "expired", "past validity date makes it expired");
+    const trail = cols.document_approvals.docs.filter((x) => x.document_id === sp.id);
+    ok(JSON.stringify(trail.map((x) => x.to)) === JSON.stringify(["under_review", "revision_required", "approved", "expired"]) && trail.every((x) => x.actor_name && x.at), "every status change logged with who and when " + JSON.stringify(trail.map((x) => x.to)));
+
+    // --- signed links ---
+    r = await call("POST", `/api/tx/${L}/documents/${sp.id}/link`, {}, BUY2);
+    const link = r.body.url;
+    ok(/^\/api\/doc-links\/[\w-]{40,}$/.test(link) && r.body.minutes === 5, "signed link issued");
+    r = await call("GET", link);
+    ok(r.status === 200 && r.body.toString().startsWith("%PDF-1.4 sp2") && r.headers.get("cache-control") === "private, no-store", "signed link opens the decrypted file without login");
+    ok(cols.document_access_logs.docs.some((l) => l.document_id === sp.id && l.action === "link_opened" && l.actor_role === "buyer"), "link opening logged to the requester");
+    ok(!JSON.stringify(cols.document_links.docs).includes(link.split("/").pop()), "link token stored only as a hash");
+    cols.document_links.docs.find((l) => l.document_id === sp.id).expires_at = "2000-01-01T00:00:00.000Z";
+    ok((await call("GET", link)).status === 410, "expired link refused");
+    ok((await call("GET", "/api/doc-links/abc")).status === 410, "unknown link refused");
+    ok((await call("POST", `/api/tx/${L}/privacy-consent`, { agree: false }, BUY2)).status === 400, "consent must be explicit");
+    await call("POST", `/api/tx/${L}/privacy-consent`, { agree: true }, BUY2);
+    const ktpL = (await call("POST", `/api/tx/${L}/documents?category=ktp`, file([0xff, 0xd8, 0xff, 9], "image/jpeg", "ktp.jpg"), BUY2)).body;
+    ok((await call("POST", `/api/tx/${L}/documents/${ktpL.id}/link`, {}, AGT)).status === 404, "agent cannot get a link to the KTP");
+    ok((await call("GET", `/api/tx/${L}/documents/${ktpL.id}/link`, null, AG2)).status >= 400, "outsider gets nothing");
+
+    // --- KPR tracking ---
+    r = await call("GET", `/api/tx/${L}/financing`, null, BUY2);
+    ok(r.body.applies && r.body.required_docs.find((d) => d.category === "ktp").status === "uploaded" && r.body.required_docs.find((d) => d.category === "slip_gaji").status === "not_uploaded", "financing shows required papers");
+    ok((await call("POST", `/api/tx/${L}/financing`, { bank_name: "BTN" }, AGT)).status === 403, "agent cannot create a KPR application");
+    const fa = (await call("POST", `/api/tx/${L}/financing`, { bank_name: "BTN", financing_type: "kpr_subsidi", loan_amount: 480000000, tenor_months: 240 }, BUY2)).body;
+    ok(fa.status === "draft" && fa.type_label === "KPR subsidi (FLPP)", "KPR draft");
+    ok((await call("PATCH", `/api/tx/${L}/financing/${fa.id}`, { status: "approved" }, BUY2)).status === 409, "draft cannot jump to approved");
+    ok((await call("PATCH", `/api/tx/${L}/financing/${fa.id}`, { status: "submitted", application_ref: "BTN-REF-1" }, BUY2)).body.application_date, "submitted with application date");
+    ok(TX(L).financing_status === "in_process", "deal financing status follows: in process");
+    await call("PATCH", `/api/tx/${L}/financing/${fa.id}`, { status: "survey", survey_status: "scheduled", survey_at: "2027-01-05", bank_verification: "in_progress" }, DEV);
+    ok((await call("PATCH", `/api/tx/${L}/financing/${fa.id}`, { status: "approved" }, DEV)).status === 400, "approval without SP3K refused");
+    ok((await call("PATCH", `/api/tx/${L}/financing/${fa.id}`, { status: "approved", approval_doc_id: sp.id }, DEV)).status === 400, "approval with a non-SP3K document refused");
+    const sp3k = (await call("POST", `/api/tx/${L}/documents?category=sp3k`, PDF("sp3k"), BUY2)).body;
+    r = await call("PATCH", `/api/tx/${L}/financing/${fa.id}`, { status: "approved", approval_doc_id: sp3k.id, interest_info: "5% tetap 20 tahun" }, DEV);
+    ok(r.body.status === "approved" && TX(L).financing_status === "approved" && TX(L).financing_bank === "BTN", "approved with SP3K, deal follows");
+    r = await call("GET", `/api/tx/${L}/financing`, null, AGT);
+    ok(r.body.applications[0].status === "approved" && !("loan_amount" in r.body.applications[0]) && !("interest_info" in r.body.applications[0]) && !r.body.required_docs.length, "agent sees progress, not loan figures");
+    ok(cols.financing_status_events.docs.filter((e) => e.application_id === fa.id).length === 4, "financing timeline kept");
+    const fb = (await call("POST", `/api/tx/${L}/financing`, { bank_name: "Mandiri" }, BUY2)).body;
+    await call("PATCH", `/api/tx/${L}/financing/${fb.id}`, { status: "submitted" }, BUY2);
+    ok((await call("PATCH", `/api/tx/${L}/financing/${fb.id}`, { status: "rejected" }, BUY2)).status === 400, "rejection needs a reason");
+    ok((await call("PATCH", `/api/tx/${L}/financing/${fb.id}`, { status: "rejected", reason: "Rasio cicilan" }, BUY2)).body.rejection_reason === "Rasio cicilan", "second bank rejected");
+    ok(TX(L).financing_status === "approved", "one approval keeps the deal approved");
+
+    // --- legal process ---
+    r = await call("GET", `/api/tx/${L}/legal`, null, BUY2);
+    ok(r.body.steps.length === 8 && !r.body.can_edit && r.body.steps.every((s) => s.status === "pending"), "legal steps created");
+    ok((await call("PATCH", `/api/tx/${L}/legal/property_docs`, { status: "in_progress" }, BUY2)).status === 403, "buyer cannot change legal steps");
+    ok((await call("PATCH", `/api/tx/${L}/legal/property_docs`, { status: "done" }, DEV)).status === 400, "done needs evidence");
+    await call("PATCH", `/api/tx/${L}/legal/property_docs`, { status: "in_progress", responsible_name: "Legal PT Dev", due_date: "2020-01-10" }, DEV);
+    ok(TX(L).legal_status === "in_review", "legal in review");
+    ok((await call("GET", `/api/tx/${L}/legal`, null, DEV)).body.steps.find((s) => s.key === "property_docs").overdue, "overdue step flagged");
+    for (const k of ["property_docs", "party_identity"]) await call("PATCH", `/api/tx/${L}/legal/${k}`, { status: "done", evidence_note: "Lengkap" }, DEV);
+    ok((await call("PATCH", `/api/tx/${L}/legal/certificate_check`, { status: "done", doc_ids: ["doc_ffffff"] }, DEV)).status === 400, "evidence must belong to the deal");
+    r = await call("PATCH", `/api/tx/${L}/legal/certificate_check`, { status: "done", doc_ids: [sp.id], evidence_note: "Cek BPN bersih" }, DEV);
+    ok(TX(L).legal_status === "verified", "legal verified after the checks");
+    const cs = cols.legal_processes.docs.find((s) => s.transaction_id === L && s.key === "certificate_check");
+    ok(cs.completed_at && cs.completed_by && cs.doc_ids.includes(sp.id) && cs.history.length === 1, "completion time, actor, evidence kept");
+    await call("PATCH", `/api/tx/${L}/legal/ppjb_prep`, { status: "in_progress" }, DEV);
+    ok(TX(L).contract_status === "ppjb_process", "contract status follows PPJB preparation");
+    ok((await call("PATCH", `/api/tx/${L}/legal/ajb_prep`, { status: "not_applicable" }, DEV)).status === 400, "not applicable needs a reason");
+
+    // --- contracts and signatures ---
+    ok((await call("POST", "/api/contract-templates", { kind: "ppjb", name: "PPJB", body: "x" }, BUY2)).status === 403, "buyer cannot manage templates");
+    const tpl = (await call("POST", "/api/contract-templates", { kind: "ppjb", name: "PPJB standar", body: "PPJB antara {{nama_developer}} dan {{nama_pembeli}} unit {{unit}} harga {{harga}}. <script>alert(1)</script> {{tidak_ada}}" }, DEV)).body;
+    ok(tpl.version === 1 && tpl.owner !== "huniaja", "developer template");
+    r = await call("PATCH", `/api/contract-templates/${tpl.id}`, { body: tpl.body + " Pasal 2." }, DEV);
+    ok(r.body.version === 2 && r.body.history.length === 2, "template versioned");
+    ok((await call("PATCH", `/api/contract-templates/${tpl.id}`, { body: "y" }, AGT)).status >= 403, "agent cannot edit templates");
+    let ct = (await call("POST", `/api/tx/${L}/contracts`, { kind: "ppjb", template_id: tpl.id }, DEV)).body;
+    ok(ct.status === "draft" && ct.versions[0].source === "template" && ct.versions[0].template_version === 2, "contract draft from template");
+    r = await call("GET", `/api/tx/${L}/documents/${ct.document_id}/download`, null, BUY2);
+    const html = r.body.toString();
+    ok(/DRAF, BUKAN DOKUMEN HUKUM FINAL/.test(html) && !/<script>/.test(html) && /Pembeli Baru/.test(html) && /\[\.\.\.\.\]/.test(html) && /default-src 'none'/.test(r.headers.get("content-security-policy") || ""), "draft is escaped, marked as draft and sandboxed");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/submit`, {}, BUY2)).status === 403, "buyer cannot submit a contract");
+    await call("POST", `/api/tx/${L}/contracts/${ct.id}/submit`, {}, DEV);
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/review`, { decision: "approve" }, AGT)).status === 403, "agent cannot review a contract");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/review`, { decision: "revision" }, BUY2)).status === 400, "revision request needs a note");
+    await call("POST", `/api/tx/${L}/contracts/${ct.id}/review`, { decision: "approve" }, BUY2);
+    r = await call("POST", `/api/tx/${L}/contracts/${ct.id}/review`, { decision: "approve" }, DEV);
+    ok(!r.body.approval.complete && r.body.approval.missing.includes("validasi notaris/PPAT"), "PPJB waits for a notary validation");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/validate`, { validator_name: "Notaris A", validator_role: "Notaris" }, DEV)).status === 400, "a generated draft cannot be validated");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/versions?note=Final%20notaris`, PDF("ppjb-final"), DEV)).body.version === 2, "final file uploaded as version 2");
+    ct = (await call("GET", `/api/tx/${L}/contracts`, null, DEV)).body.contracts.find((x) => x.id === ct.id);
+    ok(ct.status === "draft" && !ct.approval.complete && ct.current_version === 2, "new version resets approvals");
+    await call("POST", `/api/tx/${L}/contracts/${ct.id}/submit`, {}, DEV);
+    await call("POST", `/api/tx/${L}/contracts/${ct.id}/review`, { decision: "approve" }, BUY2);
+    await call("POST", `/api/tx/${L}/contracts/${ct.id}/review`, { decision: "approve" }, DEV);
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/signature-requests`, { method: "electronic_approval" }, DEV)).status === 409, "no signing before approval");
+    r = await call("POST", `/api/tx/${L}/contracts/${ct.id}/validate`, { validator_name: "Notaris A, S.H., M.Kn.", validator_role: "Notaris/PPAT" }, DEV);
+    ok(r.body.approval.complete && cols.contracts.docs.find((x) => x.id === ct.id).status === "approved", "validated and approved");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/signature-requests`, { method: "certified" }, DEV)).status === 503, "certified signature unavailable without a provider");
+    r = await call("POST", `/api/tx/${L}/contracts/${ct.id}/signature-requests`, { method: "electronic_approval" }, DEV);
+    const sigs = r.body.signatures;
+    ok(sigs.length === 2 && sigs[0].status === "pending" && sigs[1].status === "waiting" && /^[0-9a-f]{64}$/.test(sigs[0].sha256), "signing order and document fingerprint");
+    const sb = sigs.find((s) => s.signer_role === "buyer"), sd = sigs.find((s) => s.signer_role === "developer");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/signatures/${sd.id}/sign`, { typed_name: "Dev", agree: true }, DEV)).status === 409, "developer waits for the buyer");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/signatures/${sb.id}/sign`, { typed_name: "X", agree: true }, DEV)).status === 403, "nobody signs for someone else");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/signatures/${sb.id}/sign`, { typed_name: "Pembeli Baru" }, BUY2)).status === 400, "signing needs explicit agreement");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/signatures/${sb.id}/sign`, { typed_name: "Pembeli Baru", agree: true }, BUY2)).body.ok, "buyer signs");
+    const ev = cols.contract_signatures.docs.find((s) => s.id === sb.id).evidence;
+    ok(ev.document_sha256 === sb.sha256 && ev.ip && ev.typed_name === "Pembeli Baru" && ev.at, "signature evidence recorded");
+    const cdoc = cols.contracts.docs.find((x) => x.id === ct.id);
+    const lastVer = cols.document_versions.docs.filter((v) => v.document_id === cdoc.document_id).sort((a, b) => b.version - a.version)[0];
+    const blob = cols.private_blobs.docs.find((b) => b.path === lastVer.path);
+    const orig = blob.data;
+    blob.data = Buffer.from(orig);
+    blob.data[3] ^= 1;
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/signatures/${sd.id}/sign`, { typed_name: "Dev", agree: true }, DEV)).status === 409, "an altered file cannot be signed");
+    r = await call("GET", `/api/tx/${L}/contracts/${ct.id}/verify`, null, BUY2);
+    ok(r.body.intact === false && r.body.file_unchanged === false, "integrity check detects the change");
+    blob.data = orig;
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct.id}/signatures/${sd.id}/sign`, { typed_name: "Dev", agree: true }, DEV)).body.ok, "developer signs");
+    ok(cols.contracts.docs.find((x) => x.id === ct.id).status === "signed" && TX(L).contract_status === "ppjb_signed", "contract signed, PPJB marked signed");
+    r = await call("GET", `/api/tx/${L}/contracts/${ct.id}/verify`, null, BUY2);
+    ok(r.body.intact === true && r.body.signatures.length === 2, "integrity verified after signing");
+    r = await call("GET", `/api/tx/${L}/contracts`, null, AGT);
+    ok(r.body.contracts[0].signatures.every((s) => s.evidence === undefined) && r.body.sign_methods.find((m) => m.key === "certified").available === false, "agent sees no signature evidence; certified marked unavailable");
+    // wet-ink signing recorded with a scan
+    const ct2 = (await call("POST", `/api/tx/${L}/contracts`, { kind: "booking", title: "Surat pemesanan" }, DEV)).body;
+    await call("POST", `/api/tx/${L}/contracts/${ct2.id}/versions`, PDF("booking"), DEV);
+    await call("POST", `/api/tx/${L}/contracts/${ct2.id}/submit`, {}, DEV);
+    await call("POST", `/api/tx/${L}/contracts/${ct2.id}/review`, { decision: "approve" }, BUY2);
+    await call("POST", `/api/tx/${L}/contracts/${ct2.id}/review`, { decision: "approve" }, DEV);
+    ok(cols.contracts.docs.find((x) => x.id === ct2.id).status === "approved", "booking letter approved without notary validation");
+    r = await call("POST", `/api/tx/${L}/contracts/${ct2.id}/signature-requests`, { method: "wet_ink", signers: [{ role: "buyer", order: 1 }, { role: "notary", name: "Notaris A", order: 1 }] }, DEV);
+    const wet = r.body.signatures;
+    ok(wet.every((s) => s.status === "pending"), "same order signs in parallel");
+    ok((await call("POST", `/api/tx/${L}/contracts/${ct2.id}/signatures/${wet[0].id}/record`, {}, DEV)).status === 400, "wet-ink record needs the scan");
+    const scan = (await call("POST", `/api/tx/${L}/documents?category=bukti_legal`, PDF("scan"), DEV)).body;
+    for (const s of wet) await call("POST", `/api/tx/${L}/contracts/${ct2.id}/signatures/${s.id}/record`, { evidence_doc_ids: [scan.id] }, DEV);
+    ok(cols.contracts.docs.find((x) => x.id === ct2.id).status === "signed", "wet-ink signatures recorded");
+
+    // --- akad ---
+    r = await call("POST", `/api/tx/${L}/appointments`, { kind: "akad", at: "2027-02-01T10:00:00+07:00", place: "Kantor Notaris A", notary: "Notaris A", bank: "BTN", required_docs: ["ktp", "sp3k", "ppjb", "tidak_ada"] }, DEV);
+    const ak = r.body;
+    ok(ak.status === "scheduled" && ak.attendees.length === 3 && ak.required_docs.length === 3 && ak.bank === "BTN", "akad with attendees and required papers");
+    ok((await call("POST", `/api/tx/${L}/appointments/${ak.id}/attendance`, { status: "declined" }, BUY2)).status === 400, "declining needs a reason");
+    await call("POST", `/api/tx/${L}/appointments/${ak.id}/attendance`, { status: "confirmed" }, BUY2);
+    ok((await call("POST", `/api/tx/${L}/appointments/${ak.id}/attendance`, { status: "confirmed", party: "bank" }, BUY2)).status === 403, "buyer cannot confirm for the bank");
+    await call("POST", `/api/tx/${L}/appointments/${ak.id}/attendance`, { status: "confirmed", party: "bank" }, DEV);
+    await call("POST", `/api/tx/${L}/appointments/${ak.id}/attendance`, { status: "confirmed" }, DEV);
+    ok((await call("POST", `/api/tx/${L}/appointments/${ak.id}/attendance`, { status: "confirmed" }, AGT)).body.status === "confirmed", "all parties confirmed, akad confirmed");
+    r = await call("PATCH", `/api/tx/${L}/appointments/${ak.id}`, { at: "2027-02-03T10:00:00+07:00" }, DEV);
+    ok(r.body.status === "rescheduled" && r.body.attendees.filter((x) => x.user_id).every((x) => x.status === "pending"), "reschedule asks everyone again");
+    ok((await call("PATCH", `/api/tx/${L}/appointments/${ak.id}`, { status: "cancelled" }, DEV)).status === 400, "cancelling needs a reason");
+    ok((await call("PATCH", `/api/tx/${L}/appointments/${ak.id}`, { status: "completed" }, DEV)).status === 400, "akad completion needs evidence");
+    const bukti = (await call("POST", `/api/tx/${L}/documents?category=bukti_legal`, PDF("akad"), DEV)).body;
+    r = await call("PATCH", `/api/tx/${L}/appointments/${ak.id}`, { status: "completed", evidence_doc_ids: [bukti.id], reason: "Akad selesai" }, DEV);
+    ok(r.body.status === "completed" && r.body.evidence_doc_ids.includes(bukti.id) && TX(L).contract_status === "akad_done", "akad completed with evidence");
+    ok((await call("PATCH", `/api/tx/${L}/appointments/${ak.id}`, { status: "cancelled", reason: "x" }, DEV)).status === 409, "a completed akad is closed");
+
+    // --- handover ---
+    r = await call("GET", `/api/tx/${L}/handover`, null, BUY2);
+    ok(r.body.status === "preparing" && r.body.checklist.length === 10 && !r.body.can_edit && r.body.can_confirm, "handover record");
+    ok((await call("POST", `/api/tx/${L}/handover/confirm`, { decision: "accept" }, BUY2)).status === 409, "cannot accept before final payment");
+    ok((await call("PATCH", `/api/tx/${L}/handover`, { notes: "x" }, BUY2)).status === 403, "buyer cannot edit the handover");
+    await call("POST", `/api/tx/${L}/payments`, { kind: "final", amount: 1000000 }, DEV);
+    ok((await call("POST", `/api/tx/${L}/handover/final-payment`, {}, DEV)).status === 409, "outstanding bill blocks final payment");
+    ok((await call("POST", `/api/tx/${L}/handover/final-payment`, { override_reason: "x" }, DEV)).status === 409, "only an admin may override");
+    r = await call("POST", `/api/tx/${L}/handover/final-payment`, { override_reason: "Pelunasan lewat pencairan KPR BTN" }, SA);
+    ok(r.body.final_payment.confirmed && r.body.final_payment.override_reason, "admin confirms with a reason");
+    ok((await call("PATCH", `/api/tx/${L}/handover`, { keys: { handed_over: true, count: 3 } }, DEV)).status === 400, "key handover needs the receiver");
+    await call("PATCH", `/api/tx/${L}/handover`, { keys: { handed_over: true, count: 3, received_by: "Pembeli Baru" } }, DEV);
+    ok((await call("POST", `/api/tx/${L}/documents?category=foto_serah_terima`, file([0xff, 0xd8, 0xff, 7], "image/jpeg", "ruang.jpg"), DEV)).body.id, "condition photo stored");
+    r = await call("POST", `/api/tx/${L}/handover/confirm`, { decision: "accept" }, BUY2);
+    ok(r.status === 409 && /belum beres/.test(r.body.detail), "open checklist blocks acceptance");
+    ok((await call("POST", `/api/tx/${L}/handover/confirm`, { decision: "issues", note: "Keramik retak" }, BUY2)).body.status === "issues", "buyer reports issues");
+    const allDone = cols.handover_records.docs.find((x) => x.transaction_id === L).checklist.map((c) => ({ key: c.key, done: true }));
+    ok((await call("PATCH", `/api/tx/${L}/handover`, { checklist: allDone }, DEV)).body.ready, "everything ready");
+    r = await call("POST", `/api/tx/${L}/handover/confirm`, { decision: "accept", note: "Diterima baik" }, BUY2);
+    ok(r.body.status === "handed_over" && /^BAST-HJ\//.test(r.body.report_number) && TX(L).handover_status === "done" && r.body.photos.length === 1, "buyer accepts, handover documented");
+    r = await call("GET", `/api/tx/${L}/handover/report`, null, BUY2);
+    ok(r.status === 200 && /Laporan serah terima unit/.test(r.body.toString()) && /3 kunci diterima Pembeli Baru/.test(r.body.toString()), "handover report");
+    ok((await call("PATCH", `/api/tx/${L}/handover`, { notes: "x" }, DEV)).status === 409, "handover closed after acceptance");
+
+    // --- privacy consent and retention ---
+    await call("DELETE", `/api/tx/${L}/privacy-consent`, null, BUY2);
+    ok((await call("POST", `/api/tx/${L}/documents?category=npwp`, PDF("npwp"), BUY2)).status === 428, "withdrawn consent blocks new personal uploads");
+    cols.transactions.docs.push({ id: "tx_old5", code: "HJ-OLD5", status: "cancelled", closed_at: "2020-01-01T00:00:00.000Z", developer_id: "x", flow: [] });
+    cols.documents.docs.push({ id: "doc_0a0a0a", transaction_id: "tx_old5", category: "ktp", current_version: 1, status: "approved" });
+    cols.document_versions.docs.push({ id: "v-old", document_id: "doc_0a0a0a", version: 1, path: "private/tx/tx_old5/aa" });
+    cols.private_blobs.docs.push({ path: "private/tx/tx_old5/aa", data: Buffer.from("x") });
+    ok((await call("GET", "/api/admin/documents/retention", null, ST)).status === 403, "retention is super admin only");
+    r = await call("GET", "/api/admin/documents/retention", null, SA);
+    ok(r.body.candidates.some((c) => c.code === "HJ-OLD5") && !r.body.candidates.some((c) => c.transaction_id === L), "retention lists only old closed deals");
+    ok((await call("POST", "/api/admin/documents/retention/apply", { confirm: "ya" }, SA)).status === 400, "retention needs confirmation");
+    r = await call("POST", "/api/admin/documents/retention/apply", { confirm: "HAPUS" }, SA);
+    ok(r.body.files === 1 && !cols.private_blobs.docs.some((b) => b.path === "private/tx/tx_old5/aa") && cols.documents.docs.find((d) => d.id === "doc_0a0a0a").retention_deleted, "personal files removed by retention");
+    cols.transactions.docs.splice(cols.transactions.docs.findIndex((t) => t.id === "tx_old5"), 1);
+
+    // --- purge removes every Phase 5 record ---
+    r = await call("DELETE", `/api/admin/tx/${L}`, { confirm: TX(L).code }, SA);
+    ok(r.body.ok && ["financing_applications", "legal_processes", "contracts", "contract_signatures", "handover_records", "document_approvals", "document_access_logs", "document_links", "privacy_consents"]
+      .every((c) => !cols[c] || !cols[c].docs.some((x) => x.transaction_id === L)), "deleting a deal removes its Phase 5 records");
+  }
   // --- test accounts without passwords (super admin) ---
   {
     ok((await call("POST", "/api/admin/test-accounts", { role: "developer" }, ST)).status === 403, "only super admin creates test accounts");
@@ -1092,7 +1331,7 @@ config.publicSiteUrl = "https://www.huniaja.com";
     ok((await call("GET", `/api/tx/${win.id}`, null, SA)).status === 404, "transaction gone");
     ok((await call("GET", `/api/projects/${prj}`)).body.units.find((u) => u.id === u2).status === "available", "unit released after delete");
     r = await call("GET", "/api/admin/audit-logs?action=transaction.deleted", null, SA);
-    ok(r.body.length === 1 && r.body[0].before.code === win.code, "deletion audited");
+    ok(r.body.some((x) => x.before.code === win.code), "deletion audited");
     ok((await call("DELETE", `/api/admin/users/${sid}`, null, SA)).body.ok, "super admin deletes user without deals");
     const devId = (await call("GET", "/api/auth/me", null, DEV)).body.user_id;
     ok((await call("DELETE", `/api/admin/users/${devId}`, null, SA)).status === 409, "developer with projects cannot be deleted");

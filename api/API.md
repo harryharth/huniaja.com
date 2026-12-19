@@ -283,3 +283,45 @@ Perubahan rute lama:
 - `POST /api/tx/:id/payments/:pid/proof` ditolak (409) bila ada order online yang masih berjalan.
 - `GET /api/tx/:id` menambah `finance` (`gateway`, `orders`, `refunds`; agen tidak menerima order/refund) dan `can.refund_request`, `can.refund_decide`.
 - `PUT /api/dev/projects/:id` menerima `commission_trigger` (`booking_confirmed`, `first_payment`, `dp_paid`, `akad_completed`, `completed`; bawaan `completed`). Perubahan syarat komisi membuat versi perjanjian baru; booking lama tetap memakai versinya.
+
+## Phase 5: Dokumen, KPR, legal, kontrak, tanda tangan, akad, serah terima
+
+Semua rute di bawah `/api/tx/:id/...` hanya untuk pihak transaksi (pembeli, agen, developer, admin). Agen tidak pernah melihat dokumen pribadi.
+
+| Metode | Rute | Siapa | Keterangan |
+|---|---|---|---|
+| GET | `/api/privacy-notice` | publik | Isi pemberitahuan privasi + versi |
+| POST/DELETE | `/api/tx/:id/privacy-consent` | pihak | Setuju (`{agree:true}`) / tarik. Pembeli wajib setuju sebelum unggah dokumen pribadi (428) |
+| GET | `/api/tx/:id/document-center` | pihak | Semua kategori per grup, status (termasuk `not_uploaded`), ringkasan, status persetujuan privasi |
+| POST | `/api/tx/:id/documents?category=&expires_at=&note=` | sesuai kategori | Unggah (multipart `file`). Isi file dicek (PDF/JPG/PNG/WebP asli), maks 8 MB, versi baru bila kategori sama |
+| PATCH | `/api/tx/:id/documents/:did` | developer/admin | `action`: `review`, `approve`, `reject`, `revision`, `expire` (alasan wajib untuk tolak/revisi/kedaluwarsa dan untuk mengubah yang sudah disetujui), `set_expiry` |
+| GET | `/api/tx/:id/documents/:did/versions` | pihak | Versi (+SHA-256), riwayat status (`document_approvals`), riwayat akses (`document_access_logs`) |
+| POST | `/api/tx/:id/documents/:did/link` | pihak | Tautan bertanda tangan sekali pakai-waktu (5 menit). Token hanya disimpan sebagai hash |
+| GET | `/api/doc-links/:token` | siapa pun yang memegang tautan | Membuka file (didekripsi bila terenkripsi). 410 bila kedaluwarsa |
+| GET/POST | `/api/tx/:id/financing` | pihak / pembeli, developer, admin | Pengajuan KPR per bank. Agen hanya melihat status |
+| PATCH | `/api/tx/:id/financing/:fid` | pembeli, developer, admin | Status `draft → submitted → under_review/survey → approved/rejected`, `cancelled`. `approved` wajib `approval_doc_id` = dokumen SP3K + plafon. `rejected`/`cancelled` wajib alasan |
+| GET | `/api/tx/:id/legal` | pihak | 8 tahapan legal (dibuat otomatis sesuai jenis pembelian) |
+| PATCH | `/api/tx/:id/legal/:key` | developer/admin | `status`, `responsible_name`, `due_date`, `evidence_note`, `doc_ids`. `done` wajib bukti; `issue`/`not_applicable` wajib alasan |
+| GET/POST | `/api/contract-templates` | developer (milik sendiri + Huniaja), admin | Template ber-versi dengan isian `{{nama_pembeli}}` dll |
+| PATCH | `/api/contract-templates/:id` | pemilik / admin | Ubah isi = versi baru |
+| GET/POST | `/api/tx/:id/contracts` | pihak / developer, admin | Buat kontrak (opsional dari template → draf HTML bertanda DRAF) |
+| POST | `/api/tx/:id/contracts/:cid/versions` | developer/admin | Unggah berkas (versi baru, persetujuan direset) |
+| POST | `/api/tx/:id/contracts/:cid/submit` | developer/admin | Ajukan untuk ditinjau |
+| POST | `/api/tx/:id/contracts/:cid/review` | pembeli, developer, admin | `decision: approve | revision` (+`note`) |
+| POST | `/api/tx/:id/contracts/:cid/validate` | developer/admin | Catat pengesahan notaris/PPAT (hanya untuk berkas unggahan, bukan draf template). Wajib untuk PPJB/AJB/addendum |
+| POST | `/api/tx/:id/contracts/:cid/cancel` | developer/admin | Wajib alasan |
+| POST | `/api/tx/:id/contracts/:cid/signature-requests` | developer/admin | `method`: `electronic_approval`, `wet_ink`, `certified` (503 sampai penyedia PSrE terhubung). `signers` dengan urutan |
+| POST | `/api/tx/:id/contracts/:cid/signatures/:sid/sign` | penanda tangan sendiri | `{typed_name, agree:true}`; sidik berkas dicek ulang (409 bila berubah) |
+| POST | `/api/tx/:id/contracts/:cid/signatures/:sid/record` | developer/admin | Tanda tangan basah dengan pindaian (`evidence_doc_ids`) |
+| POST | `/api/tx/:id/contracts/:cid/signatures/:sid/decline` | penanda tangan | Wajib alasan → kontrak `revision_required` |
+| GET | `/api/tx/:id/contracts/:cid/verify` | pihak | Bandingkan SHA-256 berkas sekarang dengan yang ditandatangani |
+| POST/PATCH | `/api/tx/:id/appointments[/:aid]` | developer/admin | Akad: `bank`, `notary`, `required_docs`, peserta otomatis. Status `scheduled, rescheduled, confirmed, completed, cancelled`. Selesai akad wajib bukti; batal wajib alasan; ganti jam → `rescheduled` dan konfirmasi ulang |
+| POST | `/api/tx/:id/appointments/:aid/attendance` | pihak (diri sendiri); staf untuk `party: bank/notary` | `confirmed`/`declined` (+alasan). Semua hadir → `confirmed` |
+| GET/PATCH | `/api/tx/:id/handover` | pihak / developer, admin | Daftar periksa, kunci, catatan |
+| POST | `/api/tx/:id/handover/final-payment` | developer/admin | Ditolak bila masih ada sisa tagihan, kecuali admin dengan alasan |
+| POST | `/api/tx/:id/handover/confirm` | pembeli | `accept` (butuh pelunasan, kunci, semua poin beres) atau `issues` (+catatan) |
+| GET | `/api/tx/:id/handover/report` | pihak | Laporan serah terima (HTML, bisa dicetak) |
+| GET/POST | `/api/admin/documents/retention[/apply]` | super admin | Daftar & hapus dokumen pribadi transaksi batal yang lewat masa simpan (`confirm: "HAPUS"`) |
+| GET | `/api/legal/meta` | publik | Label status dan jenis |
+
+Variabel lingkungan baru (opsional): `DOC_ENCRYPTION_KEY` (32 byte base64/hex, enkripsi file baru), `DOC_RETENTION_DAYS` (default 365), `SIGNATURE_PROVIDER` (belum dipakai sampai penyedia PSrE dipilih).
