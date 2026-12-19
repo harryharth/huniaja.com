@@ -136,25 +136,47 @@ const { COMMISSION_TRIGGERS } = require("./finance");
 const UNIT_STATUS = ["available", "reserved", "booked", "sold", "unavailable"];
 const PAYMENT_KINDS = { booking_fee: "Booking fee", dp: "Uang muka (DP)", dp_installment: "Cicilan DP", final: "Pelunasan", other: "Biaya lainnya" };
 
-// Document categories. `personal` ones are hidden from agents (privacy).
+// Document categories (Phase 5 document center). `personal` ones are hidden from agents (privacy).
+// `group` orders the document center; `staff` = only developer/admin upload; `multi` = many files, not versions of one;
+// `need` = which purchase methods expect it (shown as "Belum diunggah" until it arrives).
+const DOC_GROUPS = {
+  identitas: "Identitas pembeli", developer: "Dokumen developer", properti: "Dokumen properti", pembayaran: "Bukti pembayaran",
+  pemesanan: "Booking & pemesanan", kpr: "KPR", legal: "Legalitas & kontrak", serah_terima: "Serah terima", lain: "Lainnya",
+};
+const ALL_TYPES = ["kpr", "cash", "land", "secondary", "inhouse"];
 const DOC_CATEGORIES = {
-  ktp: { label: "KTP", personal: true },
-  npwp: { label: "NPWP", personal: true },
-  kk: { label: "Kartu Keluarga", personal: true },
-  slip_gaji: { label: "Slip gaji / rekening koran", personal: true },
-  bukti_bayar: { label: "Bukti pembayaran" },
-  surat_pemesanan: { label: "Surat pemesanan" },
-  booking_form: { label: "Formulir booking" },
-  dokumen_kpr: { label: "Dokumen KPR", personal: true },
-  sp3k: { label: "Surat persetujuan kredit (SP3K)" },
-  ppjb: { label: "PPJB" },
-  sertifikat: { label: "Sertifikat" },
-  legal_check: { label: "Hasil pemeriksaan legalitas" },
-  ajb: { label: "AJB" },
-  bast: { label: "Berita acara serah terima" },
-  lainnya: { label: "Dokumen lainnya" },
+  ktp: { label: "KTP", personal: true, group: "identitas", need: ALL_TYPES },
+  npwp: { label: "NPWP", personal: true, group: "identitas", need: ALL_TYPES },
+  kk: { label: "Kartu Keluarga", personal: true, group: "identitas", need: ALL_TYPES },
+  slip_gaji: { label: "Slip gaji / rekening koran", personal: true, group: "kpr", need: ["kpr"] },
+  dokumen_developer: { label: "Dokumen developer (akta, NIB, izin)", group: "developer", staff: true, need: ["kpr", "cash", "land", "inhouse"] },
+  dokumen_properti: { label: "Dokumen properti (PBG/IMB, site plan)", group: "properti", staff: true, need: ALL_TYPES },
+  bukti_bayar: { label: "Bukti pembayaran", group: "pembayaran", multi: true },
+  booking_form: { label: "Formulir booking", group: "pemesanan", need: ALL_TYPES },
+  surat_pemesanan: { label: "Surat pemesanan", group: "pemesanan", need: ALL_TYPES },
+  dokumen_kpr: { label: "Dokumen KPR", personal: true, group: "kpr", need: ["kpr"] },
+  sp3k: { label: "Surat persetujuan kredit (SP3K)", group: "kpr", need: ["kpr"] },
+  ppjb: { label: "PPJB", group: "legal", need: ["kpr", "cash", "land", "inhouse"] },
+  sertifikat: { label: "Sertifikat", group: "legal", need: ALL_TYPES },
+  legal_check: { label: "Dokumen legalitas / hasil pemeriksaan", group: "legal", staff: true, need: ALL_TYPES },
+  ajb: { label: "AJB", group: "legal", staff: true, need: ALL_TYPES },
+  bukti_legal: { label: "Bukti proses legal / akad", group: "legal", staff: true, multi: true },
+  kontrak: { label: "Draf / berkas kontrak", group: "legal", staff: true, multi: true },
+  bast: { label: "Berita acara serah terima", group: "serah_terima", need: ALL_TYPES },
+  foto_serah_terima: { label: "Foto kondisi unit", group: "serah_terima", staff: true, multi: true, images: true },
+  lainnya: { label: "Dokumen lainnya", group: "lain", multi: true },
 };
 const ALLOWED_DOC_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+// Seven document statuses (Phase 5). "not_uploaded" is shown for an expected category with no file yet.
+const DOC_STATUS = {
+  not_uploaded: "Belum diunggah", uploaded: "Diunggah", under_review: "Sedang diperiksa", approved: "Disetujui",
+  rejected: "Ditolak", expired: "Kedaluwarsa", revision_required: "Perlu revisi",
+};
+// Older records used "verified"; documents whose validity date passed read as expired.
+const docStatus = (d) => {
+  const s = d.status === "verified" ? "approved" : d.status;
+  return s === "approved" && d.expires_at && d.expires_at < new Date().toISOString() ? "expired" : s;
+};
 
 // Chat channels and who is in them.
 const CHANNELS = {
@@ -379,27 +401,70 @@ function register(h) {
   // =========================================================================
   // Private files
   // =========================================================================
+  // The file's first bytes must match its declared type, so a renamed script or archive is refused.
+  function sniffType(data) {
+    const b = data.subarray(0, 12);
+    if (b.slice(0, 4).toString("latin1") === "%PDF") return "application/pdf";
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+    if (b[0] === 0x89 && b.slice(1, 4).toString("latin1") === "PNG") return "image/png";
+    if (b.slice(0, 4).toString("latin1") === "RIFF" && b.slice(8, 12).toString("latin1") === "WEBP") return "image/webp";
+    return "";
+  }
+
   async function readPrivateFile(ctx) {
     const buf = await readBody(ctx.req, MAX_UPLOAD + 64 * 1024);
     const file = parseMultipartFile(buf, ctx.req.headers["content-type"], "file");
     if (!ALLOWED_DOC_TYPES.includes(file.contentType)) throw new HttpError(400, "Hanya PDF, JPG, PNG, atau WebP");
     if (file.data.length > MAX_UPLOAD) throw new HttpError(413, "Ukuran file maksimal 8 MB");
     if (!file.data.length) throw new HttpError(400, "File kosong");
+    if (sniffType(file.data) !== file.contentType) throw new HttpError(400, "Isi file tidak sesuai jenisnya. Unggah PDF, JPG, PNG, atau WebP asli.");
     file.filename = str(file.filename).replace(/[^\w.\- ()]/g, "_").slice(0, 120) || "dokumen";
     return file;
   }
 
-  async function sendBlob(path, filename) {
+  // Optional encryption at rest for private files (AES-256-GCM). Set DOC_ENCRYPTION_KEY (32 bytes, base64 or hex)
+  // to turn it on for new uploads; files stored before stay readable. Losing the key makes encrypted files unreadable.
+  const nodeCrypto = require("crypto");
+  const encKey = (() => {
+    const raw = str(process.env.DOC_ENCRYPTION_KEY).trim();
+    if (!raw) return null;
+    const k = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, "hex") : Buffer.from(raw, "base64");
+    return k.length === 32 ? k : null;
+  })();
+  const sha256 = (data) => nodeCrypto.createHash("sha256").update(data).digest("hex");
+  function sealBlob(data) {
+    if (!encKey) return { data };
+    const iv = nodeCrypto.randomBytes(12);
+    const c = nodeCrypto.createCipheriv("aes-256-gcm", encKey, iv);
+    const enc = Buffer.concat([c.update(data), c.final()]);
+    return { data: enc, enc: "aes-256-gcm", iv: iv.toString("base64"), tag: c.getAuthTag().toString("base64") };
+  }
+  async function readBlob(path) {
     const blob = await col("private_blobs").findOne({ path });
+    if (!blob) return null;
+    let data = Buffer.isBuffer(blob.data) ? blob.data : Buffer.from(blob.data.buffer || blob.data);
+    if (blob.enc === "aes-256-gcm") {
+      if (!encKey) throw new HttpError(500, "Kunci enkripsi dokumen tidak tersedia di server");
+      const d = nodeCrypto.createDecipheriv("aes-256-gcm", encKey, Buffer.from(blob.iv, "base64"));
+      d.setAuthTag(Buffer.from(blob.tag, "base64"));
+      data = Buffer.concat([d.update(data), d.final()]);
+    }
+    return { ...blob, data };
+  }
+
+  async function sendBlob(path, filename) {
+    const blob = await readBlob(path);
     if (!blob) throw new HttpError(404, "File tidak ditemukan");
-    const data = Buffer.isBuffer(blob.data) ? blob.data : Buffer.from(blob.data.buffer || blob.data);
+    const type = blob.content_type || "application/octet-stream";
     return {
-      raw: data,
+      raw: blob.data,
       headers: {
-        "Content-Type": blob.content_type || "application/octet-stream",
+        "Content-Type": type,
         "Content-Disposition": `inline; filename="${str(filename).replace(/"/g, "")}"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
+        // Generated drafts are HTML: no scripts, no outside requests.
+        ...(type.startsWith("text/html") ? { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:" } : {}),
       },
     };
   }
@@ -1420,8 +1485,9 @@ function register(h) {
     const agentDoc = tx.agent_id ? await col("agents").findOne({ user_id: tx.agent_id }, NO_ID) : null;
     const events = await col("transaction_events").find({ transaction_id: tx.id }, NO_ID).sort({ at: 1 }).toArray();
     const payments = await col("payments").find({ transaction_id: tx.id }, NO_ID).sort({ created_at: 1 }).toArray();
+    await expireDocs(tx);
     let documents = await col("documents").find({ transaction_id: tx.id, is_deleted: { $ne: true } }, NO_ID).sort({ created_at: 1 }).toArray();
-    if (role === "agent") documents = documents.filter((d) => !(DOC_CATEGORIES[d.category] || {}).personal);
+    documents = documents.filter((d) => canSeeDoc(role, d));
     const appointments = await col("appointments").find({ transaction_id: tx.id }, NO_ID).sort({ at: 1 }).toArray();
     const commission = role === "buyer" ? null : await col("commissions").findOne({ transaction_id: tx.id }, NO_ID);
     const booking = tx.booking_id ? await col("bookings").findOne({ id: tx.booking_id }, NO_ID) : null;
@@ -1460,8 +1526,8 @@ function register(h) {
       events: events.map((e) => ({ ...e, from_label: e.from ? stageLabel(e.from, tx.type) : "", to_label: e.kind === "stage" ? stageLabel(e.to, tx.type) : SUB_LABEL[e.to] || e.to })),
       payments: payments.map((p) => ({ ...p, kind_label: PAYMENT_KINDS[p.kind] || p.kind,
         proof_doc_id: role === "agent" ? "" : p.proof_doc_id })),
-      documents: documents.map((d) => ({ ...d, category_label: (DOC_CATEGORIES[d.category] || {}).label || d.category })),
-      appointments,
+      documents: documents.map((d) => ({ ...d, status: docStatus(d), status_label: DOC_STATUS[docStatus(d)], category_label: (DOC_CATEGORIES[d.category] || {}).label || d.category })),
+      appointments: appointments.map(publicAppt),
       commission,
       sub_labels: SUB_LABEL,
       status_label: TX_STATUS[tx.status] || tx.status,
@@ -1480,7 +1546,7 @@ function register(h) {
       sections: {
         financing: { status: tx.financing_status, label: SUB_LABEL[tx.financing_status] || tx.financing_status, bank: tx.financing_bank || "", applies: tx.type === "kpr" },
         legal: { status: tx.legal_status, label: SUB_LABEL[tx.legal_status] || tx.legal_status, contract: tx.contract_status, contract_label: SUB_LABEL[tx.contract_status] || tx.contract_status },
-        akad: appointments.filter((x) => x.kind === "akad").slice(-1)[0] || null,
+        akad: (() => { const x = appointments.filter((y) => y.kind === "akad").slice(-1)[0]; return x ? publicAppt(x) : null; })(),
         handover: { status: tx.handover_status, label: SUB_LABEL[tx.handover_status] || tx.handover_status },
         payment: { status: tx.payment_status, paid: tx.paid_amount || 0, billed: tx.billed_amount || 0, outstanding: tx.outstanding || 0, agreed_price: tx.agreed_price || tx.value },
       },
@@ -1525,8 +1591,9 @@ function register(h) {
         .filter(([k]) => !(k.includes("agent") && !tx.agent_id))
         .map(([key, c]) => ({ key, label: c.label })),
       doc_categories: Object.entries(DOC_CATEGORIES)
-        .filter(([, c]) => !(role === "agent" && c.personal))
-        .map(([key, c]) => ({ key, label: c.label })),
+        .filter(([key]) => mayUpload(role, key))
+        .map(([key, c]) => ({ key, label: c.label, personal: !!c.personal, group: c.group, images: !!c.images })),
+      privacy_consent_needed: role === "buyer",
       sub_status: SUB_STATUS,
     };
   }
@@ -2061,10 +2128,8 @@ function register(h) {
     await col("payments").updateOne({ id: pay.id }, { $set: set });
     // The proof file follows the payment decision, so it does not stay "waiting" after the payment is settled.
     if (pay.proof_doc_id && (action === "verify" || action === "reject")) {
-      await col("documents").updateOne({ id: pay.proof_doc_id, transaction_id: tx.id }, { $set: {
-        status: action === "verify" ? "verified" : "rejected", reject_reason: action === "reject" ? reason : "",
-        checked_by: ctx.actor.name, checked_at: nowIso(), updated_at: nowIso(),
-      } });
+      const proof = await col("documents").findOne({ id: pay.proof_doc_id, transaction_id: tx.id }, NO_ID);
+      if (proof) await setDocStatus(ctx, tx, proof, action === "verify" ? "approved" : "rejected", action === "reject" ? reason : `Pembayaran ${pay.reference} diverifikasi`, { quiet: true });
     }
     if (action === "verify") await fin.invoiceEvent(pay.id, "paid", ctx.actor.name, "Transfer manual diverifikasi");
     if (action === "cancel") {
@@ -2124,50 +2189,117 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
   // =========================================================================
   // Documents (private, versioned)
   // =========================================================================
+  // Buyers upload their own papers and what the bank gives them; agents never see or upload personal papers;
+  // developer-side papers (legal checks, AJB, unit photos) come from the developer or admin.
   function mayUpload(role, category) {
     const c = DOC_CATEGORIES[category];
     if (!c) return false;
     if (role === "admin" || role === "developer") return true;
-    if (role === "buyer") return c.personal || ["bukti_bayar", "booking_form", "surat_pemesanan", "lainnya"].includes(category);
+    if (c.staff) return false;
+    if (role === "buyer") return c.personal || ["bukti_bayar", "booking_form", "surat_pemesanan", "sp3k", "bast", "lainnya"].includes(category);
     if (role === "agent") return !c.personal;
     return false;
   }
+  const canSeeDoc = (role, doc) => !(role === "agent" && (DOC_CATEGORIES[doc.category] || {}).personal);
 
-  async function storeDocument(ctx, tx, category, file, note) {
+  // Who opened which file and when (document_access_logs), next to the general audit log.
+  async function logDocAccess(ctx, doc, action, version, extra = {}) {
+    const a = ctx.actor || {};
+    await col("document_access_logs").insertOne({
+      id: uuid(), document_id: doc.id, transaction_id: doc.transaction_id, version: version || doc.current_version || 1, action,
+      actor_id: a.id || "", actor_name: a.name || a.email || "", actor_role: a.role || a.kind || "", ip: ipOf(ctx.req), at: nowIso(), ...extra,
+    });
+  }
+
+  async function storeDocument(ctx, tx, category, file, note, opts = {}) {
+    const cat = DOC_CATEGORIES[category] || {};
+    if (cat.images && !file.contentType.startsWith("image/")) throw new HttpError(400, "Jenis dokumen ini hanya menerima foto (JPG, PNG, WebP)");
     const path = `private/tx/${tx.id}/${hex(12)}`;
-    await col("private_blobs").insertOne({ path, data: file.data, content_type: file.contentType, size: file.data.length, transaction_id: tx.id, created_at: nowIso() });
-    // One document per category (except "lainnya"/"bukti_bayar"); a new upload adds a version.
-    const multi = ["lainnya", "bukti_bayar"].includes(category);
-    let doc = multi ? null : await col("documents").findOne({ transaction_id: tx.id, category, is_deleted: { $ne: true } }, NO_ID);
+    const hash = sha256(file.data);
+    await col("private_blobs").insertOne({ path, ...sealBlob(file.data), content_type: file.contentType, size: file.data.length, sha256: hash, transaction_id: tx.id, created_at: nowIso() });
+    // One document per category (except multi-file ones); a new upload adds a version and goes back to review.
+    let doc = opts.document_id ? await col("documents").findOne({ id: opts.document_id, transaction_id: tx.id, is_deleted: { $ne: true } }, NO_ID)
+      : cat.multi || opts.separate ? null : await col("documents").findOne({ transaction_id: tx.id, category, is_deleted: { $ne: true } }, NO_ID);
     const version = doc ? (doc.current_version || 1) + 1 : 1;
+    const expires = opts.expires_at ? new Date(opts.expires_at) : null;
+    const expires_at = expires && !isNaN(expires) ? expires.toISOString() : "";
+    const title = str(opts.title).trim().slice(0, 150) || cat.label || category;
     if (!doc) {
       doc = {
-        id: "doc_" + hex(6), transaction_id: tx.id, category, title: (DOC_CATEGORIES[category] || {}).label || category,
+        id: "doc_" + hex(6), transaction_id: tx.id, category, group: cat.group || "lain", title,
         current_version: 1, status: "uploaded", reject_reason: "", filename: file.filename, content_type: file.contentType, size: file.data.length,
-        uploaded_by: ctx.actor.name, uploaded_by_id: ctx.actor.id, uploaded_by_role: ctx.actor.role || "admin", note: str(note).slice(0, 500),
-        created_at: nowIso(), updated_at: nowIso(),
+        sha256: hash, expires_at, uploaded_by: ctx.actor.name, uploaded_by_id: ctx.actor.id, uploaded_by_role: ctx.actor.role || "admin",
+        note: str(note).slice(0, 500), created_at: nowIso(), updated_at: nowIso(),
       };
       await col("documents").insertOne({ ...doc });
     } else {
-      await col("documents").updateOne({ id: doc.id }, { $set: {
+      const set = {
         current_version: version, status: "uploaded", reject_reason: "", filename: file.filename, content_type: file.contentType,
-        size: file.data.length, uploaded_by: ctx.actor.name, uploaded_by_id: ctx.actor.id, uploaded_by_role: ctx.actor.role || "admin",
-        note: str(note).slice(0, 500), updated_at: nowIso() } });
+        size: file.data.length, sha256: hash, uploaded_by: ctx.actor.name, uploaded_by_id: ctx.actor.id, uploaded_by_role: ctx.actor.role || "admin",
+        note: str(note).slice(0, 500), updated_at: nowIso(), ...(expires_at ? { expires_at } : {}),
+      };
+      await col("documents").updateOne({ id: doc.id }, { $set: set });
+      doc = { ...doc, ...set };
     }
     await col("document_versions").insertOne({
       id: uuid(), document_id: doc.id, transaction_id: tx.id, version, path, filename: file.filename, content_type: file.contentType,
-      size: file.data.length, uploaded_by: ctx.actor.name, uploaded_by_id: ctx.actor.id, at: nowIso(),
+      size: file.data.length, sha256: hash, encrypted: !!encKey, uploaded_by: ctx.actor.name, uploaded_by_id: ctx.actor.id,
+      uploaded_by_role: ctx.actor.role || "admin", note: str(note).slice(0, 500), at: nowIso(),
     });
-    await audit(ctx, "document.uploaded", "documents", doc.id, null, { category, version, filename: file.filename, size: file.data.length });
+    await logDocAccess(ctx, doc, "upload", version);
+    await audit(ctx, "document.uploaded", "documents", doc.id, null, { category, version, filename: file.filename, size: file.data.length, sha256: hash });
     return { ...doc, current_version: version };
   }
 
+  // Every status change keeps who did it and why (document_approvals).
+  const DOC_NEEDS_REASON = ["rejected", "revision_required", "expired"];
+  async function setDocStatus(ctx, tx, doc, to, reason, { quiet = false } = {}) {
+    // Expiry is computed on read, so compare against the stored status when marking it expired.
+    const from = to === "expired" ? (doc.status === "verified" ? "approved" : doc.status) : docStatus(doc);
+    if (!DOC_STATUS[to] || to === "not_uploaded") throw new HttpError(400, "Status dokumen tidak valid");
+    if (from === to) throw new HttpError(409, `Dokumen sudah berstatus ${DOC_STATUS[to].toLowerCase()}`);
+    if ((DOC_NEEDS_REASON.includes(to) || from === "approved") && !reason) throw new HttpError(400, "Tulis alasannya");
+    const set = {
+      status: to, reject_reason: ["rejected", "revision_required"].includes(to) ? reason : "", checked_by: ctx.actor.name,
+      checked_by_role: ctx.actor.role || ctx.actor.kind || "", checked_at: nowIso(), updated_at: nowIso(),
+    };
+    await col("documents").updateOne({ id: doc.id }, { $set: set });
+    await col("document_approvals").insertOne({
+      id: uuid(), document_id: doc.id, transaction_id: tx.id, version: doc.current_version || 1, from, to, reason: str(reason).slice(0, 500),
+      actor_id: ctx.actor.id || "", actor_name: ctx.actor.name || ctx.actor.email || "", actor_role: ctx.actor.role || ctx.actor.kind || "", at: nowIso(),
+    });
+    await audit(ctx, `document.${to}`, "documents", doc.id, { status: from }, set);
+    if (!quiet) {
+      await addEvent(ctx, tx, { kind: "document", from, to, note: `${doc.title}: ${DOC_STATUS[to].toLowerCase()}${reason ? ` (${reason})` : ""}`, doc_ids: [doc.id] });
+      await notify([doc.uploaded_by_id].filter((x) => x && x !== ctx.actor.id && !x.startsWith("admin:")), {
+        title: `Dokumen ${doc.title}: ${DOC_STATUS[to].toLowerCase()}`, body: reason, tx, kind: to === "approved" ? "success" : ["rejected", "revision_required", "expired"].includes(to) ? "warning" : "info",
+      });
+    }
+    return { ...doc, ...set };
+  }
+
+  // Approved papers whose validity date has passed are marked expired (by the system, with the reason).
+  async function expireDocs(tx) {
+    const now = nowIso();
+    const due = await col("documents").find({ transaction_id: tx.id, status: { $in: ["approved", "verified"] }, expires_at: { $gt: "", $lt: now }, is_deleted: { $ne: true } }, NO_ID).toArray();
+    for (const d of due) await setDocStatus(systemCtx(), tx, d, "expired", "Masa berlaku dokumen habis", { quiet: true });
+  }
+
+  async function hasPrivacyConsent(userId, txId) {
+    return !!(await col("privacy_consents").findOne({ user_id: userId, transaction_id: txId, withdrawn_at: { $in: [null, ""] } }, NO_ID));
+  }
+
   route("POST", "/api/tx/:id/documents", async (ctx) => {
-    const { tx, role } = await loadTx(ctx, ctx.params.id);
+    const { a, tx, role } = await loadTx(ctx, ctx.params.id);
     const category = str(ctx.query.get("category"));
     if (!permissions(role, tx).upload_doc || !mayUpload(role, category)) throw new HttpError(403, "Anda tidak bisa mengunggah dokumen jenis ini");
+    // Buyers agree to the privacy notice before handing over identity and income papers.
+    if (role === "buyer" && (DOC_CATEGORIES[category] || {}).personal && !(await hasPrivacyConsent(a.id, tx.id))) {
+      throw new HttpError(428, "Setujui pemberitahuan privasi dulu sebelum mengunggah dokumen pribadi");
+    }
+    limiter.hit("docup:" + a.id, 120, 3600 * 1000);
     const file = await readPrivateFile(ctx);
-    const doc = await storeDocument(ctx, tx, category, file, ctx.query.get("note"));
+    const doc = await storeDocument(ctx, tx, category, file, ctx.query.get("note"), { expires_at: ctx.query.get("expires_at"), title: ctx.query.get("title") });
     await addEvent(ctx, tx, { kind: "document", to: "uploaded", note: `${doc.title} versi ${doc.current_version} diunggah`, doc_ids: [doc.id] });
     const recips = txParties(tx).filter((x) => x !== ctx.actor.id && !(x === tx.agent_id && (DOC_CATEGORIES[category] || {}).personal));
     await notify(recips, { title: `Dokumen diunggah: ${doc.title}`, body: tx.code, tx });
@@ -2177,49 +2309,78 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
   route("GET", "/api/tx/:id/documents/:did/versions", async (ctx) => {
     const { tx, role } = await loadTx(ctx, ctx.params.id);
     const doc = await col("documents").findOne({ id: ctx.params.did, transaction_id: tx.id }, NO_ID);
-    if (!doc || (role === "agent" && (DOC_CATEGORIES[doc.category] || {}).personal)) throw new HttpError(404, "Dokumen tidak ditemukan");
+    if (!doc || !canSeeDoc(role, doc)) throw new HttpError(404, "Dokumen tidak ditemukan");
     const versions = await col("document_versions").find({ document_id: doc.id }, NO_ID).sort({ version: -1 }).toArray();
-    const access = await col("audit_logs").find({ entity: "documents", entity_id: doc.id }, NO_ID).sort({ at: -1 }).limit(100).toArray();
+    const approvals = await col("document_approvals").find({ document_id: doc.id }, NO_ID).sort({ at: -1 }).limit(100).toArray();
+    const access = role === "agent" ? [] : await col("document_access_logs").find({ document_id: doc.id }, NO_ID).sort({ at: -1 }).limit(100).toArray();
     return {
       versions: versions.map((v) => ({ ...v, path: undefined })),
-      access: role === "agent" ? [] : access.map((l) => ({ at: l.at, action: l.action, by: l.actor_email || l.actor_id, role: l.actor_role })),
+      approvals: approvals.map((x) => ({ ...x, from_label: DOC_STATUS[x.from] || x.from, to_label: DOC_STATUS[x.to] || x.to })),
+      access: access.map((l) => ({ at: l.at, action: l.action, by: l.actor_name, role: l.actor_role, version: l.version })),
     };
   });
 
   route("GET", "/api/tx/:id/documents/:did/download", async (ctx) => {
     const { tx, role } = await loadTx(ctx, ctx.params.id);
     const doc = await col("documents").findOne({ id: ctx.params.did, transaction_id: tx.id }, NO_ID);
-    if (!doc || (role === "agent" && (DOC_CATEGORIES[doc.category] || {}).personal)) throw new HttpError(404, "Dokumen tidak ditemukan");
+    if (!doc || !canSeeDoc(role, doc) || doc.retention_deleted) throw new HttpError(404, "Dokumen tidak ditemukan");
     const v = int(ctx.query.get("v"), doc.current_version);
     const ver = await col("document_versions").findOne({ document_id: doc.id, version: v }, NO_ID);
     if (!ver) throw new HttpError(404, "Versi tidak ditemukan");
+    await logDocAccess(ctx, doc, "download", v);
     await audit(ctx, "document.downloaded", "documents", doc.id, null, { version: v });
     return sendBlob(ver.path, ver.filename);
   });
 
+  // Review: under review, approve, reject, ask for a revision, mark expired, or set how long it stays valid.
   route("PATCH", "/api/tx/:id/documents/:did", async (ctx) => {
     const { tx, role } = await loadTx(ctx, ctx.params.id);
-    if (!permissions(role, tx).verify_doc) throw new HttpError(403, "Hanya developer atau admin yang memverifikasi dokumen");
+    if (!permissions(role, tx).verify_doc) throw new HttpError(403, "Hanya developer atau admin yang memeriksa dokumen");
     const doc = await col("documents").findOne({ id: ctx.params.did, transaction_id: tx.id }, NO_ID);
     if (!doc) throw new HttpError(404, "Dokumen tidak ditemukan");
     const b = await readJson(ctx.req);
     const reason = str(b.reason).trim().slice(0, 500);
-    if (!["verify", "reject"].includes(b.action)) throw new HttpError(400, "Aksi tidak valid");
-    if (b.action === "reject" && !reason) throw new HttpError(400, "Tulis alasan penolakan");
-    const set = { status: b.action === "verify" ? "verified" : "rejected", reject_reason: b.action === "reject" ? reason : "", checked_by: ctx.actor.name, checked_at: nowIso(), updated_at: nowIso() };
-    await col("documents").updateOne({ id: doc.id }, { $set: set });
-    await addEvent(ctx, tx, { kind: "document", to: set.status, note: `${doc.title}: ${set.status === "verified" ? "diverifikasi" : `ditolak (${reason})`}`, doc_ids: [doc.id] });
-    await audit(ctx, `document.${b.action}`, "documents", doc.id, { status: doc.status }, set);
-    await notify([doc.uploaded_by_id].filter((x) => x && !x.startsWith("admin:")), {
-      title: `Dokumen ${doc.title} ${set.status === "verified" ? "diverifikasi" : "ditolak"}`, body: reason, tx, kind: set.status === "verified" ? "success" : "warning",
-    });
-    return { ok: true };
+    const action = { verify: "approve" }[b.action] || str(b.action);
+    if (action === "set_expiry") {
+      const d = b.expires_at ? new Date(str(b.expires_at)) : null;
+      if (d && isNaN(d)) throw new HttpError(400, "Tanggal berlaku tidak valid");
+      const set = { expires_at: d ? d.toISOString() : "", updated_at: nowIso() };
+      await col("documents").updateOne({ id: doc.id }, { $set: set });
+      await audit(ctx, "document.expiry_set", "documents", doc.id, { expires_at: doc.expires_at || "" }, set);
+      return { ok: true, ...set };
+    }
+    const to = { review: "under_review", approve: "approved", reject: "rejected", revision: "revision_required", expire: "expired" }[action];
+    if (!to) throw new HttpError(400, "Aksi tidak valid");
+    const out = await setDocStatus(ctx, tx, doc, to, reason);
+    return { ok: true, status: out.status };
   });
 
   // =========================================================================
   // Appointments (survey, akad, serah terima)
   // =========================================================================
   const APPT_KINDS = { survey: "Survei lokasi", akad: "Akad", handover: "Serah terima", notary: "Pertemuan notaris", other: "Lainnya" };
+  // Akad statuses (Phase 5). Older records used "done" for completed.
+  const APPT_STATUS = { scheduled: "Terjadwal", rescheduled: "Dijadwal ulang", confirmed: "Dikonfirmasi", completed: "Selesai", cancelled: "Dibatalkan" };
+  const apptStatus = (s) => (s === "done" ? "completed" : s);
+  const jkt = (iso) => new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+  const cleanDocList = (list) => strList(list).filter((k) => DOC_CATEGORIES[k]).slice(0, 20);
+  // Everyone in the deal confirms they will attend; bank and notary attendance is recorded by the developer.
+  function attendeesFor(tx) {
+    return [["buyer", tx.buyer_id, tx.buyer_name], ["developer", tx.developer_id, tx.developer_name], ["agent", tx.agent_id, ""]]
+      .filter(([, id]) => id)
+      .map(([role, user_id, name]) => ({ role, user_id, name: name || "", status: "pending", at: "", note: "" }));
+  }
+  const publicAppt = (ap) => ({ ...ap, status: apptStatus(ap.status), status_label: APPT_STATUS[apptStatus(ap.status)] || ap.status,
+    required_docs_labels: (ap.required_docs || []).map((k) => (DOC_CATEGORIES[k] || {}).label || k) });
+  const CONTRACT_ORDER = SUB_STATUS.contract_status;
+  // Sub-statuses only move forward from schedule events, so an akad booking never undoes a signed AJB.
+  async function advanceSub(txId, field, value) {
+    const tx = await col("transactions").findOne({ id: txId }, NO_ID);
+    const order = SUB_STATUS[field];
+    if (!tx || order.indexOf(value) <= order.indexOf(tx[field])) return false;
+    await col("transactions").updateOne({ id: txId }, { $set: { [field]: value, updated_at: nowIso() } });
+    return true;
+  }
 
   route("POST", "/api/tx/:id/appointments", async (ctx) => {
     const { tx, role } = await loadTx(ctx, ctx.params.id);
@@ -2230,16 +2391,24 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     if (isNaN(at)) throw new HttpError(400, "Tanggal dan jam tidak valid");
     const ap = {
       id: "apt_" + hex(6), transaction_id: tx.id, kind: b.kind, kind_label: APPT_KINDS[b.kind], at: at.toISOString(),
-      place: str(b.place).trim().slice(0, 300), notary: str(b.notary).trim().slice(0, 150), note: str(b.note).trim().slice(0, 500),
-      status: "scheduled", created_by: ctx.actor.name, created_at: nowIso(),
+      place: str(b.place).trim().slice(0, 300), notary: str(b.notary).trim().slice(0, 150), bank: str(b.bank).trim().slice(0, 100),
+      note: str(b.note).trim().slice(0, 500), required_docs: cleanDocList(b.required_docs), attendees: attendeesFor(tx),
+      evidence_doc_ids: [], evidence_note: "", status: "scheduled", history: [{ at: nowIso(), by: ctx.actor.name, status: "scheduled", note: jkt(at) }],
+      created_by: ctx.actor.name, created_at: nowIso(), updated_at: nowIso(),
     };
     await col("appointments").insertOne({ ...ap });
-    if (b.kind === "akad") await col("transactions").updateOne({ id: tx.id }, { $set: { akad_at: ap.at, contract_status: "akad_scheduled" } });
-    if (b.kind === "handover") await col("transactions").updateOne({ id: tx.id }, { $set: { handover_at: ap.at, handover_status: "scheduled" } });
-    await addEvent(ctx, tx, { kind: "appointment", to: "scheduled", note: `${ap.kind_label}: ${at.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} ${ap.place}` });
+    if (b.kind === "akad") {
+      await col("transactions").updateOne({ id: tx.id }, { $set: { akad_at: ap.at } });
+      await advanceSub(tx.id, "contract_status", "akad_scheduled");
+    }
+    if (b.kind === "handover") {
+      await col("transactions").updateOne({ id: tx.id }, { $set: { handover_at: ap.at } });
+      await advanceSub(tx.id, "handover_status", "scheduled");
+    }
+    await addEvent(ctx, tx, { kind: "appointment", to: "scheduled", note: `${ap.kind_label}: ${jkt(ap.at)} ${ap.place}` });
     await audit(ctx, "appointment.created", "appointments", ap.id, null, ap);
-    await notify(txParties(tx).filter((x) => x !== ctx.actor.id), { title: `Jadwal ${ap.kind_label.toLowerCase()} ditentukan`, body: `${at.toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}, ${ap.place}`, tx, kind: "action" });
-    return ap;
+    await notify(txParties(tx).filter((x) => x !== ctx.actor.id), { title: `Jadwal ${ap.kind_label.toLowerCase()} ditentukan`, body: `${jkt(ap.at)}, ${ap.place}. Mohon konfirmasi kehadiran.`, tx, kind: "action" });
+    return publicAppt(ap);
   });
 
   route("PATCH", "/api/tx/:id/appointments/:aid", async (ctx) => {
@@ -2247,24 +2416,93 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     if (!permissions(role, tx).schedule) throw new HttpError(403, "Hanya developer atau admin yang mengubah jadwal");
     const ap = await col("appointments").findOne({ id: ctx.params.aid, transaction_id: tx.id }, NO_ID);
     if (!ap) throw new HttpError(404, "Jadwal tidak ditemukan");
+    const cur = apptStatus(ap.status);
+    if (["completed", "cancelled"].includes(cur)) throw new HttpError(409, "Jadwal ini sudah selesai atau dibatalkan");
     const b = await readJson(ctx.req);
+    const reason = str(b.reason || b.note).trim().slice(0, 500);
     const set = { updated_at: nowIso() };
-    if (b.status !== undefined) {
-      if (!["scheduled", "done", "cancelled"].includes(b.status)) throw new HttpError(400, "Status jadwal tidak valid");
-      set.status = b.status;
+    let to = b.status !== undefined ? apptStatus(str(b.status)) : "";
+    if (to && !APPT_STATUS[to]) throw new HttpError(400, "Status jadwal tidak valid");
+    const newAt = b.at !== undefined && b.at !== "" ? new Date(str(b.at)) : null;
+    if (newAt && isNaN(newAt)) throw new HttpError(400, "Tanggal tidak valid");
+    if (newAt && newAt.toISOString() !== ap.at) {
+      set.at = newAt.toISOString();
+      if (!to || to === "scheduled") to = "rescheduled";
+      // A new time needs everyone to confirm again.
+      set.attendees = (ap.attendees || []).map((x) => ({ ...x, status: "pending", at: "", note: "" }));
     }
-    if (b.at !== undefined) {
-      const at = new Date(str(b.at));
-      if (isNaN(at)) throw new HttpError(400, "Tanggal tidak valid");
-      set.at = at.toISOString();
+    if (to === "rescheduled" && !set.at) throw new HttpError(400, "Pilih tanggal dan jam baru");
+    if (to === "cancelled" && !reason) throw new HttpError(400, "Tulis alasan pembatalan");
+    if (to === "completed") {
+      const evidence = await txDocIds(tx, b.evidence_doc_ids);
+      if (ap.kind === "akad" && !evidence.length && !reason) throw new HttpError(400, "Lampirkan bukti akad (dokumen) atau tulis catatan pelaksanaannya");
+      set.evidence_doc_ids = [...(ap.evidence_doc_ids || []), ...evidence];
+      set.evidence_note = reason || ap.evidence_note || "";
+      set.completed_at = nowIso();
     }
-    if (b.place !== undefined) set.place = str(b.place).slice(0, 300);
+    if (b.place !== undefined) set.place = str(b.place).trim().slice(0, 300);
+    if (b.notary !== undefined) set.notary = str(b.notary).trim().slice(0, 150);
+    if (b.bank !== undefined) set.bank = str(b.bank).trim().slice(0, 100);
+    if (b.required_docs !== undefined) set.required_docs = cleanDocList(b.required_docs);
+    if (b.note !== undefined && !to) set.note = str(b.note).trim().slice(0, 500);
+    if (to) set.status = to;
+    set.history = [...(ap.history || []), { at: nowIso(), by: ctx.actor.name, status: to || cur, note: reason || (set.at ? jkt(set.at) : "diubah") }];
     await col("appointments").updateOne({ id: ap.id }, { $set: set });
-    await addEvent(ctx, tx, { kind: "appointment", to: set.status || "rescheduled", note: `${ap.kind_label} ${set.status === "done" ? "selesai" : set.status === "cancelled" ? "dibatalkan" : "diubah"}` });
+    if (ap.kind === "akad" && to === "completed") await advanceSub(tx.id, "contract_status", "akad_done");
+    if (ap.kind === "akad" && set.at) await col("transactions").updateOne({ id: tx.id }, { $set: { akad_at: set.at } });
+    if (ap.kind === "handover" && set.at) await col("transactions").updateOne({ id: tx.id }, { $set: { handover_at: set.at } });
+    const word = { rescheduled: `dijadwal ulang ke ${set.at ? jkt(set.at) : ""}`, confirmed: "dikonfirmasi", completed: "selesai", cancelled: `dibatalkan (${reason})`, scheduled: "dijadwalkan" }[to] || "diubah";
+    await addEvent(ctx, tx, { kind: "appointment", from: cur, to: to || cur, note: `${ap.kind_label} ${word}`, doc_ids: set.evidence_doc_ids || [] });
     await audit(ctx, "appointment.updated", "appointments", ap.id, ap, set);
-    await notify(txParties(tx).filter((x) => x !== ctx.actor.id), { title: `Jadwal ${ap.kind_label.toLowerCase()} diperbarui`, tx });
-    return { ok: true };
+    await notify(txParties(tx).filter((x) => x !== ctx.actor.id), { title: `Jadwal ${ap.kind_label.toLowerCase()} ${word}`, tx, kind: set.at ? "action" : "info" });
+    return publicAppt({ ...ap, ...set });
   });
+
+  // Each party confirms (or declines) their own attendance; staff also record the bank and notary.
+  route("POST", "/api/tx/:id/appointments/:aid/attendance", async (ctx) => {
+    const { a, tx, role } = await loadTx(ctx, ctx.params.id);
+    const ap = await col("appointments").findOne({ id: ctx.params.aid, transaction_id: tx.id }, NO_ID);
+    if (!ap) throw new HttpError(404, "Jadwal tidak ditemukan");
+    if (["completed", "cancelled"].includes(apptStatus(ap.status))) throw new HttpError(409, "Jadwal ini sudah selesai atau dibatalkan");
+    const b = await readJson(ctx.req);
+    if (!["confirmed", "declined"].includes(b.status)) throw new HttpError(400, "Pilih hadir atau tidak bisa hadir");
+    const note = str(b.note).trim().slice(0, 300);
+    if (b.status === "declined" && !note) throw new HttpError(400, "Tulis alasannya, misalnya usul jadwal lain");
+    let attendees = [...(ap.attendees || [])];
+    const extra = ["bank", "notary"].includes(b.party) ? b.party : "";
+    if (extra) {
+      if (!(role === "admin" || role === "developer")) throw new HttpError(403, "Kehadiran bank/notaris dicatat developer atau admin");
+      const name = extra === "bank" ? ap.bank || "Bank" : ap.notary || "Notaris/PPAT";
+      attendees = attendees.filter((x) => x.role !== extra);
+      attendees.push({ role: extra, user_id: "", name, status: b.status, at: nowIso(), note, recorded_by: ctx.actor.name });
+    } else {
+      const i = attendees.findIndex((x) => x.user_id === a.id);
+      if (i < 0) throw new HttpError(403, "Anda tidak terdaftar sebagai peserta jadwal ini");
+      attendees[i] = { ...attendees[i], status: b.status, at: nowIso(), note };
+    }
+    const set = { attendees, updated_at: nowIso() };
+    const cur = apptStatus(ap.status);
+    // Everyone confirmed: the appointment itself is confirmed.
+    const parties = attendees.filter((x) => x.user_id);
+    if (["scheduled", "rescheduled"].includes(cur) && parties.length && parties.every((x) => x.status === "confirmed")) {
+      set.status = "confirmed";
+      set.history = [...(ap.history || []), { at: nowIso(), by: "Sistem Huniaja", status: "confirmed", note: "Semua pihak mengonfirmasi hadir" }];
+    }
+    await col("appointments").updateOne({ id: ap.id }, { $set: set });
+    const who = extra ? attendees[attendees.length - 1].name : ROLE_NAME[role] || role;
+    await addEvent(ctx, tx, { kind: "appointment", to: set.status || cur, note: `${ap.kind_label}: ${who} ${b.status === "confirmed" ? "mengonfirmasi hadir" : `tidak bisa hadir (${note})`}` });
+    await audit(ctx, "appointment.attendance", "appointments", ap.id, null, { party: extra || role, status: b.status });
+    await notify(txParties(tx).filter((x) => x !== ctx.actor.id), { title: `${ap.kind_label}: ${who} ${b.status === "confirmed" ? "akan hadir" : "tidak bisa hadir"}`, body: note, tx, kind: b.status === "confirmed" ? "info" : "warning" });
+    return publicAppt({ ...ap, ...set });
+  });
+  // Evidence must be documents of this same transaction.
+  async function txDocIds(tx, list) {
+    const ids = strList(list).filter((x) => /^doc_[0-9a-f]+$/.test(x)).slice(0, 10);
+    if (!ids.length) return [];
+    const found = await col("documents").find({ id: { $in: ids }, transaction_id: tx.id, is_deleted: { $ne: true } }, { projection: { _id: 0, id: 1 } }).toArray();
+    if (found.length !== ids.length) throw new HttpError(400, "Ada lampiran yang bukan dokumen transaksi ini");
+    return ids;
+  }
 
   // =========================================================================
   // Commissions
@@ -3038,7 +3276,9 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     if (docIds.length) await col("document_versions").deleteMany({ document_id: { $in: docIds } });
     for (const c of ["documents", "payments", "invoices", "commissions", "transaction_events", "appointments", "messages", "notifications",
       "transaction_participants", "transaction_tasks", "transaction_notes", "transaction_disputes",
-      "payment_orders", "payment_transactions", "payment_webhook_events", "payment_allocations", "payment_refunds", "commission_payouts"]) {
+      "payment_orders", "payment_transactions", "payment_webhook_events", "payment_allocations", "payment_refunds", "commission_payouts",
+      "document_access_logs", "document_approvals", "document_links", "financing_applications", "financing_status_events", "contracts",
+      "contract_signatures", "legal_processes", "handover_records", "privacy_consents"]) {
       await col(c).deleteMany({ transaction_id: tx.id });
     }
     const bks = await col("bookings").find({ transaction_id: tx.id }, NO_ID).toArray();
@@ -3117,10 +3357,12 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       removed.leads++;
     }
     await col("file_blobs").deleteMany({ owner: { $in: ids } });
+    await col("contract_templates").deleteMany({ owner: { $in: ids } });
+    await col("privacy_consents").deleteMany({ user_id: { $in: ids } });
     return removed;
   };
   hooks.afterUserDelete = async (userId) => {
-    for (const c of ["developers", "agents", "user_favorites", "notifications", "complaints"]) await col(c).deleteMany({ user_id: userId });
+    for (const c of ["developers", "agents", "user_favorites", "notifications", "complaints", "privacy_consents"]) await col(c).deleteMany({ user_id: userId });
     for (const c of ["agent_developer_partnerships", "agent_referrals"]) await col(c).deleteMany({ agent_id: userId });
     await col("private_blobs").deleteMany({ owner: userId });
   };
@@ -3145,7 +3387,8 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     tx_status: TX_STATUS, booking_status: BOOKING_STATUS, dispute_kinds: DISPUTE_KINDS, dispute_status: DISPUTE_STATUS, task_status: TASK_STATUS,
     attribution_sources: ATTRIBUTION_SOURCES, lead_sources: LEAD_SOURCES.map(([key, label]) => ({ key, label })),
     payment_kinds: Object.entries(PAYMENT_KINDS).map(([key, label]) => ({ key, label })),
-    doc_categories: Object.entries(DOC_CATEGORIES).map(([key, c]) => ({ key, label: c.label, personal: !!c.personal })),
+    doc_categories: Object.entries(DOC_CATEGORIES).map(([key, c]) => ({ key, label: c.label, personal: !!c.personal, group: c.group })),
+    doc_status: DOC_STATUS, doc_groups: DOC_GROUPS, appointment_status: APPT_STATUS,
     unit_status: UNIT_STATUS, lead_status: LEAD_STATUS, sub_status: SUB_STATUS, sub_labels: SUB_LABEL, appointment_kinds: APPT_KINDS,
     commission_triggers: Object.entries(COMMISSION_TRIGGERS).map(([key, label]) => ({ key, label })),
     commission_status: fin.COMMISSION_STATUS, payment_order_status: fin.ORDER_STATUS, refund_status: fin.REFUND_STATUS,
@@ -3155,6 +3398,13 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
   fin = require("./finance").register({
     ...h, actor, isAdmin, loadTx, addEvent, notify, txParties, recalcPayments, systemCtx, runAtomic, S, isDupKey,
     readPrivateFile, sendBlob, userNames, flowIndex: (tx, k) => (tx.flow || []).indexOf(k),
+  });
+
+  // Phase 5: document center, KPR, legal process, contracts, signatures, handover.
+  require("./legal").register({
+    ...h, actor, isAdmin, loadTx, addEvent, notify, txParties, readPrivateFile, sendBlob, readBlob, storeDocument, setDocStatus, logDocAccess,
+    sha256, canSeeDoc, docStatus, expireDocs, DOC_CATEGORIES, DOC_STATUS, DOC_GROUPS, advanceSub, txDocIds, publicAppt, hasPrivacyConsent,
+    esc, systemCtx, TX_TYPES, ROLE_NAME,
   });
 
   return hooks;

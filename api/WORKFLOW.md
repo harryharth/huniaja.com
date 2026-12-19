@@ -117,3 +117,17 @@ Tidak ada rute untuk mengubah atribusi sepihak.
 ## 10. Komisi (Phase 4)
 
 `potential` (dicatat saat booking dikonfirmasi, memakai perjanjian yang dikunci saat booking) → `eligible` (syarat terjadi: booking dikonfirmasi / pembayaran pertama / DP lunas / akad / transaksi selesai) → `approved` (developer/admin) → `partially_paid` → `paid` (developer mencatat transfer, bisa bertahap) → agen mengonfirmasi atau melaporkan masalah. `cancelled` hanya sebelum ada pembayaran.
+
+## Phase 5: alur dokumen, KPR, legal, akad, serah terima
+
+**Dokumen:** Belum diunggah → Diunggah → Sedang diperiksa → Disetujui / Perlu revisi / Ditolak. Disetujui bisa menjadi Kedaluwarsa (otomatis saat tanggal berlaku lewat, atau manual dengan alasan). Unggah ulang = versi baru, kembali Diunggah.
+
+**KPR:** Draf → Diajukan → Diperiksa bank ⇄ Survei → Disetujui (wajib SP3K) / Ditolak (wajib alasan). Dibatalkan bisa dari mana saja sebelum selesai. Status KPR transaksi mengikuti: ada yang disetujui = disetujui; ada yang berjalan = diproses; semua ditolak = ditolak.
+
+**Legal:** 8 tahap berurutan (dokumen properti, identitas, sertifikat, persiapan PPJB, PPJB, persiapan AJB, AJB, selesai). Properti sekunder: tahap PPJB otomatis "tidak berlaku". Tiga tahap pemeriksaan menentukan status legalitas; tahap PPJB/AJB menggerakkan status kontrak (hanya maju).
+
+**Kontrak:** Draf → Ditinjau → (Perlu revisi → Draf) → Disetujui → Proses tanda tangan → Ditandatangani. PPJB/AJB/addendum hanya bisa Disetujui setelah berkas final diunggah dan pengesahan notaris/PPAT dicatat. Draf dari template tidak bisa disahkan.
+
+**Akad:** Terjadwal → (Dijadwal ulang) → Dikonfirmasi (semua pihak hadir) → Selesai (wajib bukti) / Dibatalkan (wajib alasan).
+
+**Serah terima:** Persiapan → Dijadwalkan → Siap (pelunasan dikonfirmasi + kunci + semua poin beres) → Diterima pembeli. Pembeli bisa memberi catatan kekurangan; developer memperbaiki lalu pembeli konfirmasi lagi.
