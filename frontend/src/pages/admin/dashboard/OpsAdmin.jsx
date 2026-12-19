@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { RefreshCw, Play, ShieldCheck } from "lucide-react";
+import { RefreshCw, Play, ShieldCheck, Send } from "lucide-react";
 import { adminApi } from "../adminApi";
-import { Badge, Button, Empty, Loading, PageHeader, Panel, Select, Toggle, useNotify } from "./ui";
+import { Badge, Button, Empty, Loading, PageHeader, Panel, Select, TextInput, Toggle, useNotify } from "./ui";
 import { useFetch, Stat } from "../../../components/market/Sections";
 import { fmtDateTime, errText, ROLE_LABEL } from "../../../lib/market";
 
@@ -146,6 +146,20 @@ export function SystemHealthSection() {
   const notify = useNotify();
   const { data, error, reload } = useFetch(adminApi, "/admin/system-health");
   const [checking, setChecking] = useState(false);
+  const [testTo, setTestTo] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendTest = async () => {
+    setSending(true);
+    try {
+      const r = (await adminApi.post("/admin/notification-test", { to: testTo })).data;
+      notify(r.ok ? `Email tes terkirim ke ${testTo}. Cek kotak masuk (dan folder spam).` : `Gagal: ${r.error}`, r.ok ? undefined : "error");
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setSending(false);
+    }
+  };
   const verify = async () => {
     setChecking(true);
     try {
@@ -182,6 +196,15 @@ export function SystemHealthSection() {
                   </li>
                 ))}
               </ul>
+              {data.integrations.some((i) => i.key === "email" && i.configured) && (
+                <div className="mt-4 pt-4 border-t border-slate-100">
+                  <p className="text-sm font-semibold text-[#101828]">Kirim email tes</p>
+                  <div className="mt-2 flex flex-col sm:flex-row gap-2">
+                    <TextInput type="email" value={testTo} onChange={setTestTo} placeholder="alamat@email.com" className="flex-1" aria-label="Alamat email tujuan tes" />
+                    <Button variant="outline" icon={Send} onClick={sendTest} disabled={sending || !testTo}>{sending ? "Mengirim..." : "Kirim email tes"}</Button>
+                  </div>
+                </div>
+              )}
             </Panel>
             <Panel title="Jumlah data">
               <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5">
