@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, FileText, Trash2, Download } from "lucide-react";
+import { Search, FileText, Trash2, Download, ShieldCheck } from "lucide-react";
 import { adminApi } from "../adminApi";
 import { Badge, Button, Empty, Field, IconButton, Loading, PageHeader, Panel, Select, TextInput, useNotify } from "./ui";
 import { useFetch, Stat } from "../../../components/market/Sections";
@@ -195,6 +195,48 @@ export function AnalyticsSection() {
             <Stat label="Pembeli" value={s.users.buyers} note={`${s.users.pending_verification} akun menunggu verifikasi`} />
             <Stat label="Unit tersedia" value={`${s.units_available}/${s.units_total}`} note={`${s.projects} proyek`} />
           </div>
+          {s.pending && (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <Stat label="Menunggu konfirmasi booking" value={s.pending.waiting_confirmation} />
+              <Stat label="Menunggu verifikasi bayar" value={s.pending.payment_verification} />
+              <Stat label="Ditahan / sengketa" value={`${s.pending.on_hold} / ${s.problems.disputed}`} />
+              <Stat label="Risiko tinggi" value={s.problems.health_high} note="lihat menu Kesehatan transaksi" onClick={() => { window.location.href = "/admin/dashboard?menu=health"; }} />
+            </div>
+          )}
+          {s.funnel && (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              <Panel title="Corong penjualan" desc="Berapa yang sampai ke tiap tahap, dari transaksi yang tercatat.">
+                <ul className="space-y-2.5">
+                  {s.funnel.map((f) => (
+                    <li key={f.key}>
+                      <div className="flex justify-between text-sm"><span>{f.label}</span><span className="font-bold tabular-nums">{f.count}</span></div>
+                      <div className="mt-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-full bg-[#001DF3] rounded-full" style={{ width: `${s.funnel[0].count || s.funnel[1].count ? Math.max(f.count ? 2 : 0, (f.count / Math.max(s.funnel[0].count, s.funnel[1].count)) * 100) : 0}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+              <Panel title="12 bulan terakhir" desc="Booking baru (biru) dan transaksi selesai (hijau) per bulan.">
+                {(() => {
+                  const max = Math.max(1, ...s.trend.map((m) => Math.max(m.bookings, m.completed)));
+                  return (
+                    <div className="flex items-end gap-1.5 h-40" role="img" aria-label="Grafik booking dan transaksi selesai per bulan">
+                      {s.trend.map((m) => (
+                        <div key={m.key} className="flex-1 flex flex-col items-center gap-1 min-w-0" title={`${m.key}: ${m.bookings} booking, ${m.completed} selesai`}>
+                          <div className="w-full flex items-end gap-0.5 h-32">
+                            <div className="flex-1 bg-[#001DF3] rounded-t" style={{ height: `${(m.bookings / max) * 100}%` }} />
+                            <div className="flex-1 bg-[#00B512] rounded-t" style={{ height: `${(m.completed / max) * 100}%` }} />
+                          </div>
+                          <span className="text-[10px] text-slate-500 tabular-nums">{m.key.slice(5)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </Panel>
+            </div>
+          )}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <Breakdown title="Per developer" rows={s.by_developer} total={s.total_value} />
             <Breakdown title="Per agen" rows={s.by_agent} total={s.total_value} />
@@ -233,10 +275,30 @@ export function AuditLogSection() {
   const [applied, setApplied] = useState("");
   const { data, error } = useFetch(adminApi, `/admin/audit-logs?limit=300${applied}`);
   const [open, setOpen] = useState("");
-  const apply = () => setApplied(`${q ? `&q=${encodeURIComponent(q)}` : ""}${entity ? `&entity=${entity}` : ""}`);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [chain, setChain] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const apply = () => setApplied(`${q ? `&q=${encodeURIComponent(q)}` : ""}${entity ? `&entity=${entity}` : ""}${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}`);
+  const verify = async () => {
+    setChecking(true);
+    try {
+      setChain((await adminApi.get("/admin/audit-logs/verify")).data);
+    } catch (e) {
+      setChain({ ok: false, problem: { detail: errText(e) } });
+    } finally {
+      setChecking(false);
+    }
+  };
   return (
     <div>
-      <PageHeader title="Log aktivitas" desc="Catatan permanen setiap perubahan penting. Tidak bisa diubah atau dihapus, termasuk oleh super admin." />
+      <PageHeader title="Log aktivitas" desc="Catatan permanen setiap perubahan penting. Tidak bisa diubah atau dihapus, termasuk oleh super admin. Setiap catatan dikunci ke catatan sebelumnya, jadi perubahan diam-diam langsung ketahuan."
+        actions={<Button variant="outline" icon={ShieldCheck} onClick={verify} disabled={checking}>{checking ? "Memeriksa..." : "Cek keutuhan"}</Button>} />
+      {chain && (
+        <div className={`mb-4 rounded-2xl px-4 py-3 text-sm ${chain.ok ? "bg-[#00B512]/10 text-[#007A0C]" : "bg-red-100 text-red-700"}`}>
+          {chain.ok ? `Utuh. ${chain.checked} catatan diperiksa, tidak ada yang diubah, dihapus, atau disisipkan.${chain.legacy ? ` ${chain.legacy} catatan lama (sebelum fitur ini) tidak bisa diperiksa.` : ""}` : `Bermasalah: ${chain.problem && chain.problem.detail}`}
+        </div>
+      )}
       <div className="flex flex-col md:flex-row gap-2 mb-4">
         <TextInput value={q} onChange={setQ} placeholder="Cari email, aksi, atau ID" className="flex-1" onKeyDown={(e) => e.key === "Enter" && apply()} />
         <Select value={entity} onChange={setEntity} className="md:w-52" options={[
@@ -244,6 +306,8 @@ export function AuditLogSection() {
           { value: "documents", label: "Dokumen" }, { value: "commissions", label: "Komisi" }, { value: "projects", label: "Proyek" },
           { value: "property_units", label: "Unit" }, { value: "users", label: "Pengguna" }, { value: "admin_user", label: "Admin" },
         ]} />
+        <TextInput type="date" value={from} onChange={setFrom} className="md:w-40" aria-label="Dari tanggal" />
+        <TextInput type="date" value={to} onChange={setTo} className="md:w-40" aria-label="Sampai tanggal" />
         <Button onClick={apply}>Terapkan</Button>
       </div>
       {error && <Panel><Empty title="Log belum bisa dibuka" desc={error} /></Panel>}
