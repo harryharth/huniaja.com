@@ -335,6 +335,7 @@ Variabel lingkungan baru (opsional): `DOC_ENCRYPTION_KEY` (32 byte base64/hex, e
 | GET | `/api/admin/audit-logs/verify` | super admin | Periksa rantai hash log: `{ok, checked, chained, legacy, last_seq, problem:{seq, kind: missing/broken_link/modified, detail}}`. Pemeriksaan ikut dicatat |
 | GET/PUT | `/api/notification-preferences` | pengguna (bukan admin) | Kategori `transaction, payment, document, schedule, message, commission, account`. `email.<kategori>` boolean; WhatsApp disimpan tapi belum dikirim. Lonceng selalu aktif |
 | GET | `/api/admin/notification-deliveries` | admin | Log email: `sent/failed/skipped/queued` + jumlah |
+| POST | `/api/admin/notification-test` | super admin | `{to}`: kirim satu email tes lewat Resend, menunggu hasil: `{ok, status, error, provider_id}`. Dicatat di log pengiriman dan log aktivitas |
 | GET | `/api/admin/transaction-health` | admin | Transaksi berjalan dengan tanda bahaya. Filter `level` (high/medium/low), `developer`, `agent`. Hanya membaca |
 | GET | `/api/tx/:id/health` | pihak transaksi | Tanda bahaya satu transaksi. Agen tidak melihat peringatan dokumen pribadi pembeli |
 | GET | `/api/admin/automation` | admin | Aturan, status aktif, jalan terakhir, riwayat 50 jalan |

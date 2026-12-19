@@ -1388,6 +1388,14 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
     await call("POST", `/api/complaints/${cmp.id}/replies`, { body: "Balasan ketiga" }, SA);
     await waitDeliveries();
     ok(mail.sent.length === before6, "switched off: no email");
+    ok((await call("POST", "/api/admin/notification-test", { to: "a@b.co" }, ST)).status === 403, "only super admin sends a test email");
+    ok((await call("POST", "/api/admin/notification-test", { to: "bukan-email" }, SA)).status === 400, "test email needs a valid address");
+    r = await call("POST", "/api/admin/notification-test", { to: "Uji@Contoh.com" }, SA);
+    ok(r.body.ok && r.body.status === "sent" && mail.sent.some((m) => m.to[0] === "uji@contoh.com" && /Tes email/.test(m.subject)), "test email sent through provider");
+    mail.down = true;
+    r = await call("POST", "/api/admin/notification-test", { to: "uji@contoh.com" }, SA);
+    ok(!r.body.ok && r.body.status === "failed" && /provider down/.test(r.body.error), "test email failure reported");
+    mail.down = false;
     r = await call("GET", "/api/admin/notification-deliveries", null, ST);
     ok(r.body.email_ready && r.body.counts.sent >= 1 && r.body.counts.failed >= 1 && r.body.counts.skipped >= 1, "admin sees delivery log");
 

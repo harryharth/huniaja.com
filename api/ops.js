@@ -125,6 +125,24 @@ ${n.body ? `<p style="font-size:14px;line-height:1.5">${escHtml(n.body)}</p>` : 
   }
   const flushDeliveries = () => Promise.all([...pending]);
 
+  // Super admin: send one test email to prove the provider works. Waits for the result.
+  route("POST", "/api/admin/notification-test", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    if (!emailReady()) throw new HttpError(409, "Email belum diaktifkan: EMAIL_API_KEY dan EMAIL_FROM belum diisi di server");
+    const b = await readJson(ctx.req);
+    const to = str(b.to).trim().toLowerCase();
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(to) || to.length > 200) throw new HttpError(400, "Alamat email tidak valid");
+    if (/@huniaja\.test$/i.test(to)) throw new HttpError(400, "Alamat akun tes tidak bisa menerima email");
+    const n = { id: uuid(), title: "Tes email notifikasi Huniaja", body: "Jika email ini masuk, pengiriman notifikasi email Huniaja sudah berjalan. Tidak perlu dibalas.", link: "/dashboard?menu=notifikasi" };
+    const d = { id: uuid(), notification_id: n.id, user_id: "", channel: "email", category: "test", to, subject: n.title,
+      status: "queued", attempts: 0, error: "", created_at: nowIso(), sent_at: "", test: true };
+    await col("notification_deliveries").insertOne({ ...d });
+    await sendEmail(d, n, { email: to });
+    const out = await col("notification_deliveries").findOne({ id: d.id }, NO_ID);
+    await audit(ctx, "notification.test_sent", "notification_deliveries", d.id, null, { to, status: out.status, error: out.error || "" });
+    return { ok: out.status === "sent", status: out.status, error: out.error || "", provider_id: out.provider_id || "" };
+  });
+
   route("GET", "/api/notification-preferences", async (ctx) => {
     const a = await requireUser(ctx);
     const prefs = await prefsOf(a.id);
