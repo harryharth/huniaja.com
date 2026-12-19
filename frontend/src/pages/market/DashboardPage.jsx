@@ -12,6 +12,7 @@ import {
 } from "../../components/market/Sections";
 import ProjectManager from "../../components/market/ProjectManager";
 import { FinanceSection } from "../../components/market/Finance";
+import { ContractTemplates } from "../../components/market/LegalCenter";
 import { FavoritTab, RiwayatTab } from "../AkunPage";
 import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
@@ -48,6 +49,7 @@ const ROLE_NAV = {
     { id: "agen", label: "Agen mitra", Icon: Users },
     { id: "pembeli", label: "Pembeli", Icon: UserRound },
     { id: "komisi", label: "Komisi agen", Icon: Wallet },
+    { id: "kontrak", label: "Template kontrak", Icon: FileText },
     { id: "laporan", label: "Laporan", Icon: BarChart3 },
   ],
 };
@@ -604,6 +606,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "pembeli") body = <Buyers go={go} />;
   else if (menu === "komisi") body = <CommissionsSection api={userApi} role={user.role} />;
   else if (menu === "agen") body = <Agents />;
+  else if (menu === "kontrak" && user.role === "developer") body = <ContractTemplates api={userApi} />;
   else if (menu === "laporan") body = <Report />;
   else if (menu === "proyek")
     body = <ProjectManager api={userApi} canCreate={user.status === "active"} pendingNote={<PendingBanner user={user} go={go} />} />;
