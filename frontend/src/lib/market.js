@@ -67,10 +67,30 @@ export const PAY_STATUS = {
 };
 
 export const DOC_STATUS = {
-  uploaded: { label: "Menunggu diperiksa", tone: "amber" },
+  not_uploaded: { label: "Belum diunggah", tone: "slate" },
+  uploaded: { label: "Diunggah", tone: "amber" },
+  under_review: { label: "Sedang diperiksa", tone: "blue" },
+  approved: { label: "Disetujui", tone: "green" },
   verified: { label: "Terverifikasi", tone: "green" },
   rejected: { label: "Ditolak", tone: "red" },
+  expired: { label: "Kedaluwarsa", tone: "red" },
+  revision_required: { label: "Perlu revisi", tone: "amber" },
+  pending: { label: "Menunggu diperiksa", tone: "amber" },
 };
+
+// Opens a private transaction document through a short-lived signed link (no token in the URL bar for long).
+export async function openDocLink(api, txId, docId, v) {
+  const w = window.open("", "_blank");
+  try {
+    const { data } = await api.post(`/tx/${txId}/documents/${docId}/link`, v ? { v } : {});
+    const url = `${BACKEND}${data.url}`;
+    if (w) w.location.href = url;
+    else window.location.href = url;
+  } catch (e) {
+    if (w) w.close();
+    throw new Error(errText(e, "Dokumen gagal dibuka."));
+  }
+}
 
 export const LEAD_STATUS = {
   new: { label: "Baru", tone: "blue" },
