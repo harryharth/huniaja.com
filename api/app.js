@@ -42,6 +42,62 @@ class HttpError extends Error {
 
 const nowIso = () => new Date().toISOString();
 const uuid = () => crypto.randomUUID();
+const sha256hex = (s) => crypto.createHash("sha256").update(s).digest("hex");
+
+// JSON with sorted keys, so a stored document hashes the same after a database round trip.
+function stableJson(v) {
+  if (v instanceof Date) return JSON.stringify(v.toISOString());
+  if (Array.isArray(v)) return "[" + v.map(stableJson).join(",") + "]";
+  if (v && typeof v === "object") {
+    return "{" + Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ":" + stableJson(v[k])).join(",") + "}";
+  }
+  return JSON.stringify(v === undefined ? null : v);
+}
+const AUDIT_GENESIS = "huniaja-audit-genesis";
+// Sent with every API response. The API serves JSON and private files only, never pages to frame.
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Cross-Origin-Resource-Policy": "cross-origin",
+};
+function auditHash(entry) {
+  const { _id, hash, ...rest } = entry;
+  return sha256hex(stableJson(rest));
+}
+
+// Rolling request statistics per route and the last server errors, for the system health page.
+function makeMetrics() {
+  const started = Date.now();
+  const routes = new Map();
+  const errors = [];
+  let total = 0;
+  return {
+    record(key, ms, status) {
+      total++;
+      const r = routes.get(key) || { key, count: 0, total_ms: 0, max_ms: 0, errors: 0, recent: [] };
+      r.count++;
+      r.total_ms += ms;
+      r.max_ms = Math.max(r.max_ms, ms);
+      if (status >= 500) r.errors++;
+      r.recent.push(ms);
+      if (r.recent.length > 200) r.recent.shift();
+      routes.set(key, r);
+    },
+    error(key, message) {
+      errors.unshift({ at: new Date().toISOString(), route: key, message: String(message || "").slice(0, 200) });
+      if (errors.length > 50) errors.pop();
+    },
+    snapshot() {
+      const list = [...routes.values()].map((r) => {
+        const s = r.recent.slice().sort((a, b) => a - b);
+        return { route: r.key, count: r.count, avg_ms: Math.round(r.total_ms / r.count), p95_ms: s.length ? s[Math.min(s.length - 1, Math.floor(s.length * 0.95))] : 0, max_ms: r.max_ms, errors: r.errors };
+      });
+      return { since: new Date(started).toISOString(), uptime_s: Math.round((Date.now() - started) / 1000), requests: total, routes: list.sort((a, b) => b.p95_ms - a.p95_ms), errors: errors.slice() };
+    },
+  };
+}
 const hex = (n) => crypto.randomBytes(n).toString("hex");
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const iregex = (q) => ({ $regex: escapeRegex(q), $options: "i" });
@@ -331,7 +387,7 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
         }) +
         "/?$"
     );
-    routes.push({ method, re, keys, handler });
+    routes.push({ method, path: pattern, re, keys, handler });
   };
 
   // --- auth helpers ---------------------------------------------------------
@@ -367,31 +423,82 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
 
   const limiter = cfg.limiter || makeLimiter();
 
-  // Permanent activity log. There is no API to edit or delete it.
-  async function audit(ctx, action, entity, entityId, before, after, extra) {
-    const a = ctx.actor || {};
+  // Permanent activity log. There is no API to edit or delete it, and every entry is
+  // chained to the one before it (seq + prev_hash + hash, SHA-256), so a changed, removed
+  // or inserted entry is detected by verifyAuditChain(). Writes are serialized so the
+  // chain has no forks; a unique index on seq protects against a second server process.
+  let auditQueue = Promise.resolve();
+  let auditTip = null;
+  async function loadAuditTip() {
+    if (auditTip) return auditTip;
+    const last = await col("audit_logs").find({ seq: { $gt: 0 } }, NO_ID).sort({ seq: -1 }).limit(1).toArray();
+    auditTip = last[0] ? { seq: last[0].seq, hash: last[0].hash } : { seq: 0, hash: AUDIT_GENESIS };
+    return auditTip;
+  }
+  async function writeAudit(entry, retry = true) {
+    const tip = await loadAuditTip();
+    const doc = { ...entry, seq: tip.seq + 1, prev_hash: tip.hash };
+    doc.hash = auditHash(doc);
     try {
-      await col("audit_logs").insertOne({
-        id: uuid(),
-        at: new Date(),
-        actor_kind: a.kind || "public",
-        actor_id: a.id || "",
-        actor_email: a.email || "",
-        actor_role: a.role || "",
-        action,
-        entity,
-        entity_id: entityId == null ? "" : String(entityId),
-        before: scrub(before),
-        after: scrub(after),
-        ip: ipOf(ctx.req),
-        user_agent: str(ctx.req.headers["user-agent"]).slice(0, 300),
-        source: "api",
-        ...(extra || {}),
-      });
+      await col("audit_logs").insertOne({ ...doc });
+      auditTip = { seq: doc.seq, hash: doc.hash };
     } catch (e) {
-      console.error("[audit] failed:", e.message);
+      auditTip = null; // another process wrote first: reload the tip and try once more
+      if (retry) return writeAudit(entry, false);
+      throw e;
     }
   }
+  function audit(ctx, action, entity, entityId, before, after, extra) {
+    const a = ctx.actor || {};
+    const entry = {
+      id: uuid(),
+      at: new Date(),
+      actor_kind: a.kind || "public",
+      actor_id: a.id || "",
+      actor_email: a.email || "",
+      actor_role: a.role || "",
+      action,
+      entity,
+      entity_id: entityId == null ? "" : String(entityId),
+      before: scrub(before),
+      after: scrub(after),
+      ip: ctx.req ? ipOf(ctx.req) : "",
+      user_agent: ctx.req ? str(ctx.req.headers["user-agent"]).slice(0, 300) : "",
+      source: ctx.source || "api",
+      ...scrub(extra || {}),
+    };
+    const p = auditQueue.then(() => writeAudit(entry)).catch((e) => console.error("[audit] failed:", e.message));
+    auditQueue = p;
+    return p;
+  }
+
+  // Walks the whole chain in seq order. Entries written before the chain existed have no
+  // seq and are counted as "legacy" (they cannot be verified).
+  async function verifyAuditChain() {
+    const started = Date.now();
+    let prev = { seq: 0, hash: AUDIT_GENESIS };
+    let checked = 0;
+    let problem = null;
+    for (;;) {
+      const batch = await col("audit_logs").find({ seq: { $gt: prev.seq } }, NO_ID).sort({ seq: 1 }).limit(1000).toArray();
+      if (!batch.length) break;
+      for (const e of batch) {
+        if (e.seq !== prev.seq + 1) problem = { seq: prev.seq + 1, kind: "missing", detail: `Catatan nomor ${prev.seq + 1} sampai ${e.seq - 1} hilang` };
+        else if (e.prev_hash !== prev.hash) problem = { seq: e.seq, kind: "broken_link", detail: `Catatan nomor ${e.seq} tidak menyambung ke catatan sebelumnya` };
+        else if (auditHash(e) !== e.hash) problem = { seq: e.seq, kind: "modified", detail: `Isi catatan nomor ${e.seq} berubah setelah ditulis` };
+        if (problem) break;
+        checked++;
+        prev = { seq: e.seq, hash: e.hash };
+      }
+      if (problem) break;
+    }
+    const total = await col("audit_logs").countDocuments({});
+    const chained = await col("audit_logs").countDocuments({ seq: { $gt: 0 } });
+    return { ok: !problem, checked, chained, legacy: total - chained, last_seq: prev.seq, problem, at: nowIso(), ms: Date.now() - started };
+  }
+
+  // In-memory request statistics and recent server errors (reset on restart; no personal data).
+  const metrics = makeMetrics();
 
   function userToken(ctx) {
     const c = ctx.cookies[SESSION_COOKIE];
@@ -1096,7 +1203,7 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
   // commissions, notifications, chat, complaints, analytics, audit log -------
   const hooks = require("./marketplace").register({
     route, col, cfg, HttpError, readJson, readBody, parseMultipartFile, requireAdmin, requireSuperAdmin,
-    currentUser, audit, limiter, ipOf, publicUser, normRole, ROLE_LABEL, MAX_UPLOAD,
+    currentUser, audit, verifyAuditChain, metrics, limiter, ipOf, publicUser, normRole, ROLE_LABEL, MAX_UPLOAD,
     // Mongo client for multi-document transactions (bookings); absent in the local test.
     dbClient: client || db.client || null,
     util: { uuid, hex, nowIso, str, int, bool, strList, NO_ID, clean, iregex, formatPrice },
@@ -1185,15 +1292,19 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
 
   return async function handle(req, res) {
     const cors = corsHeaders(req);
+    const t0 = Date.now();
+    let routeKey = "";
     const send = (status, body, headers = {}) => {
       const isRaw = Buffer.isBuffer(body);
       const payload = isRaw ? body : JSON.stringify(body);
       res.writeHead(status, {
         ...cors,
-        ...(isRaw ? {} : { "Content-Type": "application/json; charset=utf-8" }),
+        ...SECURITY_HEADERS,
+        ...(isRaw ? {} : { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }),
         ...headers,
       });
       res.end(payload);
+      if (routeKey) metrics.record(routeKey, Date.now() - t0, status);
     };
 
     if (req.method === "OPTIONS") {
@@ -1225,6 +1336,7 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
         continue;
       }
       r.keys.forEach((k, i) => (ctx.params[k] = m[i + 1]));
+      routeKey = `${r.method} ${r.path}`;
       try {
         const out = await r.handler(ctx);
         if (out && out.raw) return send(200, out.raw, out.headers);
@@ -1233,6 +1345,7 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
       } catch (err) {
         if (err instanceof HttpError) return send(err.status, { detail: err.detail });
         console.error(`[${req.method} ${pathname}]`, err);
+        metrics.error(routeKey, err && err.message);
         return send(500, { detail: "Internal Server Error" });
       }
     }
@@ -1294,6 +1407,12 @@ const INDEXES = [
   ["complaints", { id: 1 }, { unique: true }],
   ["complaints", { user_id: 1 }],
   ["audit_logs", { at: -1 }],
+  ["audit_logs", { seq: 1 }, { unique: true, partialFilterExpression: { seq: { $gt: 0 } } }],
+  ["automation_runs", { key: 1 }, { unique: true }],
+  ["automation_logs", { at: -1 }],
+  ["notification_preferences", { user_id: 1 }, { unique: true }],
+  ["notification_deliveries", { created_at: -1 }],
+  ["notification_deliveries", { user_id: 1 }],
   ["audit_logs", { entity: 1, entity_id: 1 }],
   ["audit_logs", { actor_id: 1 }],
   // Phase 2
@@ -1477,6 +1596,13 @@ function configFromEnv(env) {
       // developer, not held by Huniaja). Until someone sets this, production keys are refused.
       productionApproved: ["1", "true", "yes"].includes(String(env.PAYMENT_PRODUCTION_APPROVED || "").toLowerCase()),
     },
+    // Email notifications through Resend (https://resend.com). Off until both are set.
+    email: {
+      apiKey: String(env.EMAIL_API_KEY || "").trim(),
+      from: String(env.EMAIL_FROM || "").trim(),
+    },
+    // Reminders and checks run on a timer; AUTOMATION=off stops the timer (manual runs still work).
+    automation: String(env.AUTOMATION || "on").trim().toLowerCase() !== "off",
     publicApiUrl: String(env.PUBLIC_API_URL || "https://api.huniaja.com").replace(/\/$/, ""),
     publicSiteUrl: String(env.PUBLIC_SITE_URL || "https://www.huniaja.com").replace(/\/$/, ""),
   };

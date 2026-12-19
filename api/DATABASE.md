@@ -205,3 +205,20 @@ Aturan integritas: Huniaja tidak punya dompet atau rekening penampung. Uang Midt
 | `private_blobs` (diubah) | + `sha256`; bila `DOC_ENCRYPTION_KEY` diisi: `enc`, `iv`, `tag` (AES-256-GCM) |
 
 Penghapusan transaksi (super admin) dan pembersihan akun tes ikut menghapus semua koleksi di atas.
+
+
+## Fase 6: koleksi baru dan perubahan
+
+| Koleksi | Isi |
+|---|---|
+| `audit_logs` (diubah) | + `seq` (nomor urut, unik), `prev_hash`, `hash` (SHA-256 dari isi catatan + hash sebelumnya), `source` (`api`/`system`). Catatan lama tanpa `seq` dihitung "legacy" |
+| `notification_preferences` | `user_id` (unik), `email{kategori:bool}`, `whatsapp{kategori:bool}`, `updated_at` |
+| `notification_deliveries` | `id, notification_id, user_id, channel, category, to, subject, status (queued/sent/failed/skipped), provider_id, error, attempts, created_at, sent_at` |
+| `notifications` (diubah) | + `category` (opsional) |
+| `automation_runs` | `key` (unik, kunci idempoten), `rule`, `transaction_id`, `at`, `recipients` |
+| `automation_logs` | `id, rule, trigger (timer/manual), found, sent, already, errors, error, ms, at` |
+| `settings` key `automation` | `enabled{rule:bool}` |
+
+Indeks baru: `audit_logs.seq` (unik, parsial), `automation_runs.key` (unik), `automation_logs.at`, `notification_preferences.user_id` (unik), `notification_deliveries.created_at`, `notification_deliveries.user_id`. Dibuat otomatis saat server menyala; tidak perlu migrasi manual.
+
+Pembersihan akun tes ikut menghapus preferensi, log pengiriman, notifikasi, dan `automation_runs` transaksinya. `audit_logs` tidak pernah dihapus.

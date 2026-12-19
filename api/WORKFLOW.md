@@ -131,3 +131,14 @@ Tidak ada rute untuk mengubah atribusi sepihak.
 **Akad:** Terjadwal → (Dijadwal ulang) → Dikonfirmasi (semua pihak hadir) → Selesai (wajib bukti) / Dibatalkan (wajib alasan).
 
 **Serah terima:** Persiapan → Dijadwalkan → Siap (pelunasan dikonfirmasi + kunci + semua poin beres) → Diterima pembeli. Pembeli bisa memberi catatan kekurangan; developer memperbaiki lalu pembeli konfirmasi lagi.
+
+
+## Fase 6: pemantauan dan pengingat
+
+**Kesehatan transaksi:** setiap transaksi berjalan diperiksa: sengketa, ditahan, tidak bergerak 14 hari, tagihan lewat jatuh tempo, dokumen kedaluwarsa atau ditolak, tahap legal lewat tenggat atau bermasalah, jadwal lewat belum ditutup, pihak belum/tidak bisa hadir, kekurangan unit saat serah terima, semua KPR ditolak. Tingkat: Tinggi, Sedang, Perlu dicek. Hanya tanda; orang yang memutuskan.
+
+**Pengingat otomatis:** tagihan (3 hari sebelum dan saat lewat), dokumen (14 hari sebelum kedaluwarsa), jadwal (24 jam sebelum), konfirmasi kehadiran (3 hari sebelum), tahap legal lewat tenggat, transaksi diam 14 hari. Satu pengingat untuk satu hal hanya sekali. Super admin bisa mematikan aturan atau menjalankannya manual.
+
+**Email:** pengguna memilih kategori di Notifikasi > Pengaturan notifikasi. Email dikirim di belakang layar; gagal kirim tidak membatalkan aksi dan tercatat di log pengiriman.
+
+**Log aktivitas:** setiap catatan terkunci ke catatan sebelumnya. "Cek keutuhan" memberi tahu bila ada yang diubah, dihapus, atau disisipkan langsung di database.
