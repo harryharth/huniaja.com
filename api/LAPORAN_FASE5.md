@@ -130,10 +130,29 @@ Keaslian berkas: saat permintaan dibuat, SHA-256 berkas disimpan. Sebelum tiap t
 - retensi: hanya super admin, hanya transaksi lama yang batal, butuh konfirmasi "HAPUS";
 - hapus transaksi ikut menghapus semua data Fase 5.
 
-## 10. Uji langsung di www.huniaja.com
-Lihat bagian 11 (diisi setelah uji dengan akun tes).
+## 10. Uji langsung di www.huniaja.com (19 Des 2026)
+Akun tes "TES SISTEM - abaikan" (pembeli, developer, agen), proyek dan transaksi tes HJ-202612-69453E. Semua dihapus setelah uji (3 akun, 1 transaksi, 1 proyek; dicek: transaksi 404, tidak ada proyek tes tersisa).
 
-## 12. Yang belum dites / belum ada
+| Uji | Hasil |
+|---|---|
+| Pusat dokumen: 7 grup, 15 dokumen wajib "Belum diunggah", perlu persetujuan privasi | Lulus |
+| Unggah KTP tanpa persetujuan privasi → 428; setelah setuju → berhasil | Lulus |
+| File HTML berlabel PDF ditolak; pembeli unggah AJB ditolak (403) | Lulus |
+| Periksa → tolak tanpa alasan ditolak → setujui; riwayat status & akses tercatat; SHA-256 ada | Lulus |
+| Tautan sementara membuka file asli (PNG utuh); token asal → 410; agen bukan pihak → 403; pembukaan tercatat | Lulus |
+| KPR: draf langsung disetujui ditolak; disetujui tanpa SP3K ditolak; dengan SP3K berhasil; status KPR transaksi "approved" | Lulus |
+| Legal: pembeli tidak bisa mengubah (403); selesai tanpa bukti ditolak; dengan catatan berhasil | Lulus |
+| Template → kontrak → minta tanda tangan sebelum disetujui ditolak → ajukan → disetujui pembeli & developer | Lulus |
+| PSrE → 503 dengan pesan jelas | Lulus |
+| Tanda tangan: developer sebelum gilirannya ditolak; pembeli menandatangani untuk developer ditolak; keduanya tanda tangan → "Ditandatangani"; cek keaslian utuh | Lulus |
+| Akad: tolak hadir tanpa alasan ditolak; pembeli konfirmasi untuk bank ditolak; 4 pihak hadir → selesai dengan bukti; status kontrak "akad selesai" | Lulus (keadaan akhir dicek) |
+| Serah terima: pelunasan dengan alasan admin, kunci, 10 poin, catatan kekurangan lalu diterima → "Sudah diserahterimakan", nomor BAST-HJ | Lulus (keadaan akhir dicek; penolakan di tengah jalan tidak terbaca karena keluaran uji terpotong, sudah dicek di uji lokal) |
+| Layar pembeli: tab Dokumen, KPR, Legal & kontrak, Akad & serah terima tampil dengan data | Lulus |
+| Layar developer: menu Template kontrak; layar admin: menu Retensi dokumen | Lulus |
+
+Temuan dan perbaikan: pembeli melihat email admin sebagai nama yang mengonfirmasi pelunasan. Diperbaiki: admin tanpa nama kini tampil sebagai "Admin Huniaja" (app.js), 533 uji lokal tetap lulus.
+
+## 11. Yang belum dites / belum ada
 - Tanda tangan elektronik tersertifikasi: belum ada penyedia, jadi belum bisa diuji. Kriteria "diuji jika sudah tersedia" belum berlaku.
 - Integrasi resmi bank (status KPR otomatis dari bank): tidak ada; status dicatat manual dengan bukti.
 - Enkripsi file di server produksi: kode siap, tetapi kunci belum dipasang.

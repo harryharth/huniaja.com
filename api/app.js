@@ -355,7 +355,7 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
     ctx.adminEmail = sess.email || "";
     // Admins from before roles existed keep full rights.
     ctx.adminRole = (adm && adm.role) || "super_admin";
-    ctx.actor = { kind: "admin", id: "admin:" + ctx.adminEmail, email: ctx.adminEmail, role: ctx.adminRole, name: (adm && adm.name) || ctx.adminEmail };
+    ctx.actor = { kind: "admin", id: "admin:" + ctx.adminEmail, email: ctx.adminEmail, role: ctx.adminRole, name: (adm && adm.name) || "Admin Huniaja" };
     return token;
   }
 
