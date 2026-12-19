@@ -595,7 +595,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "transaksi")
     body = <TransactionsSection api={userApi} txId={txId} tab={params.get("tab") || ""} openTx={(id) => go("transaksi", { tx: id })} />;
   else if (menu === "keuangan") body = <FinanceSection api={userApi} role={user.role} openTx={(id) => go("transaksi", { tx: id, tab: "bayar" })} />;
-  else if (menu === "notifikasi") body = <NotificationsSection api={userApi} go={goLink} />;
+  else if (menu === "notifikasi") body = <NotificationsSection api={userApi} go={goLink} prefs />;
   else if (menu === "bantuan") body = <ComplaintsSection api={userApi} transactions={myTx.data || []} />;
   else if (menu === "profil") body = <Profile user={user} refresh={refresh} />;
   else if (menu === "favorit") body = <UserFavorites />;

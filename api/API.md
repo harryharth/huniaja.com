@@ -325,3 +325,29 @@ Semua rute di bawah `/api/tx/:id/...` hanya untuk pihak transaksi (pembeli, agen
 | GET | `/api/legal/meta` | publik | Label status dan jenis |
 
 Variabel lingkungan baru (opsional): `DOC_ENCRYPTION_KEY` (32 byte base64/hex, enkripsi file baru), `DOC_RETENTION_DAYS` (default 365), `SIGNATURE_PROVIDER` (belum dipakai sampai penyedia PSrE dipilih).
+
+
+## Fase 6: pemantauan, notifikasi, otomasi, keamanan
+
+| Metode | Alamat | Siapa | Keterangan |
+|---|---|---|---|
+| GET | `/api/admin/audit-logs` | super admin | + filter `from`, `to` (YYYY-MM-DD, WIB) |
+| GET | `/api/admin/audit-logs/verify` | super admin | Periksa rantai hash log: `{ok, checked, chained, legacy, last_seq, problem:{seq, kind: missing/broken_link/modified, detail}}`. Pemeriksaan ikut dicatat |
+| GET/PUT | `/api/notification-preferences` | pengguna (bukan admin) | Kategori `transaction, payment, document, schedule, message, commission, account`. `email.<kategori>` boolean; WhatsApp disimpan tapi belum dikirim. Lonceng selalu aktif |
+| GET | `/api/admin/notification-deliveries` | admin | Log email: `sent/failed/skipped/queued` + jumlah |
+| GET | `/api/admin/transaction-health` | admin | Transaksi berjalan dengan tanda bahaya. Filter `level` (high/medium/low), `developer`, `agent`. Hanya membaca |
+| GET | `/api/tx/:id/health` | pihak transaksi | Tanda bahaya satu transaksi. Agen tidak melihat peringatan dokumen pribadi pembeli |
+| GET | `/api/admin/automation` | admin | Aturan, status aktif, jalan terakhir, riwayat 50 jalan |
+| PATCH | `/api/admin/automation/:rule` | super admin | `{enabled}` |
+| POST | `/api/admin/automation/run` | super admin | `{rule?}`; kosong = semua aturan aktif |
+| GET | `/api/admin/system-health` | super admin | Database (ping), server, jumlah data, statistik permintaan (rata-rata, p95), galat terakhir, status log, layanan luar (hanya "terpasang/belum", tanpa nilai kunci) |
+| GET | `/api/admin/communications` | admin | Sengketa terbuka, pengaduan terbuka, percakapan 30 hari (chat bantuan menunggu admin di atas) |
+| GET | `/api/admin/analytics` | admin | + `pending`, `problems`, `funnel` (5 tahap), `trend` (12 bulan) |
+
+Aturan otomasi: `payment_due` (3 hari sebelum jatuh tempo), `payment_overdue`, `document_expiring` (14 hari), `appointment_reminder` (24 jam), `attendance_pending` (3 hari), `legal_overdue`, `stuck_transaction` (14 hari tanpa perubahan). Semua hanya mengirim notifikasi; tidak ada yang mengubah status. Tiap pengingat punya kunci unik di `automation_runs`, jadi tidak pernah terkirim dua kali. Berjalan tiap 15 menit.
+
+Semua jawaban API kini membawa header `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security`, dan `Cache-Control: no-store` untuk JSON.
+
+Variabel lingkungan baru (opsional): `EMAIL_API_KEY` + `EMAIL_FROM` (Resend; email mati sampai keduanya diisi), `AUTOMATION=off` (mematikan pengatur waktu otomasi).
+
+Realtime: notifikasi dan chat tetap memakai polling 8-30 detik. Push (WebSocket/SSE) tidak dipasang karena hosting Node di Hostinger belum terbukti mendukung koneksi panjang.

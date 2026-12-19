@@ -225,9 +225,10 @@ function register(h) {
   const S = (session) => (session ? { session } : {});
   // Payment and commission module (finance.js), set at the end of register().
   let fin = null;
+  let ops = null;
   const isDupKey = (e) => e && (e.code === 11000 || /E11000|duplicate key/i.test(e.message || ""));
   // Work done by the server itself (expiry sweep) is logged as the system.
-  const systemCtx = () => ({ actor: { kind: "system", id: "system", name: "Sistem Huniaja", role: "system" }, req: { headers: {}, socket: {} } });
+  const systemCtx = () => ({ actor: { kind: "system", id: "system", name: "Sistem Huniaja", role: "system" }, req: { headers: {}, socket: {} }, source: "system" });
   const num = (v) => {
     const n = Number(String(v == null ? "" : v).replace(/[^\d.-]/g, ""));
     return Number.isFinite(n) ? n : 0;
@@ -274,14 +275,17 @@ function register(h) {
 
   // --- notifications ----------------------------------------------------------
   // Recipients are user ids, or "admin" for the admin dashboard.
-  async function notify(recipients, { title, body = "", tx = null, link = "", sender = "Sistem Huniaja", kind = "info" }) {
+  async function notify(recipients, { title, body = "", tx = null, link = "", sender = "Sistem Huniaja", kind = "info", category = "" }) {
     const uniq = [...new Set(recipients.filter(Boolean))];
     for (const user_id of uniq) {
-      await col("notifications").insertOne({
-        id: uuid(), user_id, title, body, kind, sender,
+      const n = {
+        id: uuid(), user_id, title, body, kind, sender, category: category || "",
         transaction_id: tx ? tx.id : "", transaction_code: tx ? tx.code : "",
         link: link || (tx ? `/dashboard?menu=transaksi&tx=${tx.id}` : ""), read: false, at: new Date(),
-      });
+      };
+      await col("notifications").insertOne({ ...n });
+      // Phase 6: email copy when the user switched it on (never blocks or fails the action).
+      if (hooks.onNotified) await hooks.onNotified(user_id, n).catch((e) => console.error("[notify] delivery:", e.message));
     }
   }
   const txParties = (tx) => [tx.buyer_id, tx.agent_id, tx.developer_id];
@@ -2794,6 +2798,46 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       projects: projects.length, units_available: units.filter((u) => u.status === "available").length, units_total: units.length,
       bookings: txs.length,
       by_developer: byKey("developer_id"), by_agent: byKey("agent_id"), by_city: byKey("city"),
+      // Phase 6: pending/problem counts, funnel and monthly trend.
+      pending: {
+        on_hold: txs.filter((t) => t.status === "on_hold").length,
+        waiting_confirmation: txs.filter((t) => t.status === "active" && t.stage === "booking_request").length,
+        payment_verification: s.pending_payment_verification,
+      },
+      problems: {
+        disputed: txs.filter((t) => t.status === "disputed").length,
+        stuck: s.stuck.length,
+        health_high: ops ? (await ops.healthList()).filter((x) => x.health.level === "high" && txs.some((t) => t.id === x.tx.id)).length : 0,
+      },
+      funnel: (() => {
+        const reached = (key) => txs.filter((t) => t.status === "completed" || ((t.flow || STAGE_KEYS).indexOf(t.stage) >= (t.flow || STAGE_KEYS).indexOf(key) && (t.flow || STAGE_KEYS).includes(key))).length;
+        return [
+          { key: "leads", label: "Prospek", count: leads.length },
+          { key: "booking", label: "Booking diajukan", count: txs.length },
+          { key: "booking_confirmed", label: "Booking dikonfirmasi", count: reached("booking_confirmed") },
+          { key: "akad_completed", label: "Akad selesai", count: reached("akad_completed") },
+          { key: "completed", label: "Transaksi selesai", count: txs.filter((t) => t.status === "completed").length },
+        ];
+      })(),
+      trend: (() => {
+        const months = [];
+        const d = new Date();
+        for (let i = 11; i >= 0; i--) {
+          const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1));
+          months.push({ key: m.toISOString().slice(0, 7), bookings: 0, completed: 0, value: 0 });
+        }
+        const idx = new Map(months.map((m, i) => [m.key, i]));
+        txs.forEach((t) => {
+          const i = idx.get(String(t.created_at).slice(0, 7));
+          if (i !== undefined) {
+            months[i].bookings++;
+            if (t.status !== "cancelled") months[i].value += t.value || 0;
+          }
+          const j = t.status === "completed" ? idx.get(String(t.completed_at || t.updated_at).slice(0, 7)) : undefined;
+          if (j !== undefined) months[j].completed++;
+        });
+        return months;
+      })(),
       filters: {
         cities: [...new Set(projects.map((p) => p.city).filter(Boolean))].sort(),
         developers: users.filter((u) => u.role === "developer").map((u) => ({ id: u.user_id, name: u.name })),
@@ -3278,7 +3322,7 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       "transaction_participants", "transaction_tasks", "transaction_notes", "transaction_disputes",
       "payment_orders", "payment_transactions", "payment_webhook_events", "payment_allocations", "payment_refunds", "commission_payouts",
       "document_access_logs", "document_approvals", "document_links", "financing_applications", "financing_status_events", "contracts",
-      "contract_signatures", "legal_processes", "handover_records", "privacy_consents"]) {
+      "contract_signatures", "legal_processes", "handover_records", "privacy_consents", "automation_runs"]) {
       await col(c).deleteMany({ transaction_id: tx.id });
     }
     const bks = await col("bookings").find({ transaction_id: tx.id }, NO_ID).toArray();
@@ -3357,6 +3401,10 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       removed.leads++;
     }
     await col("file_blobs").deleteMany({ owner: { $in: ids } });
+    // Phase 6 records of the test accounts.
+    await col("notification_preferences").deleteMany({ user_id: { $in: ids } });
+    await col("notification_deliveries").deleteMany({ user_id: { $in: ids } });
+    await col("notifications").deleteMany({ user_id: { $in: ids } });
     await col("contract_templates").deleteMany({ owner: { $in: ids } });
     await col("privacy_consents").deleteMany({ user_id: { $in: ids } });
     return removed;
@@ -3376,6 +3424,13 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     for (const k of ["entity", "entity_id", "actor_id", "action"]) if (ctx.query.get(k)) query[k] = ctx.query.get(k);
     const q = ctx.query.get("q");
     if (q) query.$or = [{ actor_email: iregex(q) }, { action: iregex(q) }, { entity_id: iregex(q) }];
+    // Phase 6: date range (YYYY-MM-DD, Jakarta days).
+    const from = str(ctx.query.get("from")), to = str(ctx.query.get("to"));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(from) || /^\d{4}-\d{2}-\d{2}$/.test(to)) {
+      query.at = {};
+      if (/^\d{4}-\d{2}-\d{2}$/.test(from)) query.at.$gte = new Date(from + "T00:00:00+07:00");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(to)) query.at.$lte = new Date(to + "T23:59:59.999+07:00");
+    }
     const limit = Math.min(500, Math.max(1, int(ctx.query.get("limit"), 200)));
     return col("audit_logs").find(query, NO_ID).sort({ at: -1 }).limit(limit).toArray();
   });
@@ -3406,6 +3461,13 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     sha256, canSeeDoc, docStatus, expireDocs, DOC_CATEGORIES, DOC_STATUS, DOC_GROUPS, advanceSub, txDocIds, publicAppt, hasPrivacyConsent,
     esc, systemCtx, TX_TYPES, ROLE_NAME,
   });
+
+  // Phase 6: notification preferences + email, transaction health, automation, system health,
+  // communication center, audit chain verification.
+  ops = require("./ops").register({
+    ...h, actor, isAdmin, loadTx, notify, txParties, requireUser, systemCtx, CLOSED_STATUS, TX_STATUS, stageLabel, DOC_CATEGORIES, hooks,
+  });
+  hooks.ops = ops;
 
   return hooks;
 }

@@ -26,6 +26,10 @@ import {
   LifeBuoy,
   BarChart3,
   ScrollText,
+  HeartPulse,
+  MessagesSquare,
+  Timer,
+  Activity,
   Bell,
 } from "lucide-react";
 import { adminApi, getToken, clearToken } from "./adminApi";
@@ -38,6 +42,7 @@ import SubmissionsSection, { STATUS, TYPE_LABEL, fmtDate, nameOf } from "./dashb
 import ArticlesSection from "./dashboard/ArticlesSection";
 import AccountSection from "./dashboard/AccountSection";
 import { UsersSection, AnalyticsSection, AuditLogSection } from "./dashboard/MarketAdmin";
+import { TransactionHealthSection, AutomationSection, SystemHealthSection, CommunicationsSection, DeliveriesPanel } from "./dashboard/OpsAdmin";
 import ProjectManager from "../../components/market/ProjectManager";
 import CategoriesSection from "./dashboard/CategoriesSection";
 import { FinanceSection } from "../../components/market/Finance";
@@ -59,6 +64,9 @@ const NAV = [
   { id: "contracts", label: "Template kontrak", Icon: FileText, group: "marketplace" },
   { id: "complaints", label: "Pengaduan", Icon: LifeBuoy, group: "marketplace" },
   { id: "analytics", label: "Analitik", Icon: BarChart3, group: "marketplace" },
+  { id: "health", label: "Kesehatan transaksi", Icon: HeartPulse, group: "marketplace" },
+  { id: "communications", label: "Pusat komunikasi", Icon: MessagesSquare, group: "marketplace" },
+  { id: "automation", label: "Otomasi pengingat", Icon: Timer, group: "system" },
   { id: "submissions", label: "Pengajuan", Icon: Inbox, group: "website" },
   { id: "properties", label: "Properti", Icon: Home, group: "website" },
   { id: "banner", label: "Banner beranda", Icon: GalleryHorizontalEnd, group: "website" },
@@ -66,6 +74,7 @@ const NAV = [
   { id: "content", label: "Konten halaman", Icon: FileText, group: "website" },
   { id: "settings", label: "Pengaturan website", Icon: Settings, group: "system" },
   { id: "audit", label: "Log aktivitas", Icon: ScrollText, group: "system", superOnly: true },
+  { id: "system", label: "Kesehatan sistem", Icon: Activity, group: "system", superOnly: true },
   { id: "retention", label: "Retensi dokumen", Icon: ScrollText, group: "system", superOnly: true },
   { id: "account", label: "Akun admin", Icon: Users, group: "system" },
 ];
@@ -407,6 +416,10 @@ function Dashboard() {
   else if (menu === "retention") body = isSuper ? <RetentionPanel api={adminApi} /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka retensi dokumen.</p></Panel>;
   else if (menu === "complaints") body = <ComplaintsSection api={adminApi} admin />;
   else if (menu === "analytics") body = <AnalyticsSection />;
+    else if (menu === "health") body = <TransactionHealthSection />;
+    else if (menu === "communications") body = <CommunicationsSection />;
+    else if (menu === "automation") body = <div className="space-y-4"><AutomationSection isSuper={isSuper} /><DeliveriesPanel /></div>;
+    else if (menu === "system") body = isSuper ? <SystemHealthSection /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka kesehatan sistem.</p></Panel>;
   else if (menu === "notifications") body = <NotificationsSection api={adminApi} go={goLink} />;
   else if (menu === "audit") body = isSuper ? <AuditLogSection /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka log aktivitas.</p></Panel>;
   else body = <AccountSection />;

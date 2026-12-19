@@ -493,7 +493,7 @@ export function CommissionsSection({ api, role }) {
 }
 
 /* ------------------------------ Notifikasi ------------------------------ */
-export function NotificationsSection({ api, go }) {
+export function NotificationsSection({ api, go, prefs }) {
   const { data, reload } = useFetch(api, "/notifications");
   const readAll = async () => {
     await api.post("/notifications/read", {});
@@ -531,7 +531,58 @@ export function NotificationsSection({ api, go }) {
           </ul>
         </Panel>
       )}
+      {prefs && <NotificationPreferences api={api} />}
     </div>
+  );
+}
+
+/* Pengaturan notifikasi pengguna (Fase 6): lonceng selalu aktif; email per kategori bila
+   Huniaja sudah menyambungkan pengirim email; WhatsApp belum tersedia. */
+function NotificationPreferences({ api }) {
+  const notify = useNotify();
+  const { data, reload } = useFetch(api, "/notification-preferences");
+  const [saving, setSaving] = useState("");
+  if (!data || Array.isArray(data)) return null;
+  const emailOn = data.channels.email.available;
+  const toggle = async (key) => {
+    setSaving(key);
+    try {
+      await api.put("/notification-preferences", { email: { [key]: !data.email[key] } });
+      notify(!data.email[key] ? "Email untuk kategori ini dinyalakan." : "Email untuk kategori ini dimatikan.");
+      reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setSaving("");
+    }
+  };
+  return (
+    <Panel title="Pengaturan notifikasi" className="mt-4" desc={`Notifikasi di Huniaja (lonceng) selalu aktif. ${data.channels.email.note}. ${data.channels.whatsapp.note}.`}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-[12px] text-slate-500">
+              <th className="py-1 pr-3 font-semibold">Kategori</th>
+              <th className="px-3 font-semibold text-center">Lonceng</th>
+              <th className="px-3 font-semibold text-center">Email</th>
+              <th className="pl-3 font-semibold text-center">WhatsApp</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.categories.map((c) => (
+              <tr key={c.key} className="border-t border-slate-100">
+                <td className="py-2 pr-3">{c.label}</td>
+                <td className="px-3 text-center"><input type="checkbox" checked readOnly disabled aria-label={`${c.label} di lonceng, selalu aktif`} /></td>
+                <td className="px-3 text-center">
+                  <input type="checkbox" checked={!!data.email[c.key]} disabled={!emailOn || saving === c.key} onChange={() => toggle(c.key)} aria-label={`Kirim email untuk ${c.label}`} className="w-4 h-4 accent-[#001DF3] cursor-pointer disabled:cursor-not-allowed" />
+                </td>
+                <td className="pl-3 text-center"><input type="checkbox" checked={false} readOnly disabled aria-label={`WhatsApp untuk ${c.label}, belum tersedia`} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
   );
 }
 

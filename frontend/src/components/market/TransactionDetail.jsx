@@ -81,6 +81,34 @@ function Person({ label, p, extra }) {
 }
 
 /* ------------------------------ Ringkasan ------------------------------ */
+/* Fase 6: tanda bahaya transaksi ini (hanya membaca; tidak mengubah apa pun). */
+const HEALTH_TONE = { high: "bg-red-50 border-red-200 text-red-800", medium: "bg-amber-50 border-amber-200 text-amber-900", low: "bg-[#001DF3]/5 border-[#001DF3]/20 text-[#101828]" };
+function HealthNotice({ tx, api, onTab }) {
+  const [h, setH] = useState(null);
+  useEffect(() => {
+    let live = true;
+    api.get(`/tx/${tx.id}/health`).then((r) => live && setH(r.data)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [api, tx.id, tx.updated_at]);
+  if (!h || !h.issues || !h.issues.length) return null;
+  return (
+    <div className={`mb-4 rounded-2xl border px-4 py-3 ${HEALTH_TONE[h.level] || HEALTH_TONE.low}`}>
+      <p className="text-sm font-bold">Perlu perhatian ({h.issues.length})</p>
+      <ul className="mt-1 space-y-0.5">
+        {h.issues.map((i, n) => (
+          <li key={n} className="text-[13px]">
+            <button type="button" className="text-left hover:underline" onClick={() => onTab(i.tab)}>
+              <span className="font-semibold">{i.title}</span>{i.detail ? `: ${i.detail}` : ""}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Overview({ tx, api, reload }) {
   const notify = useNotify();
   const [note, setNote] = useState("");
@@ -1013,6 +1041,7 @@ export default function TransactionDetail({ api, id, onBack, initialTab, canDele
         ))}
       </div>
 
+      {tab === "ringkasan" && <HealthNotice tx={tx} api={api} onTab={setTab} />}
       {tab === "ringkasan" && <Overview tx={tx} api={api} reload={load} />}
       {tab === "booking" && <Room tx={tx} api={api} reload={load} />}
       {tab === "bayar" && <Payments tx={tx} api={api} reload={load} />}

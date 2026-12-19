@@ -142,7 +142,19 @@ function mtNotification(id) {
   return { ...s, status_code: code, signature_key: mtSign(id, code, s.gross_amount) };
 }
 config.midtrans = { serverKey: MT_KEY, env: "sandbox" };
-config.fetch = midtransFetch;
+// Fake Resend email API (Phase 6) in front of the fake Midtrans.
+const mail = { sent: [], down: false };
+config.email = { apiKey: "re_test_KEY", from: "Huniaja <noreply@huniaja.com>" };
+config.fetch = async (url, opts = {}) => {
+  if (String(url).startsWith("https://api.resend.com/")) {
+    if (mail.down) return { ok: false, status: 500, json: async () => ({ message: "provider down" }) };
+    const b = JSON.parse(opts.body);
+    mail.sent.push({ auth: opts.headers.Authorization, idem: opts.headers["Idempotency-Key"], ...b });
+    return { ok: true, status: 200, json: async () => ({ id: "em_" + mail.sent.length }) };
+  }
+  return midtransFetch(url, opts);
+};
+config.noTimers = true;
 config.publicApiUrl = "https://api.huniaja.com";
 config.publicSiteUrl = "https://www.huniaja.com";
 // Phase 5: private files encrypted at rest in tests too.
@@ -1293,6 +1305,183 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
     r = await call("DELETE", `/api/admin/tx/${L}`, { confirm: TX(L).code }, SA);
     ok(r.body.ok && ["financing_applications", "legal_processes", "contracts", "contract_signatures", "handover_records", "document_approvals", "document_access_logs", "document_links", "privacy_consents"]
       .every((c) => !cols[c] || !cols[c].docs.some((x) => x.transaction_id === L)), "deleting a deal removes its Phase 5 records");
+  }
+  // =====================================================================
+  // Phase 6: audit chain, notifications + email, health monitor, automation,
+  // system health, communication center, analytics, permissions, performance
+  // =====================================================================
+  {
+    const waitDeliveries = async () => {
+      for (let i = 0; i < 100 && (cols.notification_deliveries || { docs: [] }).docs.some((d) => d.status === "queued"); i++) await new Promise((res) => setTimeout(res, 10));
+    };
+    const td = (await call("POST", "/api/admin/test-accounts", { role: "developer" }, SA)).body;
+    const tb = (await call("POST", "/api/admin/test-accounts", { role: "buyer" }, SA)).body;
+    const tb2 = (await call("POST", "/api/admin/test-accounts", { role: "buyer" }, SA)).body;
+    const ta = (await call("POST", "/api/admin/test-accounts", { role: "agent" }, SA)).body;
+    const TD = { Authorization: "Bearer " + td.token }, TB = { Authorization: "Bearer " + tb.token }, TB2 = { Authorization: "Bearer " + tb2.token }, TA = { Authorization: "Bearer " + ta.token };
+    r = await call("POST", "/api/dev/projects", { name: "TES SISTEM - abaikan F6", location: "Bogor", city: "Bogor", category: "rumah", legal: "SHM", images: [photoUrl], payment_methods: ["kpr", "cash"] }, TD);
+    const pj = r.body.id;
+    const un = (await call("POST", `/api/dev/projects/${pj}/units`, { units: [{ code: "F6-1", price: 700000000 }] }, TD)).body[0].id;
+    await call("PUT", `/api/dev/projects/${pj}`, { status: "published" }, TD);
+    await call("PATCH", `/api/admin/projects/${pj}/verify`, { verification: "verified" }, SA);
+    const T6 = (await call("POST", "/api/tx", { unit_id: un, type: "kpr" }, TB)).body.id;
+    ok(!!T6, "phase 6 test transaction");
+
+    // --- audit trail: hash chain ---
+    ok((await call("GET", "/api/admin/audit-logs/verify", null, ST)).status === 403, "only super admin verifies the audit chain");
+    r = await call("GET", "/api/admin/audit-logs/verify", null, SA);
+    ok(r.body.ok && r.body.checked > 50 && r.body.legacy === 0 && r.body.last_seq === r.body.checked, "audit chain intact " + JSON.stringify(r.body).slice(0, 120));
+    const logs = cols.audit_logs.docs;
+    ok(logs.every((l) => /^[0-9a-f]{64}$/.test(l.hash) && l.prev_hash), "every audit entry is hashed and linked");
+    const seqs = logs.map((l) => l.seq).sort((a, b) => a - b);
+    ok(seqs.every((s, i) => s === i + 1), "audit sequence has no gaps or duplicates");
+    const victim = logs.find((l) => l.seq === 10);
+    const savedAfter = victim.after;
+    victim.after = { ...(victim.after || {}), tampered: true };
+    r = await call("GET", "/api/admin/audit-logs/verify", null, SA);
+    ok(!r.body.ok && r.body.problem.seq === 10 && r.body.problem.kind === "modified", "edited audit entry detected");
+    victim.after = savedAfter;
+    const idx = logs.indexOf(logs.find((l) => l.seq === 20));
+    const [removed] = logs.splice(idx, 1);
+    r = await call("GET", "/api/admin/audit-logs/verify", null, SA);
+    ok(!r.body.ok && r.body.problem.seq === 20 && r.body.problem.kind === "missing", "deleted audit entry detected");
+    logs.splice(idx, 0, removed);
+    ok((await call("GET", "/api/admin/audit-logs/verify", null, SA)).body.ok, "chain intact again after restore");
+    ok((await call("DELETE", "/api/admin/audit-logs", null, SA)).status >= 404 && (await call("PATCH", "/api/admin/audit-logs/x", {}, SA)).status >= 404, "no API edits or deletes audit logs");
+    const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    ok((await call("GET", `/api/admin/audit-logs?from=${today}&to=${today}&action=audit.verified`, null, SA)).body.length >= 1 && (await call("GET", "/api/admin/audit-logs?to=2020-01-01", null, SA)).body.length === 0, "audit log date filter");
+    const verifiedLog = logs.find((l) => l.action === "audit.verified");
+    ok(verifiedLog && verifiedLog.actor_email === "admin@huniaja.com" && verifiedLog.ip !== undefined, "verification itself is audited");
+
+    // --- security headers ---
+    r = await call("GET", "/api/auth/me", null, TB);
+    ok(r.headers.get("x-content-type-options") === "nosniff" && r.headers.get("x-frame-options") === "DENY" && r.headers.get("cache-control") === "no-store" &&
+      /max-age=/.test(r.headers.get("strict-transport-security") || "") && r.headers.get("referrer-policy") === "no-referrer", "security headers on API responses");
+
+    // --- notification preferences + email ---
+    ok((await call("GET", "/api/notification-preferences", null, SA)).status === 403, "admins have no user notification preferences");
+    r = await call("GET", "/api/notification-preferences", null, TB);
+    ok(r.body.categories.length === 7 && r.body.channels.email.available && !r.body.channels.whatsapp.available && Object.values(r.body.email).every((v) => v === false), "preferences default to in-app only");
+    r = await call("PUT", "/api/notification-preferences", { email: { payment: true, account: "ya", hack: true }, whatsapp: { payment: true } }, TB);
+    ok(r.body.email.payment === true && r.body.email.account === false && !("hack" in r.body.email), "preferences validated and saved");
+    await call("POST", `/api/tx/${T6}/payments`, { kind: "booking_fee", amount: 5000000, due_date: "2020-01-01" }, TD);
+    await waitDeliveries();
+    const tbDel = cols.notification_deliveries.docs.filter((d) => d.user_id === tb.user.user_id);
+    ok(tbDel.length === 1 && tbDel[0].status === "skipped" && tbDel[0].category === "payment" && mail.sent.length === 0, "test account email recorded as skipped, nothing sent");
+    r = await reg({ name: "Pembeli Email", email: "email6@ex.com" });
+    const EM = cookieOf(r);
+    const emId = r.body.user.user_id;
+    await call("PUT", "/api/notification-preferences", { email: { account: true } }, EM);
+    const cmp = (await call("POST", "/api/complaints", { subject: "Tes notifikasi", body: "Mohon dibantu" }, EM)).body;
+    await call("POST", `/api/complaints/${cmp.id}/replies`, { body: "Sudah kami cek <b>ya</b>" }, SA);
+    await waitDeliveries();
+    const em = mail.sent.find((m) => m.to[0] === "email6@ex.com");
+    ok(em && em.auth === "Bearer re_test_KEY" && em.from === "Huniaja <noreply@huniaja.com>" && /Balasan pengaduan/.test(em.subject) && /&lt;b&gt;ya/.test(em.html) && em.idem, "email sent through provider, content escaped");
+    ok(cols.notification_deliveries.docs.find((d) => d.user_id === emId && d.status === "sent" && d.provider_id), "delivery recorded as sent");
+    mail.down = true;
+    r = await call("POST", `/api/complaints/${cmp.id}/replies`, { body: "Balasan kedua" }, SA);
+    await waitDeliveries();
+    ok(r.status === 200 && cols.notification_deliveries.docs.some((d) => d.user_id === emId && d.status === "failed" && /provider down/.test(d.error)), "provider failure recorded, action still succeeds");
+    mail.down = false;
+    await call("PUT", "/api/notification-preferences", { email: { account: false } }, EM);
+    const before6 = mail.sent.length;
+    await call("POST", `/api/complaints/${cmp.id}/replies`, { body: "Balasan ketiga" }, SA);
+    await waitDeliveries();
+    ok(mail.sent.length === before6, "switched off: no email");
+    r = await call("GET", "/api/admin/notification-deliveries", null, ST);
+    ok(r.body.email_ready && r.body.counts.sent >= 1 && r.body.counts.failed >= 1 && r.body.counts.skipped >= 1, "admin sees delivery log");
+
+    // --- transaction health (read only) ---
+    const txBefore = JSON.stringify(cols.transactions.docs.find((t) => t.id === T6));
+    r = await call("GET", `/api/tx/${T6}/health`, null, TB);
+    ok(r.body.level === "high" && r.body.issues.some((i) => i.kind === "payment_overdue" && i.tab === "bayar"), "overdue bill flagged");
+    ok((await call("GET", `/api/tx/${T6}/health`, null, TB2)).status === 403, "other buyer cannot see the health of this deal");
+    cols.transactions.docs.find((t) => t.id === T6).updated_at = new Date(Date.now() - 20 * 86400000).toISOString();
+    r = await call("GET", "/api/admin/transaction-health", null, ST);
+    const it6 = r.body.items.find((x) => x.id === T6);
+    ok(it6 && it6.issues.some((i) => i.kind === "stuck") && r.body.summary.high >= 1 && r.body.by_kind.some((k) => k.kind === "payment_overdue" && k.label), "admin health list with stuck + overdue");
+    ok((await call("GET", "/api/admin/transaction-health", null, TB)).status === 401, "health list is admin only");
+    ok(JSON.stringify({ ...cols.transactions.docs.find((t) => t.id === T6), updated_at: JSON.parse(txBefore).updated_at }) === txBefore, "health monitor never changes the transaction");
+
+    // --- automation (idempotent) ---
+    ok((await call("POST", "/api/admin/automation/run", { rule: "payment_overdue" }, ST)).status === 403, "only super admin runs automation");
+    ok((await call("POST", "/api/admin/automation/run", { rule: "nope" }, SA)).status === 404, "unknown rule rejected");
+    const notifCount = () => cols.notifications.docs.filter((n) => n.user_id === tb.user.user_id && /lewat jatuh tempo/.test(n.title)).length;
+    r = await call("POST", "/api/admin/automation/run", { rule: "payment_overdue" }, SA);
+    ok(r.body.results[0].sent >= 1 && notifCount() === 1, "overdue reminder sent once");
+    r = await call("POST", "/api/admin/automation/run", { rule: "payment_overdue" }, SA);
+    ok(r.body.results[0].sent === 0 && r.body.results[0].already >= 1 && notifCount() === 1, "second run sends nothing (idempotent)");
+    const soon = new Date(Date.now() + 12 * 3600000).toISOString();
+    const ap6 = (await call("POST", `/api/tx/${T6}/appointments`, { kind: "survey", at: soon, place: "Lokasi" }, TD)).body;
+    r = await call("POST", "/api/admin/automation/run", { rule: "appointment_reminder" }, SA);
+    ok(r.body.results[0].sent === 1 && cols.notifications.docs.some((n) => n.user_id === tb.user.user_id && /Pengingat: Survei/i.test(n.title)), "appointment reminder 24h before");
+    r = await call("POST", "/api/admin/automation/run", { rule: "attendance_pending" }, SA);
+    ok(r.body.results[0].sent >= 1 && cols.automation_runs.docs.some((x) => x.key.startsWith(`attendance_pending:${ap6.id}`)), "pending attendance reminder");
+    ok((await call("PATCH", "/api/admin/automation/stuck_transaction", { enabled: false }, ST)).status === 403, "only super admin switches rules");
+    ok((await call("PATCH", "/api/admin/automation/stuck_transaction", { enabled: false }, SA)).body.enabled === false, "rule switched off");
+    r = await call("POST", "/api/admin/automation/run", {}, SA);
+    ok(!r.body.results.some((x) => x.rule === "stuck_transaction") && r.body.results.length === 6, "disabled rule skipped on full run");
+    r = await call("GET", "/api/admin/automation", null, ST);
+    ok(r.body.rules.length === 7 && r.body.rules.find((x) => x.key === "stuck_transaction").enabled === false && r.body.rules.find((x) => x.key === "payment_overdue").last_run, "automation overview");
+    await call("PATCH", "/api/admin/automation/stuck_transaction", { enabled: true }, SA);
+    ok(cols.transactions.docs.find((t) => t.id === T6).status === "active" && cols.transactions.docs.find((t) => t.id === T6).stage === JSON.parse(txBefore).stage, "automation never changes the transaction status");
+
+    // --- system health ---
+    ok((await call("GET", "/api/admin/system-health", null, ST)).status === 403, "system health is super admin only");
+    r = await call("GET", "/api/admin/system-health", null, SA);
+    const raw = JSON.stringify(r.body);
+    ok(r.body.database.ok && r.body.counts.transactions > 0 && r.body.requests.total > 100 && r.body.requests.slowest.length && r.body.audit.ok === true, "system health numbers");
+    ok(r.body.integrations.find((i) => i.key === "email").configured && r.body.integrations.find((i) => i.key === "whatsapp").configured === false && !raw.includes("re_test_KEY") && !raw.includes(MT_KEY), "integration flags without secret values");
+
+    // --- communication center ---
+    await call("POST", `/api/tx/${T6}/messages`, { channel: "support", body: "Halo admin, tolong cek tagihan" }, TB);
+    await call("POST", `/api/tx/${T6}/disputes`, { kind: "price", reason: "Nominal booking fee tidak sesuai brosur" }, TB);
+    r = await call("GET", "/api/admin/communications", null, ST);
+    ok(r.body.disputes.some((d) => d.transaction_id === T6) && r.body.conversations.find((c) => c.transaction_id === T6 && c.channel === "support").waiting_admin && r.body.summary.support_waiting >= 1, "communication center lists disputes and waiting chats");
+    ok((await call("GET", "/api/admin/communications", null, TB)).status === 401, "communication center is admin only");
+    r = await call("GET", `/api/tx/${T6}/health`, null, TD);
+    ok(r.body.issues[0].kind === "dispute", "dispute is the top health issue");
+
+    // --- analytics ---
+    r = await call("GET", "/api/admin/analytics", null, ST);
+    ok(r.body.funnel.length === 5 && r.body.funnel[1].count >= r.body.funnel[4].count && r.body.trend.length === 12 && r.body.problems.disputed >= 1 && r.body.problems.health_high >= 1 && "on_hold" in r.body.pending, "analytics funnel, trend, problems");
+    r = await call("GET", `/api/admin/analytics?developer=${td.user.user_id}`, null, ST);
+    ok(r.body.total_transactions === 1 && r.body.trend.reduce((s, m) => s + m.bookings, 0) === 1, "analytics filter by developer");
+
+    // --- permission matrix: user tokens never reach admin endpoints ---
+    const adminOnly = ["/api/admin/analytics", "/api/admin/transaction-health", "/api/admin/automation", "/api/admin/communications", "/api/admin/notification-deliveries",
+      "/api/admin/system-health", "/api/admin/audit-logs", "/api/admin/audit-logs/verify", "/api/admin/documents/retention", "/api/admin/test-accounts"];
+    let denied = 0;
+    for (const p of adminOnly) for (const who of [TB, TD, TA, {}]) if ([401, 403].includes((await call("GET", p, null, who)).status)) denied++;
+    ok(denied === adminOnly.length * 4, `users and visitors denied on ${adminOnly.length} admin endpoints`);
+    const superOnly = ["/api/admin/system-health", "/api/admin/audit-logs", "/api/admin/audit-logs/verify", "/api/admin/documents/retention", "/api/admin/test-accounts"];
+    let sd = 0;
+    for (const p of superOnly) if ((await call("GET", p, null, ST)).status === 403) sd++;
+    ok(sd === superOnly.length, "normal admin denied on super admin endpoints");
+    const partyOnly = [`/api/tx/${T6}`, `/api/tx/${T6}/health`, `/api/tx/${T6}/document-center`, `/api/tx/${T6}/financing`, `/api/tx/${T6}/legal`, `/api/tx/${T6}/contracts`, `/api/tx/${T6}/handover`, `/api/tx/${T6}/messages?channel=all`];
+    let pd = 0;
+    const leaks = [];
+    for (const p of partyOnly) for (const who of [TB2, TA]) { const st = (await call("GET", p, null, who)).status; if ([403, 404].includes(st)) pd++; else leaks.push(p + " " + st); }
+    if (leaks.length) console.log("  LEAKS:", leaks);
+    ok(pd === partyOnly.length * 2, "outsiders denied on every transaction section");
+
+    // --- performance on 3000 transactions ---
+    const bulk = [];
+    for (let i = 0; i < 3000; i++) bulk.push({ id: "perf_" + i, code: "HJ-PERF-" + i, status: i % 5 ? "active" : "completed", stage: "booking_confirmed", type: "kpr", flow: [], value: 500000000, project_id: pj, developer_id: "perf_dev", created_at: new Date(Date.now() - (i % 300) * 86400000).toISOString(), updated_at: new Date(Date.now() - (i % 40) * 86400000).toISOString() });
+    cols.transactions.docs.push(...bulk);
+    let t0 = Date.now();
+    ok((await call("GET", "/api/admin/analytics", null, SA)).status === 200, "analytics with 3000 extra transactions");
+    const tA = Date.now() - t0;
+    t0 = Date.now();
+    r = await call("GET", "/api/admin/transaction-health", null, SA);
+    const tH = Date.now() - t0;
+    ok(r.status === 200 && r.body.summary.open >= 2400 && tA < 5000 && tH < 5000, `performance: analytics ${tA} ms, health ${tH} ms (in-memory db)`);
+    cols.transactions.docs.splice(cols.transactions.docs.findIndex((t) => t.id === "perf_0"), 3000);
+    console.log(`  perf: analytics ${tA} ms, transaction-health ${tH} ms with 3000 transactions`);
+
+    r = await call("DELETE", "/api/admin/test-accounts", null, SA);
+    ok(r.body.users === 4 && !cols.transactions.docs.some((t) => t.id === T6) && !cols.automation_runs.docs.some((x) => x.transaction_id === T6) &&
+      !cols.notification_preferences.docs.some((x) => x.user_id === tb.user.user_id) && !cols.notification_deliveries.docs.some((x) => x.user_id === tb.user.user_id), "phase 6 test data purged");
   }
   // --- test accounts without passwords (super admin) ---
   {
