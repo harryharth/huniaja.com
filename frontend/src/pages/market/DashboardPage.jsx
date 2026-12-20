@@ -3,8 +3,9 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2,
+  History, Search, Trash2, GraduationCap,
 } from "lucide-react";
+import { AcademySection } from "../../components/market/Academy";
 import { LOGO_BLUE } from "../../mock";
 import { useAuth } from "../../context/AuthContext";
 import { ToastProvider, Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextArea, TextInput, useNotify } from "../admin/dashboard/ui";
@@ -39,6 +40,7 @@ const ROLE_NAV = {
     { id: "riwayat", label: "Riwayat pengajuan", Icon: ClipboardList },
   ],
   agent: [
+    { id: "akademi", label: "Academy & karier", Icon: GraduationCap },
     { id: "katalog", label: "Katalog proyek", Icon: Store },
     { id: "pemasaran", label: "Daftar pemasaran", Icon: Megaphone },
     { id: "prospek", label: "Prospek", Icon: Contact },
@@ -680,6 +682,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "favorit") body = <UserFavorites />;
   else if (menu === "riwayat") body = <UserHistory />;
   else if (menu === "jejak") body = <BrowsingHistory />;
+  else if (menu === "akademi") body = <AcademySection key={params.get("tab") || ""} initialTab={params.get("tab") || ""} />;
   else if (menu === "katalog") body = <Catalog user={user} />;
   else if (menu === "pemasaran") body = <MarketingList user={user} go={go} />;
   else if (menu === "prospek") body = <LeadsSection api={userApi} role={user.role} projects={(devProjects.data || []).filter((p) => user.role !== "developer" || p.verification === "verified")} />;
