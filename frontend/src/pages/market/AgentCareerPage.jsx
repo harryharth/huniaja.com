@@ -407,9 +407,15 @@ function Exams({ passScore }) {
 
 const LEVEL_TONES = ["#94A3B8", "#B45309", "#64748B", "#CA8A04", "#0EA5E9", "#001DF3"];
 
+// Level datang dari server setelah halaman tampil; komponen dalam baru dipasang saat datanya ada,
+// supaya pengamat gulir (useInView) melekat ke tangga yang benar-benar ada.
 function Commission({ levels }) {
-  const [ref, inView] = useInView();
   if (!levels.length) return null;
+  return <CommissionLadder levels={levels} />;
+}
+
+function CommissionLadder({ levels }) {
+  const [ref, inView] = useInView();
   return (
     <section id="komisi" className="py-16 md:py-24 bg-white scroll-mt-20">
       <Container>
@@ -432,18 +438,19 @@ function Commission({ levels }) {
             {levels.map((l) => (
               <div key={l.key} className="text-center">
                 <p className="text-[13.5px] sm:text-[15px] font-bold text-[#101828]">{l.name}</p>
-                <p className="text-[11.5px] sm:text-[12.5px] text-slate-500 leading-snug">{l.range_label}</p>
+                <p className="text-[11.5px] sm:text-[12.5px] text-slate-500 leading-snug">{String(l.range_label || "").replace(/\s*selesai per bulan$/, "")}</p>
               </div>
             ))}
           </div>
+          <p className="mt-3 text-center text-[12.5px] text-slate-500">Rentang = jumlah transaksi selesai yang tervalidasi dalam satu bulan. Level dihitung ulang tiap bulan.</p>
           <div className="mt-8 grid md:grid-cols-2 gap-3">
             <p className="flex gap-2.5 rounded-2xl bg-[#001DF3]/[0.05] border border-[#001DF3]/15 px-4 py-3 text-[14px] text-slate-700 leading-relaxed">
               <Info className="w-4 h-4 mt-0.5 shrink-0 text-[#001DF3]" aria-hidden="true" />
-              Persentase adalah <b>bagian agen dari komisi bersih Huniaja yang dapat dibagikan</b>, bukan dari harga jual properti.
+              <span>Persentase adalah <b>bagian agen dari komisi bersih Huniaja yang dapat dibagikan</b>, bukan dari harga jual properti.</span>
             </p>
             <p className="flex gap-2.5 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-[14px] text-slate-600 leading-relaxed">
               <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
-              Target dan persentase mengikuti ketentuan proyek, perjanjian, dan program yang berlaku. Penghasilan tidak dijamin.
+              <span>Target dan persentase mengikuti ketentuan proyek, perjanjian, dan program yang berlaku. Penghasilan tidak dijamin.</span>
             </p>
           </div>
           <div className="mt-8 flex justify-center"><CtaLink to="/akademi-agen#komisi">Lihat Sistem Komisi</CtaLink></div>
@@ -737,7 +744,8 @@ function StickyCta({ primary }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   return (
-    <div className={`md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-transform duration-300 ${show ? "translate-y-0" : "translate-y-full"}`} aria-hidden={!show}>
+    // Duduk tepat di atas menu bawah situs (MobileTabBar, tinggi 4rem, tampil di bawah lebar lg).
+    <div className={`lg:hidden fixed inset-x-0 z-30 px-4 pb-2 pt-2 transition-all duration-300 ${show ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"}`} style={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }} aria-hidden={!show}>
       <Link to={primary.to} tabIndex={show ? 0 : -1} className="h-12 w-full rounded-xl bg-[#00B512] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_12px_28px_-12px_rgba(0,181,18,0.85)]">
         {primary.label} <ChevronRight className="w-4 h-4" aria-hidden="true" />
       </Link>
@@ -803,12 +811,14 @@ export default function AgentCareerPage() {
       <Tools />
       <WhoCanJoin minAge={minAge} />
       <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
-        <Container className="max-w-3xl">
+        <Container>
+          <div className="max-w-3xl mx-auto">
           <Reveal><Heading Icon={Info} eyebrow="Pertanyaan umum" title="Yang sering ditanyakan" accent="calon agen." /></Reveal>
           <Reveal className="mt-10"><FaqList items={faq} /></Reveal>
           <p className="mt-6 text-center text-[13.5px] text-slate-500">
             Ketentuan lengkap ada di <Link to="/akademi-agen#ketentuan-program" className="text-[#001DF3] underline">ketentuan program</Link>, <Link to="/syarat-ketentuan" className="text-[#001DF3] underline">Syarat & Ketentuan</Link>, dan <Link to="/kebijakan-privasi" className="text-[#001DF3] underline">Kebijakan Privasi</Link>. Sudah punya akun? <Link to="/login" className="text-[#001DF3] font-semibold">Masuk</Link>.
           </p>
+          </div>
         </Container>
       </section>
       <FinalCta primary={primary} learn={learn} courses={courses} />
