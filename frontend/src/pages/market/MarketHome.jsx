@@ -851,7 +851,7 @@ export default function MarketHome() {
       )}
 
       {/* Properti pilihan */}
-      <section className="py-16 md:py-24 bg-[#F8FAFC]">
+      <section className="pt-16 pb-10 md:pt-24 md:pb-14 bg-[#F8FAFC]">
         <Container>
           <Heading
             Icon={BadgeCheck}
@@ -887,7 +887,7 @@ export default function MarketHome() {
 
       {/* Lokasi populer: peta titik Jabodetabek */}
       {home && home.locations.length > 0 && (
-        <section className="py-16 md:py-24">
+        <section className="pt-12 pb-16 md:pt-16 md:pb-24">
           <Container>
             <Heading Icon={MapPin} eyebrow="Lokasi populer" title="Mulai dari" accent="kota pilihan Anda." desc="Kota dengan listing aktif terbanyak di Huniaja." />
             <CityAtlas locations={home.locations} cityInfo={cityInfo} />
