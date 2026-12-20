@@ -6,7 +6,7 @@ import MarketCard, { useFavorites } from "../../components/market/MarketCard";
 import { CompareBar } from "./ProjectsPage";
 import { userApi, shortRupiah, rememberRef } from "../../lib/market";
 import { useSeo, SITE_URL } from "../../lib/seo";
-import HjSelect, { HjCombo, parseRupiah } from "../../components/HjSelect";
+import HjSelect from "../../components/HjSelect";
 
 /* Pencarian properti: proyek developer + listing Huniaja dari /api/search.
    Semua filter tersimpan di URL sehingga hasil bisa dibagikan dan diindeks.
@@ -14,17 +14,33 @@ import HjSelect, { HjCombo, parseRupiah } from "../../components/HjSelect";
 
 const PRICE_STEPS = [300e6, 500e6, 750e6, 1e9, 1.5e9, 2e9, 3e9, 5e9, 10e9];
 const SORTS = [
+  { value: "relevant", label: "Paling relevan" },
   { value: "newest", label: "Terbaru" },
   { value: "price_asc", label: "Harga terendah" },
   { value: "price_desc", label: "Harga tertinggi" },
   { value: "popular", label: "Paling diminati" },
 ];
-const FILTER_KEYS = ["q", "city", "category", "kind", "condition", "price_min", "price_max", "lt_min", "lb_min", "kt_min", "available", "developer"];
+const FILTER_KEYS = ["q", "offer", "province", "city", "district", "category", "kind", "condition", "price_min", "price_max", "lt_min", "lb_min", "kt_min", "km_min", "available", "developer"];
+const RENT_STEPS = [2e6, 5e6, 10e6, 25e6, 50e6, 100e6, 250e6];
 // Old links (?type=Rumah&max=1500) from the previous search page keep working.
 const LEGACY_TYPE = { rumah: "rumah", apartemen: "apartemen", villa: "villa", ruko: "ruko", tanah: "tanah" };
 
 const field =
   "w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-[14px] text-[#101828] outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15";
+
+// Short human label for a saved search, e.g. "Ruko disewakan · bogor · maks. Rp 50 Jt".
+function describe(f) {
+  const parts = [];
+  if (f.q) parts.push(`"${f.q}"`);
+  const what = f.category ? f.category.charAt(0).toUpperCase() + f.category.slice(1) : "Properti";
+  parts.push(`${what} ${f.offer === "rent" ? "disewakan" : f.offer === "sale" ? "dijual" : ""}`.trim());
+  const area = [f.district, f.city, f.province].filter(Boolean).map((s) => s.replace(/-/g, " "))[0];
+  if (area) parts.push(`di ${area}`);
+  if (f.price_max) parts.push(`maks. ${shortRupiah(Number(f.price_max))}`);
+  if (f.kt_min) parts.push(`${f.kt_min}+ KT`);
+  if (f.km_min) parts.push(`${f.km_min}+ KM`);
+  return parts.join(", ");
+}
 
 function Label({ htmlFor, children }) {
   return (
@@ -55,7 +71,8 @@ export default function SearchPage() {
     if (!f.price_max && Number(sp.get("max")) > 0) f.price_max = String(Number(sp.get("max")) * 1e6);
     return f;
   }, [sp, cityParam, catParam]);
-  const sort = sp.get("sort") || "newest";
+  // With a keyword the server ranks by relevance unless another order is chosen.
+  const sort = sp.get("sort") || (sp.get("q") ? "relevant" : "newest");
   const page = Math.max(1, Number(sp.get("page")) || 1);
   const key = JSON.stringify([filters, sort, page]);
 
@@ -71,6 +88,15 @@ export default function SearchPage() {
       .get("/search", { params: { ...filters, sort, page, per_page: 12 } })
       .then((r) => live && setData(r.data))
       .catch(() => live && setFailed(true));
+    // Remember this search on the account (signed-in users; visitors get a 401 that is ignored).
+    const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+    if (qs && page === 1) {
+      const t = setTimeout(() => userApi.post("/me/search-history", { params: qs, label: describe(filters) }).catch(() => {}), 1500);
+      return () => {
+        live = false;
+        clearTimeout(t);
+      };
+    }
     return () => {
       live = false;
     };
@@ -83,7 +109,8 @@ export default function SearchPage() {
     const next = { ...filters, sort, ...patch };
     delete next.page;
     if (patch.page) next.page = patch.page;
-    const qs = new URLSearchParams(Object.entries(next).filter(([k, v]) => v && !(k === "sort" && v === "newest")));
+    const defSort = next.q ? "relevant" : "newest";
+    const qs = new URLSearchParams(Object.entries(next).filter(([k, v]) => v && !(k === "sort" && v === defSort)));
     const onlyCity = cityParam && Object.keys(patch).every((k) => k === "page" || k === "sort");
     const onlyCat = catParam && Object.keys(patch).every((k) => k === "page" || k === "sort");
     if (onlyCity || onlyCat) {
@@ -95,16 +122,21 @@ export default function SearchPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const set = (k) => (e) => update({ [k]: e.target.value });
+  // A new province or city resets the district below it; changing sale/rent resets the price range.
+  const setArea = (k) => (e) => update(k === "province" ? { province: e.target.value, city: "", district: "" } : k === "city" ? { city: e.target.value, district: "" } : { [k]: e.target.value });
+  const isRent = filters.offer === "rent";
+  const steps = isRent ? RENT_STEPS : PRICE_STEPS;
 
-  const facets = data ? data.facets : { cities: [], categories: [] };
+  const facets = data ? { provinces: [], districts: [], offers: [], ...data.facets } : { cities: [], categories: [], provinces: [], districts: [], offers: [] };
   const cityName = filters.city ? (facets.cities.find((c) => c.slug === filters.city || c.name.toLowerCase() === filters.city) || {}).name : "";
   const catName = filters.category ? (facets.categories.find((c) => c.slug === filters.category) || {}).name : "";
 
-  const heading = catName && cityName ? `${catName} dijual di ${cityName}` : catName ? `${catName} dijual` : cityName ? `Properti dijual di ${cityName}` : "Cari properti dijual";
+  const verb = isRent ? "disewakan" : "dijual";
+  const heading = catName && cityName ? `${catName} ${verb} di ${cityName}` : catName ? `${catName} ${verb}` : cityName ? `Properti ${verb} di ${cityName}` : isRent ? "Cari properti disewakan" : "Cari properti dijual";
   const path = cityParam ? `/cari-properti/lokasi/${cityParam}` : catParam ? `/cari-properti/kategori/${catParam}` : "/cari-properti";
   useSeo({
     title: `${heading} | Huniaja`,
-    description: `${heading}${data ? `: ${data.total} listing aktif` : ""} dari developer dan agen terverifikasi. Filter harga, luas tanah, luas bangunan, dan jumlah kamar di Huniaja.`,
+    description: `${heading}${data ? `: ${data.total} listing aktif` : ""} dari developer dan agen terverifikasi. Filter harga, lokasi, luas tanah, luas bangunan, kamar tidur, dan kamar mandi di Huniaja.`,
     path,
     jsonLd: data
       ? {
@@ -120,6 +152,20 @@ export default function SearchPage() {
   const active = Object.keys(filters).filter((k) => k !== "q" || filters.q);
   const filterForm = (
     <div className="space-y-4">
+      <div role="radiogroup" aria-label="Jenis transaksi" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100">
+        {[["", "Semua"], ["sale", "Dijual"], ["rent", "Disewakan"]].map(([v, l]) => (
+          <button
+            key={v || "all"}
+            type="button"
+            role="radio"
+            aria-checked={(filters.offer || "") === v}
+            onClick={() => update({ offer: v, price_min: "", price_max: "" })}
+            className={`h-9 rounded-lg text-[13.5px] font-semibold ${(filters.offer || "") === v ? "bg-white text-[#001DF3] shadow-sm" : "text-slate-600 hover:text-[#101828]"}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
       <div>
         <Label htmlFor="f-kind">Sumber listing</Label>
         <HjSelect icon="domain" aria-label="Sumber listing" id="f-kind" className={field} value={filters.kind || ""} onChange={set("kind")}>
@@ -129,14 +175,34 @@ export default function SearchPage() {
         </HjSelect>
       </div>
       <div>
-        <Label htmlFor="f-city">Lokasi</Label>
-        <HjSelect icon="location_on" aria-label="Lokasi" id="f-city" className={field} value={filters.city || ""} onChange={set("city")}>
-          <option value="">Semua lokasi</option>
+        <Label htmlFor="f-prov">Provinsi</Label>
+        <HjSelect icon="map" aria-label="Provinsi" id="f-prov" className={field} value={filters.province || ""} onChange={setArea("province")}>
+          <option value="">Semua provinsi</option>
+          {facets.provinces.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
+          ))}
+        </HjSelect>
+      </div>
+      <div>
+        <Label htmlFor="f-city">Kota / kabupaten</Label>
+        <HjSelect icon="location_on" aria-label="Kota atau kabupaten" id="f-city" className={field} value={filters.city || ""} onChange={setArea("city")}>
+          <option value="">Semua kota</option>
           {facets.cities.map((c) => (
             <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
           ))}
         </HjSelect>
       </div>
+      {facets.districts.length > 0 && (
+        <div>
+          <Label htmlFor="f-dist">Kecamatan</Label>
+          <HjSelect icon="pin_drop" aria-label="Kecamatan" id="f-dist" className={field} value={filters.district || ""} onChange={setArea("district")}>
+            <option value="">Semua kecamatan</option>
+            {facets.districts.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>
+            ))}
+          </HjSelect>
+        </div>
+      )}
       <div>
         <Label htmlFor="f-cat">Jenis properti</Label>
         <HjSelect icon="home_work" aria-label="Jenis properti" id="f-cat" className={field} value={filters.category || ""} onChange={set("category")}>
@@ -157,27 +223,51 @@ export default function SearchPage() {
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <Label htmlFor="f-pmin">Harga min.</Label>
-          <HjCombo icon="payments" aria-label="Harga minimal" id="f-pmin" className={field} placeholder="Ketik harga" value={filters.price_min || ""} onChange={set("price_min")} suggestions={PRICE_STEPS} format={shortRupiah} parse={parseRupiah} />
+          <Label htmlFor="f-pmin">{isRent ? "Sewa min." : "Harga min."}</Label>
+          <HjSelect icon="payments" aria-label={isRent ? "Harga sewa minimal" : "Harga minimal"} id="f-pmin" className={field} value={filters.price_min || ""} onChange={set("price_min")}>
+            <option value="">Bebas</option>
+            {steps.map((v) => <option key={v} value={v}>{shortRupiah(v)}</option>)}
+          </HjSelect>
         </div>
         <div>
-          <Label htmlFor="f-pmax">Harga maks.</Label>
-          <HjCombo icon="payments" aria-label="Harga maksimal" id="f-pmax" className={field} placeholder="Ketik harga" value={filters.price_max || ""} onChange={set("price_max")} suggestions={PRICE_STEPS} format={shortRupiah} parse={parseRupiah} />
+          <Label htmlFor="f-pmax">{isRent ? "Sewa maks." : "Harga maks."}</Label>
+          <HjSelect icon="payments" aria-label={isRent ? "Harga sewa maksimal" : "Harga maksimal"} id="f-pmax" className={field} value={filters.price_max || ""} onChange={set("price_max")}>
+            <option value="">Bebas</option>
+            {steps.map((v) => <option key={v} value={v}>{shortRupiah(v)}</option>)}
+          </HjSelect>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor="f-lt">Luas tanah min.</Label>
-          <HjCombo icon="landscape" aria-label="Luas tanah minimal" id="f-lt" className={field} placeholder="Ketik m²" value={filters.lt_min || ""} onChange={set("lt_min")} suggestions={[60, 72, 90, 120, 150, 200, 300]} format={(v) => `${v} m²`} />
+          <HjSelect icon="landscape" aria-label="Luas tanah minimal" id="f-lt" className={field} value={filters.lt_min || ""} onChange={set("lt_min")}>
+            <option value="">Bebas</option>
+            {[60, 72, 90, 120, 150, 200, 300].map((v) => <option key={v} value={v}>{v} m²</option>)}
+          </HjSelect>
         </div>
         <div>
           <Label htmlFor="f-lb">Luas bangunan min.</Label>
-          <HjCombo icon="square_foot" aria-label="Luas bangunan minimal" id="f-lb" className={field} placeholder="Ketik m²" value={filters.lb_min || ""} onChange={set("lb_min")} suggestions={[36, 45, 60, 90, 120, 150, 200]} format={(v) => `${v} m²`} />
+          <HjSelect icon="square_foot" aria-label="Luas bangunan minimal" id="f-lb" className={field} value={filters.lb_min || ""} onChange={set("lb_min")}>
+            <option value="">Bebas</option>
+            {[36, 45, 60, 90, 120, 150, 200].map((v) => <option key={v} value={v}>{v} m²</option>)}
+          </HjSelect>
         </div>
       </div>
-      <div>
-        <Label htmlFor="f-kt">Kamar tidur</Label>
-        <HjCombo icon="bed" aria-label="Kamar tidur" id="f-kt" className={field} placeholder="Ketik jumlah kamar" value={filters.kt_min || ""} onChange={set("kt_min")} suggestions={[1, 2, 3, 4, 5]} format={(v) => `${v}+ kamar`} />
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Label htmlFor="f-kt">Kamar tidur</Label>
+          <HjSelect icon="bed" aria-label="Kamar tidur" id="f-kt" className={field} value={filters.kt_min || ""} onChange={set("kt_min")}>
+            <option value="">Bebas</option>
+            {[1, 2, 3, 4, 5].map((v) => <option key={v} value={v}>{v}+ kamar</option>)}
+          </HjSelect>
+        </div>
+        <div>
+          <Label htmlFor="f-km">Kamar mandi</Label>
+          <HjSelect icon="bathtub" aria-label="Kamar mandi" id="f-km" className={field} value={filters.km_min || ""} onChange={set("km_min")}>
+            <option value="">Bebas</option>
+            {[1, 2, 3, 4].map((v) => <option key={v} value={v}>{v}+ kamar</option>)}
+          </HjSelect>
+        </div>
       </div>
       <label className="flex items-center gap-2 text-[14px] text-[#101828] cursor-pointer">
         <input type="checkbox" className="w-4 h-4 accent-[#001DF3]" checked={filters.available === "1"} onChange={(e) => update({ available: e.target.checked ? "1" : "" })} />
@@ -233,7 +323,7 @@ export default function SearchPage() {
               </button>
               <label htmlFor="f-sort" className="sr-only">Urutkan</label>
               <HjSelect icon="swap_vert" aria-label="Urutkan" id="f-sort" value={sort} onChange={(e) => update({ sort: e.target.value })} className="h-10 rounded-full border border-slate-300 bg-white px-3 text-[14px] font-semibold text-[#101828]">
-                {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                {SORTS.filter((s) => s.value !== "relevant" || filters.q).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </HjSelect>
             </div>
           </div>

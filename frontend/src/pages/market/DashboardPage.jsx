@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
+  History, Search, Trash2,
 } from "lucide-react";
 import { LOGO_BLUE } from "../../mock";
 import { useAuth } from "../../context/AuthContext";
@@ -34,6 +35,7 @@ const ROLE_NAV = {
   buyer: [
     { id: "favorit", label: "Favorit", Icon: Heart },
     { id: "bandingkan", label: "Bandingkan", Icon: Scale },
+    { id: "jejak", label: "Riwayat pencarian", Icon: History },
     { id: "riwayat", label: "Riwayat pengajuan", Icon: ClipboardList },
   ],
   agent: [
@@ -554,6 +556,83 @@ function UserHistory() {
   );
 }
 
+/* Riwayat pencarian & properti yang terakhir dilihat (tersimpan di akun, bisa dihapus kapan saja). */
+function BrowsingHistory() {
+  const searches = useFetch(userApi, "/me/search-history");
+  const viewed = useFetch(userApi, "/me/viewed");
+  const notify = useNotify();
+  const clear = async (path, reload, what) => {
+    if (!window.confirm(`Hapus semua ${what}? Tindakan ini tidak bisa dibatalkan.`)) return;
+    try {
+      await userApi.delete(path);
+      reload();
+      notify(`${what.charAt(0).toUpperCase() + what.slice(1)} dihapus`);
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+  };
+  const removeOne = async (id) => {
+    try {
+      await userApi.delete(`/me/search-history/${id}`);
+      searches.reload();
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+  };
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Riwayat pencarian" desc="Pencarian dan properti yang Anda buka saat masuk ke akun. Hanya Anda yang bisa melihatnya." />
+      <Panel
+        title="Pencarian terakhir"
+        actions={searches.data && searches.data.length > 0 ? <Button size="sm" variant="ghost" icon={Trash2} onClick={() => clear("/me/search-history", searches.reload, "riwayat pencarian")}>Hapus semua</Button> : null}
+      >
+        {searches.data === null ? <Loading /> : searches.data.length === 0 ? (
+          <Empty title="Belum ada pencarian" desc="Pencarian dengan filter akan muncul di sini supaya bisa Anda ulangi." action={<Link to="/cari-properti" className="text-sm font-semibold text-[#001DF3] hover:underline">Cari properti</Link>} />
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {searches.data.map((s) => (
+              <li key={s.id} className="flex items-center gap-3 px-5 py-3">
+                <Search className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                <Link to={`/cari-properti?${s.params}`} className="flex-1 min-w-0 text-sm font-semibold text-[#101828] hover:text-[#001DF3] truncate">{s.label}</Link>
+                <span className="text-[12px] text-slate-500 shrink-0 hidden sm:inline">{fmtDateTime(s.at)}</span>
+                <button type="button" onClick={() => removeOne(s.id)} aria-label={`Hapus ${s.label}`} className="w-8 h-8 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 shrink-0"><X className="w-4 h-4" /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+      <Panel
+        title="Terakhir dilihat"
+        actions={viewed.data && viewed.data.length > 0 ? <Button size="sm" variant="ghost" icon={Trash2} onClick={() => clear("/me/viewed", viewed.reload, "riwayat dilihat")}>Hapus semua</Button> : null}
+      >
+        {viewed.data === null ? <Loading /> : viewed.data.length === 0 ? (
+          <Empty title="Belum ada properti yang dilihat" desc="Properti yang Anda buka akan muncul di sini." />
+        ) : (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
+            {viewed.data.map((v) => (
+              <li key={v.id}>
+                <Link to={v.url} className="flex gap-3 rounded-2xl border border-slate-200 p-2.5 hover:border-[#001DF3]">
+                  <span className="w-20 h-16 rounded-xl bg-slate-100 overflow-hidden shrink-0">
+                    {v.image && <img src={fileUrl(v.image)} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-[#101828] truncate">{v.title}</span>
+                    <span className="block text-[12px] text-slate-500 truncate">{v.city || v.location}</span>
+                    <span className="block text-[13px] font-semibold text-[#001DF3] tabular-nums">
+                      {v.price_from ? rupiah(v.price_from) : "Harga hubungi"}{v.offer_type === "rent" ? ` /${v.rent_period === "tahun" ? "tahun" : "bulan"}` : ""}
+                    </span>
+                    <span className="block text-[11.5px] text-slate-400">Dilihat {fmtDateTime(v.viewed_at)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
 /* ------------------------------ kerangka ------------------------------ */
 function Dashboard({ user, refresh, logout }) {
   const navigate = useNavigate();
@@ -600,6 +679,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "profil") body = <Profile user={user} refresh={refresh} />;
   else if (menu === "favorit") body = <UserFavorites />;
   else if (menu === "riwayat") body = <UserHistory />;
+  else if (menu === "jejak") body = <BrowsingHistory />;
   else if (menu === "katalog") body = <Catalog user={user} />;
   else if (menu === "pemasaran") body = <MarketingList user={user} go={go} />;
   else if (menu === "prospek") body = <LeadsSection api={userApi} role={user.role} projects={(devProjects.data || []).filter((p) => user.role !== "developer" || p.verification === "verified")} />;

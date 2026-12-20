@@ -7,6 +7,7 @@ import { userApi, rupiah, fileUrl, rememberRef, installment, errText, UNIT_STATU
 import { toggleCompare, useCompare, CompareBar } from "./ProjectsPage";
 import { useSeo, projectIdOf, projectPath, SITE_URL } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
+import ReportListing from "../../components/market/ReportListing";
 
 /* Halaman proyek: unit & ketersediaan, simulasi cicilan, daftar minat, booking. */
 
@@ -238,6 +239,12 @@ export default function ProjectDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // Signed-in buyers see this project in "Terakhir dilihat" on their dashboard.
+  const pid = p && p.id;
+  useEffect(() => {
+    if (user && pid) userApi.post("/me/viewed", { item_id: pid }).catch(() => {});
+  }, [user, pid]);
+
   useEffect(() => {
     if (user) userApi.get("/user/favorites").then((r) => setFav((r.data || []).some((x) => x.id === id))).catch(() => {});
   }, [user, id]);
@@ -318,6 +325,9 @@ export default function ProjectDetailPage() {
     );
 
   const images = (p.images || []).map(fileUrl);
+  const rent = p.offer_type === "rent";
+  const per = rent ? ` / ${p.rent_period === "tahun" ? "tahun" : "bulan"}` : "";
+  const area = [p.district && `Kec. ${p.district}`, p.city, p.province].filter(Boolean).join(", ");
   const units = p.units.filter((u) => !onlyAvail || u.status === "available");
   const startBooking = (u) => {
     if (!user) return (window.location.href = `/login?next=/proyek/${rawId}`);
@@ -350,13 +360,13 @@ export default function ProjectDetailPage() {
               )}
             </div>
             <div>
-              <p className="text-[13px] font-semibold text-slate-600 inline-flex items-center gap-1.5 flex-wrap"><ShieldCheck className="w-4 h-4 text-[#00B512]" /> {p.developer_name}, developer terverifikasi{p.category_name && <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[12px] text-slate-600">{p.category_name}</span>}</p>
+              <p className="text-[13px] font-semibold text-slate-600 inline-flex items-center gap-1.5 flex-wrap"><ShieldCheck className="w-4 h-4 text-[#00B512]" /> {p.developer_name}, developer terverifikasi{p.category_name && <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[12px] text-slate-600">{p.category_name}</span>}<span className={`rounded-full px-2 py-0.5 text-[12px] ${rent ? "bg-amber-100 text-amber-800" : "bg-[#001DF3]/10 text-[#001DF3]"}`}>{rent ? "Disewakan" : "Dijual"}</span></p>
               <h1 className="hj-display mt-2 text-[30px] md:text-[44px] font-extrabold text-[#101828]">{p.name}</h1>
-              <p className="mt-2 text-slate-600 inline-flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {p.location}</p>
+              <p className="mt-2 text-slate-600 inline-flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-1 shrink-0" /> <span>{p.location}{area && <span className="block text-[13px] text-slate-500">{area}</span>}</span></p>
               <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2">
                 <div>
-                  <p className="text-[12px] text-slate-500">Harga mulai</p>
-                  <p className="text-[28px] font-extrabold text-[#001DF3] tabular-nums">{p.price_from ? rupiah(p.price_from) : "-"}</p>
+                  <p className="text-[12px] text-slate-500">{rent ? "Sewa mulai" : "Harga mulai"}</p>
+                  <p className="text-[28px] font-extrabold text-[#001DF3] tabular-nums">{p.price_from ? rupiah(p.price_from) : "-"}{p.price_from && per ? <span className="text-[15px] font-semibold text-slate-500">{per}</span> : null}</p>
                 </div>
                 <p className="text-sm font-semibold text-[#101828] pb-1.5">{p.unit_available} dari {p.unit_total} unit tersedia</p>
               </div>
@@ -381,6 +391,7 @@ export default function ProjectDetailPage() {
                 {p.map_url && <a href={p.map_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#001DF3] hover:underline"><MapIcon className="w-4 h-4" /> Lihat peta</a>}
                 {p.video_url && <a href={p.video_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#001DF3] hover:underline"><Video className="w-4 h-4" /> Video</a>}
                 {p.tour_url && <a href={p.tour_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#001DF3] hover:underline"><Video className="w-4 h-4" /> Virtual tour</a>}
+                <ReportListing itemId={p.id} title={p.name} />
               </div>
             </div>
           </div>
@@ -413,7 +424,7 @@ export default function ProjectDetailPage() {
                           {[u.lt && `LT ${u.lt} m²`, u.lb && `LB ${u.lb} m²`, u.kt && `${u.kt} KT`, u.km && `${u.km} KM`, u.facing && `Hadap ${u.facing}`].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <p className="font-extrabold text-[#001DF3] tabular-nums">{u.price_label}</p>
+                      <p className="font-extrabold text-[#001DF3] tabular-nums">{u.price_label}{per && <span className="text-[12px] font-semibold text-slate-500">{per}</span>}</p>
                       <span className={`text-[12px] font-bold rounded-full px-2.5 py-1 w-fit ${tone[st.tone]}`}>{st.label}</span>
                       {u.status === "available" && (
                         <button type="button" onClick={() => startBooking(u)} className="h-10 px-5 rounded-full bg-[#001DF3] text-white text-sm font-bold hover:bg-[#0017C4]">Booking</button>
@@ -450,7 +461,7 @@ export default function ProjectDetailPage() {
         </div>
 
         <aside className="space-y-5 lg:sticky lg:top-24">
-          <Simulator price={p.price_from || 0} />
+          {!rent && <Simulator price={p.price_from || 0} />}
           <form onSubmit={sendLead} className="rounded-[24px] bg-white border border-slate-200/80 p-5 md:p-6 space-y-3">
             <h3 className="text-[17px] font-extrabold text-[#101828]">Tanya atau jadwalkan survei</h3>
             {leadState === "sent" ? (
