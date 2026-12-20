@@ -4,7 +4,6 @@ import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
   ChevronDown, ArrowUpRight, Check, Store, Trees, Warehouse, Hotel, Briefcase, LandPlot, LayoutGrid,
   Heart, CalendarCheck, LineChart, Link2, Megaphone, ClipboardList, Route, KeyRound, ArrowRight,
-  BedDouble, Bath, Ruler, ArrowLeft,
 } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
 import MarketCard, { useFavorites } from "../../components/market/MarketCard";
@@ -611,7 +610,7 @@ function CityAtlas({ locations, cityInfo }) {
     </div>
   );
 }
-/* Etalase listing: kartu putih dengan foto 4:3 di atas dan info di bawah, digeser dengan scroll-snap CSS. */
+/* Etalase listing: kartu potret penuh foto dengan panel kaca, digeser dalam carousel. */
 function ShowcaseCard({ l, fav, onFav }) {
   // Nilai spesifikasi bisa angka atau rentang [min, max]; angka 0 berarti belum diisi.
   const range = (v, unit = "") => {
@@ -622,32 +621,29 @@ function ShowcaseCard({ l, fav, onFav }) {
     return `${lo === hi ? lo : `${lo}–${hi}`}${unit}`;
   };
   const specs = [
-    { Icon: BedDouble, v: range(l.kt), t: "kamar tidur" },
-    { Icon: Bath, v: range(l.km), t: "kamar mandi" },
-    { Icon: LandPlot, v: range(l.lt, " m²"), t: "luas tanah" },
-    { Icon: Ruler, v: range(l.lb, " m²"), t: "luas bangunan" },
+    { i: "bed", v: range(l.kt), t: "kamar tidur" },
+    { i: "bathtub", v: range(l.km), t: "kamar mandi" },
+    { i: "landscape", v: range(l.lt, " m²"), t: "luas tanah" },
+    { i: "square_foot", v: range(l.lb, " m²"), t: "luas bangunan" },
   ].filter((s) => s.v);
-  const tag = l.kind === "project" ? "Proyek baru" : l.condition === "second" ? "Second" : "Dijual, baru";
-  // Sengaja tanpa blur kaca, bayangan besar, atau animasi zoom: kartu ini muncul 10 kali dan harus ringan digeser di HP.
   return (
-    <article className="group relative h-full flex flex-col overflow-hidden rounded-2xl bg-white border border-slate-200/80 transition-colors hover:border-[#001DF3]/40">
-      <div className="relative aspect-[4/3] bg-slate-100">
-        {l.image && (
-          <img
-            src={fileUrl(l.image)}
-            alt={l.title}
-            width="400"
-            height="300"
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        )}
-        <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#101828]">{tag}</span>
+    <article className="group relative isolate h-full overflow-hidden rounded-[28px] bg-[#060A1F] shadow-[0_30px_60px_-30px_rgba(16,24,40,0.6)]">
+      {l.image && (
+        <img
+          src={fileUrl(l.image)}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 -z-10 w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.07]"
+        />
+      )}
+      <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#050817] via-[#050817]/30 to-[#050817]/10" aria-hidden="true" />
+
+      <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-2">
+        <span className="flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-semibold text-[#101828]">{l.kind === "project" ? "Proyek baru" : l.condition === "second" ? "Second" : "Dijual, baru"}</span>
           {l.verified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#00B512] px-2.5 py-1 text-[11.5px] font-medium text-white">
-              <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#050817]/50 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-white">
+              <Ms name="verified" fill className="text-[14px] text-[#4ADE5C]" />
               Terverifikasi
             </span>
           )}
@@ -658,30 +654,28 @@ function ShowcaseCard({ l, fav, onFav }) {
             onClick={() => onFav(l)}
             aria-pressed={fav}
             aria-label={fav ? `Hapus ${l.title} dari favorit` : `Simpan ${l.title} ke favorit`}
-            className="absolute right-3 top-3 z-10 w-9 h-9 rounded-full bg-white text-[#101828] inline-flex items-center justify-center hover:text-[#E0245E] transition-colors"
+            className="relative z-10 w-10 h-10 shrink-0 rounded-full bg-[#050817]/45 backdrop-blur-md border border-white/20 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#E0245E] transition"
           >
-            <Heart className={`w-[18px] h-[18px] ${fav ? "fill-[#E0245E] text-[#E0245E]" : ""}`} aria-hidden="true" />
+            <Ms name="favorite" fill={fav} className={`text-[20px] ${fav ? "text-[#FF4D7A]" : ""}`} />
           </button>
         )}
       </div>
 
-      <div className="flex-1 flex flex-col p-4">
-        <p className="flex items-baseline gap-1.5">
-          <span className="text-[12px] text-slate-500">{l.kind === "project" ? "Mulai" : "Harga"}</span>
-          <span className="text-[20px] font-semibold leading-tight text-[#001DF3] tabular-nums">{l.price_from > 0 ? shortRupiah(l.price_from) : "Hubungi agen"}</span>
-        </p>
-        <h3 className="mt-1.5 text-[15.5px] font-semibold leading-snug text-[#101828] line-clamp-1">
-          <Link to={l.url} className="after:absolute after:inset-0 focus:outline-none group-hover:text-[#001DF3]">{l.title}</Link>
+      <div className="absolute inset-x-3 bottom-3 rounded-[22px] border border-white/15 bg-white/[0.08] backdrop-blur-xl p-4 text-white transition-transform duration-500 group-hover:-translate-y-1">
+        <p className="text-[12px] text-white/60">{l.kind === "project" ? "Mulai dari" : "Harga"}</p>
+        <p className="text-[24px] font-bold leading-tight tabular-nums">{l.price_from > 0 ? shortRupiah(l.price_from) : "Hubungi agen"}</p>
+        <h3 className="mt-2 text-[16px] font-semibold leading-snug line-clamp-1">
+          <Link to={l.url} className="after:absolute after:inset-0 focus:outline-none">{l.title}</Link>
         </h3>
-        <p className="mt-1 mb-3 flex items-center gap-1 text-[13px] text-slate-500 min-w-0">
-          <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <p className="mt-0.5 flex items-center gap-1 text-[12.5px] text-white/60 truncate">
+          <Ms name="location_on" className="text-[15px]" />
           <span className="truncate">{l.location || l.city}</span>
         </p>
         {specs.length > 0 && (
-          <ul className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-slate-600">
+          <ul className="mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-white/85">
             {specs.map((s) => (
               <li key={s.t} className="inline-flex items-center gap-1.5" title={s.t}>
-                <s.Icon className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                <Ms name={s.i} className="text-[17px] text-[#AFC0FF]" />
                 {s.v}
                 <span className="sr-only">{s.t}</span>
               </li>
@@ -695,69 +689,50 @@ function ShowcaseCard({ l, fav, onFav }) {
 
 function Showcase({ items, favs }) {
   const track = React.useRef(null);
-  const bar = React.useRef(null);
-  // Hanya dua nilai ini yang memicu render ulang; bilah progres diubah langsung lewat ref.
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(false);
-  const frame = React.useRef(0);
-  const sync = React.useCallback(() => {
-    frame.current = 0;
+  const [prog, setProg] = useState(0);
+  const onScroll = () => {
     const el = track.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    const p = max > 0 ? el.scrollLeft / max : 1;
-    if (bar.current) bar.current.style.transform = `scaleX(${Math.max(0.12, p)})`;
-    setAtStart(p <= 0.001);
-    setAtEnd(p >= 0.999);
-  }, []);
-  const onScroll = () => {
-    if (!frame.current) frame.current = requestAnimationFrame(sync);
+    setProg(max > 0 ? el.scrollLeft / max : 1);
   };
-  useEffect(() => {
-    sync();
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("resize", onScroll);
-      if (frame.current) cancelAnimationFrame(frame.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length, sync]);
+  useEffect(() => { onScroll(); }, [items.length]);
   const go = (dir) => {
     const el = track.current;
     if (!el) return;
     const card = el.querySelector("li");
-    const step = card ? card.getBoundingClientRect().width + 16 : el.clientWidth * 0.8;
+    const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth * 0.8;
     el.scrollBy({ left: dir * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
-  const btn = "w-11 h-11 rounded-full border border-slate-300 bg-white text-[#101828] inline-flex items-center justify-center hover:border-[#001DF3] hover:text-[#001DF3] transition-colors disabled:opacity-30 disabled:pointer-events-none";
+  const btn = "w-12 h-12 rounded-full border border-slate-300 bg-white text-[#101828] inline-flex items-center justify-center hover:bg-[#101828] hover:text-white hover:border-[#101828] transition disabled:opacity-30 disabled:pointer-events-none";
   return (
     <div className="mt-10">
       <ul
         ref={track}
         onScroll={onScroll}
-        className="flex gap-4 overflow-x-auto snap-x snap-mandatory overscroll-x-contain py-1 -mx-5 px-5 scroll-px-5 md:mx-0 md:px-0 md:scroll-px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-5 overflow-x-auto snap-x snap-mandatory pt-2 pb-16 -mb-14 -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="Listing pilihan"
       >
         {items.map((l) => (
-          <li key={l.id} className="snap-start shrink-0 w-[78%] sm:w-[calc((100%-16px)/2)] lg:w-[calc((100%-32px)/3)] xl:w-[calc((100%-48px)/4)]">
+          <li key={l.id} className="snap-start shrink-0 w-[80%] sm:w-[46%] lg:w-[calc((100%-40px)/3)] xl:w-[calc((100%-60px)/4)] aspect-[3/4]">
             <ShowcaseCard l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
           </li>
         ))}
       </ul>
-      <div className="mt-6 flex items-center gap-4 sm:gap-6">
+      <div className="mt-8 flex items-center gap-6">
         <Link to="/cari-properti" className="group shrink-0 inline-flex items-center gap-2 text-[15px] font-semibold text-[#101828] hover:text-[#001DF3]">
           Lihat semua properti
-          <ArrowRight className="w-[18px] h-[18px] transition-transform group-hover:translate-x-1" aria-hidden="true" />
+          <Ms name="arrow_forward" className="text-[20px] transition-transform group-hover:translate-x-1" />
         </Link>
         <div className="flex-1 h-[3px] rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
-          <div ref={bar} className="h-full w-full origin-left rounded-full bg-[#001DF3]" style={{ transform: "scaleX(0.12)" }} />
+          <div className="h-full rounded-full bg-[#001DF3] transition-[width] duration-300" style={{ width: `${Math.max(12, prog * 100)}%` }} />
         </div>
-        <div className="hidden sm:flex gap-2">
-          <button type="button" onClick={() => go(-1)} disabled={atStart} className={btn} aria-label="Listing sebelumnya">
-            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+        <div className="flex gap-2">
+          <button type="button" onClick={() => go(-1)} disabled={prog <= 0.001} className={btn} aria-label="Listing sebelumnya">
+            <Ms name="arrow_back" className="text-[22px]" />
           </button>
-          <button type="button" onClick={() => go(1)} disabled={atEnd} className={btn} aria-label="Listing berikutnya">
-            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          <button type="button" onClick={() => go(1)} disabled={prog >= 0.999} className={btn} aria-label="Listing berikutnya">
+            <Ms name="arrow_forward" className="text-[22px]" />
           </button>
         </div>
       </div>
@@ -894,9 +869,9 @@ export default function MarketHome() {
               </button>
             </div>
           ) : !home ? (
-            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" aria-busy="true">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className={`rounded-2xl border border-slate-200 bg-white aspect-[4/5] animate-pulse ${["", "hidden sm:block", "hidden lg:block", "hidden xl:block"][i]}`} />
+            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="rounded-2xl border border-slate-200 bg-white aspect-[4/5] animate-pulse" />
               ))}
             </div>
           ) : picks.length === 0 ? (
