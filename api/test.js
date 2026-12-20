@@ -1391,7 +1391,7 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
     ok((await call("POST", "/api/admin/notification-test", { to: "a@b.co" }, ST)).status === 403, "only super admin sends a test email");
     ok((await call("POST", "/api/admin/notification-test", { to: "bukan-email" }, SA)).status === 400, "test email needs a valid address");
     r = await call("POST", "/api/admin/notification-test", { to: "Uji@Contoh.com" }, SA);
-    ok(r.body.ok && r.body.status === "sent" && mail.sent.some((m) => m.to[0] === "uji@contoh.com" && /Tes email/.test(m.subject)), "test email sent through provider");
+    ok(r.body.ok && r.body.status === "sent" && mail.sent.some((m) => m.to[0] === "uji@contoh.com" && /Email Huniaja sudah aktif/.test(m.subject) && /Atur notifikasi/.test(m.html) && /Huniaja tidak pernah meminta/.test(m.text)), "test email sent through provider");
     mail.down = true;
     r = await call("POST", "/api/admin/notification-test", { to: "uji@contoh.com" }, SA);
     ok(!r.body.ok && r.body.status === "failed" && /provider down/.test(r.body.error), "test email failure reported");

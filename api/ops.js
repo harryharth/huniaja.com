@@ -59,6 +59,79 @@ const RULES = {
   stuck_transaction: { label: "Transaksi tanpa perubahan 14 hari", who: "Developer dan admin" },
 };
 
+// ---------------------------------------------------------------------------
+// Email template. Table layout and inline styles only, so it looks the same in
+// Gmail, Outlook and phone mail apps. No remote images (often blocked by default).
+// ---------------------------------------------------------------------------
+const EMAIL_THEME = {
+  transaction: { label: "Transaksi", icon: "&#127968;", cta: "Lihat transaksi" },
+  payment: { label: "Tagihan dan pembayaran", icon: "&#128179;", cta: "Lihat tagihan" },
+  document: { label: "Dokumen dan legal", icon: "&#128196;", cta: "Lihat dokumen" },
+  schedule: { label: "Jadwal", icon: "&#128197;", cta: "Lihat jadwal" },
+  message: { label: "Pesan baru", icon: "&#128172;", cta: "Baca pesan" },
+  commission: { label: "Komisi", icon: "&#128176;", cta: "Lihat komisi" },
+  account: { label: "Akun", icon: "&#128276;", cta: "Buka Huniaja" },
+  test: { label: "Tes sistem", icon: "&#128236;", cta: "Buka Huniaja" },
+};
+const EMAIL_LOGO = "https://customer-assets-m6fa6gv7.emergentagent.net/job_4eed1f12-2d88-44f4-9aaa-62ae00ad5a06/artifacts/nqqtamij_LOGO%20HUNIAJA%20white.png";
+const escHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmtDate = (iso) => {
+  const d = new Date(iso || Date.now());
+  const m = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  const w = new Date(d.getTime() + 7 * 3600000); // WIB
+  return `${w.getUTCDate()} ${m[w.getUTCMonth()]} ${w.getUTCFullYear()}, ${String(w.getUTCHours()).padStart(2, "0")}.${String(w.getUTCMinutes()).padStart(2, "0")} WIB`;
+};
+// Looks like the website: deep-blue hero with the white logo, bold white title,
+// then a white body with blue-dot points and a full-width blue button.
+function renderEmail({ title, body, link, category, siteUrl, sentAt, cta }) {
+  const th = EMAIL_THEME[category] || EMAIL_THEME.account;
+  const F = "'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif";
+  const button = cta || th.cta;
+  const lines = String(body || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  const lead = lines.length ? `<p style="margin:0 0 18px;font-family:${F};font-size:16px;line-height:26px;color:#1D2939;text-align:center">${escHtml(lines[0])}</p>` : "";
+  const points = lines.slice(1).map((x) => `<tr><td width="22" valign="top" style="padding:9px 0 0"><div style="width:7px;height:7px;border-radius:7px;background:#001DF3;font-size:0;line-height:0">&nbsp;</div></td>
+<td style="padding:0 0 12px;font-family:${F};font-size:14px;line-height:22px;color:#475467">${escHtml(x)}</td></tr>`).join("");
+  const settings = `${siteUrl}/dashboard?menu=notifikasi`;
+  const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${escHtml(title)}</title></head>
+<body style="margin:0;padding:0;background:#EEF2FA">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escHtml(lines.join(" ").slice(0, 120))}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#EEF2FA" style="background:#EEF2FA"><tr><td align="center" style="padding:36px 14px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="max-width:520px;background:#FFFFFF;border-radius:26px;box-shadow:0 18px 40px rgba(16,24,64,0.10)">
+<tr><td style="padding:10px 10px 0">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#001DF3" style="background:#001DF3;background-image:linear-gradient(155deg,#060B33 0%,#0A1A8F 48%,#001DF3 100%);border-radius:20px">
+  <tr><td align="center" style="padding:30px 28px 0"><img src="${EMAIL_LOGO}" width="118" alt="Huniaja" style="display:block;width:118px;height:auto;border:0"></td></tr>
+  <tr><td align="center" style="padding:26px 28px 0">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:6px 14px;font-family:${F};font-size:12px;font-weight:600;color:#FFFFFF">${escHtml(th.label)}</td></tr></table>
+  </td></tr>
+  <tr><td align="center" style="padding:16px 32px 0;font-family:${F};font-size:30px;line-height:38px;font-weight:800;letter-spacing:-0.8px;color:#FFFFFF">${escHtml(title)}</td></tr>
+  <tr><td align="center" style="padding:10px 32px 0;font-family:${F};font-size:13px;line-height:20px;color:#C7D0FF">${escHtml(fmtDate(sentAt))}</td></tr>
+  <tr><td align="center" style="padding:26px 0 30px">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" width="92" height="92" style="width:92px;height:92px;border-radius:92px;background:#FFFFFF;box-shadow:0 14px 30px rgba(0,0,0,0.35);font-size:46px;line-height:92px;text-align:center">${th.icon}</td></tr></table>
+  </td></tr>
+  </table>
+</td></tr>
+<tr><td style="padding:34px 34px 6px">
+  ${lead}
+  ${points ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 8px">${points}</table>` : ""}
+</td></tr>
+<tr><td style="padding:0 34px"><div style="height:1px;background:#EAECF0;font-size:0;line-height:0">&nbsp;</div></td></tr>
+<tr><td align="center" style="padding:20px 34px 14px;font-family:${F};font-size:14px;line-height:21px;color:#667085">Detail lengkapnya ada di akun Huniaja Anda.</td></tr>
+<tr><td style="padding:0 16px 16px">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" bgcolor="#001DF3" style="background:#001DF3;border-radius:14px">
+    <a href="${escHtml(link)}" style="display:block;padding:18px 20px;font-family:${F};font-size:16px;font-weight:700;color:#FFFFFF;text-decoration:none">${escHtml(button)}</a>
+  </td></tr></table>
+</td></tr>
+</table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px">
+<tr><td align="center" style="padding:26px 24px 0;font-family:${F};font-size:12px;line-height:19px;color:#667085">
+  Huniaja tidak pernah meminta kata sandi, kode OTP, atau transfer ke rekening pribadi lewat email.<br><br>
+  Anda menerima email ini karena mengaktifkan notifikasi email. <a href="${escHtml(settings)}" style="color:#001DF3;text-decoration:underline">Atur notifikasi</a><br>
+  &copy; ${new Date(sentAt || Date.now()).getUTCFullYear()} Huniaja &middot; <a href="${escHtml(siteUrl)}" style="color:#667085;text-decoration:none">huniaja.com</a>
+</td></tr></table>
+</td></tr></table></body></html>`;
+  const text = `${title}\n\n${lines.join("\n")}\n\n${button}: ${link}\n\nHuniaja tidak pernah meminta kata sandi, kode OTP, atau transfer ke rekening pribadi lewat email.\nAtur notifikasi: ${settings}`;
+  return { html, text };
+}
 function register(h) {
   const { route, col, cfg, HttpError, readJson, requireAdmin, requireSuperAdmin, requireUser, actor, isAdmin, loadTx, audit,
     verifyAuditChain, metrics, systemCtx, txParties, CLOSED_STATUS, TX_STATUS, stageLabel, DOC_CATEGORIES, hooks } = h;
@@ -102,19 +175,14 @@ function register(h) {
     }
   };
 
-  const escHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   async function sendEmail(d, n, user) {
     const link = n.link ? (n.link.startsWith("http") ? n.link : siteUrl + n.link) : siteUrl + "/dashboard";
-    const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#101828">
-<p style="font-size:13px;color:#667085">Huniaja</p><h2 style="font-size:18px">${escHtml(n.title)}</h2>
-${n.body ? `<p style="font-size:14px;line-height:1.5">${escHtml(n.body)}</p>` : ""}
-<p><a href="${escHtml(link)}" style="display:inline-block;background:#001DF3;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none">Buka di Huniaja</a></p>
-<p style="font-size:12px;color:#667085">Anda menerima email ini karena mengaktifkannya di Profil &gt; Pengaturan notifikasi. Matikan kapan saja di sana.</p></div>`;
+    const { html, text } = renderEmail({ title: n.title, body: n.body, link, category: d.category, siteUrl, sentAt: d.created_at, cta: n.cta });
     try {
       const r = await fetchImpl("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${emailConf.apiKey}`, "Content-Type": "application/json", "Idempotency-Key": d.id },
-        body: JSON.stringify({ from: emailConf.from, to: [user.email], subject: n.title.slice(0, 150), html }),
+        body: JSON.stringify({ from: emailConf.from, to: [user.email], subject: n.title.slice(0, 150), html, text }),
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((body && (body.message || body.error)) || `HTTP ${r.status}`);
@@ -133,7 +201,7 @@ ${n.body ? `<p style="font-size:14px;line-height:1.5">${escHtml(n.body)}</p>` : 
     const to = str(b.to).trim().toLowerCase();
     if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(to) || to.length > 200) throw new HttpError(400, "Alamat email tidak valid");
     if (/@huniaja\.test$/i.test(to)) throw new HttpError(400, "Alamat akun tes tidak bisa menerima email");
-    const n = { id: uuid(), title: "Tes email notifikasi Huniaja", body: "Jika email ini masuk, pengiriman notifikasi email Huniaja sudah berjalan. Tidak perlu dibalas.", link: "/dashboard?menu=notifikasi" };
+    const n = { id: uuid(), title: "Email Huniaja sudah aktif", body: "Kalau email ini sampai di kotak masuk Anda, notifikasi email Huniaja sudah berjalan dengan baik.\nKabar penting soal transaksi, tagihan, dokumen, dan jadwal kini bisa dikirim lewat email.\nSetiap pengguna memilih sendiri kabar mana yang ingin diterima di Pengaturan notifikasi.\nEmail ini tidak perlu dibalas.", link: "/dashboard?menu=notifikasi", cta: "Buka pengaturan notifikasi" };
     const d = { id: uuid(), notification_id: n.id, user_id: "", channel: "email", category: "test", to, subject: n.title,
       status: "queued", attempts: 0, error: "", created_at: nowIso(), sent_at: "", test: true };
     await col("notification_deliveries").insertOne({ ...d });
@@ -541,4 +609,4 @@ ${n.body ? `<p style="font-size:14px;line-height:1.5">${escHtml(n.body)}</p>` : 
   return { runAutomation, flushDeliveries, healthOf, healthList, relatedFor, categorize, stop: () => timer && clearInterval(timer), NOTIF_CATEGORIES, RULES };
 }
 
-module.exports = { register, NOTIF_CATEGORIES, RULES, KIND_LABEL, categorize };
+module.exports = { register, renderEmail, NOTIF_CATEGORIES, RULES, KIND_LABEL, categorize };
