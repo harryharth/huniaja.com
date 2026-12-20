@@ -1,0 +1,81 @@
+/* Halaman agen: Huniaja Agent Academy & Affiliate Career Program.
+   Animasi ringan tanpa pustaka; semuanya mati bila pengguna memilih "kurangi gerakan". */
+
+.ac-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--ac-delay, 0ms);
+}
+.ac-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Hero: latar bergerak pelan mengikuti gulir (parallax ringan) */
+.ac-hero-glow {
+  transform: translate3d(0, calc(var(--ac-scroll, 0) * 0.25px), 0);
+  will-change: transform;
+}
+
+/* Perjalanan Starter → Professional di hero */
+@keyframes ac-journey {
+  0% { width: 4%; }
+  70% { width: 100%; }
+  100% { width: 100%; }
+}
+.ac-journey-fill { animation: ac-journey 7s cubic-bezier(0.65, 0, 0.35, 1) 0.4s infinite; }
+@keyframes ac-dot {
+  0%, 8% { background: #fff; border-color: #CBD5E1; color: #94A3B8; }
+  14%, 100% { background: #001DF3; border-color: #001DF3; color: #fff; }
+}
+.ac-journey-dot { animation: ac-dot 7s linear infinite; }
+
+@keyframes ac-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.ac-float { animation: ac-float 6s ease-in-out infinite; }
+.ac-float-slow { animation: ac-float 8s ease-in-out infinite; }
+
+@keyframes ac-skill {
+  0% { width: 12%; }
+  60%, 100% { width: var(--ac-to, 80%); }
+}
+.ac-skill { animation: ac-skill 4.5s cubic-bezier(0.22, 1, 0.36, 1) 0.6s infinite alternate; }
+
+/* Tangga level: anak tangga naik satu per satu saat terlihat */
+.ac-step {
+  transform-origin: bottom;
+  transform: scaleY(0.2);
+  opacity: 0.3;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+  transition-delay: var(--ac-delay, 0ms);
+}
+.is-in .ac-step { transform: scaleY(1); opacity: 1; }
+
+/* Garis cerita yang terisi saat digulir */
+.ac-story-line { transform-origin: top; transform: scaleY(var(--ac-progress, 0)); transition: transform 0.2s linear; }
+
+/* Simulasi referral di ponsel */
+@keyframes ac-msg {
+  0% { opacity: 0; transform: translateY(8px); }
+  12%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+.ac-msg { opacity: 0; animation: ac-msg 9s ease infinite; animation-delay: var(--ac-delay, 0s); }
+
+.ac-lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.ac-lift:hover { transform: translateY(-3px); box-shadow: 0 24px 50px -32px rgba(16, 24, 40, 0.55); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-reveal, .ac-step { opacity: 1; transform: none; transition: none; }
+  .ac-hero-glow { transform: none; }
+  .ac-journey-fill { animation: none; width: 100%; }
+  .ac-journey-dot { animation: none; background: #001DF3; border-color: #001DF3; color: #fff; }
+  .ac-float, .ac-float-slow, .ac-skill { animation: none; }
+  .ac-skill { width: var(--ac-to, 80%); }
+  .ac-msg { animation: none; opacity: 1; }
+  .ac-story-line { transform: none; transition: none; }
+  .ac-lift, .ac-lift:hover { transform: none; transition: none; }
+}
