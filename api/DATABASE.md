@@ -222,3 +222,29 @@ Penghapusan transaksi (super admin) dan pembersihan akun tes ikut menghapus semu
 Indeks baru: `audit_logs.seq` (unik, parsial), `automation_runs.key` (unik), `automation_logs.at`, `notification_preferences.user_id` (unik), `notification_deliveries.created_at`, `notification_deliveries.user_id`. Dibuat otomatis saat server menyala; tidak perlu migrasi manual.
 
 Pembersihan akun tes ikut menghapus preferensi, log pengiriman, notifikasi, dan `automation_runs` transaksinya. `audit_logs` tidak pernah dihapus.
+
+## Fase 2 lanjutan: koleksi baru dan perubahan
+
+| Koleksi | Isi |
+|---|---|
+| `projects` (diubah) | + `offer_type` (`sale`/`rent`, bawaan `sale`), `rent_period` (`bulan`/`tahun`), `province`, `district`. Proyek lama tanpa field ini dibaca sebagai "dijual"; tidak ada data yang ditulis ulang |
+| `properties` (diubah) | + `offer_type`, `rent_period`, `province`, `district` (opsional, diisi admin) |
+| `search_history` | `id, user_id, params` (query string bersih), `label, count, at` |
+| `property_views` | `id, user_id, item_id, count, first_at, last_at` |
+| `user_compare` | `user_id` (unik), `ids` (maks. 3), `updated_at` |
+| `listing_reports` | `id, item_id, item_kind, item_title, item_url, developer_id, reason, reason_label, note, reporter_key` (internal, tidak dikirim ke admin), `reporter_id, reporter_name, reporter_email, status (open/reviewing/resolved/dismissed), resolution, handled_by, created_at, updated_at` |
+
+Indeks baru: `search_history` (user_id+params unik, user_id+at), `property_views` (user_id+item_id unik, user_id+last_at), `user_compare.user_id` (unik), `listing_reports` (id unik, status+created_at, item_id+reporter_key+status), `projects` (province+city+district, offer_type). Dibuat otomatis saat server menyala.
+
+Listing ganda tidak disimpan; dihitung saat admin membuka menu.
+
+ERD tambahan (ringkas):
+
+```
+users 1──* search_history
+users 1──* property_views *──1 projects | properties (item_id)
+users 1──1 user_compare ──(ids)──> projects | properties
+projects | properties 1──* listing_reports *──0..1 users (reporter_id)
+```
+
+Penghapusan akun dan pembersihan akun tes ikut menghapus `search_history`, `property_views`, `user_compare`; pembersihan akun tes juga menghapus laporan dari/terhadap akun tes.

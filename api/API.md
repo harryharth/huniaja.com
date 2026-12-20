@@ -352,3 +352,19 @@ Semua jawaban API kini membawa header `X-Content-Type-Options: nosniff`, `X-Fram
 Variabel lingkungan baru (opsional): `EMAIL_API_KEY` + `EMAIL_FROM` (Resend; email mati sampai keduanya diisi), `AUTOMATION=off` (mematikan pengatur waktu otomasi).
 
 Realtime: notifikasi dan chat tetap memakai polling 8-30 detik. Push (WebSocket/SSE) tidak dipasang karena hosting Node di Hostinger belum terbukti mendukung koneksi panjang.
+
+## Fase 2 lanjutan: sewa, filter wilayah, riwayat, bandingkan, laporan listing
+
+| Metode | Alamat | Siapa | Keterangan |
+|---|---|---|---|
+| GET | `/api/search`, `/api/search/projects` | publik | + filter `offer` (sale/rent), `province`, `district` (nama atau slug), `km_min`; `sort=relevant` (bawaan jika ada `q`); semua kata di `q` harus cocok. Facet baru: `provinces`, `districts` (mengikuti provinsi/kota terpilih), `offers`. Tiap item membawa `offer_type`, `rent_period`, `relevance` |
+| POST/PUT | `/api/dev/projects`, `/api/dev/projects/:id` | developer | + `offer_type` (sale/rent; nilai lain ditolak 400), `rent_period` (bulan/tahun), `province`, `district`. Mengubah `offer_type` mengirim proyek ke peninjauan ulang |
+| GET/POST/DELETE | `/api/me/search-history` | pengguna | POST `{params, label}`: hanya kunci filter yang dikenal yang disimpan; pencarian sama digabung (`count`); 20 terakhir. DELETE semua |
+| DELETE | `/api/me/search-history/:id` | pemilik | Hapus satu baris |
+| POST | `/api/me/viewed` | pengguna | `{item_id}` proyek/listing yang tayang; id lain 404 |
+| GET/DELETE | `/api/me/viewed` | pengguna | 30 terakhir sebagai kartu publik + `viewed_at`, `view_count` |
+| GET/PUT | `/api/me/compare` | pengguna | `{ids}` maks. 3; id yang tidak tayang dibuang |
+| POST | `/api/listing-reports` | publik (10/jam per IP) | `{item_id, reason, note, email?}`. Alasan: `sold, wrong_price, wrong_info, fake, duplicate, other` (`other` wajib keterangan ≥10 huruf). Satu laporan terbuka per orang per listing (409) |
+| GET | `/api/admin/listing-reports` | admin | `?status=open/reviewing/resolved/dismissed`; `{items, counts, reasons, statuses}` |
+| PATCH | `/api/admin/listing-reports/:id` | admin | `{status: reviewing/resolved/dismissed, resolution}`; menutup wajib tindak lanjut; laporan tertutup tidak bisa diubah (409). Pelapor berakun diberi notifikasi |
+| GET | `/api/admin/duplicates` | admin | Kelompok kemungkinan listing ganda: nama+kota sama, atau titik peta (4 desimal)+kategori sama. Hanya membaca |
