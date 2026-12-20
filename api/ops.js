@@ -73,7 +73,7 @@ const EMAIL_THEME = {
   account: { label: "Akun", cta: "Buka Huniaja" },
   test: { label: "Tes sistem", cta: "Buka Huniaja" },
 };
-const EMAIL_LOGO = "https://customer-assets-m6fa6gv7.emergentagent.net/job_4eed1f12-2d88-44f4-9aaa-62ae00ad5a06/artifacts/mpyq92af_LOGO%20HUNIAJA%20blue.png";
+const EMAIL_LOGO = "https://www.huniaja.com/email/logo-huniaja.png"; // hosted on our own domain so mail apps trust it
 const escHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmtDate = (iso) => {
   const d = new Date(iso || Date.now());
@@ -97,7 +97,7 @@ function renderEmail({ title, body, link, category, siteUrl, sentAt, cta }) {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escHtml(lines.join(" ").slice(0, 120))}</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#F6F7F9" style="background:#F6F7F9"><tr><td align="center" style="padding:40px 16px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="max-width:520px;background:#FFFFFF;border-radius:16px">
-<tr><td style="padding:36px 40px 0"><img src="${EMAIL_LOGO}" width="112" alt="Huniaja" style="display:block;width:112px;height:auto;border:0"></td></tr>
+<tr><td style="padding:36px 40px 0"><img src="${EMAIL_LOGO}" width="126" height="35" alt="Huniaja" style="display:block;width:126px;height:35px;border:0;font-family:${F};font-size:22px;font-weight:600;color:#001DF3"></td></tr>
 <tr><td style="padding:28px 40px 0"><div style="width:36px;height:3px;border-radius:3px;background:#001DF3;font-size:0;line-height:0">&nbsp;</div></td></tr>
 <tr><td style="padding:18px 40px 0;font-family:${F};font-size:13px;font-weight:500;color:#001DF3">${escHtml(th.label)}</td></tr>
 <tr><td style="padding:8px 40px 0;font-family:${F};font-size:24px;line-height:32px;font-weight:600;letter-spacing:-0.3px;color:#101828">${escHtml(title)}</td></tr>
