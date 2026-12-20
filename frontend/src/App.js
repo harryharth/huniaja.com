@@ -33,6 +33,8 @@ import PromoPage from "./pages/PromoPage";
 import ProjectsPage, { ComparePage } from "./pages/market/ProjectsPage";
 import ProjectDetailPage from "./pages/market/ProjectDetailPage";
 import DashboardPage from "./pages/market/DashboardPage";
+import AkademiAgenPage from "./pages/market/AkademiAgenPage";
+import SertifikatPage from "./pages/market/SertifikatPage";
 
 function App() {
   return (
@@ -74,6 +76,9 @@ function AppRoutes() {
               <Route path="/jasa-agen" element={<AgentHome />} />
               <Route path="/untuk-developer" element={<ForDeveloperPage />} />
               <Route path="/untuk-agen" element={<ForAgentPage />} />
+              <Route path="/akademi-agen" element={<AkademiAgenPage />} />
+              <Route path="/sertifikat" element={<SertifikatPage />} />
+              <Route path="/sertifikat/:code" element={<SertifikatPage />} />
       <Route path="/cari-properti" element={<SearchPage />} />
               <Route path="/cari-properti/lokasi/:city" element={<SearchPage />} />
               <Route path="/cari-properti/kategori/:category" element={<SearchPage />} />
