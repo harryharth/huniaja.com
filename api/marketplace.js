@@ -483,7 +483,13 @@ function register(h) {
     };
     s("name", 150); s("location", 200); s("city", 80); s("address", 300); s("description", 5000);
     s("legal", 120); s("promo", 500); s("specification", 3000); s("map_url", 500); s("video_url", 500); s("tour_url", 500);
-    s("property_type", 60); s("category", 40); s("brochure_url", 500);
+    s("property_type", 60); s("category", 40); s("brochure_url", 500); s("province", 80); s("district", 80);
+    // Phase 2 completion: for sale or for rent (rent prices are per month or per year).
+    if (b.offer_type !== undefined) {
+      if (!OFFER_TYPES[b.offer_type]) throw new HttpError(400, "Jenis transaksi harus Dijual atau Disewakan");
+      out.offer_type = b.offer_type;
+    }
+    if (b.rent_period !== undefined) out.rent_period = b.rent_period === "tahun" ? "tahun" : "bulan";
     if (out.brochure_url && !/^(https:\/\/|\/api\/files\/)/.test(out.brochure_url)) out.brochure_url = "";
     // Marketing kit for agents: [{ title, url }] (brochures, price lists, photo folders).
     if (b.marketing_materials !== undefined) {
@@ -527,6 +533,10 @@ function register(h) {
     if (!partial && (!out.code || !out.price)) throw new HttpError(422, "Kode unit dan harga wajib diisi");
     return out;
   }
+
+  // --- offer types (Phase 2 completion) ---------------------------------------
+  const OFFER_TYPES = { sale: "Dijual", rent: "Disewakan" };
+  const offerOf = (p) => (p && OFFER_TYPES[p.offer_type] ? p.offer_type : "sale");
 
   // --- categories ------------------------------------------------------------
   const DEFAULT_CATEGORIES = [
@@ -610,7 +620,7 @@ function register(h) {
     const rec = {
       id: "prj_" + hex(6), developer_id: a.id, developer_name: (dev && dev.company_name) || a.name,
       payment_methods: ["kpr", "cash"], commission_type: "percent", commission_value: 0, booking_fee: 0, open_to_agents: true,
-      facilities: [], images: [], marketing_materials: [], ...p, slug: slugify(p.name), status: "draft", verification: "pending", verification_reason: "",
+      facilities: [], images: [], marketing_materials: [], offer_type: "sale", rent_period: "bulan", province: "", district: "", ...p, slug: slugify(p.name), status: "draft", verification: "pending", verification_reason: "",
       featured: false, unit_total: 0, unit_available: 0, price_from: 0, price_to: 0, views: 0, created_at: nowIso(), updated_at: nowIso(),
     };
     // Left empty unless chosen (or implied by the old type field): the publish checklist asks for it.
@@ -635,7 +645,7 @@ function register(h) {
     }
     // Changing listing details sends a verified project back to review (admins excepted).
     // A rejected project goes back to review once the developer saves a fix; a suspended one waits for an admin.
-    const material = ["name", "location", "legal", "description", "images", "specification", "category"].some((k) => k in set && JSON.stringify(set[k]) !== JSON.stringify(before[k]));
+    const material = ["name", "location", "legal", "description", "images", "specification", "category", "offer_type"].some((k) => k in set && JSON.stringify(set[k]) !== JSON.stringify(before[k]));
     if (!isAdmin(a) && material && before.verification === "verified") set.verification = "pending";
     if (!isAdmin(a) && before.verification === "rejected") set.verification = "pending";
     set.updated_at = nowIso();
@@ -730,7 +740,7 @@ function register(h) {
 
   // Fields the public may see. Commission terms, marketing kit and moderation notes stay internal.
   const publicProject = (p) => {
-    const out = { ...p, category: categoryOf(p), slug: p.slug || slugify(p.name), price_from_label: p.price_from ? formatPrice(p.price_from) : "" };
+    const out = { ...p, category: categoryOf(p), offer_type: offerOf(p), rent_period: p.rent_period || "bulan", slug: p.slug || slugify(p.name), price_from_label: p.price_from ? formatPrice(p.price_from) : "" };
     for (const k of ["commission_type", "commission_value", "marketing_materials", "verified_by", "verification_reason", "featured_by"]) delete out[k];
     return out;
   };
@@ -2971,6 +2981,8 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     price_asc: (a, b) => (a.match_price || Infinity) - (b.match_price || Infinity),
     price_desc: (a, b) => (b.match_price || 0) - (a.match_price || 0),
     popular: (a, b) => (b.views || 0) - (a.views || 0),
+    // Best text match first, then the most viewed, then the newest.
+    relevant: (a, b) => (b.relevance || 0) - (a.relevance || 0) || (b.views || 0) - (a.views || 0) || String(b.created_at).localeCompare(String(a.created_at)),
   };
 
   // The public catalog has two sources in the same database:
@@ -2995,7 +3007,7 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       ...publicProject(p), kind: "project", condition: "Baru", title: p.name, url: `/proyek/${p.slug || slugify(p.name)}-${p.id}`,
       image: (p.images || [])[0] || "", by: p.developer_name, verified: true,
       lt: span(live, "lt"), lb: span(live, "lb"), kt: span(live, "kt"), km: span(live, "km"),
-      variants: units.map((u) => ({ price: u.price, lt: u.lt || 0, lb: u.lb || 0, kt: u.kt || 0, status: u.status })),
+      variants: units.map((u) => ({ price: u.price, lt: u.lt || 0, lb: u.lb || 0, kt: u.kt || 0, km: u.km || 0, status: u.status })),
     };
   }
   function listingFromProperty(d) {
@@ -3003,11 +3015,12 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     const kt = rangeOf(s.kt), km = rangeOf(s.km), lt = rangeOf(s.lt), lb = rangeOf(s.lb);
     return {
       kind: "listing", id: d.id, title: d.title, name: d.title, url: `/properti/${d.id}`, location: d.location || "", city: d.city || "",
+      province: d.province || "", district: d.district || "", offer_type: offerOf(d), rent_period: d.rent_period || "bulan",
       category: TYPE_TO_CAT[str(d.type).toLowerCase()] || "lainnya", condition: d.condition || "", image: d.image || "",
       price_from: d.price_value || 0, price_from_label: d.price || "", by: d.developer || "Huniaja", verified: d.verified === true,
       developer_id: "", featured: d.tier === "featured" || d.tier === "premium", views: d.views || 0, created_at: d.created_at || "", updated_at: d.updated_at || "",
       unit_available: null, lt, lb, kt, km,
-      variants: [{ price: d.price_value || 0, lt: lt[1], lb: lb[1], kt: kt[1], status: "available" }],
+      variants: [{ price: d.price_value || 0, lt: lt[1], lb: lb[1], kt: kt[1], km: km[1], status: "available" }],
     };
   }
 
@@ -3036,19 +3049,28 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     const kind = str(qp("kind")).trim();
     const condition = str(qp("condition")).trim().toLowerCase();
     const avail = qp("available") === "1";
-    const f = { pmin: n("price_min"), pmax: n("price_max"), ltmin: n("lt_min"), ltmax: n("lt_max"), lbmin: n("lb_min"), lbmax: n("lb_max"), kt: n("kt_min") };
+    const offer = str(qp("offer")).trim();
+    const province = str(qp("province")).trim().toLowerCase();
+    const district = str(qp("district")).trim().toLowerCase();
+    const same = (v, want) => !want || str(v).toLowerCase() === want || slugify(v) === want;
+    const f = { pmin: n("price_min"), pmax: n("price_max"), ltmin: n("lt_min"), ltmax: n("lt_max"), lbmin: n("lb_min"), lbmax: n("lb_max"), kt: n("kt_min"), km: n("km_min") };
     const unitFilter = Object.values(f).some((v) => v !== null) || avail;
     // A unit without a size or room count does not match a filter on that field.
     const known = (v, min, max) => (min === null && max === null) || (v > 0 && (min === null || v >= min) && (max === null || v <= max));
     const fits = (u) =>
       (f.pmin === null || u.price >= f.pmin) && (f.pmax === null || u.price <= f.pmax) &&
-      known(u.lt || 0, f.ltmin, f.ltmax) && known(u.lb || 0, f.lbmin, f.lbmax) && known(u.kt || 0, f.kt, null) &&
+      known(u.lt || 0, f.ltmin, f.ltmax) && known(u.lb || 0, f.lbmin, f.lbmax) && known(u.kt || 0, f.kt, null) && known(u.km || 0, f.km, null) &&
       (!avail || u.status === "available");
     const out = [];
     for (const l of catalog) {
       if (kind && l.kind !== kind) continue;
       if (condition && str(l.condition).toLowerCase() !== condition) continue;
-      if (q && !`${l.title} ${l.location} ${l.city} ${l.by} ${l.address || ""}`.toLowerCase().includes(q)) continue;
+      if (offer && offerOf(l) !== offer) continue;
+      if (!same(l.province, province) || !same(l.district, district)) continue;
+      // Every word must appear somewhere; the relevance score ranks where it appears.
+      const words = q ? q.split(/\s+/).filter(Boolean) : [];
+      const hay = `${l.title} ${l.location} ${l.city} ${l.province || ""} ${l.district || ""} ${l.by} ${l.address || ""}`.toLowerCase();
+      if (words.length && !words.every((w) => hay.includes(w))) continue;
       if (city && str(l.city).toLowerCase() !== city && slugify(l.city) !== city) continue;
       if (category && l.category !== category) continue;
       if (developer && l.developer_id !== developer) continue;
@@ -3056,7 +3078,15 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       if (unitFilter && !matched.length) continue;
       const prices = matched.map((u) => u.price).filter((x) => x > 0);
       const { variants, ...rest } = l;
-      out.push({ ...rest, matched_units: matched.length, match_price: prices.length ? Math.min(...prices) : l.price_from || 0 });
+      let score = 0;
+      for (const w of words) {
+        if (str(l.title).toLowerCase().includes(w)) score += 5;
+        if (`${l.district || ""} ${l.city} ${l.province || ""} ${l.location}`.toLowerCase().includes(w)) score += 3;
+        if (str(l.by).toLowerCase().includes(w)) score += 2;
+      }
+      if (l.verified) score += 1;
+      if (l.featured) score += 1;
+      out.push({ ...rest, offer_type: offerOf(l), matched_units: matched.length, match_price: prices.length ? Math.min(...prices) : l.price_from || 0, relevance: score });
     }
     return out;
   }
@@ -3066,7 +3096,7 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     const qp = (k) => ctx.query.get(k);
     const catalog = await publicCatalog({ withProperties });
     const items = runSearch(catalog, qp);
-    items.sort(SORTS[qp("sort")] || SORTS.newest);
+    items.sort(SORTS[qp("sort")] || (str(qp("q")).trim() ? SORTS.relevant : SORTS.newest));
     const per = Math.min(48, Math.max(1, int(qp("per_page"), 12)));
     const pages = Math.max(1, Math.ceil(items.length / per));
     const page = Math.min(pages, Math.max(1, int(qp("page"), 1)));
@@ -3074,9 +3104,19 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     const cities = new Map();
     catalog.forEach((l) => l.city && cities.set(l.city, (cities.get(l.city) || 0) + 1));
     const cats = await loadCategories(false);
+    const tally = (key, scope) => {
+      const m = new Map();
+      scope.forEach((l) => l[key] && m.set(l[key], (m.get(l[key]) || 0) + 1));
+      return [...m.entries()].map(([name, count]) => ({ name, slug: slugify(name), count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    };
+    // Districts follow the chosen province/city so the list stays short.
+    const pv = str(qp("province")).trim().toLowerCase(), ct = str(qp("city")).trim().toLowerCase();
+    const inArea = catalog.filter((l) => (!pv || str(l.province).toLowerCase() === pv || slugify(l.province) === pv) && (!ct || str(l.city).toLowerCase() === ct || slugify(l.city) === ct));
     return {
       items: items.slice((page - 1) * per, page * per), total: items.length, page, pages, per_page: per,
       facets: {
+        provinces: tally("province", catalog), districts: tally("district", inArea),
+        offers: Object.entries(OFFER_TYPES).map(([key, label]) => ({ key, label, count: catalog.filter((l) => offerOf(l) === key).length })),
         cities: [...cities.entries()].map(([name, count]) => ({ name, slug: slugify(name), count })).sort((a, b) => b.count - a.count),
         categories: cats.map((c) => ({ slug: c.slug, name: c.name, count: catalog.filter((l) => l.category === c.slug).length })),
       },
@@ -3468,6 +3508,9 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
     ...h, actor, isAdmin, loadTx, notify, txParties, requireUser, systemCtx, CLOSED_STATUS, TX_STATUS, stageLabel, DOC_CATEGORIES, hooks,
   });
   hooks.ops = ops;
+
+  // Phase 2 completion: search history, recently viewed, saved comparison, listing reports, duplicates.
+  require("./discovery").register({ ...h, notify, publicCatalog, slugify, hooks });
 
   return hooks;
 }

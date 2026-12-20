@@ -281,6 +281,11 @@ function propertyIn(b) {
   if (Array.isArray(b.access)) out.access = strList(b.access);
   if (b.developer !== undefined) out.developer = str(b.developer);
   if (b.source_url !== undefined) out.source_url = str(b.source_url);
+  // Phase 2 completion: for sale or for rent, and the province/district used by search filters.
+  if (b.offer_type !== undefined) out.offer_type = b.offer_type === "rent" ? "rent" : "sale";
+  if (b.rent_period !== undefined) out.rent_period = b.rent_period === "tahun" ? "tahun" : "bulan";
+  if (b.province !== undefined) out.province = str(b.province).slice(0, 80);
+  if (b.district !== undefined) out.district = str(b.district).slice(0, 80);
   return out;
 }
 
@@ -1480,6 +1485,17 @@ const INDEXES = [
   ["lead_assignments", { lead_id: 1, at: 1 }],
   ["lead_assignments", { agent_id: 1, active: 1 }],
   ["lead_activities", { lead_id: 1, at: 1 }],
+  // Phase 2 completion
+  ["search_history", { user_id: 1, params: 1 }, { unique: true }],
+  ["search_history", { user_id: 1, at: -1 }],
+  ["property_views", { user_id: 1, item_id: 1 }, { unique: true }],
+  ["property_views", { user_id: 1, last_at: -1 }],
+  ["user_compare", { user_id: 1 }, { unique: true }],
+  ["listing_reports", { id: 1 }, { unique: true }],
+  ["listing_reports", { status: 1, created_at: -1 }],
+  ["listing_reports", { item_id: 1, reporter_key: 1, status: 1 }],
+  ["projects", { province: 1, city: 1, district: 1 }],
+  ["projects", { offer_type: 1 }],
 ];
 
 async function ensureIndexes(db) {

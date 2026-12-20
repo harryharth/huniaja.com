@@ -683,6 +683,98 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
     ok((await call("GET", "/api/admin/projects", null, SA)).body.find((p) => p.id === prj2).verification === "pending", "fixed listing returns to review");
     ok((await call("DELETE", `/api/admin/projects/${prj2}`, { confirm: "Villa Puncak Uji" }, SA)).body.ok, "clean up second project");
     ok(!(cols.property_prices.docs.some((d) => d.project_id === prj2)), "project delete clears its unit history");
+
+    // --- Phase 2 completion: rent, province/district, bathrooms, relevance ---
+    ok((await call("POST", "/api/dev/projects", { name: "X", location: "Y", offer_type: "lelang" }, DEV)).status === 400, "unknown offer type refused");
+    r = await call("POST", "/api/dev/projects", {
+      name: "Ruko Sewa Cibinong Uji", location: "Jl. Raya Cibinong", city: "Bogor", province: "Jawa Barat", district: "Cibinong",
+      category: "ruko", legal: "SHGB", images: [photoUrl], offer_type: "rent", rent_period: "tahun",
+    }, DEV);
+    const prj3 = r.body.id;
+    ok(r.body.offer_type === "rent" && r.body.rent_period === "tahun" && r.body.province === "Jawa Barat" && r.body.district === "Cibinong", "rental project with province and district");
+    await call("POST", `/api/dev/projects/${prj3}/units`, { units: [{ code: "R1", price: 60000000, lt: 80, lb: 150, kt: 2, km: 3 }, { code: "R2", price: 45000000, lt: 70, lb: 120, kt: 1, km: 1 }] }, DEV);
+    await call("PUT", `/api/dev/projects/${prj3}`, { status: "published" }, DEV);
+    await call("PATCH", `/api/admin/projects/${prj3}/verify`, { verification: "verified" }, SA);
+    ok((await call("GET", "/api/search/projects?offer=rent")).body.items.map((p) => p.id).join() === prj3, "filter: for rent");
+    ok(!(await call("GET", "/api/search/projects?offer=sale")).body.items.some((p) => p.id === prj3), "filter: for sale excludes rentals");
+    ok((await call("GET", `/api/projects/${prj}`)).body.offer_type === "sale", "older projects count as for sale");
+    ok((await call("GET", "/api/search/projects?province=jawa-barat")).body.items.map((p) => p.id).join() === prj3, "filter: province slug");
+    ok((await call("GET", "/api/search/projects?district=Cibinong")).body.total === 1 && (await call("GET", "/api/search/projects?district=bojong")).body.total === 0, "filter: district");
+    r = await call("GET", "/api/search/projects?km_min=2");
+    ok(r.body.total === 1 && r.body.items[0].matched_units === 1 && r.body.items[0].match_price === 60000000, "filter: bathrooms match units");
+    r = await call("GET", "/api/search/projects?offer=rent&province=jawa-barat&city=bogor&district=cibinong&km_min=1&price_max=50000000&lb_min=100");
+    ok(r.body.total === 1 && r.body.items[0].matched_units === 1, "combined filters work together");
+    r = await call("GET", "/api/search/projects?province=jawa-barat");
+    ok(r.body.facets.provinces.some((x) => x.name === "Jawa Barat") && r.body.facets.districts.map((x) => x.name).join() === "Cibinong" && r.body.facets.offers.find((x) => x.key === "rent").count === 1, "facets: provinces, districts, offer types");
+    r = await call("GET", "/api/search/projects?q=cibinong ruko");
+    ok(r.body.items[0].id === prj3 && r.body.items[0].relevance > 0, "multi-word search ranked by relevance");
+    ok((await call("GET", "/api/search/projects?q=ruko tidakada")).body.total === 0, "every word must match");
+    await call("PUT", `/api/dev/projects/${prj3}`, { offer_type: "sale" }, DEV);
+    ok((await call("GET", "/api/admin/projects", null, SA)).body.find((p) => p.id === prj3).verification === "pending", "changing sale/rent sends listing back to review");
+    await call("PATCH", `/api/admin/projects/${prj3}/verify`, { verification: "verified" }, SA);
+    await call("PUT", `/api/dev/projects/${prj3}`, { offer_type: "rent" }, DEV);
+    await call("PATCH", `/api/admin/projects/${prj3}/verify`, { verification: "verified" }, SA);
+
+    // search history (per account, filters only, newest first, clearable)
+    ok((await call("GET", "/api/me/search-history")).status === 401, "search history needs login");
+    ok((await call("POST", "/api/me/search-history", { params: "offer=rent&city=bogor&evil=<x>", label: "Ruko disewa di Bogor" }, BUY)).body.saved, "search saved");
+    await call("POST", "/api/me/search-history", { params: "?city=bogor&offer=rent", label: "Ruko disewa di Bogor" }, BUY);
+    ok((await call("POST", "/api/me/search-history", { params: "sort=newest" }, BUY)).body.saved === false, "sort alone is not saved");
+    await call("POST", "/api/me/search-history", { params: "q=villa" }, BUY);
+    r = await call("GET", "/api/me/search-history", null, BUY);
+    ok(r.body.length === 2 && r.body[0].params === "q=villa" && r.body[1].params === "offer=rent&city=bogor" && r.body[1].count === 2, "history deduped, cleaned, newest first");
+    ok((await call("GET", "/api/me/search-history", null, BUY2)).body.length === 0, "history is private per user");
+    ok((await call("DELETE", `/api/me/search-history/${r.body[0].id}`, null, BUY2)).status === 404, "cannot delete another user's history");
+    ok((await call("DELETE", `/api/me/search-history/${r.body[0].id}`, null, BUY)).body.ok, "delete one history row");
+    for (let i = 0; i < 25; i++) await call("POST", "/api/me/search-history", { params: `price_max=${(i + 1) * 100000000}` }, BUY);
+    ok((await call("GET", "/api/me/search-history", null, BUY)).body.length === 20, "history keeps the last 20");
+    ok((await call("DELETE", "/api/me/search-history", null, BUY)).body.ok && (await call("GET", "/api/me/search-history", null, BUY)).body.length === 0, "clear all history");
+
+    // recently viewed
+    ok((await call("POST", "/api/me/viewed", { item_id: prj3 })).status === 401, "viewed needs login");
+    ok((await call("POST", "/api/me/viewed", { item_id: "prj_tidakada" }, BUY)).status === 404, "unknown listing not recorded");
+    await call("POST", "/api/me/viewed", { item_id: prj }, BUY);
+    await call("POST", "/api/me/viewed", { item_id: prj3 }, BUY);
+    await call("POST", "/api/me/viewed", { item_id: prj3 }, BUY);
+    r = await call("GET", "/api/me/viewed", null, BUY);
+    ok(r.body.length === 2 && r.body[0].id === prj3 && r.body[0].view_count === 2 && r.body[0].url.startsWith("/proyek/"), "recently viewed newest first with count");
+    ok(!r.body.some((x) => "commission_value" in x || "variants" in x), "viewed cards hide internals");
+    ok((await call("GET", "/api/me/viewed", null, BUY2)).body.length === 0, "viewed is private per user");
+
+    // comparison saved on the account
+    ok((await call("PUT", "/api/me/compare", { ids: [prj, prj3, "a", "b"] }, BUY)).status === 400, "compare max 3");
+    r = await call("PUT", "/api/me/compare", { ids: [prj, prj3, "prj_tidakada"] }, BUY);
+    ok(r.body.ids.join() === `${prj},${prj3}` && r.body.items.length === 2, "compare saves only live listings");
+    ok((await call("GET", "/api/me/compare", null, BUY)).body.items.map((i) => i.id).join() === `${prj},${prj3}`, "compare list kept on account");
+    ok((await call("GET", "/api/me/compare", null, BUY2)).body.ids.length === 0, "compare is per user");
+
+    // listing reports
+    ok((await call("POST", "/api/listing-reports", { item_id: prj3, reason: "bohong" })).status === 400, "report needs a known reason");
+    ok((await call("POST", "/api/listing-reports", { item_id: prj3, reason: "other", note: "x" })).status === 400, "'other' needs an explanation");
+    ok((await call("POST", "/api/listing-reports", { item_id: "prj_tidakada", reason: "sold" })).status === 404, "report on unknown listing refused");
+    r = await call("POST", "/api/listing-reports", { item_id: prj3, reason: "wrong_price", note: "Harga di lokasi beda" }, BUY);
+    ok(r.body.ok, "buyer reports a listing");
+    const rep = r.body.id;
+    ok((await call("POST", "/api/listing-reports", { item_id: prj3, reason: "sold" }, BUY)).status === 409, "one open report per person per listing");
+    ok((await call("POST", "/api/listing-reports", { item_id: prj3, reason: "sold", email: "tamu@contoh.id" })).body.ok, "visitor can report without account");
+    ok((await call("GET", "/api/admin/listing-reports", null, DEV)).status === 401, "developer cannot read reports");
+    r = await call("GET", "/api/admin/listing-reports?status=open", null, SA);
+    ok(r.body.items.length === 2 && r.body.counts.open === 2 && r.body.items.every((x) => !("reporter_key" in x)) && r.body.items.some((x) => x.item_title === "Ruko Sewa Cibinong Uji"), "admin sees reports without internal keys");
+    ok((await call("PATCH", `/api/admin/listing-reports/${rep}`, { status: "resolved" }, SA)).status === 400, "closing a report needs a note");
+    ok((await call("PATCH", `/api/admin/listing-reports/${rep}`, { status: "resolved", resolution: "Harga sudah dikoreksi developer" }, SA)).body.ok, "admin resolves report");
+    ok((await call("PATCH", `/api/admin/listing-reports/${rep}`, { status: "dismissed", resolution: "ditolak saja" }, SA)).status === 409, "closed report stays closed");
+    ok((await call("GET", "/api/notifications", null, BUY)).body.items.some((n) => /Laporan Anda/.test(n.title)), "reporter told the outcome");
+
+    // duplicate check
+    r = await call("POST", "/api/dev/projects", { name: "Ruko Sewa  Cibinong-Uji", location: "Cibinong", city: "bogor", category: "ruko" }, DEV);
+    const prj4 = r.body.id;
+    r = await call("GET", "/api/admin/duplicates", null, SA);
+    const grp = r.body.find((g) => g.items.some((x) => x.id === prj3));
+    ok(grp && grp.items.some((x) => x.id === prj4) && grp.items[0].reasons.includes("Nama dan kota sama"), "duplicate listing found by name and city");
+    ok((await call("GET", "/api/admin/duplicates", null, DEV)).status === 401, "developer cannot run duplicate check");
+    await call("DELETE", `/api/admin/projects/${prj4}`, { confirm: "Ruko Sewa  Cibinong-Uji" }, SA);
+    await call("DELETE", `/api/admin/projects/${prj3}`, { confirm: "Ruko Sewa Cibinong Uji" }, SA);
+    await call("PUT", "/api/me/compare", { ids: [] }, BUY);
   }
 
   // --- complaints ---
