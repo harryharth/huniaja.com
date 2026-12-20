@@ -14,8 +14,16 @@ const EMPTY = {
   name: "", location: "", city: "", address: "", property_type: "Rumah", category: "", description: "", legal: "SHM", promo: "", specification: "",
   facilities: [], images: [], map_url: "", video_url: "", tour_url: "", payment_methods: ["kpr", "cash"],
   commission_type: "percent", commission_value: 0, commission_trigger: "completed", booking_fee: 0, open_to_agents: true,
-  brochure_url: "", marketing_materials: [],
+  brochure_url: "", marketing_materials: [], offer_type: "sale", rent_period: "bulan", province: "", district: "",
 };
+// The 38 provinces of Indonesia, for the province filter on the search page.
+const PROVINCES = [
+  "Aceh", "Sumatera Utara", "Sumatera Barat", "Riau", "Kepulauan Riau", "Jambi", "Sumatera Selatan", "Kepulauan Bangka Belitung", "Bengkulu", "Lampung",
+  "DKI Jakarta", "Jawa Barat", "Banten", "Jawa Tengah", "DI Yogyakarta", "Jawa Timur", "Bali", "Nusa Tenggara Barat", "Nusa Tenggara Timur",
+  "Kalimantan Barat", "Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Timur", "Kalimantan Utara", "Sulawesi Utara", "Gorontalo", "Sulawesi Tengah",
+  "Sulawesi Barat", "Sulawesi Selatan", "Sulawesi Tenggara", "Maluku", "Maluku Utara", "Papua", "Papua Barat", "Papua Barat Daya", "Papua Selatan",
+  "Papua Tengah", "Papua Pegunungan",
+];
 
 function Photos({ api, value, onChange, uploadPath }) {
   const ref = useRef(null);
@@ -80,10 +88,18 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
       <Panel title="Informasi proyek">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <Field label="Nama proyek"><TextInput value={f.name} onChange={set("name")} /></Field>
+          <Field label="Jenis transaksi" hint={f.offer_type === "rent" ? "Harga unit diisi sebagai harga sewa" : "Mengubah ini mengirim proyek ke peninjauan ulang"}>
+            <Select value={f.offer_type || "sale"} onChange={set("offer_type")} options={[{ value: "sale", label: "Dijual" }, { value: "rent", label: "Disewakan" }]} />
+          </Field>
+          {f.offer_type === "rent" && (
+            <Field label="Harga sewa per"><Select value={f.rent_period || "bulan"} onChange={set("rent_period")} options={[{ value: "bulan", label: "Bulan" }, { value: "tahun", label: "Tahun" }]} /></Field>
+          )}
           <Field label="Kategori marketplace" hint="Wajib, dipakai untuk pencarian"><Select value={f.category || ""} onChange={set("category")} options={[{ value: "", label: "Pilih kategori" }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} /></Field>
           <Field label="Jenis properti (label)"><Select value={f.property_type} onChange={set("property_type")} options={["Rumah", "Apartemen", "Ruko", "Tanah / kavling", "Townhouse"]} /></Field>
           <Field label="Lokasi singkat" hint="Contoh: Limo, Depok"><TextInput value={f.location} onChange={set("location")} /></Field>
-          <Field label="Kota"><TextInput value={f.city} onChange={set("city")} /></Field>
+          <Field label="Provinsi"><Select value={f.province || ""} onChange={set("province")} options={[{ value: "", label: "Pilih provinsi" }, ...PROVINCES]} /></Field>
+          <Field label="Kota / kabupaten"><TextInput value={f.city} onChange={set("city")} /></Field>
+          <Field label="Kecamatan" hint="Contoh: Cibinong"><TextInput value={f.district || ""} onChange={set("district")} /></Field>
           <Field label="Alamat lengkap" className="md:col-span-2"><TextInput value={f.address} onChange={set("address")} /></Field>
           <Field label="Legalitas tanah" hint="SHM, HGB, SHGB, dll."><TextInput value={f.legal} onChange={set("legal")} /></Field>
           <Field label="Link Google Maps"><TextInput value={f.map_url} onChange={set("map_url")} placeholder="https://maps.google.com/..." /></Field>

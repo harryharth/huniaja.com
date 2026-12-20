@@ -55,7 +55,8 @@ export default function MarketCard({ l, fav, onFav }) {
   const price = l.match_price || l.price_from;
   const img = fileUrl(l.image);
 
-  const badge = l.kind === "project" ? "Proyek baru" : l.condition ? `Dijual, ${l.condition.toLowerCase()}` : "Dijual";
+  const rent = l.offer_type === "rent";
+  const badge = rent ? "Disewakan" : l.kind === "project" ? "Proyek baru" : l.condition ? `Dijual, ${l.condition.toLowerCase()}` : "Dijual";
 
   // Seluruh kartu bisa diklik lewat tautan judul; tombol simpan dan bandingkan berada di atasnya.
   return (
@@ -76,6 +77,7 @@ export default function MarketCard({ l, fav, onFav }) {
           {l.kind === "project" && price ? <span className="block text-[11.5px] text-white/70">Mulai dari</span> : null}
           <span className="block text-[22px] font-bold tabular-nums tracking-[-0.02em] leading-tight">
             {price ? shortRupiah(price) : l.price_from_label || "Harga hubungi"}
+            {price && rent ? <span className="text-[13px] font-medium text-white/80"> /{l.rent_period === "tahun" ? "tahun" : "bulan"}</span> : null}
           </span>
         </p>
       </div>
