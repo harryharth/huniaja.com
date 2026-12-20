@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MapPin, Building2, BadgeCheck, Heart, Scale, ArrowUpRight } from "lucide-react";
 import { userApi, fileUrl, shortRupiah } from "../../lib/market";
+import { monthlyInstallment } from "../../lib/format";
 import { useAuth } from "../../context/AuthContext";
 import { toggleCompare, useCompare } from "../../pages/market/ProjectsPage";
 
@@ -56,6 +57,11 @@ export default function MarketCard({ l, fav, onFav }) {
   const img = fileUrl(l.image);
 
   const rent = l.offer_type === "rent";
+  // Perkiraan cicilan KPR, asumsi sama dengan kartu lain di situs (DP 20%, 15 tahun, bunga 7,5%).
+  const monthly = !rent && price > 0 ? monthlyInstallment(price) : 0;
+  const monthlyLabel = monthly
+    ? `Rp${(Math.round(monthly / 1e5) / 10).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt/bln`
+    : "";
   const badge = rent ? "Disewakan" : l.kind === "project" ? "Proyek baru" : l.condition ? `Dijual, ${l.condition.toLowerCase()}` : "Dijual";
 
   // Seluruh kartu bisa diklik lewat tautan judul; tombol simpan dan bandingkan berada di atasnya.
@@ -104,15 +110,26 @@ export default function MarketCard({ l, fav, onFav }) {
           <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{l.location || l.city}</span>
         </p>
-        {specs.length > 0 && (
-          <dl className="mt-3 flex flex-wrap gap-1.5">
-            {specs.map((s) => (
-              <div key={s.k} className="inline-flex items-center gap-1 rounded-lg bg-[#F3F5FA] px-2.5 py-1 text-[12px]">
-                <dt className="font-semibold text-slate-500">{s.k}</dt>
-                <dd className="text-[#101828] font-medium">{s.v}</dd>
-              </div>
-            ))}
-          </dl>
+        {(specs.length > 0 || monthlyLabel) && (
+          <div className="mt-3 flex items-center gap-x-3 gap-y-2">
+            <dl className="min-w-0 flex flex-wrap gap-1.5">
+              {specs.map((s) => (
+                <div key={s.k} className="inline-flex items-center gap-1 rounded-lg bg-[#F3F5FA] px-2.5 py-1 text-[12px]">
+                  <dt className="font-semibold text-slate-500">{s.k}</dt>
+                  <dd className="text-[#101828] font-medium">{s.v}</dd>
+                </div>
+              ))}
+            </dl>
+            {monthlyLabel && (
+              <p
+                className="ml-auto shrink-0 text-right leading-tight"
+                title="Perkiraan cicilan KPR: DP 20%, tenor 15 tahun, bunga 7,5% per tahun. Angka pasti mengikuti bank."
+              >
+                <span className="block text-[11px] text-slate-500">Est. cicilan mulai</span>
+                <span className="block text-[13px] font-semibold text-[#001DF3] whitespace-nowrap tabular-nums">{monthlyLabel}</span>
+              </p>
+            )}
+          </div>
         )}
         {l.kind === "project" && typeof l.unit_available === "number" && (
           <p className={`mt-3 text-[12.5px] font-semibold ${l.unit_available ? "text-[#00800D]" : "text-slate-500"}`}>
