@@ -33,8 +33,10 @@ import {
   Bell,
   Flag,
   CopyCheck,
+  GraduationCap,
 } from "lucide-react";
 import { adminApi, getToken, clearToken } from "./adminApi";
+import AcademyAdmin from "./dashboard/AcademyAdmin";
 import { LOGO_BLUE } from "../../mock";
 import { ToastProvider, Badge, Button, Loading, PageHeader, Panel } from "./dashboard/ui";
 import { ContentEditor, PropertiesCtx } from "./dashboard/ContentEditor";
@@ -66,6 +68,7 @@ const NAV = [
   { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight, group: "marketplace" },
   { id: "finance", label: "Keuangan & Midtrans", Icon: Receipt, group: "marketplace" },
   { id: "commissions", label: "Komisi", Icon: Wallet, group: "marketplace" },
+  { id: "academy", label: "Agent Academy & Affiliate", Icon: GraduationCap, group: "marketplace" },
   { id: "contracts", label: "Template kontrak", Icon: FileText, group: "marketplace" },
   { id: "complaints", label: "Pengaduan", Icon: LifeBuoy, group: "marketplace" },
   { id: "analytics", label: "Analitik", Icon: BarChart3, group: "marketplace" },
@@ -418,6 +421,7 @@ function Dashboard() {
   else if (menu === "transactions")
     body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} canDelete={isSuper} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
   else if (menu === "commissions") body = <CommissionsSection api={adminApi} role="admin" />;
+  else if (menu === "academy") body = <AcademyAdmin key={params.get("tab") || ""} isSuper={isSuper} initialTab={params.get("tab") || ""} />;
   else if (menu === "finance") body = <FinanceSection api={adminApi} role="admin" openTx={(id) => go("transactions", { tx: id, tab: "bayar" })} />;
   else if (menu === "contracts") body = <ContractTemplates api={adminApi} />;
   else if (menu === "retention") body = isSuper ? <RetentionPanel api={adminApi} /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka retensi dokumen.</p></Panel>;
