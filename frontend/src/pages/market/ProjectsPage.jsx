@@ -16,18 +16,41 @@ export function getCompare() {
     return [];
   }
 }
+function setCompare(next, save = true) {
+  localStorage.setItem(COMPARE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event("huniaja-compare"));
+  // Signed-in users keep the list on their account (other devices see it too).
+  // Visitors without an account keep it on this device only; the 401 is ignored.
+  if (save) userApi.put("/me/compare", { ids: next }).catch(() => {});
+}
 export function toggleCompare(id) {
   const cur = getCompare();
   const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(-3);
-  localStorage.setItem(COMPARE_KEY, JSON.stringify(next));
-  window.dispatchEvent(new Event("huniaja-compare"));
+  setCompare(next);
   return next;
+}
+// Once per page load: merge this device's list with the one saved on the account.
+let compareSynced = false;
+function syncCompare() {
+  if (compareSynced) return;
+  compareSynced = true;
+  userApi
+    .get("/me/compare")
+    .then((r) => {
+      const local = getCompare();
+      const merged = [...new Set([...(r.data.ids || []), ...local])].slice(-3);
+      const same = merged.join() === local.join();
+      if (!same) setCompare(merged, false);
+      if (merged.join() !== (r.data.ids || []).join()) userApi.put("/me/compare", { ids: merged }).catch(() => {});
+    })
+    .catch(() => {});
 }
 export function useCompare() {
   const [list, setList] = useState(getCompare);
   useEffect(() => {
     const on = () => setList(getCompare());
     window.addEventListener("huniaja-compare", on);
+    syncCompare();
     return () => window.removeEventListener("huniaja-compare", on);
   }, []);
   return list;
@@ -179,6 +202,7 @@ export function ComparePage() {
   }, [ids]);
 
   const rows = [
+    ["Jenis", (p) => (p.offer_type === "rent" ? `Disewakan (per ${p.rent_period || "bulan"})` : "Dijual")],
     ["Developer", (p) => p.developer_name],
     ["Lokasi", (p) => p.location],
     ["Harga mulai", (p) => (p.price_from ? rupiah(p.price_from) : "-")],
@@ -188,6 +212,10 @@ export function ComparePage() {
     ["Luas tanah", (p) => {
       const l = (p.units || []).map((u) => u.lt).filter(Boolean);
       return l.length ? `${Math.min(...l)}–${Math.max(...l)} m²` : "-";
+    }],
+    ["Kamar mandi", (p) => {
+      const k = [...new Set((p.units || []).map((u) => u.km).filter(Boolean))].sort();
+      return k.length ? k.join(", ") + " KM" : "-";
     }],
     ["Legalitas", (p) => p.legal || "-"],
     ["Pembayaran", (p) => (p.payment_methods || []).map((m) => ({ kpr: "KPR", cash: "Cash", land: "Tanah", secondary: "Sekunder" }[m])).join(", ")],
@@ -199,7 +227,7 @@ export function ComparePage() {
     <PageShell>
       <Container className="py-10 md:py-14">
         <h1 className="text-[28px] md:text-[40px] font-extrabold text-[#101828] tracking-[-0.03em]">Bandingkan proyek</h1>
-        <p className="mt-2 text-slate-600">Pilih hingga 3 proyek dari katalog untuk dibandingkan berdampingan.</p>
+        <p className="mt-2 text-slate-600">Pilih hingga 3 proyek dari katalog untuk dibandingkan berdampingan. Jika Anda masuk, daftar ini tersimpan di akun Anda.</p>
         {items === null ? (
           <p className="py-16 text-center text-slate-500">Memuat...</p>
         ) : items.length === 0 ? (

@@ -31,6 +31,8 @@ import {
   Timer,
   Activity,
   Bell,
+  Flag,
+  CopyCheck,
 } from "lucide-react";
 import { adminApi, getToken, clearToken } from "./adminApi";
 import { LOGO_BLUE } from "../../mock";
@@ -45,6 +47,7 @@ import { UsersSection, AnalyticsSection, AuditLogSection } from "./dashboard/Mar
 import { TransactionHealthSection, AutomationSection, SystemHealthSection, CommunicationsSection, DeliveriesPanel } from "./dashboard/OpsAdmin";
 import ProjectManager from "../../components/market/ProjectManager";
 import CategoriesSection from "./dashboard/CategoriesSection";
+import { ListingReportsSection, DuplicatesSection } from "./dashboard/ListingReportsSection";
 import { FinanceSection } from "../../components/market/Finance";
 import { ContractTemplates, RetentionPanel } from "../../components/market/LegalCenter";
 import { TransactionsSection, CommissionsSection, ComplaintsSection, NotificationsSection, useUnread, BellButton } from "../../components/market/Sections";
@@ -58,6 +61,8 @@ const NAV = [
   { id: "users", label: "Pengguna & verifikasi", Icon: UserCheck, group: "marketplace" },
   { id: "projects", label: "Proyek developer", Icon: Building2, group: "marketplace" },
   { id: "categories", label: "Kategori properti", Icon: Tags, group: "marketplace" },
+  { id: "reports", label: "Laporan listing", Icon: Flag, group: "marketplace" },
+  { id: "duplicates", label: "Listing ganda", Icon: CopyCheck, group: "marketplace" },
   { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight, group: "marketplace" },
   { id: "finance", label: "Keuangan & Midtrans", Icon: Receipt, group: "marketplace" },
   { id: "commissions", label: "Komisi", Icon: Wallet, group: "marketplace" },
@@ -408,6 +413,8 @@ function Dashboard() {
   else if (menu === "users") body = <UsersSection />;
   else if (menu === "projects") body = <ProjectManager api={adminApi} admin canDelete={isSuper} />;
   else if (menu === "categories") body = <CategoriesSection />;
+  else if (menu === "reports") body = <ListingReportsSection />;
+  else if (menu === "duplicates") body = <DuplicatesSection />;
   else if (menu === "transactions")
     body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} canDelete={isSuper} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
   else if (menu === "commissions") body = <CommissionsSection api={adminApi} role="admin" />;

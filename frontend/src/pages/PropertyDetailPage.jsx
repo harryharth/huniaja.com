@@ -28,6 +28,8 @@ import { allListings } from "../mock";
 import { WA_URL } from "../components/ChatWidget";
 import { fetchProperties, fetchProperty } from "../lib/publicApi";
 import { useAuth } from "../context/AuthContext";
+import ReportListing from "../components/market/ReportListing";
+import { userApi } from "../lib/market";
 import { priceValueOf, formatRupiahShort, formatRupiah, monthlyInstallment } from "../lib/format";
 
 const USER_API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -80,6 +82,12 @@ export default function PropertyDetailPage() {
       mounted = false;
     };
   }, [id]);
+
+  // Signed-in buyers see live listings in "Terakhir dilihat" (the server ignores unknown ids).
+  const liveId = item && !allListings.some((l) => l.id === item.id) ? item.id : "";
+  useEffect(() => {
+    if (user && liveId) userApi.post("/me/viewed", { item_id: liveId }).catch(() => {});
+  }, [user, liveId]);
 
   if (notFound) return <Navigate to="/cari-properti" replace />;
   if (!item) return null;
@@ -397,6 +405,11 @@ export default function PropertyDetailPage() {
               <Link to="/kpr" className="block text-center text-sm font-semibold text-[#001DF3] hover:underline pt-1">
                 Hitung simulasi KPR lengkap
               </Link>
+              {liveId && (
+                <div className="text-center pt-1">
+                  <ReportListing itemId={liveId} title={item.title} />
+                </div>
+              )}
             </div>
             <div className="mt-6 pt-5 border-t border-slate-200 flex items-center gap-3">
               <span className="w-11 h-11 rounded-full bg-[#001DF3] text-white font-extrabold flex items-center justify-center">H</span>
