@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { GraduationCap, ShieldCheck, Check, BookOpen, Award, Route, Scale, Info, Loader2, AlertCircle, ChevronRight } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
@@ -128,6 +128,17 @@ export default function AkademiAgenPage() {
   useEffect(() => {
     userApi.get("/academy/program").then(({ data }) => setProgram(data)).catch((e) => setLoadErr(errText(e, "Info program belum bisa dimuat.")));
   }, []);
+  // Tautan dari halaman agen (/untuk-agen) membawa #daftar, #komisi, atau #ketentuan-program:
+  // gulir ke bagian itu setelah isi program termuat.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash || !program) return undefined;
+    const t = setTimeout(() => {
+      const el = document.getElementById(hash.slice(1));
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 88, behavior: "smooth" });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [hash, program]);
 
   const courses = program && program.courses && program.courses.length ? program.courses : COURSE_NAMES.map((name, i) => ({ level: i + 1, name }));
   const levels = (program && program.affiliate_levels) || [];
@@ -187,7 +198,7 @@ export default function AkademiAgenPage() {
       </section>
 
       {levels.length > 0 && (
-        <section className="py-16 md:py-20">
+        <section id="komisi" className="py-16 md:py-20 scroll-mt-20">
           <Container>
             <Heading Icon={Award} eyebrow="Level affiliate" title="Komisi mengikuti kinerja," accent="dari transaksi yang benar-benar selesai." desc="Persentase adalah bagian Anda dari komisi bersih yang diterima Huniaja dari developer, bukan dari harga properti." />
             <div className="mt-10 max-w-3xl mx-auto overflow-x-auto rounded-2xl border border-slate-200 bg-white">
