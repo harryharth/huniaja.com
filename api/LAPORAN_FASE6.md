@@ -10,7 +10,7 @@ Tanggal: 20 Desember 2026. PR #37 (merge `f4ea9a1`) ke `redesign-agen`. Server: 
 | Filter tanggal log aktivitas | Admin > Log aktivitas | Selesai |
 | Header keamanan di semua jawaban API (nosniff, DENY frame, no-referrer, HSTS, no-store) | Server | Selesai (diuji lokal; browser tidak bisa membaca header lintas domain) |
 | Statistik kecepatan per alamat API (rata-rata, p95, galat) + 50 galat server terakhir tanpa data pribadi | Admin > Kesehatan sistem | Selesai |
-| Pengaturan notifikasi per kategori; lonceng selalu aktif; email (Resend) per kategori; WhatsApp tampil "belum tersedia" | Dasbor pengguna > Notifikasi | Selesai; **email belum aktif** (kunci belum diisi) |
+| Pengaturan notifikasi per kategori; lonceng selalu aktif; email (Resend) per kategori; WhatsApp tampil "belum tersedia" | Dasbor pengguna > Notifikasi | Selesai; email aktif sejak 20 Des 2026 |
 | Log pengiriman email (terkirim/gagal/dilewati) | Admin > Otomasi pengingat | Selesai |
 | Pemantau kesehatan transaksi (13 jenis tanda bahaya, 3 tingkat), hanya membaca | Admin > Kesehatan transaksi; kotak "Perlu perhatian" di ringkasan transaksi | Selesai |
 | Otomasi pengingat: 7 aturan, tiap 15 menit, idempoten, bisa dimatikan per aturan, jalankan manual | Admin > Otomasi pengingat | Selesai |
@@ -74,7 +74,7 @@ Seluruh 533 uji Fase 1-5 tetap lulus. Notifikasi lama tetap jalan; email hanya t
 
 ## 9. Yang belum diuji / keterbatasan (jujur)
 
-- **Email belum pernah terkirim sungguhan.** `EMAIL_API_KEY` dan `EMAIL_FROM` belum diisi di Hostinger, jadi hanya diuji dengan penyedia tiruan.
+- Email notifikasi sungguhan ke pengguna (bukan email tes) belum terjadi karena belum ada pengguna asli yang menyalakan email.
 - **WhatsApp otomatis tidak ada** (belum ada penyedia resmi). Ditampilkan jujur sebagai "belum tersedia".
 - **Realtime** tetap polling 8-30 detik, bukan push.
 - Pusat komunikasi dengan sengketa/chat sungguhan hanya diuji lokal (uji langsung menunjukkan angka nol yang benar).
@@ -86,10 +86,18 @@ Seluruh 533 uji Fase 1-5 tetap lulus. Notifikasi lama tetap jalan; email hanya t
 ## 10. Keputusan bisnis yang perlu Anda ambil
 
 1. **Cadangan data (backup).** MongoDB Atlas paket gratis (M0) tidak punya cadangan otomatis. Rekomendasi: naik ke paket berbayar dengan backup harian (Atlas M10 atau Flex) sebelum transaksi sungguhan berjalan. Alternatif murah: ekspor manual mingguan.
-2. **Email.** Rekomendasi: daftar Resend (gratis 3.000 email/bulan), verifikasi domain huniaja.com, lalu isi `EMAIL_API_KEY` dan `EMAIL_FROM` (mis. `Huniaja <notifikasi@huniaja.com>`) di Hostinger. Kode sudah siap.
+2. **Email.** Selesai: Resend aktif (lihat bagian 12).
 3. **WhatsApp.** Butuh WhatsApp Business API resmi (Meta atau mitra seperti Qontak/Wati), berbayar per pesan. Belum dipasang sampai Anda memilih.
 4. **Enkripsi dokumen** (dari Fase 5): `DOC_ENCRYPTION_KEY` masih kosong.
 
 ## 11. Status
 
-Fase 6 lulus gerbang untuk fitur yang diuji di atas. **Belum bisa disebut "siap produksi penuh"** sampai email dihidupkan dan diuji, backup dipasang, dan uji beban di Atlas dilakukan.
+Fase 6 lulus gerbang untuk fitur yang diuji di atas. **Belum bisa disebut "siap produksi penuh"** sampai backup dipasang dan uji beban di Atlas dilakukan.
+
+
+## 12. Email notifikasi diaktifkan (20 Des 2026)
+
+- Resend: domain huniaja.com **Verified** (4 catatan DNS di Hostinger: DKIM `resend._domainkey`, `send` MX/SPF, `rsend`, `_dmarc`). Kunci `huniaja-api-2` (hanya kirim, hanya domain huniaja.com) diisi pemilik sendiri sebagai `EMAIL_API_KEY`; `EMAIL_FROM` = `Huniaja <notifikasi@huniaja.com>`. Kunci lama `huniaja-api` tidak dipakai dan boleh dihapus di Resend.
+- Baru: tombol **Kirim email tes** di Admin > Kesehatan sistem (super admin; `POST /api/admin/notification-test`, PR #38). Tercatat di log pengiriman dan log aktivitas.
+- Desain email: pilihan pemilik **"Simpel"** (kartu putih, logo biru, judul semibold, tombol biru kapsul, pesan keamanan, versi teks). Logo disajikan dari `www.huniaja.com/email/logo-huniaja.png` dengan cadangan teks.
+- Uji langsung: email tes ke huniajamaster@gmail.com diterima Resend (status *sent*) dan dikonfirmasi pemilik. 588 uji otomatis lulus.
