@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { GraduationCap, ShieldCheck, Check, BookOpen, Award, Route, Scale, Info, Loader2, AlertCircle, ChevronRight } from "lucide-react";
+import { GraduationCap, ShieldCheck, Check, BookOpen, Route, Scale, Info, Loader2, AlertCircle, ChevronRight } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
+import CommissionTeaser from "../../components/market/CommissionTeaser";
 import { useAuth } from "../../context/AuthContext";
 import { useSeo } from "../../lib/seo";
 import { userApi, errText } from "../../lib/market";
 
 /* Halaman publik Huniaja Agent Academy & Affiliate Career Program, sekaligus formulir pendaftaran agen.
-   Semua angka (usia minimal, nilai lulus, level affiliate) diambil dari server. */
+   Semua angka (usia minimal, nilai lulus, batas atas komisi) diambil dari server.
+   Tabel level komisi sengaja tidak ditampilkan di sini; agen melihatnya di dashboard (MY CAREER LEVEL). */
 
 const COURSE_NAMES = ["Starter", "Basic Agent", "Junior Agent", "Intermediate Agent", "Advanced Agent", "Professional Agent"];
 
@@ -141,7 +143,6 @@ export default function AkademiAgenPage() {
   }, [hash, program]);
 
   const courses = program && program.courses && program.courses.length ? program.courses : COURSE_NAMES.map((name, i) => ({ level: i + 1, name }));
-  const levels = (program && program.affiliate_levels) || [];
 
   return (
     <PageShell>
@@ -197,23 +198,12 @@ export default function AkademiAgenPage() {
         </Container>
       </section>
 
-      {levels.length > 0 && (
-        <section id="komisi" className="py-16 md:py-20 scroll-mt-20">
-          <Container>
-            <Heading Icon={Award} eyebrow="Level affiliate" title="Komisi mengikuti kinerja," accent="dari transaksi yang benar-benar selesai." desc="Persentase adalah bagian Anda dari komisi bersih yang diterima Huniaja dari developer, bukan dari harga properti." />
-            <div className="mt-10 max-w-3xl mx-auto overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-              <table className="w-full text-[14px]">
-                <thead className="bg-slate-50 text-slate-500 text-left"><tr><th className="px-4 py-3 font-semibold">Level</th><th className="px-4 py-3 font-semibold">Transaksi selesai / bulan</th><th className="px-4 py-3 font-semibold text-right">Bagian agen</th></tr></thead>
-                <tbody>
-                  {levels.map((l) => (
-                    <tr key={l.key} className="border-t border-slate-100"><td className="px-4 py-3 font-semibold text-[#101828]">{l.name}</td><td className="px-4 py-3 text-slate-600">{l.range_label}</td><td className="px-4 py-3 text-right tabular-nums">{l.share_pct}%</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Container>
-        </section>
-      )}
+      <CommissionTeaser
+        maxPct={program && program.commission_max_pct}
+        note={program && program.commission_note}
+        joinTo={user && user.role === "agent" ? "/dashboard?menu=akademi&tab=karier" : "#daftar"}
+        learnTo="/untuk-agen#program"
+      />
 
       <section id="ketentuan-program" className="py-16 md:py-20 bg-white border-t border-slate-200/70">
         <Container>
