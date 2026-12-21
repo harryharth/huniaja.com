@@ -4,18 +4,21 @@ import {
   GraduationCap, BookOpen, ClipboardCheck, Handshake, Sprout, Smartphone, Share2, MessagesSquare, BadgeCheck,
   Trophy, Award, Gift, Star, TrendingUp, Repeat, Sparkles, Users, Search, Laptop, Home, Briefcase, Megaphone,
   LayoutGrid, Image as ImageIcon, FileText, PenLine, Link2, Inbox, Wallet, Bot, LifeBuoy, Check, Info, ChevronRight,
-  PlayCircle, ListChecks, FileCheck2, Target, ArrowDown, Route, ShieldCheck, Building2,
+  PlayCircle, ListChecks, FileCheck2, Target, ArrowDown, Route, Building2,
 } from "lucide-react";
 import { PageShell, Container, FaqList } from "../../components/site/ui";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 import { useAuth } from "../../context/AuthContext";
 import { useSeo } from "../../lib/seo";
 import { userApi } from "../../lib/market";
+import CommissionTeaser from "../../components/market/CommissionTeaser";
 import "./AgentCareerPage.css";
 
 /* Halaman agen Huniaja: "Dari Nol Menjadi Profesional Properti".
    Urutan sengaja: cerita kesempatan dan pengembangan diri dulu, baru pendidikan, komisi, reward, dan leaderboard.
-   Angka program (nilai lulus, usia minimal, level affiliate, nama jenjang) diambil dari server Academy.
+   Angka program (nilai lulus, usia minimal, batas atas komisi, nama jenjang) diambil dari server Academy.
+   Tabel level komisi (nama level, target bulanan, persentase per level) TIDAK boleh ada di halaman publik
+   maupun di bundle JS: agen melihatnya di dashboard (MY CAREER LEVEL), datanya dari API yang butuh login.
    Tidak ada statistik, nama pemenang, atau nominal fiktif; pratinjau leaderboard diberi label "Ilustrasi". */
 
 const PATH = "/untuk-agen";
@@ -403,63 +406,6 @@ function Exams({ passScore }) {
   );
 }
 
-/* ---------------- 6. Komisi bertingkat ---------------- */
-
-const LEVEL_TONES = ["#94A3B8", "#B45309", "#64748B", "#CA8A04", "#0EA5E9", "#001DF3"];
-
-// Level datang dari server setelah halaman tampil; komponen dalam baru dipasang saat datanya ada,
-// supaya pengamat gulir (useInView) melekat ke tangga yang benar-benar ada.
-function Commission({ levels }) {
-  if (!levels.length) return null;
-  return <CommissionLadder levels={levels} />;
-}
-
-function CommissionLadder({ levels }) {
-  const [ref, inView] = useInView();
-  return (
-    <section id="komisi" className="py-16 md:py-24 bg-white scroll-mt-20">
-      <Container>
-        <Reveal><Heading Icon={TrendingUp} eyebrow="Komisi bertingkat" title="Semakin Berkembang Kemampuanmu," accent="Semakin Besar Peluang Komisimu." /></Reveal>
-        <div ref={ref} className={`mt-12 max-w-5xl mx-auto ${inView ? "is-in" : ""}`}>
-          <div className="flex items-end gap-2 sm:gap-3 h-[260px] sm:h-[300px]">
-            {levels.map((l, i) => (
-              <div key={l.key} className="flex-1 flex flex-col items-center justify-end h-full">
-                <span className="mb-2 w-10 h-10 sm:w-12 sm:h-12 rounded-full inline-flex items-center justify-center text-white shadow-[0_10px_24px_-10px_rgba(16,24,40,0.6)]" style={{ background: LEVEL_TONES[i] || "#001DF3" }}>
-                  <Award className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <div className="ac-step w-full rounded-t-2xl bg-gradient-to-b from-[#001DF3] to-[#0017C4] text-white flex flex-col items-center justify-start pt-3"
-                  style={{ height: `${30 + (i / Math.max(1, levels.length - 1)) * 70}%`, "--ac-delay": `${i * 120}ms`, opacity: 0.55 + (i / levels.length) * 0.45 }}>
-                  <span className="text-[18px] sm:text-[24px] font-bold tabular-nums">{l.share_pct}%</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${levels.length}, minmax(0, 1fr))` }}>
-            {levels.map((l) => (
-              <div key={l.key} className="text-center">
-                <p className="text-[13.5px] sm:text-[15px] font-bold text-[#101828]">{l.name}</p>
-                <p className="text-[11.5px] sm:text-[12.5px] text-slate-500 leading-snug">{String(l.range_label || "").replace(/\s*selesai per bulan$/, "")}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-center text-[12.5px] text-slate-500">Rentang = jumlah transaksi selesai yang tervalidasi dalam satu bulan. Level dihitung ulang tiap bulan.</p>
-          <div className="mt-8 grid md:grid-cols-2 gap-3">
-            <p className="flex gap-2.5 rounded-2xl bg-[#001DF3]/[0.05] border border-[#001DF3]/15 px-4 py-3 text-[14px] text-slate-700 leading-relaxed">
-              <Info className="w-4 h-4 mt-0.5 shrink-0 text-[#001DF3]" aria-hidden="true" />
-              <span>Persentase adalah <b>bagian agen dari komisi bersih Huniaja yang dapat dibagikan</b>, bukan dari harga jual properti.</span>
-            </p>
-            <p className="flex gap-2.5 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 text-[14px] text-slate-600 leading-relaxed">
-              <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
-              <span>Target dan persentase mengikuti ketentuan proyek, perjanjian, dan program yang berlaku. Penghasilan tidak dijamin.</span>
-            </p>
-          </div>
-          <div className="mt-8 flex justify-center"><CtaLink to="/akademi-agen#komisi">Lihat Sistem Komisi</CtaLink></div>
-        </div>
-      </Container>
-    </section>
-  );
-}
-
 /* ---------------- 7. Cara kerja ---------------- */
 
 const HOW = [
@@ -536,7 +482,7 @@ const BOARDS = [
   { Icon: Trophy, label: "Top Affiliate of The Month" },
   { Icon: Star, label: "Top Sales" },
   { Icon: TrendingUp, label: "Top Revenue" },
-  { Icon: Sprout, label: "Newbie of The Month" },
+  { Icon: Sprout, label: "Agen Baru Terbaik" },
   { Icon: Repeat, label: "Most Consistent Agent" },
   { Icon: Sparkles, label: "Fastest Growing Agent" },
 ];
@@ -689,7 +635,7 @@ function faqItems(passScore, minAge) {
     { q: "Bagaimana proses pendidikannya?", a: "Ada enam tahap, dari Starter sampai Professional Agent. Setiap tahap berisi materi bertahap, kuis per modul, ujian akhir, dan tugas praktik yang dinilai tim Huniaja. Semua bisa dikerjakan dari HP." },
     { q: "Apakah setiap tahap ada ujiannya?", a: `Ya. Setiap tahap punya kuis per modul, ujian akhir, dan tugas praktik. Nilai minimal lulus ${passScore}. Sebelum ujian, identitasmu perlu diverifikasi terlebih dulu.` },
     { q: "Bagaimana cara mendapatkan komisi?", a: "Bagikan link referral dari proyek yang tersedia untuk program affiliate. Jika pembeli dari link-mu menyelesaikan transaksi yang sah, dan komisi dari developer sudah diterima Huniaja, bagianmu dihitung sesuai level affiliate-mu. Untuk menerima komisi, kamu perlu sudah lulus tahap Starter." },
-    { q: "Bagaimana cara naik level?", a: "Level affiliate ditentukan dari jumlah transaksi selesai yang tervalidasi dalam satu bulan, mulai dari Newbie sampai Diamond. Level dihitung ulang setiap bulan." },
+    { q: "Bagaimana cara naik level?", a: "Level ditentukan dari jumlah transaksi selesai yang tervalidasi setiap bulan, bukan dari leads atau booking. Rincian level, target, dan progresmu bisa dilihat di dashboard agen (MY CAREER LEVEL) setelah mendaftar." },
     { q: "Apakah bisa bekerja dari rumah?", a: "Belajar, promosi, dan follow-up bisa dilakukan dari HP di mana saja. Untuk survei lokasi atau proses transaksi, kamu berkoordinasi dengan tim Huniaja dan developer." },
     { q: "Apakah saya harus punya stok properti?", a: "Tidak. Kamu memasarkan proyek resmi dari developer terverifikasi yang ada di katalog Huniaja." },
     { q: "Kapan komisi dibayarkan?", a: "Setelah transaksi selesai, komisi dari developer diterima Huniaja, lalu divalidasi dan disetujui. Statusnya (estimasi, menunggu validasi, disetujui, siap dibayar, dibayar) bisa kamu pantau di dashboard. Tidak ada tanggal pembayaran yang dijanjikan sebelum dana diterima." },
@@ -767,7 +713,6 @@ export default function AgentCareerPage() {
   const passScore = (program && program.pass_score) || 80;
   const minAge = (program && program.min_age) || 18;
   const courses = program && program.courses && program.courses.length ? program.courses : FALLBACK_COURSES;
-  const levels = (program && program.affiliate_levels) || [];
   const faq = faqItems(passScore, minAge);
 
   const isAgent = user && user.role === "agent";
@@ -805,7 +750,7 @@ export default function AgentCareerPage() {
       <Pillars />
       <Stages courses={courses} passScore={passScore} />
       <Exams passScore={passScore} />
-      <Commission levels={levels} />
+      <CommissionTeaser className="bg-white" maxPct={program && program.commission_max_pct} note={program && program.commission_note} joinTo={primary.to} learnTo="/akademi-agen" />
       <HowItWorks />
       <Recognition />
       <Tools />
