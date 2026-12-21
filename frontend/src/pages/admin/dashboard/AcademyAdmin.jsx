@@ -534,6 +534,61 @@ function CommissionsAdminTab({ isSuper }) {
 
 const EMPTY_AG = { project_id: "", dev_type: "percent", dev_value: "3", obligations_pct: "11", cost_per_tx: "0", cap_per_tx: "0", project_cap: "0", sample_price: "", note: "" };
 
+// Level semua agen bulan ini + halaman karier satu agen (data sama dengan MY CAREER LEVEL agen).
+function LevelOverview() {
+  const ov = useAdminFetch("/admin/affiliate/levels/overview");
+  const [pick, setPick] = useState("");
+  const [detail, setDetail] = useState(null);
+  const open = async (id) => {
+    if (pick === id) { setPick(""); setDetail(null); return; }
+    setPick(id);
+    setDetail(null);
+    try {
+      const { data } = await adminApi.get(`/admin/affiliate/agents/${id}/career`);
+      setDetail(data);
+    } catch (e) {
+      setDetail({ error: errMsg(e) });
+    }
+  };
+  return (
+    <Panel title={`Level agen ${ov.data ? ov.data.month_label : "bulan ini"}`} desc="Dihitung dari transaksi selesai yang tervalidasi, sama persis dengan yang dilihat agen di MY CAREER LEVEL.">
+      {ov.error ? <Empty title="Gagal memuat" desc={ov.error} /> : !ov.data ? <Loading /> : (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {ov.data.levels.map((l) => <Badge key={l.key} tone={l.agents ? "blue" : "slate"}>{l.name} ({l.share_pct}%): {l.agents} agen</Badge>)}
+          </div>
+          {ov.data.agents.length === 0 ? <Empty title="Belum ada agen dengan transaksi tervalidasi" desc="Agen tanpa transaksi bulan ini dan bulan lalu berada di level awal." /> : (
+            <ul className="mt-4 divide-y divide-slate-100">
+              {ov.data.agents.map((a) => (
+                <li key={a.agent_id} className="py-2.5">
+                  <button type="button" className="w-full flex flex-wrap items-center gap-2 text-left" onClick={() => open(a.agent_id)} aria-expanded={pick === a.agent_id}>
+                    <span className="flex-1 min-w-[180px] text-[14px]"><b className="text-[#101828]">{a.name || a.email}</b> <span className="text-slate-500">· {a.month_count} transaksi bulan ini</span></span>
+                    <Badge tone="blue">{a.level_name} · {a.share_pct}%</Badge>
+                    <span className="text-[12.5px] text-slate-500">{a.next_name ? `${a.need} lagi ke ${a.next_name}` : "Level tertinggi"}</span>
+                  </button>
+                  {pick === a.agent_id && (
+                    <div className="mt-2 rounded-xl bg-slate-50 px-4 py-3 text-[13px] text-slate-700">
+                      {!detail ? <Loading /> : detail.error ? <p className="text-red-700">{detail.error}</p> : (
+                        <>
+                          <p>{detail.message}</p>
+                          <p className="mt-1 text-slate-500">Level tertinggi yang pernah dicapai: {detail.peak ? detail.peak.name : "-"}</p>
+                          <ul className="mt-2 space-y-0.5">
+                            {detail.history.map((h) => <li key={h.month}>{h.month_label}: {h.count} transaksi · {h.level_name} ({h.share_pct}%)</li>)}
+                          </ul>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </Panel>
+  );
+}
+
 function AgreementsTab({ isSuper }) {
   const notify = useNotify();
   const list = useAdminFetch("/admin/affiliate/agreements");
@@ -601,7 +656,10 @@ function AgreementsTab({ isSuper }) {
           </table>
         )}
         {levelsForm && <div className="mt-3 flex gap-2 justify-end"><Button size="sm" variant="ghost" onClick={() => setLevelsForm(null)}>Batal</Button><Button size="sm" onClick={saveLevels}>Simpan level</Button></div>}
+        <p className="mt-3 text-[12.5px] text-slate-500">Perubahan level tercatat di log audit dan hanya berlaku untuk transaksi yang selesai sesudahnya. Komisi yang sudah tercatat tidak ikut berubah.</p>
       </Panel>
+
+      <LevelOverview />
 
       {isSuper && (
         <Panel title="Perjanjian komisi proyek baru" desc="Hanya proyek dengan perjanjian aktif yang ikut skema affiliate. Perjanjian ditolak otomatis bila simulasi margin rugi atau di bawah margin minimum.">
