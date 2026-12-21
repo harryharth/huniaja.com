@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Circle, Upload, Info, ShieldCheck, BookOpen, Award, Wallet, Share2, Trophy, MessageCircle } from "lucide-react";
+import { CheckCircle2, Circle, Upload, Info, ShieldCheck, BookOpen, Award, Wallet, Share2, Trophy, MessageCircle, TrendingUp } from "lucide-react";
+import CareerLevel from "./CareerLevel";
 import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextInput, Select, useNotify } from "../../pages/admin/dashboard/ui";
 import { userApi, errText, fmtDateTime, rupiah } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
@@ -584,7 +585,12 @@ const TOTAL_CARDS = [
   ["paid", "Sudah dibayarkan", "Sudah ditransfer"],
 ];
 
-function CommissionTab() {
+function CareerTab({ goTo }) {
+  const career = useAcademyFetch("/affiliate/career");
+  return <CareerLevel data={career.data} error={career.error} onOpenLearn={() => goTo("belajar")} onOpenCommission={() => goTo("komisi")} />;
+}
+
+function CommissionTab({ goTo }) {
   const me = useAcademyFetch("/affiliate/me");
   const list = useAcademyFetch("/affiliate/commissions");
   const [open, setOpen] = useState("");
@@ -603,18 +609,7 @@ function CommissionTab() {
           {m.month_count} transaksi selesai dan tervalidasi bulan {m.month}.
           {m.next_level ? ` ${m.next_level.need} transaksi lagi untuk naik ke ${m.next_level.name} (${m.next_level.share_pct}%).` : " Anda di level tertinggi."}
         </p>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-[13.5px]">
-            <thead><tr className="text-left text-slate-500"><th className="py-1.5">Level</th><th>Transaksi selesai / bulan</th><th className="text-right">Bagian dari komisi bersih</th></tr></thead>
-            <tbody>
-              {m.levels.map((l) => (
-                <tr key={l.key} className={`border-t border-slate-100 ${l.key === m.level.key ? "font-bold text-[#001DF3]" : ""}`}>
-                  <td className="py-1.5">{l.name}</td><td>{l.range_label}</td><td className="text-right">{l.share_pct}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Button size="sm" variant="outline" className="mt-3" onClick={() => goTo("karier")}>Lihat perjalanan level saya (My Career Level)</Button>
         <p className="mt-3 text-[12.5px] text-slate-500">{m.disclaimer}</p>
       </Panel>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -892,6 +887,7 @@ function MentorTab() {
 
 const TABS = [
   { id: "status", label: "Status & profil", Icon: ShieldCheck },
+  { id: "karier", label: "My Career Level", Icon: TrendingUp },
   { id: "belajar", label: "Belajar", Icon: BookOpen },
   { id: "sertifikat", label: "Sertifikat & nilai", Icon: Award },
   { id: "komisi", label: "Komisi & level", Icon: Wallet },
@@ -905,6 +901,10 @@ export function AcademySection({ initialTab = "" }) {
   const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? initialTab : "status");
   if (me.error) return <Panel><Empty title="Academy belum bisa dibuka" desc={me.error} action={<Button variant="outline" onClick={me.reload}>Coba lagi</Button>} /></Panel>;
   if (!me.data) return <Loading />;
+  const goTo = (id) => {
+    setTab(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   return (
     <div>
       <PageHeader title="Huniaja Agent Academy" desc="Belajar dari nol, ikut ujian dan praktik, lalu bangun karier sebagai mitra affiliate Huniaja." />
@@ -919,7 +919,8 @@ export function AcademySection({ initialTab = "" }) {
       {tab === "status" && <ProfileTab me={me.data} onSaved={me.reload} />}
       {tab === "belajar" && <LearnTab renderAssessments={(p) => <Assessments {...p} />} />}
       {tab === "sertifikat" && <CertificatesTab />}
-      {tab === "komisi" && <CommissionTab />}
+      {tab === "karier" && <CareerTab goTo={goTo} />}
+      {tab === "komisi" && <CommissionTab goTo={goTo} />}
       {tab === "pemasaran" && <MarketingTab />}
       {tab === "reward" && <RewardsTab />}
       {tab === "mentor" && <MentorTab />}
