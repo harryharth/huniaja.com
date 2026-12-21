@@ -9,8 +9,6 @@ import { rupiah } from "../../lib/market";
    level apa pun, jadi struktur level tidak ikut terkirim di bundle JS halaman publik. */
 
 const LEVEL_TONE = ["#94A3B8", "#B45309", "#64748B", "#CA8A04", "#0EA5E9", "#001DF3"];
-// Sama dengan label status di server (AC_STATUS, academy.js); urutan normal sebuah komisi.
-const PAY_STEPS = ["Pending (estimasi)", "Menunggu validasi", "Disetujui", "Siap dibayarkan", "Sudah dibayarkan"];
 
 function Bar({ value, className = "", tone = "#00B512", label }) {
   const v = Math.max(0, Math.min(100, value || 0));
@@ -177,18 +175,20 @@ function Transparency({ c, onOpenCommission }) {
             <div className="flex justify-between gap-3"><dt className="text-slate-600">Bagian level {c.current.name}</dt><dd className="tabular-nums font-semibold">{c.example.share_pct}%</dd></div>
             <div className="flex justify-between gap-3 border-t border-slate-100 pt-1.5"><dt className="font-bold text-[#101828]">Hak agen</dt><dd className="tabular-nums font-bold text-[#00860D]">{rupiah(c.example.agent)}</dd></div>
           </dl>
+          {c.example.note && <p className="mt-2 text-[12px] text-slate-500">{c.example.note}</p>}
           <p className="mt-2 text-[12px] text-slate-400">Contoh, bukan janji penghasilan. Angka sebenarnya mengikuti dana yang diterima Huniaja dan perjanjian proyek.</p>
         </div>
         <div>
           <p className="text-[13px] font-bold text-[#101828] flex items-center gap-2"><Wallet className="w-4 h-4 text-[#001DF3]" />Status pembayaran komisi</p>
           <ol className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px]">
-            {PAY_STEPS.map((s, i) => (
+            {(c.pay_steps || []).map((s, i) => (
               <li key={s} className="flex items-center gap-1.5">
                 <span className="rounded-lg bg-slate-100 px-2 py-1 font-semibold text-slate-700">{s}</span>
-                {i < PAY_STEPS.length - 1 && <ChevronRight className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />}
+                {i < c.pay_steps.length - 1 && <ChevronRight className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />}
               </li>
             ))}
           </ol>
+          {c.pay_other && <p className="mt-2 text-[12.5px] text-slate-500">{c.pay_other}</p>}
           <ul className="mt-3 space-y-1.5">
             {c.rules.map((r) => <li key={r} className="flex gap-2 text-[13px] text-slate-600"><Info className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />{r}</li>)}
           </ul>
