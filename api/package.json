@@ -12,6 +12,7 @@
     "node": ">=18"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.136.0",
     "bcryptjs": "^2.4.3",
     "mongodb": "^6.10.0"
   }

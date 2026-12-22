@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { RefreshCw, Play, ShieldCheck, Send } from "lucide-react";
+import { RefreshCw, Play, ShieldCheck, Send, Download } from "lucide-react";
 import { adminApi } from "../adminApi";
 import { Badge, Button, Empty, Loading, PageHeader, Panel, Select, TextInput, Toggle, useNotify } from "./ui";
 import { useFetch, Stat } from "../../../components/market/Sections";
@@ -160,6 +160,33 @@ export function SystemHealthSection() {
       setSending(false);
     }
   };
+  const [backingUp, setBackingUp] = useState("");
+  const downloadBackup = async (withFiles) => {
+    setBackingUp(withFiles ? "full" : "data");
+    try {
+      const r = await adminApi.get(`/admin/backup${withFiles ? "" : "?files=0"}`, { responseType: "blob", timeout: 0 });
+      const name = (/filename="([^"]+)"/.exec(r.headers["content-disposition"] || "") || [])[1] || "huniaja-cadangan.ndjson.gz";
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      notify(`Cadangan diunduh: ${name}. Simpan di tempat aman yang hanya bisa Anda buka.`);
+    } catch (e) {
+      // Errors arrive as a Blob because of responseType; read the server's message from it.
+      let msg = errText(e);
+      const d = e.response && e.response.data;
+      if (d instanceof Blob) {
+        try { msg = JSON.parse(await d.text()).detail || msg; } catch (_) { /* keep msg */ }
+      }
+      notify(msg, "error");
+    } finally {
+      setBackingUp("");
+    }
+  };
   const verify = async () => {
     setChecking(true);
     try {
@@ -213,6 +240,17 @@ export function SystemHealthSection() {
               <p className="mt-3 text-[12px] text-slate-500">{data.backup.note}</p>
             </Panel>
           </div>
+          <Panel title="Unduh cadangan" desc="Salinan seluruh database ke komputer Anda, sebagai cadangan kedua di luar Atlas. Sebaiknya seminggu sekali.">
+            <ul className="text-sm text-slate-700 list-disc pl-5 space-y-1">
+              <li>Berkas berisi data pribadi pengguna. Simpan di tempat yang hanya bisa Anda buka (misalnya Google Drive pribadi), jangan dibagikan.</li>
+              <li>Password, sesi login, dan token tidak ikut. Setelah pemulihan, pengguna masuk lagi atau mengatur ulang password.</li>
+              <li>Paling banyak 3 kali per jam. Setiap unduhan tercatat di log aktivitas.</li>
+            </ul>
+            <div className="mt-3 flex flex-col sm:flex-row gap-2">
+              <Button icon={Download} onClick={() => downloadBackup(true)} disabled={!!backingUp}>{backingUp === "full" ? "Menyiapkan..." : "Unduh cadangan lengkap"}</Button>
+              <Button variant="outline" icon={Download} onClick={() => downloadBackup(false)} disabled={!!backingUp}>{backingUp === "data" ? "Menyiapkan..." : "Tanpa berkas dokumen (lebih kecil)"}</Button>
+            </div>
+          </Panel>
           <Panel title="Halaman paling lambat" desc={`Sejak ${fmtDateTime(data.requests.since)}. P95 = 95% permintaan lebih cepat dari angka ini.`}>
             {data.requests.slowest.length === 0 ? <p className="text-sm text-slate-500">Belum ada.</p> : (
               <div className="overflow-x-auto">
