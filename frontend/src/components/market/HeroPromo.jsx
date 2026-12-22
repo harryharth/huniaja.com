@@ -86,6 +86,7 @@ function Chip({ icon, tone, children, className = "" }) {
 export default function HeroPromo({ home }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const [photo, setPhoto] = useState(true);
 
   // Rumah baru (dijual) dengan harga termurah yang sedang tayang.
   const all = home ? [...(home.latest || []), ...(home.featured || []), ...(home.recommended || [])] : [];
@@ -153,7 +154,9 @@ export default function HeroPromo({ home }) {
           </div>
 
           {/* Foto orang: kepala sedikit keluar dari banner di desktop */}
+          {photo ? (
           <img
+            onError={() => setPhoto(false)}
             src="/hero-a1.webp"
             alt="Perempuan tersenyum mengacungkan jempol"
             width="992"
@@ -161,6 +164,9 @@ export default function HeroPromo({ home }) {
             fetchpriority="high"
             className="relative block mx-auto mt-4 h-[240px] sm:h-[300px] w-auto lg:absolute lg:mt-0 lg:right-[110px] lg:bottom-0 lg:h-[430px] pointer-events-none select-none"
           />
+          ) : (
+            <div className="h-10 lg:hidden" aria-hidden="true" />
+          )}
 
           {/* Keunggulan, versi desktop */}
           <div className="hidden lg:block absolute right-[500px] top-[60px] z-10">
