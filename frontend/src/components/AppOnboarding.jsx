@@ -10,12 +10,12 @@ const KEY = "hj_onboarding_v3";
 
 const SLIDES = [
   {
-    img: "/onboarding-1.png",
+    img: "/onboarding-1.webp",
     h: "Cari rumah baru langsung dari developer",
     p: <>Jelajahi proyek dari developer yang datanya diperiksa tim Huniaja, lengkap dengan tipe unit, harga, dan lokasi.</>,
   },
   {
-    img: "/onboarding-2.png",
+    img: "/onboarding-2.webp",
     h: "Hitung cicilan dan urus KPR bersama tim Huniaja",
     p: (
       <>
@@ -24,7 +24,7 @@ const SLIDES = [
     ),
   },
   {
-    img: "/onboarding-3.png",
+    img: "/onboarding-3.webp",
     h: "Pantau proses sampai serah terima kunci",
     p: <>Booking, pembayaran langsung ke developer, dan jadwal serah terima tercatat rapi di akun Anda.</>,
   },
