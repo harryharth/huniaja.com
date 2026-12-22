@@ -26,6 +26,8 @@ export const DEFAULTS = {
     hero_title_accent: "didampingi agen sampai akad.",
     hero_desc: "Pilih rumah dari listing yang sudah dicek agen, hitung cicilan KPR-nya, lalu kami temani dari survei sampai serah terima kunci.",
     hero_points: ["Konsultasi gratis", "Dibantu proses KPR", "Survei bareng agen"],
+    // Slide promo di hero beranda (HeroPromo). Kosong bawaannya: diisi super admin lewat "Banner beranda".
+    promo_slides: [],
     slides: [
       { property_id: "gp-z-hauz-limo-3", title: "DP cuma Rp5 juta, bebas semua biaya", sub: "Z Hauz Limo 3, Limo Depok" },
       { property_id: "gp-vertihauz-sawangan", title: "DP 0%, Rp5 juta langsung akad", sub: "Vertihauz Sawangan, Bojongsari Depok" },
