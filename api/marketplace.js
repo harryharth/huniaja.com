@@ -805,6 +805,9 @@ function register(h) {
       ["legal", "Legalitas tanah diisi", !!p.legal],
       ["units", "Minimal 1 unit dengan harga", units.some((u) => u.price > 0)],
     ];
+    // Pilar 3: written partnership agreement (PKS), required once the PKS template is published.
+    const pks = hooks.partners ? await hooks.partners.publishItem(p) : null;
+    if (pks) items.push(pks);
     return items.map(([key, label, ok]) => ({ key, label, ok }));
   }
 
@@ -3735,6 +3738,9 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
 
   // Phase 2 completion: search history, recently viewed, saved comparison, listing reports, duplicates.
   require("./discovery").register({ ...h, notify, publicCatalog, slugify, hooks });
+
+  // Pilar 3: developer partnership agreements (PKS) — api/partners.js.
+  hooks.partners = require("./partners").register({ ...h, actor, isAdmin, requireUser, notify, readPrivateFile, sealBlob, sendBlob, hooks });
 
   return hooks;
 }

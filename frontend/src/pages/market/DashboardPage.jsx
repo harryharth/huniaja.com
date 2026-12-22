@@ -3,8 +3,9 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2, GraduationCap,
+  History, Search, Trash2, GraduationCap, FileSignature,
 } from "lucide-react";
+import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
 import { LOGO_BLUE } from "../../mock";
 import { useAuth } from "../../context/AuthContext";
@@ -49,6 +50,7 @@ const ROLE_NAV = {
   ],
   developer: [
     { id: "proyek", label: "Proyek & unit", Icon: Building2 },
+    { id: "pks", label: "Perjanjian kerja sama", Icon: FileSignature },
     { id: "prospek", label: "Prospek", Icon: Contact },
     { id: "agen", label: "Agen mitra", Icon: Users },
     { id: "pembeli", label: "Pembeli", Icon: UserRound },
@@ -690,6 +692,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "komisi") body = <CommissionsSection api={userApi} role={user.role} />;
   else if (menu === "agen") body = <Agents />;
   else if (menu === "kontrak" && user.role === "developer") body = <ContractTemplates api={userApi} />;
+  else if (menu === "pks" && user.role === "developer") body = <DeveloperPartnership api={userApi} user={user} />;
   else if (menu === "laporan") body = <Report />;
   else if (menu === "proyek")
     body = <ProjectManager api={userApi} canCreate={user.status === "active"} pendingNote={<PendingBanner user={user} go={go} />} />;
