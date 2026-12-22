@@ -6,7 +6,7 @@ import { Heading } from "../../components/market/Brand";
 import { useSeo } from "../../lib/seo";
 import { userApi, errText, fmtDateTime } from "../../lib/market";
 
-/* Halaman publik untuk mengecek keaslian sertifikat Huniaja Agent Academy lewat nomornya. */
+/* Halaman publik untuk mengecek keaslian sertifikat Huniaja Mitra Academy lewat nomornya. */
 
 const CODE_RE = /^HJA-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/;
 
@@ -17,8 +17,8 @@ export default function SertifikatPage() {
   const [state, setState] = useState({ loading: false, cert: null, error: "" });
 
   useSeo({
-    title: "Cek Sertifikat Huniaja Agent Academy",
-    description: "Masukkan nomor sertifikat untuk memastikan sertifikat mitra benar diterbitkan oleh Huniaja Agent Academy.",
+    title: "Cek Sertifikat Huniaja Mitra Academy",
+    description: "Masukkan nomor sertifikat untuk memastikan sertifikat mitra benar diterbitkan oleh Huniaja Mitra Academy (sebelumnya Huniaja Agent Academy).",
     path: "/sertifikat",
   });
 
@@ -48,7 +48,7 @@ export default function SertifikatPage() {
     <PageShell>
       <section className="hj-dots min-h-[70vh]">
         <Container className="py-14 md:py-20 max-w-2xl">
-          <Heading level={1} Icon={Award} eyebrow="Huniaja Agent Academy" title="Cek keaslian" accent="sertifikat mitra." desc="Nomor sertifikat tercetak di sertifikat mitra, dengan format HJA-XXXX-XXXX-XXXX." />
+          <Heading level={1} Icon={Award} eyebrow="Huniaja Mitra Academy" title="Cek keaslian" accent="sertifikat mitra." desc="Nomor sertifikat tercetak di sertifikat mitra, dengan format HJA-XXXX-XXXX-XXXX." />
           <form onSubmit={submit} className="mt-8 flex flex-col sm:flex-row gap-3">
             <label htmlFor="cert-code" className="sr-only">Nomor sertifikat</label>
             <input id="cert-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="HJA-XXXX-XXXX-XXXX" autoComplete="off"
@@ -74,7 +74,7 @@ export default function SertifikatPage() {
                   {cert.status !== "valid" && (<><dt className="text-slate-500">Dicabut</dt><dd>{fmtDateTime(cert.revoked_at)}{cert.revoke_reason ? ` · ${cert.revoke_reason}` : ""}</dd></>)}
                 </dl>
                 <p className="mt-5 text-[12.5px] text-slate-500 leading-relaxed">
-                  <strong className="font-semibold text-slate-700">Sertifikat internal Huniaja Agent Academy. Bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti.</strong>{" "}
+                  <strong className="font-semibold text-slate-700">Sertifikat internal Huniaja Mitra Academy (sertifikat lama terbit atas nama Huniaja Agent Academy dan tetap sah). Bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti.</strong>{" "}
                   Sertifikat menunjukkan pemegang lulus materi, ujian, dan praktik jenjang tersebut. Sertifikat bukan izin usaha dan bukan bukti hubungan kerja dengan Huniaja.
                 </p>
               </div>

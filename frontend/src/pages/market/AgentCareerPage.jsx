@@ -171,7 +171,7 @@ function Hero({ primary, courses }) {
           <div className="text-center lg:text-left">
             <Reveal>
               <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[12.5px] font-semibold text-slate-600">
-                <Sprout className="w-4 h-4 text-[#00B512]" aria-hidden="true" />Huniaja Agent Academy & Affiliate Career Program
+                <Sprout className="w-4 h-4 text-[#00B512]" aria-hidden="true" />Huniaja Mitra Academy & Affiliate Career Program
               </span>
             </Reveal>
             <Reveal delay={80}>
@@ -208,7 +208,7 @@ function Hero({ primary, courses }) {
 const SCENES = [
   { Icon: Smartphone, title: "Seseorang yang belum punya pengalaman.", desc: "Membuka ponsel, mencari peluang baru yang bisa dimulai sekarang." },
   { Icon: Search, title: "Ingin berkembang, tetapi belum tahu harus mulai dari mana.", desc: "Banyak pilihan pekerjaan, banyak keterampilan yang belum dimiliki." },
-  { Icon: GraduationCap, title: "Bagaimana kalau ada tempat untuk belajar dari nol?", desc: "Masuk ke Huniaja Agent Academy, gratis, mulai dari jenjang pertama." },
+  { Icon: GraduationCap, title: "Bagaimana kalau ada tempat untuk belajar dari nol?", desc: "Masuk ke Huniaja Mitra Academy, gratis, mulai dari jenjang pertama." },
   { Icon: BookOpen, title: "Belajar, praktik, dan mulai mengenal dunia properti.", desc: "Materi bertahap, kuis, ujian, dan simulasi melayani calon pembeli." },
   { Icon: Handshake, title: "Bangun kemampuan. Dapatkan kesempatan. Raih pencapaian.", desc: "Membantu calon pembeli menemukan rumah yang tepat, sampai transaksi selesai." },
 ];
@@ -276,7 +276,7 @@ function Pillars() {
   return (
     <section id="program" className="hj-dots py-16 md:py-24 border-y border-slate-200/70 scroll-mt-20">
       <Container>
-        <Reveal><Heading Icon={GraduationCap} eyebrow="Apa itu Huniaja Agent Academy?" title="Bukan Sekadar Program Affiliate." accent="Ini Tempat Kamu Bertumbuh." /></Reveal>
+        <Reveal><Heading Icon={GraduationCap} eyebrow="Apa itu Huniaja Mitra Academy?" title="Bukan Sekadar Program Affiliate." accent="Ini Tempat Kamu Bertumbuh." /></Reveal>
         <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
           {PILLARS.map((p, i) => (
             <Reveal key={p.key} delay={i * 120} className="ac-lift rounded-[24px] bg-white border border-slate-200 p-6 md:p-7 shadow-[0_24px_60px_-48px_rgba(16,24,40,0.5)]">
@@ -392,7 +392,7 @@ function Exams({ passScore }) {
               <div className="mt-6 rounded-2xl border-2 border-dashed border-[#001DF3]/25 bg-[#001DF3]/[0.03] p-5 text-center">
                 <Award className="w-9 h-9 mx-auto text-[#001DF3]" aria-hidden="true" />
                 <p className="mt-2 text-[12px] font-semibold uppercase tracking-wider text-slate-500">Contoh sertifikat digital <IlustrasiTag /></p>
-                <p className="mt-1 text-[17px] font-bold text-[#101828]">Huniaja Agent Academy · Starter</p>
+                <p className="mt-1 text-[17px] font-bold text-[#101828]">Huniaja Mitra Academy · Starter</p>
                 <p className="mt-1 font-mono text-[13px] text-slate-500">HJA-XXXX-XXXX-XXXX</p>
               </div>
               <p className="mt-4 text-[13px] text-slate-500 leading-relaxed">
@@ -641,7 +641,7 @@ function faqItems(passScore, minAge) {
     { q: "Kapan komisi dibayarkan?", a: "Setelah transaksi selesai, komisi dari developer diterima Huniaja, lalu divalidasi dan disetujui. Statusnya (estimasi, menunggu validasi, disetujui, siap dibayar, dibayar) bisa kamu pantau di dashboard. Tidak ada tanggal pembayaran yang dijanjikan sebelum dana diterima." },
     { q: "Apakah ada target penjualan?", a: "Tidak ada target wajib. Target transaksi hanya dipakai untuk menentukan level affiliate dan persentase bagianmu." },
     { q: "Apakah penghasilan dijamin?", a: "Tidak. Ini adalah peluang kemitraan berbasis kompetensi dan hasil, bukan pekerjaan bergaji tetap. Pendapatan bergantung pada aktivitas, kemampuan, transaksi yang benar-benar selesai, dan ketentuan komisi yang berlaku." },
-    { q: "Apakah saya seorang broker properti?", a: "Bukan. Mitra Affiliate Huniaja berperan sebagai referral: membagikan tautan dan katalog resmi, lalu meneruskan calon pembeli ke tim Huniaja. Mitra tidak memberi saran harga, tidak bernegosiasi, tidak menyiapkan perjanjian, dan tidak menerima tanda jadi. Sertifikat Huniaja Agent Academy adalah sertifikat internal, bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti." },
+    { q: "Apakah saya seorang broker properti?", a: "Bukan. Mitra Affiliate Huniaja berperan sebagai referral: membagikan tautan dan katalog resmi, lalu meneruskan calon pembeli ke tim Huniaja. Mitra tidak memberi saran harga, tidak bernegosiasi, tidak menyiapkan perjanjian, dan tidak menerima tanda jadi. Sertifikat Huniaja Mitra Academy adalah sertifikat internal, bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti." },
     { q: "Bagaimana jika saya belum berhasil menjual?", a: "Tidak apa-apa. Kamu tetap bisa terus belajar, mengulang materi, dan memperbaiki cara promosi. Tidak ada denda atau kewajiban membayar apa pun." },
     { q: "Bagaimana cara ikut leaderboard?", a: "Otomatis. Setiap transaksi yang tervalidasi dihitung ke leaderboard bulanan. Yang tampil hanya nama tampilanmu, tanpa data pribadi pembeli." },
   ];
@@ -723,7 +723,7 @@ export default function AgentCareerPage() {
   const learn = isAgent ? { to: "/dashboard?menu=akademi", label: "Mulai Belajar" } : { to: "/akademi-agen", label: "Mulai Belajar" };
 
   useSeo({
-    title: "Huniaja Agent Academy & Affiliate Career Program | Jadi Mitra Affiliate Huniaja dari Nol",
+    title: "Huniaja Mitra Academy & Affiliate Career Program | Jadi Mitra Affiliate Huniaja dari Nol",
     description: "Belajar jadi pemasar properti dari nol sampai profesional bersama Huniaja: enam tahap pendidikan gratis, ujian dan sertifikat yang bisa diverifikasi, lalu pasarkan proyek resmi lewat link referral.",
     path: PATH,
     jsonLd: {
@@ -731,7 +731,7 @@ export default function AgentCareerPage() {
       "@graph": [
         {
           "@type": "EducationalOccupationalProgram",
-          name: "Huniaja Agent Academy & Affiliate Career Program",
+          name: "Huniaja Mitra Academy & Affiliate Career Program",
           description: "Program pendidikan dan kemitraan Mitra Affiliate Huniaja (referral, bukan broker properti): enam tahap dari Starter sampai Professional, dengan ujian dan tugas praktik.",
           provider: { "@type": "Organization", name: "Huniaja", url: "https://www.huniaja.com" },
           url: `https://www.huniaja.com${PATH}`,
