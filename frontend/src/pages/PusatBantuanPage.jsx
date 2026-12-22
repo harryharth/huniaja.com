@@ -74,7 +74,7 @@ const TOPICS = [
     color: "#001DF3",
     items: [
       { q: "Cara membuat akun?", a: "Klik 'Masuk/Daftar' di header, pilih tab Daftar, isi data atau langsung pakai Google." },
-      { q: "Lupa password?", a: "Klik 'Lupa password?' di halaman Masuk. Link reset dikirim ke email, valid 1×24 jam." },
+      { q: "Lupa password?", a: "Hubungi tim Huniaja lewat WhatsApp, kami bantu atur ulang password Anda." },
       { q: "Bagaimana cara pembayaran DP?", a: "Transfer langsung ke rekening resmi penjual/developer setelah PPJB. Jangan pernah ke rekening pribadi tanpa dokumen." },
       { q: "Data pribadi saya aman?", a: "Ya. Semua data pakai HTTPS + enkripsi. Password admin di-hash bcrypt. Kami tidak jual data ke pihak ketiga." },
     ],
