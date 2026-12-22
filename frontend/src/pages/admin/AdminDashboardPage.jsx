@@ -34,7 +34,9 @@ import {
   Flag,
   CopyCheck,
   GraduationCap,
+  FileSignature,
 } from "lucide-react";
+import { PartnershipAdmin } from "../../components/market/Partnership";
 import { adminApi, getToken, clearToken } from "./adminApi";
 import AcademyAdmin from "./dashboard/AcademyAdmin";
 import { LOGO_BLUE } from "../../mock";
@@ -62,6 +64,7 @@ const NAV = [
   { id: "notifications", label: "Notifikasi", Icon: Bell },
   { id: "users", label: "Pengguna & verifikasi", Icon: UserCheck, group: "marketplace" },
   { id: "projects", label: "Proyek developer", Icon: Building2, group: "marketplace" },
+  { id: "partners", label: "PKS developer", Icon: FileSignature, group: "marketplace" },
   { id: "categories", label: "Kategori properti", Icon: Tags, group: "marketplace" },
   { id: "reports", label: "Laporan listing", Icon: Flag, group: "marketplace" },
   { id: "duplicates", label: "Listing ganda", Icon: CopyCheck, group: "marketplace" },
@@ -415,6 +418,7 @@ function Dashboard() {
     );
   else if (menu === "users") body = <UsersSection />;
   else if (menu === "projects") body = <ProjectManager api={adminApi} admin canDelete={isSuper} />;
+  else if (menu === "partners") body = <PartnershipAdmin api={adminApi} />;
   else if (menu === "categories") body = <CategoriesSection />;
   else if (menu === "reports") body = <ListingReportsSection />;
   else if (menu === "duplicates") body = <DuplicatesSection />;
