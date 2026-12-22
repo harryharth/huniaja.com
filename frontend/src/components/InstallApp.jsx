@@ -5,8 +5,16 @@ import { useInstall, promptInstall, applyUpdate } from "../pwa";
 
 const LABEL = "Install Aplikasi Huniaja";
 
-/* Petunjuk pasang di iPhone/iPad: Safari tidak punya tombol install otomatis. */
-function IosDialog({ onClose }) {
+const Step = ({ n, children }) => (
+  <li className="flex gap-3">
+    <span className="w-7 h-7 shrink-0 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] font-bold flex items-center justify-center">{n}</span>
+    <span>{children}</span>
+  </li>
+);
+
+/* Petunjuk pasang manual: iPhone/iPad (Safari tidak punya tombol install otomatis) atau browser lain
+   yang tidak memunculkan dialog install. Tidak ada tautan unduhan atau APK. */
+function GuideDialog({ ios, onClose }) {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -17,47 +25,52 @@ function IosDialog({ onClose }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="hj-ios-title"
+        aria-labelledby="hj-install-title"
         className="w-full max-w-sm rounded-[24px] bg-white p-5 text-[#101828] shadow-[0_24px_60px_-20px_rgba(16,24,40,0.5)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <img src="/icon-192.png" alt="" width="44" height="44" className="w-11 h-11 rounded-xl" />
-            <h2 id="hj-ios-title" className="text-[17px] font-bold leading-snug">Pasang Huniaja di layar utama</h2>
+            <h2 id="hj-install-title" className="text-[17px] font-bold leading-snug">
+              {ios ? "Pasang Huniaja di layar utama" : "Pasang aplikasi Huniaja"}
+            </h2>
           </div>
           <button onClick={onClose} aria-label="Tutup" className="w-9 h-9 shrink-0 rounded-full border border-slate-200 flex items-center justify-center hover:border-[#001DF3]">
             <X className="w-4 h-4" />
           </button>
         </div>
-        <ol className="mt-4 space-y-3 text-[14px] leading-relaxed">
-          <li className="flex gap-3">
-            <span className="w-7 h-7 shrink-0 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] font-bold flex items-center justify-center">1</span>
-            <span>
+        {ios ? (
+          <ol className="mt-4 space-y-3 text-[14px] leading-relaxed">
+            <Step n="1">
               Di Safari, ketuk tombol <b>Bagikan</b> <Share className="inline w-4 h-4 -mt-1 text-[#001DF3]" aria-label="ikon Bagikan" />.
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <span className="w-7 h-7 shrink-0 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] font-bold flex items-center justify-center">2</span>
-            <span>
+            </Step>
+            <Step n="2">
               Pilih <b>Tambah ke Layar Utama</b> <SquarePlus className="inline w-4 h-4 -mt-1 text-[#001DF3]" aria-hidden="true" />.
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <span className="w-7 h-7 shrink-0 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] font-bold flex items-center justify-center">3</span>
-            <span>
-              Ketuk <b>Tambah</b>. Ikon Huniaja akan muncul di layar utama.
-            </span>
-          </li>
-        </ol>
+            </Step>
+            <Step n="3">Ketuk <b>Tambah</b>. Ikon Huniaja akan muncul di layar utama.</Step>
+          </ol>
+        ) : (
+          <ol className="mt-4 space-y-3 text-[14px] leading-relaxed">
+            <Step n="1">
+              Di <b>Chrome</b> atau <b>Edge</b>, buka menu browser <b>⋮</b> lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.
+            </Step>
+            <Step n="2">
+              Di <b>Samsung Internet</b>: menu <b>☰</b> → <b>Tambahkan halaman ke</b> → <b>Layar utama</b>.
+            </Step>
+            <Step n="3">
+              Kalau pilihan itu tidak ada (misalnya di Firefox atau di dalam aplikasi lain), buka <b>www.huniaja.com</b> di Chrome atau Edge. Situs tetap bisa dipakai langsung dari browser.
+            </Step>
+          </ol>
+        )}
         <p className="mt-4 text-[12px] text-slate-500 leading-relaxed">
-          Ini aplikasi web dari situs huniaja.com, dipasang langsung dari browser. Tidak perlu mengunduh dari App Store.
+          Ini aplikasi web dari situs huniaja.com, dipasang langsung dari browser, tanpa unduhan dari toko aplikasi.
+          {ios && " Setelah terpasang, masuk (login) sekali lagi di aplikasi Huniaja."}
         </p>
       </div>
     </div>
   );
 }
-
 const STYLES = {
   header:
     "h-10 px-3 xl:px-4 rounded-full border border-slate-300 text-[#101828] text-sm font-bold inline-flex items-center gap-2 hover:border-[#001DF3] hover:text-[#001DF3] transition",
@@ -66,12 +79,12 @@ const STYLES = {
     "inline-flex items-center gap-2 h-11 px-5 rounded-full border border-white/30 text-white text-sm font-semibold hover:bg-white hover:text-[#001DF3] transition",
 };
 
-/* Tombol tampil hanya kalau bisa dipasang (Chrome/Edge) atau di iPhone/iPad, dan belum terpasang. */
+/* Tombol disembunyikan kalau Huniaja sudah terpasang (dibuka sebagai aplikasi). */
 export function InstallButton({ variant = "header", className = "" }) {
   const { mode } = useInstall();
-  const [ios, setIos] = useState(false);
+  const [guide, setGuide] = useState(false);
   if (!mode) return null;
-  const onClick = () => (mode === "ios" ? setIos(true) : promptInstall());
+  const onClick = () => (mode === "prompt" ? promptInstall() : setGuide(true));
   return (
     <>
       <button type="button" onClick={onClick} className={`${STYLES[variant]} ${className}`} title={LABEL}>
@@ -86,7 +99,7 @@ export function InstallButton({ variant = "header", className = "" }) {
         )}
       </button>
       {/* Portal ke body: header memakai backdrop-blur, yang membuat posisi fixed di dalamnya ikut terkurung. */}
-      {ios && createPortal(<IosDialog onClose={() => setIos(false)} />, document.body)}
+      {guide && createPortal(<GuideDialog ios={mode === "ios"} onClose={() => setGuide(false)} />, document.body)}
     </>
   );
 }
