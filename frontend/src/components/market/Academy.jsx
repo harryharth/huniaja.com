@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Circle, Upload, Info, ShieldCheck, BookOpen, Award, Wallet, Share2, Trophy, MessageCircle, TrendingUp } from "lucide-react";
 import CareerLevel from "./CareerLevel";
+import { ModuleIntro, ModuleOutro, RemedialPlan, parseIdNumber } from "./AcademyModuleGuide";
 import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextInput, Select, useNotify } from "../../pages/admin/dashboard/ui";
 import { userApi, errText, fmtDateTime, rupiah } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
@@ -273,6 +274,7 @@ function CourseView({ id, onBack, renderAssessments }) {
       </Panel>
       {c.modules.map((m, mi) => (
         <Panel key={m.id} title={`Modul ${mi + 1}: ${m.title}`}>
+          <ModuleIntro guide={m.guide} />
           <ul className="space-y-2">
             {m.lessons.map((l) => (
               <li key={l.id} className="rounded-2xl border border-slate-200">
@@ -298,6 +300,7 @@ function CourseView({ id, onBack, renderAssessments }) {
               </li>
             ))}
           </ul>
+          <ModuleOutro guide={m.guide} meta={m.meta} />
           {renderAssessments && renderAssessments({ kind: "module", module: m, course: c, reload: course.reload })}
         </Panel>
       ))}
@@ -320,6 +323,25 @@ function useCountdown(until) {
     return () => clearInterval(t);
   }, [until]);
   return left;
+}
+
+// Answer box for calculation questions. Accepts "Rp 3.000.000" or "2,5"; sends a plain number.
+function NumberAnswer({ id, unit, value, onChange }) {
+  const [raw, setRaw] = useState(value == null ? "" : String(value));
+  const parsed = parseIdNumber(raw);
+  return (
+    <div className="mt-2">
+      <label htmlFor={`ans-${id}`} className="sr-only">Jawaban angka</label>
+      <div className="flex items-center gap-2">
+        {unit && <span className="text-[14px] font-semibold text-slate-500">{unit}</span>}
+        <input id={`ans-${id}`} inputMode="decimal" autoComplete="off" value={raw}
+          onChange={(e) => { setRaw(e.target.value); onChange(parseIdNumber(e.target.value)); }}
+          className="h-11 w-full max-w-xs rounded-xl border border-slate-300 px-3 text-[15px] tabular-nums focus:border-[#001DF3] focus:outline-none" placeholder="Ketik hasil hitungan" />
+      </div>
+      {raw && parsed == null && <p className="mt-1 text-[12.5px] text-red-600">Angka belum terbaca. Contoh penulisan: 3.000.000 atau 2,5</p>}
+      {parsed != null && <p className="mt-1 text-[12.5px] text-slate-500 tabular-nums">Terbaca: {parsed.toLocaleString("id-ID")}</p>}
+    </div>
+  );
 }
 
 function ExamRunner({ attempt, onClose }) {
@@ -360,7 +382,8 @@ function ExamRunner({ attempt, onClose }) {
         </p>
         <p className="text-[14px] text-slate-600">{result.correct} dari {result.total} benar. Batas lulus {result.pass_score}.</p>
         {result.certificate && <p className="rounded-xl bg-[#00B512]/10 px-3.5 py-2.5 text-[14px] text-[#007A0C]">Selamat! Sertifikat terbit: {result.certificate.code}</p>}
-        {!result.passed && result.weak_modules.length > 0 && <p className="text-[14px] text-slate-700">Ulangi materi: {result.weak_modules.join(", ")}.</p>}
+        {!result.passed && result.remedial && result.remedial.length > 0 ? <RemedialPlan items={result.remedial} />
+          : !result.passed && result.weak_modules.length > 0 && <p className="text-[14px] text-slate-700">Ulangi materi: {result.weak_modules.join(", ")}.</p>}
         {!result.passed && result.attempts_left != null && <p className="text-[13px] text-slate-500">Sisa percobaan: {result.attempts_left}{result.next_attempt_at ? ` · bisa mencoba lagi mulai ${fmtDateTime(result.next_attempt_at)}` : ""}</p>}
         {result.review.length > 0 && (
           <ul className="space-y-2">
@@ -388,6 +411,14 @@ function ExamRunner({ attempt, onClose }) {
           <li key={q.id}>
             <fieldset>
               <legend className="text-[14.5px] font-semibold text-[#101828]">{i + 1}. {q.text}</legend>
+              {q.type === "number" ? (
+                <NumberAnswer id={q.id} unit={q.unit} value={answers[q.id]} onChange={(v) => setAnswers((a) => {
+                  const next = { ...a };
+                  if (v == null) delete next[q.id];
+                  else next[q.id] = v;
+                  return next;
+                })} />
+              ) : (
               <div className="mt-2 space-y-1.5">
                 {q.options.map((o, oi) => (
                   <label key={oi} className={`flex gap-2.5 rounded-xl border px-3 py-2 text-[14px] cursor-pointer ${answers[q.id] === oi ? "border-[#001DF3] bg-[#001DF3]/[0.05]" : "border-slate-200 hover:border-slate-300"}`}>
@@ -396,6 +427,7 @@ function ExamRunner({ attempt, onClose }) {
                   </label>
                 ))}
               </div>
+              )}
             </fieldset>
           </li>
         ))}
@@ -549,6 +581,7 @@ function CertificatesTab() {
                   <Badge tone={c.status === "valid" ? "green" : "red"}>{c.status_label}</Badge>
                 </div>
                 <p className="mt-1 text-[17px] font-bold text-[#101828]">{c.course_name}</p>
+                {c.curriculum_label && <p className="text-[12.5px] text-slate-500">{c.curriculum_label}</p>}
                 <p className="mt-1 text-[13.5px] text-slate-600 tabular-nums">{c.code}</p>
                 <p className="text-[12.5px] text-slate-500">Terbit {fmtDateTime(c.issued_at)} · ujian akhir {c.final_score} · praktik {c.practical_score}</p>
                 <a href={`/sertifikat/${c.code}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[13px] font-semibold text-[#001DF3] underline">Halaman verifikasi</a>
