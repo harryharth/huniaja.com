@@ -539,11 +539,11 @@ export function FloatingWhatsApp() {
       href={WA_URL("Halo Huniaja, saya ingin bertanya tentang properti.")}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat WhatsApp dengan agen Huniaja"
+      aria-label="Chat WhatsApp dengan tim Huniaja"
       className="fixed bottom-5 right-5 z-40 h-14 pl-4 pr-5 rounded-full bg-[#00B512] text-white font-semibold shadow-lg hidden lg:inline-flex items-center gap-2 hover:bg-[#009E0F] transition"
     >
       <MessageCircle className="w-6 h-6" />
-      <span className="hidden sm:inline">Chat Agen</span>
+      <span className="hidden sm:inline">Chat Tim Huniaja</span>
     </a>
   );
 }

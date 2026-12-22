@@ -133,12 +133,12 @@ const KB = [
   },
   {
     k: ["proses", "langkah", "tahapan", "cara beli", "alur"],
-    a: "Alur singkatnya: tentukan budget → pilih lokasi & unit → survei → booking → ajukan KPR (atau bayar tunai) → akad/AJB → serah terima kunci. Agen Huniaja mendampingi dari survei sampai serah terima.",
+    a: "Alur singkatnya: tentukan budget → pilih lokasi & unit → survei → booking → ajukan KPR (atau bayar tunai) → akad/AJB → serah terima kunci. Tim Huniaja mendampingi dari survei sampai serah terima.",
     t: ["Pemula", "Rumah Pertama"],
   },
   {
     k: ["survei", "survey", "lihat langsung", "kunjungan", "lihat lokasi"],
-    a: "Survei lokasi gratis dan dijadwalkan oleh agen Huniaja.",
+    a: "Survei lokasi gratis dan dijadwalkan oleh tim Huniaja.",
     flow: "beli",
   },
   {
@@ -153,7 +153,7 @@ const KB = [
   },
   {
     k: ["nego", "diskon", "promo", "harga bisa kurang"],
-    a: "Ruang negosiasi dan promo berbeda tiap unit dan developer. Agen bisa mengecek langsung untuk unit yang Anda incar.",
+    a: "Ruang negosiasi dan promo berbeda tiap unit dan developer. Tim Huniaja bisa mengecek langsung untuk unit yang Anda incar.",
     flow: "beli",
   },
 ];
@@ -234,7 +234,7 @@ const Q = {
     chips: [["Ya, siap", "ya"], ["Masih proses", "proses"], ["Belum tahu", "belum"]],
   },
   nama: { text: "Boleh saya tahu nama Anda?" },
-  hp: { text: "Nomor WhatsApp yang bisa dihubungi agen?" },
+  hp: { text: "Nomor WhatsApp yang bisa dihubungi tim Huniaja?" },
 };
 
 const normPhone = (s) => {
@@ -433,7 +433,7 @@ export default function LeadBot() {
         "nama",
         p.intent === "jual"
           ? "Rencana Anda sudah jelas. Tim Huniaja siap bantu memasang iklan properti Anda."
-          : "Rencana Anda sudah jelas. Agen kami siap bantu langsung: cek unit, jadwal survei, sampai pengajuan KPR."
+          : "Rencana Anda sudah jelas. Tim Huniaja siap bantu langsung: cek unit, jadwal survei, sampai pengajuan KPR."
       );
     }
     S.current.step = "free";
@@ -488,7 +488,7 @@ export default function LeadBot() {
       `Halo Huniaja, saya ${p.nama}.\n` + rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n\n(Dari asisten website)";
     S.current.step = "done";
     force((n) => n + 1);
-    say(`Terima kasih, ${p.nama}. Data Anda sudah kami terima. Lanjutkan ke WhatsApp agar agen bisa langsung membalas:`, {
+    say(`Terima kasih, ${p.nama}. Data Anda sudah kami terima. Lanjutkan ke WhatsApp agar tim Huniaja bisa langsung membalas:`, {
       summary: rows,
       wa: WA_URL(text),
     });
@@ -509,7 +509,7 @@ export default function LeadBot() {
           p.lokasi = found.city || found.location;
           p.budget = Math.round(priceValueOf(found) / 1e6) || undefined;
         }
-        say(`Halo! Saya asisten Huniaja. Anda tertarik dengan ${ctx.properti}. Sebelum saya sambungkan ke agen, ada beberapa pertanyaan singkat supaya agen bisa menyiapkan info yang pas.`);
+        say(`Halo! Saya asisten Huniaja. Anda tertarik dengan ${ctx.properti}. Sebelum saya sambungkan ke tim Huniaja, ada beberapa pertanyaan singkat supaya tim kami bisa menyiapkan info yang pas.`);
         return nextBuyer();
       }
       if (prev.suhu && prev.suhu !== "HOT" && prev.profile && prev.profile.intent) {
@@ -522,7 +522,7 @@ export default function LeadBot() {
         S.current.step = "intent";
         return undefined;
       }
-      say("Halo! Saya asisten Huniaja. Saya bisa menjawab pertanyaan seputar beli/jual rumah dan KPR, lalu menyambungkan Anda ke agen saat rencananya sudah siap.");
+      say("Halo! Saya asisten Huniaja. Saya bisa menjawab pertanyaan seputar beli/jual rumah dan KPR, lalu menyambungkan Anda ke tim Huniaja saat rencananya sudah siap.");
       return ask("intent");
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -572,7 +572,7 @@ export default function LeadBot() {
     const hit = KB.find((x) => x.k.some((k) => lo.includes(k)));
     if (hit) {
       const answer = hit.hours
-        ? `Jam layanan agen Huniaja: ${settings.hours || "lihat halaman Kontak"}. Asisten ini bisa dipakai kapan saja.`
+        ? `Jam layanan tim Huniaja: ${settings.hours || "lihat halaman Kontak"}. Asisten ini bisa dipakai kapan saja.`
         : hit.a;
       say(answer, { links: hit.t ? relatedArticles(text, hit.t) : undefined });
       return hit.flow || true;
@@ -648,7 +648,7 @@ export default function LeadBot() {
     }
     if (chipValue === "__nomor") {
       st.p.leaveOnly = true;
-      return ask("nama", "Boleh, kami simpan kontak Anda supaya agen bisa mengabari bila ada info yang cocok.");
+      return ask("nama", "Boleh, kami simpan kontak Anda supaya tim Huniaja bisa mengabari bila ada info yang cocok.");
     }
 
     switch (st.step) {
@@ -773,12 +773,12 @@ export default function LeadBot() {
     const faq = answerFaq(text);
     if (wantsAgent(lo) && !faq) {
       if (p.suhu && p.suhu !== "HOT") {
-        say("Agen kami melayani lewat WhatsApp untuk yang sudah siap survei atau bertransaksi dalam waktu dekat. Kalau rencana Anda sudah berubah, beri tahu saya ya.", {
+        say("Tim Huniaja melayani lewat WhatsApp untuk yang sudah siap survei atau bertransaksi dalam waktu dekat. Kalau rencana Anda sudah berubah, beri tahu saya ya.", {
           chips: [["Rencana saya berubah", "__ulang"]],
         });
         return undefined;
       }
-      say("Tentu, saya sambungkan ke agen. Supaya agen bisa langsung membantu, saya perlu tahu sedikit dulu.");
+      say("Tentu, saya sambungkan ke tim Huniaja. Supaya tim kami bisa langsung membantu, saya perlu tahu sedikit dulu.");
       if (!p.intent) return ask("intent");
       return next();
     }
@@ -789,7 +789,7 @@ export default function LeadBot() {
       }
     }
     if (!faq) {
-      say("Maaf, untuk pertanyaan itu saya belum bisa menjawab dengan pasti. Agen kami bisa menjelaskan detailnya begitu rencana Anda siap.", {
+      say("Maaf, untuk pertanyaan itu saya belum bisa menjawab dengan pasti. Tim Huniaja bisa menjelaskan detailnya begitu rencana Anda siap.", {
         links: relatedArticles(text),
       });
     }
@@ -827,7 +827,7 @@ export default function LeadBot() {
           </span>
           <div className="flex-1 min-w-0">
             <p className="font-bold text-[15px] leading-tight">Asisten Huniaja</p>
-            <p className="text-xs text-white/65 leading-tight mt-0.5">Dijawab otomatis, agen menyambung saat Anda siap</p>
+            <p className="text-xs text-white/65 leading-tight mt-0.5">Dijawab otomatis, tim Huniaja menyambung saat Anda siap</p>
           </div>
           <button
             type="button"
@@ -920,7 +920,7 @@ export default function LeadBot() {
                     data-wa-direct
                     className="mt-3 w-full h-12 rounded-full bg-[#00B512] hover:bg-[#009E0F] text-white font-semibold inline-flex items-center justify-center gap-2 transition"
                   >
-                    <MessageCircle className="w-5 h-5" /> Lanjut chat agen di WhatsApp
+                    <MessageCircle className="w-5 h-5" /> Lanjut chat tim Huniaja di WhatsApp
                   </a>
                 )}
 
