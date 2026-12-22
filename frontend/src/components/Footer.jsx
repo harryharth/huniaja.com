@@ -145,9 +145,7 @@ export default function Footer() {
           <span>
             © {new Date().getFullYear()} Huniaja. Seluruh hak cipta dilindungi.
             <span className="mx-2 text-white/40" aria-hidden="true">|</span>
-            Huniaja.com dikelola oleh PT Woodoo Kreatif Digital
-            <span className="mx-2 text-white/40" aria-hidden="true">|</span>
-            Didukung oleh{" "}
+            Huniaja.com dikelola oleh{" "}
             <a
               href="https://haotian.co.id/"
               target="_blank"
@@ -155,7 +153,7 @@ export default function Footer() {
               translate="no"
               className="notranslate font-semibold text-white underline-offset-2 hover:underline"
             >
-              Haotian Group
+              Haotian Group (haotian.co.id)
             </a>
           </span>
           <span>{s.footer_note}</span>
