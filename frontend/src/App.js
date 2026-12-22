@@ -31,6 +31,7 @@ import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import LoginPage from "./pages/LoginPage";
 import AuthCallback from "./pages/AuthCallback";
 import PromoPage from "./pages/PromoPage";
+import MitraProfilePage from "./pages/market/MitraProfilePage";
 import ProjectsPage, { ComparePage } from "./pages/market/ProjectsPage";
 import ProjectDetailPage from "./pages/market/ProjectDetailPage";
 import DashboardPage from "./pages/market/DashboardPage";
@@ -114,6 +115,7 @@ function AppRoutes() {
       <Route path="/permintaan-booking" element={<BookingRequestPage />} />
       <Route path="/permintaan-booking/:id" element={<BookingRequestPage />} />
       <Route path="/bandingkan" element={<ComparePage />} />
+      <Route path="/mitra/:code" element={<MitraProfilePage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       {RETIRED.map((p) => (
         <Route key={p} path={p} element={<Navigate to="/" replace />} />
