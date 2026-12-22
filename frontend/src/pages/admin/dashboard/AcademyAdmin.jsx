@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Eye, CheckCircle2, XCircle, RefreshCw, Users, Settings2, BookOpen, ClipboardCheck, ListChecks, Award, Wallet, Scale, Trophy, MessageCircle, BarChart3 } from "lucide-react";
+import { Eye, CheckCircle2, XCircle, RefreshCw, Users, Settings2, BookOpen, ClipboardCheck, ListChecks, Award, Wallet, Scale, Trophy, MessageCircle, BarChart3, Library } from "lucide-react";
 import { adminApi } from "../adminApi";
+import AcademySourcesTab from "./AcademySources";
 import { Leaderboard } from "../../../components/market/Academy";
 import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextInput, TextArea, Toggle, Select, useNotify, errMsg } from "./ui";
 import { openProtected, fmtDateTime } from "../../../lib/market";
@@ -365,7 +366,9 @@ function QuestionsTab() {
   const course = (content.data || []).find((c) => c.id === courseId);
   const saveQuestion = async () => {
     try {
-      const body = { module_id: form.module_id, text: form.text, options: form.options.filter((o) => o.trim()), answer: Number(form.answer), explain: form.explain };
+      const body = form.type === "number"
+        ? { module_id: form.module_id, type: "number", text: form.text, answer_value: Number(form.answer_value), tolerance: Number(form.tolerance || 0), unit: form.unit, explain: form.explain }
+        : { module_id: form.module_id, type: "choice", text: form.text, options: form.options.filter((o) => o.trim()), answer: Number(form.answer), explain: form.explain };
       if (form.id) await adminApi.put(`/admin/academy/questions/${form.id}`, body);
       else await adminApi.post("/admin/academy/questions", body);
       notify("Soal tersimpan");
@@ -412,18 +415,27 @@ function QuestionsTab() {
           </table>
         )}
       </Panel>
-      <Panel title={`Soal (${(qs.data || []).length})`} actions={<Button size="sm" onClick={() => setForm({ module_id: course ? course.modules[0].id : "", text: "", options: ["", "", "", ""], answer: 0, explain: "" })}>+ Soal baru</Button>}>
+      <Panel title={`Soal (${(qs.data || []).length})`} actions={<Button size="sm" onClick={() => setForm({ type: "choice", module_id: course ? course.modules[0].id : "", text: "", options: ["", "", "", ""], answer: 0, answer_value: "", tolerance: "0", unit: "Rp", explain: "" })}>+ Soal baru</Button>}>
         {form && (
           <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
-            <Field label="Modul"><Select value={form.module_id} onChange={(v) => setForm({ ...form, module_id: v })} options={(course ? course.modules : []).map((m) => ({ value: m.id, label: m.title }))} /></Field>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Field label="Modul"><Select value={form.module_id} onChange={(v) => setForm({ ...form, module_id: v })} options={(course ? course.modules : []).map((m) => ({ value: m.id, label: m.title }))} /></Field>
+              <Field label="Jenis soal"><Select value={form.type} onChange={(v) => setForm({ ...form, type: v })} options={[{ value: "choice", label: "Pilihan ganda" }, { value: "number", label: "Hitungan (jawaban angka)" }]} /></Field>
+            </div>
             <Field label="Pertanyaan"><TextArea rows={2} value={form.text} onChange={(v) => setForm({ ...form, text: v })} /></Field>
-            {form.options.map((o, i) => (
+            {form.type === "number" ? (
+              <div className="grid sm:grid-cols-3 gap-3">
+                <Field label="Jawaban benar (angka)"><TextInput value={String(form.answer_value)} onChange={(v) => setForm({ ...form, answer_value: v })} placeholder="3000000" /></Field>
+                <Field label="Toleransi (±)"><TextInput value={String(form.tolerance)} onChange={(v) => setForm({ ...form, tolerance: v })} placeholder="1000" /></Field>
+                <Field label="Satuan"><TextInput value={form.unit} onChange={(v) => setForm({ ...form, unit: v })} placeholder="Rp, %, bulan" /></Field>
+              </div>
+            ) : form.options.map((o, i) => (
               <div key={i} className="flex items-center gap-2">
                 <input type="radio" name="answer" className="accent-[#00B512]" checked={Number(form.answer) === i} onChange={() => setForm({ ...form, answer: i })} aria-label={`Kunci jawaban pilihan ${i + 1}`} />
                 <TextInput value={o} onChange={(v) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? v : x)) })} placeholder={`Pilihan ${i + 1}`} />
               </div>
             ))}
-            <Field label="Pembahasan"><TextArea rows={2} value={form.explain} onChange={(v) => setForm({ ...form, explain: v })} /></Field>
+            <Field label={form.type === "number" ? "Pembahasan cara menghitung (wajib)" : "Pembahasan"}><TextArea rows={2} value={form.explain} onChange={(v) => setForm({ ...form, explain: v })} /></Field>
             <div className="flex gap-2 justify-end"><Button size="sm" variant="ghost" onClick={() => setForm(null)}>Batal</Button><Button size="sm" onClick={saveQuestion}>Simpan soal</Button></div>
           </div>
         )}
@@ -433,10 +445,12 @@ function QuestionsTab() {
               <li key={q.id} className={`py-3 ${q.active === false ? "opacity-50" : ""}`}>
                 <div className="flex flex-wrap items-start gap-2">
                   <p className="flex-1 min-w-[240px] text-[14px] text-slate-800">{q.text}</p>
-                  <Button size="sm" variant="ghost" onClick={() => setForm({ id: q.id, module_id: q.module_id, text: q.text, options: [...q.options], answer: q.answer, explain: q.explain || "" })}>Ubah</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setForm({ id: q.id, type: q.type === "number" ? "number" : "choice", module_id: q.module_id, text: q.text, options: q.options && q.options.length ? [...q.options] : ["", "", "", ""], answer: q.answer || 0, answer_value: q.answer_value ?? "", tolerance: q.tolerance ?? "0", unit: q.unit || "", explain: q.explain || "" })}>Ubah</Button>
                   <Button size="sm" variant="ghost" onClick={() => toggle(q)}>{q.active === false ? "Aktifkan" : "Nonaktifkan"}</Button>
                 </div>
-                <p className="mt-1 text-[12.5px] text-[#007A0C]">Kunci: {q.options[q.answer]}</p>
+                <p className="mt-1 text-[12.5px] text-[#007A0C]">
+                  {q.type === "number" ? `Hitungan · kunci: ${q.unit ? q.unit + " " : ""}${Number(q.answer_value).toLocaleString("id-ID")}${q.tolerance ? ` (± ${Number(q.tolerance).toLocaleString("id-ID")})` : ""}` : `Kunci: ${q.options[q.answer]}`}
+                </p>
               </li>
             ))}
           </ul>
@@ -974,6 +988,7 @@ const TABS = [
   { id: "materi", label: "Materi", Icon: BookOpen },
   { id: "penilaian", label: "Penilaian praktik", Icon: ClipboardCheck },
   { id: "soal", label: "Bank soal", Icon: ListChecks },
+  { id: "sumber", label: "Sumber & pembaruan", Icon: Library },
   { id: "sertifikat", label: "Sertifikat", Icon: Award },
   { id: "pengaturan", label: "Pengaturan", Icon: Settings2 },
 ];
@@ -1000,6 +1015,7 @@ export default function AcademyAdmin({ isSuper, initialTab = "" }) {
       {tab === "ceo" && <CeoTab isSuper={isSuper} />}
       {tab === "penilaian" && <ReviewsTab />}
       {tab === "soal" && <QuestionsTab />}
+      {tab === "sumber" && <AcademySourcesTab />}
       {tab === "sertifikat" && <CertificatesAdminTab isSuper={isSuper} />}
       {tab === "pengaturan" && <SettingsTab isSuper={isSuper} />}
     </div>
