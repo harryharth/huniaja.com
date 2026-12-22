@@ -11,7 +11,7 @@ export function priceValueOf(item) {
 
 // 550000000 -> "Rp 550 Jt", 1250000000 -> "Rp 1,25 M"
 export function formatRupiahShort(value) {
-  if (!value) return "Hubungi Agen";
+  if (!value) return "Hubungi Huniaja";
   if (value >= 1e9) {
     return `Rp ${(value / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 })} M`;
   }
