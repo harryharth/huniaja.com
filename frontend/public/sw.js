@@ -35,6 +35,9 @@ self.addEventListener("activate", (event) => {
       const keep = [SHELL, PAGES, STATIC];
       const keys = await caches.keys();
       await Promise.all(keys.filter((k) => (k.startsWith(PREFIX) || k.startsWith("hj-")) && !keep.includes(k)).map((k) => caches.delete(k)));
+      // Pastikan offline.html dkk. ada (bisa hilang kalau cache dihapus lewat ?sw-reset=1 saat SW ini menunggu).
+      const shell = await caches.open(SHELL);
+      if (!(await shell.match(OFFLINE_URL))) await shell.addAll(PRECACHE).catch(() => {});
       await self.clients.claim();
     })()
   );
