@@ -23,7 +23,7 @@ import {
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import ListingCard from "../components/ListingCard";
-import { Container, btn } from "../components/site/ui";
+import { Container } from "../components/site/ui";
 import { allListings } from "../mock";
 import { WA_URL } from "../components/ChatWidget";
 import { fetchProperties, fetchProperty } from "../lib/publicApi";
@@ -34,16 +34,10 @@ import { priceValueOf, formatRupiahShort, formatRupiah, monthlyInstallment } fro
 
 const USER_API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-const FALLBACK_GALLERY = [
-  "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=80",
-  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80",
-  "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=1200&q=80",
-];
-
 const CHECKS = [
   { Icon: FileCheck2, title: "Dokumen diperiksa", desc: "Sertifikat, PBG/IMB, dan PBB dicocokkan sebelum transaksi." },
-  { Icon: ShieldCheck, title: "Kondisi dicek agen", desc: "Agen meninjau langsung kondisi fisik properti." },
-  { Icon: Landmark, title: "Siap dibantu KPR", desc: "Kami bantu simulasi dan pengajuan ke beberapa bank." },
+  { Icon: ShieldCheck, title: "Survei lokasi gratis", desc: "Jadwalkan kunjungan ke lokasi bersama tim Huniaja tanpa biaya." },
+  { Icon: Landmark, title: "Dibantu urus KPR", desc: "Tim Huniaja membantu simulasi, kelengkapan dokumen, dan pengajuan ke bank." },
 ];
 
 export default function PropertyDetailPage() {
@@ -92,10 +86,8 @@ export default function PropertyDetailPage() {
   if (notFound) return <Navigate to="/cari-properti" replace />;
   if (!item) return null;
 
-  const gallery =
-    item.gallery && item.gallery.length
-      ? [item.image, ...item.gallery.filter((g) => g && g !== item.image)]
-      : [item.image, ...FALLBACK_GALLERY];
+  // Hanya foto asli listing, tanpa foto pengganti dari luar.
+  const gallery = [item.image, ...(item.gallery || []).filter((g) => g && g !== item.image)].filter(Boolean);
 
   const specs = item.specs || {};
   const priceValue = priceValueOf(item);
@@ -166,7 +158,7 @@ export default function PropertyDetailPage() {
   const next = () => setActive((a) => (a + 1) % gallery.length);
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#F5F7FC]">
       <Header />
       <main>
         <Container className="pt-6">
@@ -265,10 +257,10 @@ export default function PropertyDetailPage() {
         </Container>
 
         {/* Isi */}
-        <Container className="mt-8 pb-16 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10 items-start">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#001DF3]">{item.type} · Dijual</p>
-            <h1 className="mt-2 text-2xl md:text-[34px] font-extrabold text-[#101828] leading-tight">{item.title}</h1>
+        <Container className="mt-6 lg:mt-8 pb-16 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 lg:gap-8 items-start">
+          <div className="min-w-0 rounded-[24px] lg:rounded-[32px] bg-white p-5 sm:p-7 lg:p-9 shadow-[0_12px_32px_rgba(10,18,64,0.06)]">
+            <span className="inline-block rounded-full bg-[#FFC928] text-[#0A1240] text-[12.5px] font-extrabold px-3.5 py-[7px]">{[item.type, "Dijual"].filter(Boolean).join(" · ")}</span>
+            <h1 className="mt-3 text-[26px] md:text-[36px] font-extrabold text-[#0A1240] leading-[1.1] tracking-[-0.03em]">{item.title}</h1>
             <p className="mt-2 flex items-center gap-1.5 text-slate-600">
               <MapPin className="w-4 h-4" /> {item.location}
             </p>
@@ -281,19 +273,19 @@ export default function PropertyDetailPage() {
                   </p>
                 )}
               </div>
-              <a href={waSurvey} target="_blank" rel="noopener noreferrer" className="h-11 px-4 rounded-full bg-[#00B512] text-white text-sm font-semibold inline-flex items-center gap-2 shrink-0">
+              <a href={waSurvey} target="_blank" rel="noopener noreferrer" className="h-11 px-4 rounded-full bg-[#001DF3] text-white text-sm font-bold inline-flex items-center gap-2 shrink-0">
                 <CalendarCheck className="w-4 h-4" /> Survei
               </a>
             </div>
 
             {specList.length > 0 && (
-              <dl className="mt-6 grid grid-cols-2 rounded-2xl border border-slate-200 bg-white overflow-hidden">
+              <dl className="mt-6 grid grid-cols-2 gap-2.5">
                 {specList.map(({ Icon, label, value }, n) => (
                   <div
                     key={label}
-                    className={`flex items-center gap-3 p-4 sm:p-5 ${n % 2 ? "border-l border-slate-200" : ""} ${n >= 2 ? "border-t border-slate-200" : ""} ${n === specList.length - 1 && n % 2 === 0 ? "col-span-2" : ""}`}
+                    className={`flex items-center gap-3 rounded-2xl bg-[#F5F7FC] p-3.5 sm:p-4 ${n === specList.length - 1 && n % 2 === 0 ? "col-span-2" : ""}`}
                   >
-                    <span className="w-10 h-10 shrink-0 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] inline-flex items-center justify-center">
+                    <span className="w-10 h-10 shrink-0 rounded-xl bg-white text-[#001DF3] inline-flex items-center justify-center shadow-[0_6px_14px_rgba(10,18,64,0.06)]">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
@@ -311,7 +303,7 @@ export default function PropertyDetailPage() {
                 {item.description ||
                   `${item.title} berlokasi di ${item.location}. ${item.type || "Properti"} dengan ${specs.kt || "-"} kamar tidur dan ${
                     specs.km || "-"
-                  } kamar mandi, luas bangunan ${specs.lb || "-"} di atas tanah ${specs.lt || "-"}. Hubungi agen kami untuk jadwal survei dan informasi lengkap mengenai dokumen properti.`}
+                  } kamar mandi, luas bangunan ${specs.lb || "-"} di atas tanah ${specs.lt || "-"}. Hubungi tim Huniaja untuk jadwal survei dan informasi lengkap mengenai dokumen properti.`}
               </p>
             </section>
 
@@ -326,7 +318,7 @@ export default function PropertyDetailPage() {
                   ))}
                 </ul>
                 <p className="mt-4 text-xs text-slate-500">
-                  Promo dari {item.developer || "developer"} dan dapat berubah sewaktu-waktu. Konfirmasi ke agen Huniaja untuk info terbaru.
+                  Promo dari {item.developer || "developer"} dan dapat berubah sewaktu-waktu. Konfirmasi ke tim Huniaja untuk info terbaru.
                 </p>
               </section>
             )}
@@ -369,15 +361,16 @@ export default function PropertyDetailPage() {
               </section>
             )}
 
-            <section className="mt-10 rounded-2xl bg-[#F6F7F9] p-6 md:p-8">
-              <h2 className="text-xl font-extrabold text-[#101828]">Yang kami pastikan sebelum Anda membeli</h2>
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <section className="relative mt-10 rounded-[24px] bg-[linear-gradient(120deg,#0A3BFF,#001DF3_55%,#0016C4)] text-white p-6 md:p-8 overflow-hidden">
+              <div className="absolute right-5 top-5 w-[110px] h-[70px] bg-[radial-gradient(rgba(255,255,255,0.4)_2.4px,transparent_2.6px)] [background-size:16px_16px] pointer-events-none" aria-hidden="true" />
+              <h2 className="relative text-xl font-extrabold">Yang kami pastikan sebelum Anda membeli</h2>
+              <div className="relative mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {CHECKS.map(({ Icon, title, desc }) => (
-                  <div key={title}>
-                    <span className="w-10 h-10 rounded-lg bg-[#001DF3] text-white flex items-center justify-center">
+                  <div key={title} className="rounded-2xl bg-white text-[#0A1240] p-4 shadow-[0_14px_30px_rgba(10,18,64,0.18)]">
+                    <span className="w-10 h-10 rounded-xl bg-[#001DF3]/10 text-[#001DF3] flex items-center justify-center">
                       <Icon className="w-5 h-5" />
                     </span>
-                    <p className="mt-3 font-bold text-[#101828]">{title}</p>
+                    <p className="mt-3 font-extrabold">{title}</p>
                     <p className="mt-1 text-sm text-slate-600 leading-relaxed">{desc}</p>
                   </div>
                 ))}
@@ -385,46 +378,53 @@ export default function PropertyDetailPage() {
             </section>
           </div>
 
-          {/* Kartu agen */}
-          <aside className="lg:sticky lg:top-24 rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <p className="text-sm text-slate-500">Harga</p>
-            <p className="text-3xl font-extrabold text-[#101828] tracking-tight">{formatRupiahShort(priceValue)}</p>
-            {monthly > 0 && (
-              <p className="mt-1 text-sm text-slate-600">
-                Est. cicilan <span className="font-bold text-[#101828]">{formatRupiah(monthly)}</span>/bln
-                <span className="block text-xs text-slate-400">DP 20%, tenor 15 th, bunga 7,5% (estimasi)</span>
-              </p>
-            )}
-            <div className="mt-6 space-y-3">
-              <a href={waSurvey} target="_blank" rel="noopener noreferrer" className={`${btn.wa} w-full`}>
-                <CalendarCheck className="w-5 h-5" /> Jadwalkan survei
-              </a>
-              <a href={waAsk} target="_blank" rel="noopener noreferrer" className={`${btn.outline} w-full`}>
-                <MessageCircle className="w-5 h-5" /> Tanya agen
-              </a>
-              <Link to="/kpr" className="block text-center text-sm font-semibold text-[#001DF3] hover:underline pt-1">
+          {/* Kartu harga & kontak */}
+          <aside className="lg:sticky lg:top-24 space-y-3">
+            <div className="relative rounded-[24px] lg:rounded-[28px] bg-[linear-gradient(120deg,#0A3BFF,#001DF3_55%,#0016C4)] text-white p-6 overflow-hidden">
+              <div className="absolute right-4 top-4 w-[90px] h-[60px] bg-[radial-gradient(rgba(255,255,255,0.4)_2.4px,transparent_2.6px)] [background-size:16px_16px] pointer-events-none" aria-hidden="true" />
+              <p className="relative text-sm text-white/75">Harga</p>
+              <p className="relative text-[32px] font-extrabold tracking-[-0.03em] tabular-nums">{formatRupiahShort(priceValue)}</p>
+              {monthly > 0 && (
+                <>
+                  <span className="relative mt-2 inline-block rounded-full bg-[#FFC928] text-[#0A1240] text-[12.5px] font-extrabold px-3.5 py-[7px] tabular-nums">
+                    Est. cicilan {formatRupiah(monthly)}/bln*
+                  </span>
+                  <span className="relative mt-2 block text-xs text-white/65">*DP 20%, tenor 15 th, bunga 7,5% (estimasi). Angka pasti mengikuti bank.</span>
+                </>
+              )}
+              <div className="relative mt-6 space-y-2.5">
+                <a href={waSurvey} target="_blank" rel="noopener noreferrer" className="w-full h-12 rounded-full bg-white text-[#001DF3] font-extrabold inline-flex items-center justify-center gap-2 hover:bg-white/90 transition">
+                  <CalendarCheck className="w-5 h-5" /> Jadwalkan survei gratis
+                </a>
+                <a href={waAsk} target="_blank" rel="noopener noreferrer" className="w-full h-12 rounded-full border border-white/40 text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-white/10 transition">
+                  <MessageCircle className="w-5 h-5" /> Tanya tim Huniaja
+                </a>
+              </div>
+            </div>
+            <div className="rounded-[24px] bg-white p-5 shadow-[0_12px_32px_rgba(10,18,64,0.06)]">
+              <div className="flex items-center gap-3">
+                <span className="w-11 h-11 rounded-full bg-[#001DF3] text-white font-extrabold flex items-center justify-center shrink-0">H</span>
+                <div>
+                  <p className="font-extrabold text-[#0A1240]">Tim Huniaja</p>
+                  <p className="text-xs text-slate-500">Hubungi lewat WhatsApp untuk survei, KPR, dan pertanyaan dokumen.</p>
+                </div>
+              </div>
+              <Link to="/kpr" className="mt-4 flex items-center justify-center h-11 rounded-full bg-[#F5F7FC] text-sm font-bold text-[#001DF3] hover:bg-[#EEF1FF]">
                 Hitung simulasi KPR lengkap
               </Link>
               {liveId && (
-                <div className="text-center pt-1">
+                <div className="text-center pt-3">
                   <ReportListing itemId={liveId} title={item.title} />
                 </div>
               )}
-            </div>
-            <div className="mt-6 pt-5 border-t border-slate-200 flex items-center gap-3">
-              <span className="w-11 h-11 rounded-full bg-[#001DF3] text-white font-extrabold flex items-center justify-center">H</span>
-              <div>
-                <p className="font-bold text-[#101828]">Agen Huniaja</p>
-                <p className="text-xs text-slate-500">Biasanya membalas dalam hitungan menit di jam kerja</p>
-              </div>
             </div>
           </aside>
         </Container>
 
         {related.length > 0 && (
-          <section className="py-16 bg-[#F6F7F9]">
+          <section className="pb-16">
             <Container>
-              <h2 className="text-2xl font-extrabold text-[#101828]">Properti lain di {item.city}</h2>
+              <h2 className="text-2xl font-extrabold tracking-[-0.02em] text-[#0A1240]">Properti lain di {item.city}</h2>
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {related.map((r) => (
                   <ListingCard key={r.id} item={r} />
