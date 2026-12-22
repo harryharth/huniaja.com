@@ -13,7 +13,7 @@ const COLS = [
   { to: "/proyek", label: "Proyek Baru" },
   { to: "/developer", label: "Direktori Developer" },
   { to: "/untuk-developer", label: "Untuk Developer" },
-  { to: "/untuk-agen", label: "Untuk Agen" },
+  { to: "/untuk-agen", label: "Untuk Mitra" },
       { to: "/pasang-iklan", label: "Pasang Iklan oleh Pemilik" },
       { to: "/kpr", label: "Simulasi KPR" },
     ],
@@ -103,7 +103,7 @@ export default function Footer() {
               className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#00B512] text-white text-sm font-semibold hover:bg-[#009E0F] transition"
             >
               <MessageCircle className="w-4 h-4" />
-              Konsultasi dengan agen
+              Konsultasi dengan tim Huniaja
             </a>
             {socials.map((x) => (
               <a

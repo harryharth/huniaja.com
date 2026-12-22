@@ -10,7 +10,7 @@ export const NAV_ITEMS = [
   { to: "/", label: "Beranda", end: true },
   { to: "/cari-properti", label: "Cari Properti" },
   { to: "/untuk-developer", label: "Untuk Developer" },
-  { to: "/untuk-agen", label: "Untuk Agen" },
+  { to: "/untuk-agen", label: "Untuk Mitra" },
   { to: "/tentang-kami", label: "Tentang Kami", wide: true },
 ];
 
@@ -24,7 +24,7 @@ const MENU_ITEMS = [
   { to: "/kontak", label: "Kontak" },
 ];
 
-const DASH_LABEL = { buyer: "Dashboard Pembeli", agent: "Dashboard Agen", developer: "Dashboard Developer" };
+const DASH_LABEL = { buyer: "Dashboard Pembeli", agent: "Dashboard Mitra", developer: "Dashboard Developer" };
 const dashLabel = (user) => DASH_LABEL[user.role] || "Dashboard";
 
 export default function Header() {
@@ -84,7 +84,7 @@ export default function Header() {
             className="hidden md:inline-flex h-10 px-4 rounded-full bg-[#101828] text-white text-sm font-bold items-center gap-2 hover:bg-[#001DF3] transition"
           >
             <MessageCircle className="w-4 h-4" />
-            Hubungi Agen
+            Hubungi Tim Huniaja
           </a>
           <button
             onClick={() => setOpen((v) => !v)}
