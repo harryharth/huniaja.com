@@ -205,7 +205,7 @@ function ContentTab() {
   return (
     <div className="space-y-3">
       {content.data.map((c) => (
-        <Panel key={c.id} title={`Level ${c.level} · ${c.name}`} desc={`${c.modules.length} modul · ${c.modules.reduce((s, m) => s + m.lessons.length, 0)} pelajaran · ${c.questions_active}/${c.questions_total} soal aktif`}
+        <Panel key={c.id} title={`Level ${c.level} · ${c.name}${c.curriculum === "2026" ? " (Kurikulum 2026" + (c.published ? ", dirilis)" : ", belum dirilis)") : ""}`} desc={`${c.modules.length} modul · ${c.modules.reduce((s, m) => s + m.lessons.length, 0)} pelajaran · ${c.questions_active}/${c.questions_total} soal aktif`}
           actions={<Button size="sm" variant="ghost" onClick={() => setOpenCourse(openCourse === c.id ? "" : c.id)}>{openCourse === c.id ? "Tutup" : "Buka"}</Button>}>
           {openCourse === c.id && (
             <div className="space-y-5">
@@ -965,7 +965,7 @@ function CeoTab({ isSuper }) {
             <thead><tr className="text-left text-slate-500"><th className="py-1.5">Jenjang</th><th>Peserta</th><th>Ujian akhir</th><th>Lulus ujian</th><th>Rata-rata nilai</th><th className="text-right">Sertifikat</th></tr></thead>
             <tbody>
               {d.academy.map((c) => (
-                <tr key={c.level} className="border-t border-slate-100">
+                <tr key={c.level + c.name} className="border-t border-slate-100">
                   <td className="py-1.5">L{c.level} {c.name}</td><td>{c.learners}</td><td>{c.final_attempts}</td>
                   <td>{c.final_pass_rate == null ? "-" : `${c.final_pass_rate}%`}</td><td>{c.avg_final_score ?? "-"}</td><td className="text-right">{c.certified}</td>
                 </tr>
