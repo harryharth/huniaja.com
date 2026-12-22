@@ -117,11 +117,11 @@ export default function HeroPromo({ home }) {
           />
 
           {/* Teks */}
-          <div className="relative z-10 px-6 pt-8 sm:px-10 sm:pt-10 lg:absolute lg:left-14 lg:top-14 lg:p-0 lg:w-[520px]">
+          <div className="relative z-10 px-6 pt-8 sm:px-10 sm:pt-10 lg:absolute lg:left-14 lg:top-11 lg:p-0 lg:w-[580px]">
             <span className="inline-block rounded-full bg-[#FFC928] text-[#0A1240] text-[12.5px] lg:text-[13px] font-extrabold px-3.5 py-[7px]">
               {verified ? "Developer terverifikasi" : "Rumah baru"}
             </span>
-            <h1 className="mt-4 lg:mt-[18px] text-[32px] sm:text-[40px] lg:text-[46px] leading-[1.05] tracking-[-0.04em] font-extrabold">
+            <h1 className="mt-4 lg:mt-[18px] text-[32px] sm:text-[40px] lg:text-[42px] leading-[1.05] tracking-[-0.04em] font-extrabold">
               Rumah baru,
               <br />
               {monthlyLabel ? (
@@ -132,7 +132,7 @@ export default function HeroPromo({ home }) {
                 "langsung dari developer."
               )}
             </h1>
-            <p className="mt-3.5 text-[15px] lg:text-[16px] text-white/85 max-w-[440px] leading-relaxed">
+            <p className="mt-3 text-[15px] lg:text-[16px] text-white/85 max-w-[460px] leading-relaxed">
               Listing langsung dari developer, dengan dokumen yang dicek tim Huniaja.
             </p>
             <Link
@@ -142,7 +142,7 @@ export default function HeroPromo({ home }) {
               Lihat rumah baru
             </Link>
             {monthlyLabel && (
-              <p className="mt-3 text-[11.5px] text-white/65 max-w-[440px] leading-snug">
+              <p className="mt-3 text-[11.5px] text-white/65 max-w-[460px] leading-snug">
                 *Estimasi dari harga rumah baru termurah {shortRupiah(cheapest)}: DP 20%, tenor 15 tahun, bunga 7,5% per tahun. Angka pasti mengikuti bank.
               </p>
             )}
