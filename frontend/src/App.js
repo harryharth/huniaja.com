@@ -23,7 +23,7 @@ import BeritaPage from "./pages/BeritaPage";
 import BeritaDetailPage from "./pages/BeritaDetailPage";
 import SearchPage from "./pages/market/SearchPage";
 import MarketHome from "./pages/market/MarketHome";
-import { ForDeveloperPage } from "./pages/market/RolePages";
+import DeveloperPartnershipPage from "./pages/market/DeveloperPartnershipPage";
 import AgentCareerPage from "./pages/market/AgentCareerPage";
 import PropertyDetailPage from "./pages/PropertyDetailPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
@@ -78,7 +78,8 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<MarketHome />} />
               <Route path="/jasa-agen" element={<Navigate to="/" replace />} />
-              <Route path="/untuk-developer" element={<ForDeveloperPage />} />
+              <Route path="/developer-partnership" element={<DeveloperPartnershipPage />} />
+              <Route path="/untuk-developer" element={<Navigate to="/developer-partnership" replace />} />
               <Route path="/untuk-agen" element={<AgentCareerPage />} />
               <Route path="/agen" element={<Navigate to="/untuk-agen" replace />} />
               <Route path="/akademi-agen" element={<AkademiAgenPage />} />
