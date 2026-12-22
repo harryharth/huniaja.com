@@ -3,13 +3,14 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { WA_URL } from "./ChatWidget";
 
+// Ikon Material Symbols Rounded; ikon menu yang aktif diisi penuh.
 const Ms = ({ name, fill }) => (
-  <span className={`ms ${fill ? "ms-fill" : ""} text-[24px] leading-none`} aria-hidden="true">{name}</span>
+  <span className={`ms ${fill ? "ms-fill" : ""} text-[25px] leading-none`} aria-hidden="true">{name}</span>
 );
 
-const item = "h-full flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors";
+const item = "h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors";
 
-// Menu bawah ala aplikasi: putih, rata, minimalis; hanya tampil di HP/tablet
+// Menu bawah ala aplikasi (isi aplikasi v5): putih, rata, minimalis; hanya tampil di HP/tablet
 export default function MobileTabBar() {
   const { pathname } = useLocation();
   const { user } = useAuth();
@@ -17,7 +18,7 @@ export default function MobileTabBar() {
   const tabs = [
     { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
     { to: "/cari-properti", label: "Cari", icon: "search", match: (p) => p.startsWith("/cari-properti") || p.startsWith("/properti") },
-    { label: "Chat", icon: "chat", wa: true },
+    { label: "Chat", icon: "chat_bubble", wa: true },
     { to: "/kpr", label: "KPR", icon: "calculate", match: (p) => p.startsWith("/kpr") },
     { to: user ? "/akun" : "/login", label: "Akun", icon: "person", match: (p) => p.startsWith("/akun") },
   ];
@@ -40,9 +41,9 @@ export default function MobileTabBar() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Chat tim Huniaja lewat WhatsApp"
-                    className={`${item} text-[#00B512]`}
+                    className={`${item} text-slate-400 hover:text-slate-600`}
                   >
-                    <Ms name={icon} fill />
+                    <Ms name={icon} />
                     {label}
                   </a>
                 </li>
@@ -54,7 +55,7 @@ export default function MobileTabBar() {
                 <Link
                   to={to}
                   aria-current={active ? "page" : undefined}
-                  className={`${item} ${active ? "text-[#001DF3] font-semibold" : "text-slate-400 hover:text-slate-600"}`}
+                  className={`${item} ${active ? "text-[#001DF3]" : "text-slate-400 hover:text-slate-600"}`}
                 >
                   <Ms name={icon} fill={active} />
                   {label}
