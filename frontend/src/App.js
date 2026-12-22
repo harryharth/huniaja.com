@@ -2,7 +2,7 @@ import React from "react";
 import "./App.css";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
-import AgentHome, { FloatingWhatsApp } from "./components/AgentHome";
+import { FloatingWhatsApp } from "./components/AgentHome";
 import { Toaster } from "./components/ui/toaster";
 import ScrollToTop from "./components/ScrollToTop";
 import MobileTabBar from "./components/MobileTabBar";
@@ -77,7 +77,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<MarketHome />} />
-              <Route path="/jasa-agen" element={<AgentHome />} />
+              <Route path="/jasa-agen" element={<Navigate to="/" replace />} />
               <Route path="/untuk-developer" element={<ForDeveloperPage />} />
               <Route path="/untuk-agen" element={<AgentCareerPage />} />
               <Route path="/agen" element={<Navigate to="/untuk-agen" replace />} />
