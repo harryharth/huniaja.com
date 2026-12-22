@@ -2780,6 +2780,7 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       const legacy = com.status === "potential" && !com.trigger;
       if (com.status === "potential" && !legacy) throw new HttpError(409, "Syarat komisi belum terpenuhi. Komisi bisa disetujui setelah syaratnya tercapai.");
       if (com.status !== "eligible" && !legacy) throw new HttpError(409, "Hanya komisi yang berhak dibayar yang bisa disetujui");
+      if (await fin.partnerCommission(com.transaction_id)) throw new HttpError(409, fin.PARTNER_TAKEN_MSG);
       set.status = "approved";
       set.approved_at = nowIso();
       set.approved_by = a.name || a.email;
