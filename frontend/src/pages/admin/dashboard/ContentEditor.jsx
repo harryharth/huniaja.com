@@ -15,6 +15,7 @@ import {
   Select,
   TextArea,
   TextInput,
+  Toggle,
   errMsg,
   useNotify,
 } from "./ui";
@@ -57,6 +58,12 @@ export function FieldsEditor({ fields, value, onChange }) {
             break;
           case "property":
             input = <PropertyPicker value={v} onChange={(x) => set(f.k, x)} />;
+            break;
+          case "toggle":
+            input = <Toggle checked={v !== false && v !== ""} onChange={(x) => set(f.k, x)} label={f.toggleLabel || f.label} />;
+            break;
+          case "date":
+            input = <TextInput type="date" value={v} onChange={(x) => set(f.k, x)} className="max-w-[220px]" />;
             break;
           case "lines":
             input = <LinesInput value={v} onChange={(x) => set(f.k, x)} multiline={f.multiline} addLabel={f.addLabel} />;
