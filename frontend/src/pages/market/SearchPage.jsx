@@ -7,6 +7,7 @@ import { CompareBar } from "./ProjectsPage";
 import { userApi, shortRupiah, rememberRef } from "../../lib/market";
 import { useSeo, SITE_URL } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
+import AppProjectListMobile from "../../components/market/AppProjectListMobile";
 
 /* Pencarian properti: proyek developer + listing Huniaja dari /api/search.
    Semua filter tersimpan di URL sehingga hasil bisa dibagikan dan diindeks.
@@ -283,7 +284,11 @@ export default function SearchPage() {
 
   return (
     <PageShell>
-      <div className="bg-[#F5F7FC] [overflow-x:clip]">
+      {/* HP (di bawah lg): daftar proyek gaya aplikasi v5, data dari /api/properties */}
+      <div className="lg:hidden bg-white">
+        <AppProjectListMobile city={cityParam || sp.get("city") || ""} q={sp.get("q") || ""} />
+      </div>
+      <div className="hidden lg:block bg-[#F5F7FC] [overflow-x:clip]">
       <Container className="pt-6 lg:pt-10">
         <section className="relative rounded-[24px] lg:rounded-[32px] bg-[linear-gradient(120deg,#0A3BFF,#001DF3_55%,#0016C4)] text-white px-6 pt-7 pb-14 sm:px-10 sm:pt-9 lg:px-14 lg:pt-11 lg:pb-16">
           <div className="absolute right-6 top-6 lg:right-10 lg:top-8 w-[110px] h-[80px] lg:w-[150px] lg:h-[110px] bg-[radial-gradient(rgba(255,255,255,0.45)_2.4px,transparent_2.6px)] [background-size:16px_16px] pointer-events-none" aria-hidden="true" />

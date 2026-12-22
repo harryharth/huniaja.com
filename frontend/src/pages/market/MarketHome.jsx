@@ -13,6 +13,7 @@ import { useSeo, SITE_URL } from "../../lib/seo";
 import { LOGO_BLUE } from "../../mock";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 import HeroPromo from "../../components/market/HeroPromo";
+import AppHomeMobile from "../../components/market/AppHomeMobile";
 
 /* Beranda marketplace Huniaja, mengikuti gaya patnerku.com (latar titik, judul tebal dengan aksen biru,
    chip judul bagian, panel gelap bergradasi) dengan warna Huniaja.
@@ -581,11 +582,13 @@ export default function MarketHome() {
     <PageShell>
       {/* Hero */}
       <HeroPromo home={home} />
+      {/* HP (di bawah lg): kategori + proyek terbaru gaya aplikasi v5, data dari /api/properties */}
+      <AppHomeMobile />
 
 
       {/* Lajur lokasi dan jenis properti */}
       {strip.length > 0 && (
-        <div className="bg-white border-y border-slate-200/70 overflow-hidden" aria-label="Lokasi dan jenis properti">
+        <div className="hidden lg:block bg-white border-y border-slate-200/70 overflow-hidden" aria-label="Lokasi dan jenis properti">
           <div className="hj-marquee flex w-max gap-10 py-4">
             {[0, 1].map((copy) => (
               <ul key={copy} className="flex gap-10 shrink-0" aria-hidden={copy === 1 ? "true" : undefined}>
@@ -605,7 +608,7 @@ export default function MarketHome() {
       )}
 
       {/* Properti pilihan */}
-      <section className="pt-16 pb-10 md:pt-24 md:pb-14 bg-[#F8FAFC]">
+      <section className="hidden lg:block pt-16 pb-10 md:pt-24 md:pb-14 bg-[#F8FAFC]">
         <Container>
           <Heading
             Icon={BadgeCheck}

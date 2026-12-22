@@ -160,7 +160,7 @@ const PHOTO = {
 };
 
 function Cta({ to, children }) {
-  const cls = "inline-flex mt-6 rounded-full bg-white text-[#001DF3] font-extrabold text-[15px] px-[26px] py-3.5 hover:bg-white/90 transition";
+  const cls = "inline-flex mt-4 lg:mt-6 rounded-full bg-white text-[#001DF3] font-extrabold text-[13.5px] lg:text-[15px] px-5 py-2.5 lg:px-[26px] lg:py-3.5 hover:bg-white/90 transition";
   if (/^https?:/.test(to)) {
     return (
       <a href={to} target="_blank" rel="noopener noreferrer" className={cls}>
@@ -182,7 +182,7 @@ function Slide({ s, active, index, total }) {
       aria-roledescription="slide"
       aria-label={`${index + 1} dari ${total}: ${s.pill}`}
       aria-hidden={!active}
-      className={`[grid-area:1/1] relative rounded-[24px] lg:rounded-[32px] text-white lg:h-[400px] pb-12 lg:pb-0 transition-[opacity,visibility] duration-500 motion-reduce:transition-none ${
+      className={`[grid-area:1/1] relative rounded-[24px] lg:rounded-[32px] text-white aspect-square overflow-hidden lg:aspect-auto lg:overflow-visible lg:h-[400px] transition-[opacity,visibility] duration-500 motion-reduce:transition-none ${
         active ? "opacity-100 visible z-10" : "opacity-0 invisible z-0"
       }`}
       style={{ background: s.bg }}
@@ -197,34 +197,34 @@ function Slide({ s, active, index, total }) {
       />
 
       {/* Teks */}
-      <div className={`relative z-10 px-6 pt-8 sm:px-10 sm:pt-10 lg:absolute lg:left-14 lg:top-11 lg:p-0 ${s.image ? "lg:w-[calc(100%-580px)] xl:w-[560px]" : "lg:w-[580px]"}`}>
+      <div className={`relative z-10 px-5 pt-6 max-w-[66%] sm:px-10 sm:pt-10 sm:max-w-[62%] lg:max-w-none lg:absolute lg:left-14 lg:top-11 lg:p-0 ${s.image ? "lg:w-[calc(100%-580px)] xl:w-[560px]" : "lg:w-[580px]"}`}>
         <span className="inline-block rounded-full bg-[#FFC928] text-[#0A1240] text-[12.5px] lg:text-[13px] font-extrabold px-3.5 py-[7px]">{s.pill}</span>
-        <h2 className={`mt-4 lg:mt-[18px] text-[27px] sm:text-[38px] font-extrabold leading-[1.06] tracking-[-0.04em] ${s.image ? "lg:text-[36px] line-clamp-3" : "lg:text-[42px]"}`}>
+        <h2 className={`mt-3 sm:mt-4 lg:mt-[18px] text-[25px] sm:text-[38px] font-extrabold leading-[1.06] tracking-[-0.04em] ${s.image ? "lg:text-[36px] line-clamp-3" : "lg:text-[42px]"}`}>
           {s.title[0]}
           {s.title[1] && <br />}
           {s.title[1]}
           {s.title[2] && <span className="whitespace-nowrap">{s.title[2]}</span>}
         </h2>
-        {s.desc && <p className="mt-3 text-[15px] lg:text-[16px] text-white/85 max-w-[460px] leading-relaxed line-clamp-3">{s.desc}</p>}
+        {s.desc && <p className="hidden lg:block mt-3 text-[15px] lg:text-[16px] text-white/85 max-w-[460px] leading-relaxed line-clamp-3">{s.desc}</p>}
         <Cta to={s.cta.to}>{s.cta.label}</Cta>
-        {s.note && <p className="mt-3 text-[11.5px] text-white/65 max-w-[460px] leading-snug">{s.note}</p>}
+        {s.note && <p className="mt-3 text-[10px] lg:text-[11.5px] text-white/65 max-w-[200px] sm:max-w-[460px] leading-snug">{s.note}</p>}
       </div>
 
       {/* Visual kanan */}
       {s.image ? (
-        <div className="relative mt-6 mx-6 sm:mx-10 lg:absolute lg:m-0 lg:right-12 lg:top-1/2 lg:-translate-y-1/2 lg:w-[440px]">
+        <div className="absolute right-4 bottom-12 w-[40%] sm:right-10 lg:bottom-auto lg:right-12 lg:top-1/2 lg:-translate-y-1/2 lg:w-[440px]">
           <img
             src={s.image}
             alt=""
             loading="eager"
             fetchPriority={index === 0 ? "high" : "low"}
-            className="block w-full h-[180px] sm:h-[240px] lg:h-[300px] object-cover rounded-[20px] lg:rounded-[24px] border-4 border-white/20 shadow-[0_24px_50px_rgba(10,18,64,0.35)]"
+            className="block w-full aspect-square lg:aspect-auto lg:h-[300px] object-cover rounded-[20px] lg:rounded-[24px] border-4 border-white/20 shadow-[0_24px_50px_rgba(10,18,64,0.35)]"
           />
         </div>
       ) : s.photo ? (
         /* Kotak foto sama untuk semua slide: foto diletakkan di tengah-bawah supaya skala dan posisi konsisten.
            Semua foto diunduh sejak awal (kecil, 43–74 KB). Dengan lazy, foto slide tersembunyi baru diunduh saat slide tampil, jadi slide sempat kosong. */
-        <div className="relative mx-auto mt-2 -mb-12 h-[210px] sm:h-[290px] w-full max-w-[92%] sm:max-w-[420px] lg:absolute lg:m-0 lg:max-w-none lg:right-[90px] lg:bottom-0 lg:w-[560px] lg:h-[430px] pointer-events-none select-none">
+        <div className="absolute right-0 bottom-0 h-[62%] w-[72%] lg:right-[90px] lg:w-[560px] lg:h-[430px] pointer-events-none select-none">
           <img
             onError={(e) => { e.currentTarget.style.display = "none"; }}
             src={s.photo.src}
@@ -234,7 +234,7 @@ function Slide({ s, active, index, total }) {
             loading="eager"
             fetchPriority={index === 0 ? "high" : "low"}
             decoding="async"
-            className="block w-full h-full object-contain object-bottom"
+            className="block w-full h-full object-contain object-right-bottom lg:object-bottom"
           />
         </div>
       ) : null}
