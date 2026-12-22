@@ -178,6 +178,16 @@ function register(h) {
   // (Pilar 4) One transactional email to an address that may have no account yet, e.g. a buyer
   // asked to approve an agent's booking request. Not subject to notification preferences, because
   // the action cannot happen without it. Waits for the result and returns the delivery status.
+  // Same rule as marketplace.js: 32 bytes as 64 hex characters or base64. A key in the wrong
+  // form leaves encryption off, so say so instead of reporting it as active. Never returns the key.
+  function encryptionStatus() {
+    const raw = String(process.env.DOC_ENCRYPTION_KEY || "").trim();
+    if (!raw) return { configured: false, detail: "DOC_ENCRYPTION_KEY belum diisi" };
+    const k = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, "hex") : Buffer.from(raw, "base64");
+    if (k.length !== 32) return { configured: false, detail: "DOC_ENCRYPTION_KEY terisi tetapi formatnya salah (harus 32 byte); enkripsi belum aktif" };
+    return { configured: true, detail: "aktif untuk file baru" };
+  }
+
   async function sendDirect({ to, title, body, link, cta, category = "transaction" }) {
     if (!emailReady()) return "disabled";
     const n = { id: uuid(), title, body, link, cta };
@@ -564,11 +574,91 @@ function register(h) {
       integrations: [
         { key: "midtrans", label: "Midtrans (pembayaran)", configured: !!(cfg.midtrans && cfg.midtrans.serverKey), detail: cfg.midtrans && cfg.midtrans.serverKey ? (cfg.midtrans.env === "production" ? "produksi" : "sandbox") : "kunci belum diisi" },
         { key: "email", label: "Email notifikasi (Resend)", configured: emailReady(), detail: emailReady() ? `${deliveries.sent} terkirim, ${deliveries.failed} gagal` : "EMAIL_API_KEY dan EMAIL_FROM belum diisi" },
-        { key: "encryption", label: "Enkripsi file dokumen", configured: !!process.env.DOC_ENCRYPTION_KEY, detail: process.env.DOC_ENCRYPTION_KEY ? "aktif untuk file baru" : "DOC_ENCRYPTION_KEY belum diisi" },
+        { key: "encryption", label: "Enkripsi file dokumen", ...encryptionStatus() },
         { key: "whatsapp", label: "WhatsApp otomatis", configured: false, detail: "belum ada penyedia resmi" },
         { key: "signature", label: "Tanda tangan elektronik tersertifikasi", configured: false, detail: "belum ada penyedia PSrE" },
       ],
       backup: { note: "Cadangan data mengikuti paket MongoDB Atlas. Paket gratis (M0) tidak punya cadangan otomatis; cek di Atlas > Backup." },
+    };
+  });
+
+  // ======================================================================
+  // Database backup download (super admin)
+  // ======================================================================
+  // A second copy outside Atlas: every collection as gzipped NDJSON, streamed so a large
+  // database never sits in server memory. Line 1 describes the file, then one line per
+  // document {"c": collection, "d": document}, and a last {"end": true} line so a cut-off
+  // download is easy to spot. Sessions and every login secret are left out; integrity hashes
+  // (audit chain, document fingerprints) stay, since a restore needs them.
+  const BACKUP_SKIP = new Set(["admin_sessions", "user_sessions"]);
+  const BACKUP_REDACT = new Set(["password_hash", "session_token", "token", "token_hash"]);
+  const BACKUP_PER_HOUR = 3;
+  function toExt(v) {
+    if (v === null || typeof v !== "object") return v;
+    if (v instanceof Date) return { $date: v.toISOString() };
+    if (v instanceof Uint8Array) return { $binary: Buffer.from(v).toString("base64") };
+    if (v._bsontype === "Binary") return { $binary: Buffer.from(v.buffer).toString("base64") };
+    if (v._bsontype === "ObjectId") return { $oid: v.toHexString() };
+    if (v._bsontype) return { $value: String(v) };
+    if (Array.isArray(v)) return v.map(toExt);
+    const o = {};
+    for (const [k, x] of Object.entries(v)) if (!BACKUP_REDACT.has(k)) o[k] = toExt(x);
+    return o;
+  }
+
+  route("GET", "/api/admin/backup", async (ctx) => {
+    await requireSuperAdmin(ctx);
+    if (typeof h.listCollections !== "function") throw new HttpError(503, "Cadangan tidak tersedia di server ini");
+    const key = "backup:" + ctx.adminEmail;
+    if (h.limiter.count(key) >= BACKUP_PER_HOUR) throw new HttpError(429, "Batas unduh cadangan 3 kali per jam. Coba lagi nanti.");
+    h.limiter.add(key, 60 * 60 * 1000);
+    const withFiles = ctx.query.get("files") !== "0";
+    const names = (await h.listCollections())
+      .filter((n) => !n.startsWith("system.") && !BACKUP_SKIP.has(n) && (withFiles || n !== "private_blobs"))
+      .sort();
+    const at = nowIso();
+    await audit(ctx, "admin.backup_downloaded", "database", "", null, { collections: names.length, files: withFiles });
+    const stamp = at.slice(0, 16).replace(/[-:]/g, "").replace("T", "-");
+    return {
+      headers: {
+        "Content-Type": "application/gzip",
+        "Content-Disposition": `attachment; filename="huniaja-cadangan-${stamp}.ndjson.gz"`,
+        "Access-Control-Expose-Headers": "Content-Disposition",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+      stream: async (res) => {
+        const gz = require("zlib").createGzip();
+        gz.pipe(res);
+        const done = new Promise((resolve, reject) => { res.on("finish", resolve); res.on("close", resolve); gz.on("error", reject); });
+        // Wait for the buffer to empty, or for the admin to cancel the download (then stop reading).
+        let gone = false;
+        res.on("close", () => { gone = !res.writableFinished; gz.emit("drain"); });
+        const write = (obj) => (gz.write(JSON.stringify(obj) + "\n") ? null : new Promise((r) => gz.once("drain", r)));
+        const counts = {};
+        const wait = write({ huniaja_backup: 1, created_at: at, created_by: ctx.adminEmail, collections: names,
+          left_out: { collections: [...BACKUP_SKIP, ...(withFiles ? [] : ["private_blobs"])], fields: [...BACKUP_REDACT] } });
+        if (wait) await wait;
+        for (const c of names) {
+          counts[c] = 0;
+          const cur = col(c).find({});
+          const docs = cur[Symbol.asyncIterator] ? cur : await cur.toArray();
+          for await (const d of docs) {
+            if (gone) break;
+            counts[c]++;
+            const w = write({ c, d: toExt(d) });
+            if (w) await w;
+          }
+          if (gone) break;
+        }
+        if (gone) {
+          gz.destroy();
+          return;
+        }
+        write({ end: true, counts });
+        gz.end();
+        await done;
+      },
     };
   });
 

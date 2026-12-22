@@ -1211,6 +1211,10 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
     currentUser, audit, verifyAuditChain, metrics, limiter, ipOf, publicUser, normRole, ROLE_LABEL, MAX_UPLOAD,
     // Mongo client for multi-document transactions (bookings); absent in the local test.
     dbClient: client || db.client || null,
+    // Collection names, for the backup download.
+    listCollections: typeof db.listCollections === "function"
+      ? async () => (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name)
+      : null,
     util: { uuid, hex, nowIso, str, int, bool, strList, NO_ID, clean, iregex, formatPrice },
   });
   cfg.onRegistered = hooks.onRegistered;
@@ -1345,6 +1349,20 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
       try {
         const out = await r.handler(ctx);
         if (out && out.raw) return send(200, out.raw, out.headers);
+        if (out && typeof out.stream === "function") {
+          // Large downloads (database backup) are written piece by piece. A failure mid-way
+          // cuts the connection, so the client sees an incomplete download, not a bad file.
+          res.writeHead(200, { ...cors, ...SECURITY_HEADERS, ...out.headers });
+          try {
+            await out.stream(res);
+            metrics.record(routeKey, Date.now() - t0, 200);
+          } catch (err) {
+            console.error(`[${req.method} ${pathname}] stream`, err);
+            metrics.error(routeKey, err && err.message);
+            res.destroy(err);
+          }
+          return;
+        }
         if (out && out.setCookie) return send(200, out.body, { "Set-Cookie": out.setCookie });
         return send(200, out);
       } catch (err) {
