@@ -1,6 +1,7 @@
 /* Daftar isian yang bisa diedit di menu "Konten halaman", "Banner beranda" dan "Pengaturan".
    Kunci (k) sama dengan isi bawaan di src/content/defaults.js.
-   Jenis isian: text, textarea, image, lines (daftar teks), list (daftar kartu), group (judul bagian). */
+   Jenis isian: text, textarea, image, lines (daftar teks), list (daftar kartu), group (judul bagian),
+   toggle (aktif/nonaktif), date (tanggal YYYY-MM-DD). */
 
 const qa = { type: "list", itemLabel: "Pertanyaan", titleKey: "q", fields: [
   { k: "q", label: "Pertanyaan" },
@@ -37,6 +38,33 @@ export const BANNER = {
   key: "home",
   label: "Banner beranda",
   fields: [
+    {
+      type: "group",
+      label: "Slide promo di beranda",
+      desc: "Tampil di banner biru paling atas beranda, sebelum 6 slide tetap (rumah baru, KPR, survei, pasang iklan, developer, Mitra Affiliate). Hanya isi promo yang benar dan sudah dikonfirmasi developer.",
+    },
+    {
+      k: "promo_slides",
+      label: "Slide promo",
+      hint: "Urutan di sini = urutan di beranda (pakai panah naik/turun). Slide tanpa judul atau tanpa tautan tidak ditampilkan.",
+      type: "list",
+      itemLabel: "Slide promo",
+      titleKey: "title",
+      fields: [
+        { k: "active", label: "Status", type: "toggle", toggleLabel: "Tampilkan di beranda", default: true },
+        { k: "pill", label: "Label kuning", hint: "Pendek, mis. Promo developer atau Diskon akhir tahun" },
+        { k: "title", label: "Judul besar", hint: "Maks. sekitar 45 huruf, mis. DP Rp5 juta di Z Hauz Limo 3" },
+        { k: "text", label: "Kalimat penjelas", type: "textarea" },
+        { k: "cta_label", label: "Tulisan tombol", hint: "Mis. Lihat rumahnya. Kosongkan untuk memakai Lihat detail" },
+        { k: "property_id", label: "Properti (opsional)", type: "property", hint: "Jika dipilih dan Tautan tombol kosong, tombol membuka halaman properti ini" },
+        { k: "cta_link", label: "Tautan tombol", hint: "Halaman di website (mis. /cari-properti?condition=baru) atau alamat lengkap https://…" },
+        { k: "image", label: "Foto (opsional)", type: "image", hint: "Kosongkan untuk memakai foto utama properti yang dipilih" },
+        { k: "note", label: "Syarat & ketentuan singkat (opsional)", type: "textarea", hint: "Tampil kecil di bawah tombol, mis. Berlaku sampai 31 Des untuk 10 unit pertama" },
+        { k: "start", label: "Mulai tampil (opsional)", type: "date" },
+        { k: "end", label: "Berhenti tampil (opsional)", type: "date", hint: "Slide otomatis hilang setelah tanggal ini (waktu Jakarta)" },
+      ],
+    },
+    { type: "group", label: "Banner halaman Jasa Agen (/jasa-agen)", desc: "Banner lama berbasis properti; tidak tampil di beranda." },
     {
       k: "slides",
       label: "Slide banner",
@@ -256,7 +284,7 @@ export function emptyItem(fields) {
   const o = {};
   fields.forEach((f) => {
     if (!f.k) return;
-    o[f.k] = f.type === "lines" || f.type === "list" ? [] : "";
+    o[f.k] = f.default !== undefined ? f.default : f.type === "lines" || f.type === "list" ? [] : f.type === "toggle" ? false : "";
   });
   return o;
 }
