@@ -9,7 +9,7 @@ import { CtaPrimary, CtaLink } from "./Brand";
    (/api/academy/program → commission_max_pct). */
 
 export const COMMISSION_NOTE =
-  "Persentase komisi merupakan bagian dari komisi Huniaja sesuai level agen dan ketentuan program. Bukan persentase dari harga properti.";
+  "Bagi hasil referral merupakan bagian dari komisi Huniaja sesuai level mitra dan ketentuan program. Bukan persentase dari harga properti. Penghasilan tidak dijamin dan hanya dari transaksi sah yang selesai. Program ini bukan sertifikasi atau lisensi broker properti.";
 
 export default function CommissionTeaser({ maxPct, note, joinTo, learnTo = "/akademi-agen", id = "komisi", className = "" }) {
   const pct = Number(maxPct) > 0 ? Math.round(Number(maxPct)) : 45;
@@ -21,16 +21,16 @@ export default function CommissionTeaser({ maxPct, note, joinTo, learnTo = "/aka
           <div className="relative grid lg:grid-cols-[1.25fr_1fr] gap-10 items-center">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-[12.5px] font-semibold text-white/80">
-                <TrendingUp className="w-4 h-4 text-[#7CF08A]" aria-hidden="true" />Karier & komisi agen
+                <TrendingUp className="w-4 h-4 text-[#7CF08A]" aria-hidden="true" />Karier & bagi hasil referral
               </span>
               <h2 className="mt-5 text-[30px] sm:text-[38px] md:text-[44px] font-bold hj-display text-white">
                 Kembangkan Karier Properti. <span className="text-[#7CF08A]">Raih Komisi Hingga {pct}%.</span>
               </h2>
               <p className="mt-4 text-[15.5px] md:text-[16.5px] text-white/70 leading-relaxed max-w-xl">
-                Mulai perjalananmu sebagai agen Huniaja. Tingkatkan kemampuan, bangun pengalaman, dan raih kesempatan mendapatkan komisi hingga {pct}% dari komisi Huniaja melalui transaksi properti yang berhasil diselesaikan.
+                Mulai perjalananmu sebagai Mitra Affiliate Huniaja. Kenalkan proyek resmi, teruskan calon pembeli ke tim Huniaja, dan raih kesempatan bagi hasil referral hingga {pct}% dari komisi Huniaja atas transaksi yang berhasil diselesaikan.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <CtaPrimary to={joinTo}>Gabung Jadi Agen</CtaPrimary>
+                <CtaPrimary to={joinTo}>Gabung Jadi Mitra Affiliate</CtaPrimary>
                 <CtaLink to={learnTo} dark>Pelajari Agent Academy</CtaLink>
               </div>
             </div>

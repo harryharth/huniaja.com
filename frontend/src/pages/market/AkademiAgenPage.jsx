@@ -52,7 +52,7 @@ function RegisterForm({ program }) {
     if (f.domicile.trim().length < 3) return setErr("Isi domisili (kota/kabupaten).");
     if (!f.heard_from) return setErr("Pilih dari mana Anda mengetahui program ini.");
     if (!f.consent) return setErr("Setujui Syarat & Ketentuan dan Kebijakan Privasi.");
-    if (!f.terms) return setErr("Setujui ketentuan Program Agen Affiliate Huniaja.");
+    if (!f.terms) return setErr("Setujui ketentuan Program Mitra Affiliate Huniaja.");
     setBusy(true);
     try {
       await userApi.post("/auth/register", {
@@ -72,7 +72,7 @@ function RegisterForm({ program }) {
   return (
     <form onSubmit={submit} className="rounded-[24px] bg-white border border-slate-200 p-6 md:p-8 shadow-[0_24px_60px_-40px_rgba(16,24,40,0.5)] space-y-4" noValidate>
       <div>
-        <h2 className="text-[22px] font-bold text-[#101828]">Daftar calon agen</h2>
+        <h2 className="text-[22px] font-bold text-[#101828]">Daftar calon Mitra Affiliate</h2>
         <p className="mt-1 text-[14px] text-slate-500">Gratis. Setelah daftar, Anda bisa langsung mulai belajar.</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -107,7 +107,7 @@ function RegisterForm({ program }) {
       </label>
       <label className="flex gap-3 text-[14px] text-slate-600 leading-relaxed">
         <input type="checkbox" className="mt-1 w-4 h-4 accent-[#001DF3]" checked={f.terms} onChange={set("terms")} />
-        <span>Saya sudah membaca dan menyetujui <a href="#ketentuan-program" className="text-[#001DF3] underline">ketentuan Program Agen Affiliate</a>, termasuk bahwa program ini bukan pekerjaan bergaji tetap dan tidak menjamin penghasilan.</span>
+        <span>Saya sudah membaca dan menyetujui <a href="#ketentuan-program" className="text-[#001DF3] underline">ketentuan Program Mitra Affiliate</a>, termasuk bahwa program ini bukan pekerjaan bergaji tetap, tidak menjamin penghasilan, dan peran saya adalah referral, bukan broker properti.</span>
       </label>
       {err && <p role="alert" className="flex gap-2 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-[14px] text-red-700"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />{err}</p>}
       <button type="submit" disabled={busy} className="w-full h-12 rounded-xl bg-[#00B512] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#009A10] disabled:opacity-60">
@@ -123,7 +123,7 @@ export default function AkademiAgenPage() {
   const [program, setProgram] = useState(null);
   const [loadErr, setLoadErr] = useState("");
   useSeo({
-    title: "Huniaja Agent Academy | Belajar Jadi Agen Properti dari Nol",
+    title: "Huniaja Agent Academy | Belajar Properti dari Nol, Jadi Mitra Affiliate Huniaja",
     description: "Program pendidikan dan kemitraan affiliate properti Huniaja. Gratis, terbuka untuk pemula, dengan ujian dan sertifikat yang bisa diverifikasi.",
     path: "/akademi-agen",
   });
@@ -172,7 +172,7 @@ export default function AkademiAgenPage() {
 
       <section className="py-16 md:py-20">
         <Container>
-          <Heading Icon={BookOpen} eyebrow="Enam jenjang pendidikan" title="Dari kenal properti," accent="sampai agen profesional." desc="Setiap jenjang punya materi, contoh kasus, kuis, ujian akhir, dan tugas praktik. Lulus minimal 80 untuk membuka jenjang berikutnya." />
+          <Heading Icon={BookOpen} eyebrow="Enam jenjang pendidikan" title="Dari kenal properti," accent="sampai mitra yang kompeten." desc="Setiap jenjang punya materi, contoh kasus, kuis, ujian akhir, dan tugas praktik. Lulus minimal 80 untuk membuka jenjang berikutnya." />
           <ol className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
             {courses.map((c) => (
               <li key={c.level} className="rounded-2xl bg-white border border-slate-200/80 p-6 shadow-[0_18px_40px_-30px_rgba(16,24,40,0.45)]">
@@ -187,7 +187,7 @@ export default function AkademiAgenPage() {
 
       <section className="hj-dots py-16 md:py-20 border-y border-slate-200/70">
         <Container>
-          <Heading Icon={ShieldCheck} eyebrow="Tanggung jawab agen" title="Kami mendidik tenaga pemasaran" accent="yang jujur dan bertanggung jawab." />
+          <Heading Icon={ShieldCheck} eyebrow="Tanggung jawab mitra" title="Kami mendidik mitra referral" accent="yang jujur dan bertanggung jawab." />
           <ul className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-4xl mx-auto">
             {PRINCIPLES.map((p) => (
               <li key={p} className="flex gap-3 rounded-2xl bg-white border border-slate-200/80 px-5 py-4 text-[15px] text-slate-700">
@@ -224,7 +224,7 @@ export default function AkademiAgenPage() {
             <div className="rounded-[24px] bg-white border border-slate-200 p-8 text-center">
               <Route className="w-8 h-8 mx-auto text-[#001DF3]" aria-hidden="true" />
               <p className="mt-3 text-[16px] font-semibold text-[#101828]">
-                {user.role === "agent" ? "Anda sudah terdaftar sebagai agen." : "Anda masuk dengan akun non-agen. Untuk ikut program, daftar dengan email lain sebagai agen."}
+                {user.role === "agent" ? "Anda sudah terdaftar sebagai Mitra Affiliate." : "Anda masuk dengan akun non-mitra. Untuk ikut program, daftar dengan email lain sebagai Mitra Affiliate."}
               </p>
               {user.role === "agent" && <div className="mt-5 flex justify-center"><CtaPrimary to="/dashboard?menu=akademi">Lanjut ke Academy</CtaPrimary></div>}
             </div>

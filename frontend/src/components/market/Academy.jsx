@@ -229,7 +229,7 @@ function CourseList({ onOpen }) {
       {list.data.courses.map((c) => (
         <section key={c.id} className={`rounded-[20px] border p-5 bg-white ${c.unlocked ? "border-slate-200" : "border-slate-200/70 opacity-70"}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[#001DF3]">Level {c.level}</span>
+            <span className="text-[13px] font-semibold text-[#001DF3]">Jenjang {c.level}{c.curriculum === "2026" ? " · Kurikulum 2026" : ""}</span>
             {c.certificate ? <Badge tone="green">Lulus</Badge> : c.unlocked ? <Badge tone="blue">{c.status === "in_progress" ? "Sedang belajar" : "Terbuka"}</Badge> : <Badge>Terkunci</Badge>}
           </div>
           <h3 className="mt-1 text-[18px] font-bold text-[#101828]">{c.name}</h3>
@@ -237,7 +237,7 @@ function CourseList({ onOpen }) {
           <p className="mt-2 text-[12.5px] text-slate-400">{c.modules} modul · {c.lessons} pelajaran</p>
           {c.unlocked && <div className="mt-3"><ProgressBar value={c.percent} /></div>}
           <div className="mt-4">
-            {c.unlocked ? <Button size="sm" onClick={() => onOpen(c.id)}>{c.certificate ? "Lihat materi" : "Lanjut belajar"}</Button> : <p className="text-[12.5px] text-slate-500">Terbuka setelah lulus Level {c.level - 1}.</p>}
+            {c.unlocked ? <Button size="sm" onClick={() => onOpen(c.id)}>{c.certificate ? "Lihat materi" : "Lanjut belajar"}</Button> : <p className="text-[12.5px] text-slate-500">Terbuka setelah lulus jenjang {c.level - 1}.</p>}
           </div>
         </section>
       ))}
@@ -571,7 +571,7 @@ function CertificatesTab() {
     <div className="space-y-4">
       <Panel title="Sertifikat saya" desc="Siapa pun bisa mengecek keaslian sertifikat lewat nomornya di huniaja.com/sertifikat.">
         {certs.error ? <Empty title="Gagal memuat" desc={certs.error} /> : !certs.data ? <Loading /> : certs.data.length === 0 ? (
-          <Empty title="Belum ada sertifikat" desc="Lulus semua syarat Level 1 Starter untuk mendapatkan sertifikat pertama." />
+          <Empty title="Belum ada sertifikat" desc="Lulus semua syarat jenjang 1 (Starter atau Newbie) untuk mendapatkan sertifikat pertama." />
         ) : (
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {certs.data.map((c) => (
@@ -584,6 +584,7 @@ function CertificatesTab() {
                 {c.curriculum_label && <p className="text-[12.5px] text-slate-500">{c.curriculum_label}</p>}
                 <p className="mt-1 text-[13.5px] text-slate-600 tabular-nums">{c.code}</p>
                 <p className="text-[12.5px] text-slate-500">Terbit {fmtDateTime(c.issued_at)} · ujian akhir {c.final_score} · praktik {c.practical_score}</p>
+                <p className="mt-1 text-[12px] text-slate-500">{c.disclaimer || "Sertifikat internal Huniaja Agent Academy. Bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti."}</p>
                 <a href={`/sertifikat/${c.code}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[13px] font-semibold text-[#001DF3] underline">Halaman verifikasi</a>
               </li>
             ))}
@@ -634,7 +635,7 @@ function CommissionTab({ goTo }) {
     <div className="space-y-4">
       {!m.eligible && (
         <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-900">
-          Skema komisi affiliate berlaku setelah Anda lulus Level 1 Starter. Komisi dari transaksi yang selesai sebelum lulus akan ditahan untuk pemeriksaan.
+          Skema komisi affiliate berlaku setelah Anda lulus jenjang 1 Academy (Starter atau Newbie). Komisi dari transaksi yang selesai sebelum lulus akan ditahan untuk pemeriksaan.
         </p>
       )}
       <Panel title={`Level affiliate bulan ini: ${m.level.name} (${m.level.share_pct}%)`} desc={m.note}>
@@ -891,7 +892,7 @@ function MentorTab() {
   const open = ((courses.data && courses.data.courses) || []).filter((c) => c.unlocked);
   return (
     <Panel title="AI Mentor" desc="Tanya konsep materi, cara melayani calon pembeli dengan jujur, atau istilah properti. AI Mentor tidak menjawab soal ujian, tidak mengarang data proyek, dan tidak menjanjikan penghasilan."
-      actions={open.length > 0 ? <Select value={courseId} onChange={setCourseId} options={open.map((c) => ({ value: c.id, label: `Materi Level ${c.level}` }))} /> : null}>
+      actions={open.length > 0 ? <Select value={courseId} onChange={setCourseId} options={open.map((c) => ({ value: c.id, label: `Jenjang ${c.level} · ${c.name}` }))} /> : null}>
       <div className="min-h-[220px] max-h-[460px] overflow-y-auto space-y-3 rounded-2xl bg-slate-50 p-4" aria-live="polite">
         {chat.length === 0 && (
           <div className="space-y-2">

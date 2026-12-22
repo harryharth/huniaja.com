@@ -74,6 +74,7 @@ export default function SertifikatPage() {
                   {cert.status !== "valid" && (<><dt className="text-slate-500">Dicabut</dt><dd>{fmtDateTime(cert.revoked_at)}{cert.revoke_reason ? ` · ${cert.revoke_reason}` : ""}</dd></>)}
                 </dl>
                 <p className="mt-5 text-[12.5px] text-slate-500 leading-relaxed">
+                  <strong className="font-semibold text-slate-700">Sertifikat internal Huniaja Agent Academy. Bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti.</strong>{" "}
                   Sertifikat menunjukkan pemegang lulus materi, ujian, dan praktik jenjang tersebut. Sertifikat bukan izin usaha dan bukan bukti hubungan kerja dengan Huniaja.
                 </p>
               </div>
