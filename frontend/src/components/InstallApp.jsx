@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, Share, SquarePlus, X, RefreshCw } from "lucide-react";
 import { useInstall, promptInstall, applyUpdate } from "../pwa";
 
@@ -84,7 +85,8 @@ export function InstallButton({ variant = "header", className = "" }) {
           LABEL
         )}
       </button>
-      {ios && <IosDialog onClose={() => setIos(false)} />}
+      {/* Portal ke body: header memakai backdrop-blur, yang membuat posisi fixed di dalamnya ikut terkurung. */}
+      {ios && createPortal(<IosDialog onClose={() => setIos(false)} />, document.body)}
     </>
   );
 }
