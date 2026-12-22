@@ -593,6 +593,15 @@ function register(h) {
   // ---------------------------------------------------------------------------
   // Commission agreements
   // ---------------------------------------------------------------------------
+  // Permendag 33/2025: an individual without a BNSP certificate may not receive a broker's
+  // commission straight from the developer. New direct developer→agent agreements are therefore
+  // closed (owner decision 22 Dec 2026, "Matikan untuk baru"); agent rewards for new deals run
+  // through the Huniaja affiliate scheme (academy.js). Agreements and transactions that already
+  // exist keep working: a booking that already snapshotted an agreement still gets its commission,
+  // payouts and approvals as before. Only the code can reopen it (cfg.flags.directAgentCommission),
+  // which the older tests use.
+  const directOpen = () => !!(cfg.flags && cfg.flags.directAgentCommission);
+  const DIRECT_CLOSED_MSG = "Komisi langsung developer ke agen perorangan tidak bisa dibuat lagi (Permendag 33/2025: agen tanpa sertifikat BNSP bukan broker). Komisi agen untuk transaksi baru diatur lewat program mitra Huniaja.";
   const termsOf = (p) => ({ basis: p.commission_type === "fixed" ? "fixed" : "percent", rate: num(p.commission_value), trigger: COMMISSION_TRIGGERS[p.commission_trigger] ? p.commission_trigger : "completed" });
   const describe = (ag) => (ag.basis === "percent" ? `${ag.rate}% dari nilai transaksi` : `${formatPrice(ag.rate)} per unit`) + `, berhak dibayar saat ${COMMISSION_TRIGGERS[ag.trigger].toLowerCase()}`;
 
@@ -601,6 +610,7 @@ function register(h) {
     const t = termsOf(p);
     const cur = await col("commission_agreements").findOne({ project_id: p.id, agent_id: "", status: "active" }, NO_ID);
     if (cur && cur.basis === t.basis && cur.rate === t.rate && cur.trigger === t.trigger) return cur;
+    if (!directOpen()) return null; // no new agreement and no new version
     if (cur) await col("commission_agreements").updateOne({ id: cur.id }, { $set: { status: "superseded", superseded_at: nowIso() } });
     const ag = {
       id: "cag_" + hex(6), project_id: p.id, project_name: p.name, developer_id: p.developer_id, agent_id: "", scope: "standard",
@@ -622,7 +632,7 @@ function register(h) {
 
   // Called when a booking is made: the agreement in force then is the one that counts.
   async function snapshotAgreement(tx) {
-    if (!tx.agent_id) return null;
+    if (!tx.agent_id || !directOpen()) return null;
     const ag = await agreementFor(tx.project_id, tx.agent_id);
     if (!ag) return null;
     await col("transactions").updateOne({ id: tx.id }, { $set: { commission_agreement_id: ag.id } });
@@ -632,6 +642,7 @@ function register(h) {
   async function createCommission(ctx, tx) {
     if (!tx.agent_id || (await col("commissions").findOne({ transaction_id: tx.id, status: { $ne: "cancelled" } }, NO_ID))) return null;
     let ag = tx.commission_agreement_id ? await col("commission_agreements").findOne({ id: tx.commission_agreement_id }, NO_ID) : null;
+    if (!ag && !directOpen()) return null; // a booking made without a direct agreement stays without one
     if (!ag) ag = await snapshotAgreement(tx);
     if (!ag) return null;
     const value = tx.agreed_price || tx.value;
@@ -701,6 +712,7 @@ function register(h) {
     const p = await col("projects").findOne({ id: ctx.params.id }, NO_ID);
     if (!p) throw new HttpError(404, "Proyek tidak ditemukan");
     if (!isAdmin(a) && !(a.role === "developer" && p.developer_id === a.id)) throw new HttpError(403, "Hanya developer proyek ini");
+    if (!directOpen()) throw new HttpError(403, DIRECT_CLOSED_MSG);
     const b = await readJson(ctx.req);
     const agentDoc = await col("agents").findOne({ agent_code: str(b.agent_code).trim().toUpperCase() }, NO_ID);
     if (!agentDoc) throw new HttpError(404, "Kode agen tidak ditemukan");
@@ -732,6 +744,7 @@ function register(h) {
     if (action === "accept" || action === "decline") {
       if (a.id !== ag.agent_id) throw new HttpError(403, "Hanya agen yang ditawari");
       if (ag.status !== "proposed") throw new HttpError(409, "Tawaran ini sudah dijawab");
+      if (action === "accept" && !directOpen()) throw new HttpError(409, DIRECT_CLOSED_MSG + " Tawaran yang belum diterima tidak bisa diterima lagi; silakan tolak.");
       set = action === "accept" ? { status: "active", accepted_at: nowIso() } : { status: "declined", declined_at: nowIso() };
       if (action === "accept") {
         await col("commission_agreements").updateMany({ project_id: ag.project_id, agent_id: ag.agent_id, status: "active" }, { $set: { status: "superseded", superseded_at: nowIso() } });

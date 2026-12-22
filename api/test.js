@@ -95,7 +95,10 @@ const db = { collection: (n) => (cols[n] = cols[n] || collection()) };
 // ---- run ---------------------------------------------------------------------
 const hashPassword = async (pw) => "h:" + pw;
 const checkPassword = async (pw, h) => h === "h:" + pw;
-const config = { adminEmail: "admin@huniaja.com", adminPassword: "rahasia123", corsOrigins: ["https://huniajacom.vercel.app"] };
+// flags.directAgentCommission: the older direct developer→agent commission scheme stays open for the
+// tests written before Permendag 33/2025; the block after Phase 4 closes it (as in production).
+// flags.agentDirectBooking: the same for agents booking on a buyer's behalf (now a buyer-approved request).
+const config = { adminEmail: "admin@huniaja.com", adminPassword: "rahasia123", corsOrigins: ["https://huniajacom.vercel.app"], flags: { directAgentCommission: true, agentDirectBooking: true } };
 const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", title: "Artikel 1", excerpt: "x", tags: ["KPR"] }] });
 
 // ---- fake Midtrans sandbox (Snap + Core API) ----------------------------------
@@ -1030,7 +1033,7 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
     // Webhook with a wrong signature is refused and changes nothing.
     mt.orders[ord.order_id].state = "settlement";
     const good = mtNotification(ord.order_id);
-    r = await hook({ ...good, signature_key: "00" + good.signature_key.slice(2) });
+    r = await hook({ ...good, signature_key: (good.signature_key[0] === "0" ? "1" : "0") + good.signature_key.slice(1) }); // always differs
     ok(r.status === 401 && cols.payments.docs.find((p) => p.id === bill.id).status === "pending", "bad signature rejected");
     ok(cols.payment_webhook_events.docs.some((e) => e.signature_valid === false), "rejected webhook logged");
     // Forged "paid" status with a valid signature but the API says pending: the status API wins.
@@ -1163,6 +1166,100 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
     // Production keys are refused until approved.
     const { midtransAdapter } = require("./finance");
     ok(midtransAdapter({ serverKey: MT_KEY, env: "sandbox" }, midtransFetch).verifyNotification(mtNotification(ord.order_id)), "adapter verifies signature");
+
+    // Permendag 33/2025: new direct developer→agent commissions are closed; existing ones keep working.
+    const pu6 = (await call("POST", `/api/dev/projects/${prj}/units`, { units: [{ code: "PM-1", price: 400000000 }, { code: "PM-2", price: 400000000 }] }, DEV)).body;
+    const oldTx = (await call("POST", "/api/tx", { unit_id: pu6[0].id, type: "cash", accept_terms: true, buyer_name: "Pembeli Lama", buyer_email: "lama@ex.com" }, AGT)).body;
+    ok(!!cols.transactions.docs.find((t) => t.id === oldTx.id).commission_agreement_id, "booking before the switch snapshots its agreement");
+    const pending = (await call("POST", `/api/dev/projects/${prj}/commission-agreements`, { agent_code: agCode, basis: "percent", rate: 3, trigger: "completed" }, DEV)).body;
+    const agCount = cols.commission_agreements.docs.length;
+    config.flags.directAgentCommission = false;
+    r = await call("POST", `/api/dev/projects/${prj}/commission-agreements`, { agent_code: agCode, basis: "fixed", rate: 5000000 }, DEV);
+    ok(r.status === 403 && /Permendag 33\/2025/.test(r.body.detail || r.body.error || JSON.stringify(r.body)), "new direct agreement refused with Permendag message");
+    ok((await call("POST", `/api/dev/projects/${prj}/commission-agreements`, { agent_code: agCode, basis: "fixed", rate: 5000000 }, SA)).status === 403, "admin cannot create one either");
+    ok((await call("PATCH", `/api/commission-agreements/${pending.id}`, { action: "accept" }, AGT)).status === 409, "an open offer can no longer be accepted");
+    ok((await call("PATCH", `/api/commission-agreements/${pending.id}`, { action: "decline" }, AGT)).body.status === "declined", "an open offer can still be declined");
+    r = await call("PUT", `/api/dev/projects/${prj}`, { commission_value: 4 }, DEV);
+    ok(r.status === 200 && cols.projects.docs.find((p) => p.id === prj).commission_value === 4 && cols.commission_agreements.docs.length === agCount, "changing project terms makes no new agreement version " + r.status);
+    r = await call("POST", "/api/tx", { unit_id: pu6[1].id, type: "cash", accept_terms: true, buyer_name: "Pembeli Baru PM", buyer_email: "pm@ex.com" }, AGT);
+    ok(r.status === 200 && !cols.transactions.docs.find((t) => t.id === r.body.id).commission_agreement_id, "new booking gets no direct agreement");
+    await call("POST", `/api/tx/${r.body.id}/advance`, {}, DEV);
+    ok(!cols.commissions.docs.some((c) => c.transaction_id === r.body.id), "new booking creates no direct commission");
+    await call("POST", `/api/tx/${oldTx.id}/advance`, {}, DEV);
+    const oldCom = cols.commissions.docs.find((c) => c.transaction_id === oldTx.id);
+    ok(oldCom && oldCom.agreement_id === cols.transactions.docs.find((t) => t.id === oldTx.id).commission_agreement_id, "booking made before the switch still gets its commission");
+    ok((await call("PATCH", `/api/commissions/${com.id}`, { action: "approve" }, DEV)).status !== 500 && (await call("GET", `/api/commissions/${com.id}/detail`, null, AGT)).status === 200, "existing commissions stay readable");
+    r = await call("GET", "/api/commission-agreements", null, DEV);
+    ok(r.status === 200 && r.body.some((x) => x.id === sp.id && x.status === "active"), "existing agreements still listed and active");
+    ok((await call("PATCH", `/api/commission-agreements/${sp.id}`, { action: "end", note: "Permendag" }, DEV)).body.status === "ended", "existing agreement can still be ended");
+
+    // Permendag 33/2025 (B4): the agent sends a booking request; the buyer approves it from their own account.
+    config.flags.agentDirectBooking = false;
+    const agentUid = cols.users.docs.find((u) => u.email === "agen1@ex.com").user_id;
+    const buyerUid = cols.users.docs.find((u) => u.email === "buyer1@ex.com").user_id;
+    const pu7 = (await call("POST", `/api/dev/projects/${prj}/units`, { units: [{ code: "RQ-1", price: 450000000 }, { code: "RQ-2", price: 450000000 }, { code: "RQ-3", price: 450000000 }] }, DEV)).body;
+    const unitOf = (id) => cols.property_units.docs.find((u) => u.id === id);
+    r = await call("POST", "/api/tx", { unit_id: pu7[0].id, type: "cash", accept_terms: true, buyer_name: "Pembeli RQ", buyer_email: "rq@ex.com" }, AGT);
+    ok(r.status === 409 && /Permendag/.test(JSON.stringify(r.body)) && unitOf(pu7[0].id).status === "available", "agent can no longer book on a buyer's behalf");
+    ok((await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[0].id, type: "cash", buyer_name: "X", buyer_email: "x@ex.com" }, BUY)).status === 403, "only agents send requests");
+    ok((await call("POST", "/api/booking-requests", { unit_id: pu7[0].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).status === 400, "agent must confirm the buyer's consent to share contact data (UU PDP)");
+    const mailBefore = mail.sent.length;
+    r = await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[0].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "Buyer1@ex.com", note: "Minat unit sudut" }, AGT);
+    const rq = r.body;
+    ok(r.status === 200 && rq.status === "pending" && rq.buyer_email === "buyer1@ex.com" && !("token_hash" in rq) && rq.email_status === "sent", "agent request created and emailed " + JSON.stringify(r.body).slice(0, 160));
+    ok(unitOf(pu7[0].id).status === "available", "unit is not locked while the request waits");
+    const em = mail.sent[mailBefore];
+    ok(em && em.to[0] === "buyer1@ex.com" && /permintaan-booking\/brq_[0-9a-f]+\?kode=[0-9a-f]{48}/.test(em.text), "approval link goes only to the buyer's email");
+    ok(/diberikan ke Huniaja oleh mitra/.test(em.text) && !!cols.booking_requests.docs.find((x) => x.id === rq.id).buyer_consent_at, "email says who shared the data; consent time stored");
+    const kode = em.text.match(/kode=([0-9a-f]+)/)[1];
+    ok(!JSON.stringify((await call("GET", `/api/booking-requests/${rq.id}`, null, AGT)).body).includes(kode) && !JSON.stringify(cols.booking_requests.docs).includes(kode), "the code is never shown or stored in clear");
+    ok(cols.notifications.docs.some((x) => x.user_id === buyerUid && x.link === `/permintaan-booking/${rq.id}`), "registered buyer also notified in the app");
+    ok((await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[0].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).status === 409, "same pending request refused");
+    ok((await call("GET", `/api/booking-requests/${rq.id}`, null, AG2)).status === 404, "other agent cannot read the request");
+    ok((await call("GET", `/api/booking-requests/${rq.id}`, null, BUY2)).status === 403, "other buyer cannot read the request");
+    ok((await call("POST", `/api/booking-requests/${rq.id}/approve`, { kode, accept_terms: true }, AGT)).status === 403, "agent cannot approve");
+    ok((await call("POST", `/api/booking-requests/${rq.id}/approve`, { kode, accept_terms: true }, BUY2)).status === 403, "another buyer cannot approve");
+    ok((await call("POST", `/api/booking-requests/${rq.id}/approve`, { kode: "0".repeat(48), accept_terms: true }, BUY)).status === 403, "wrong code refused");
+    ok((await call("POST", `/api/booking-requests/${rq.id}/approve`, { kode }, BUY)).status === 400, "buyer must accept the booking terms");
+    r = await call("GET", `/api/booking-requests/${rq.id}`, null, BUY);
+    ok(r.status === 200 && r.body.is_buyer && r.body.quote && r.body.quote.price === 450000000 && r.body.quote.standard_terms.length, "buyer sees the request with price and terms");
+    r = await call("GET", "/api/booking-requests", null, BUY);
+    ok(r.body.some((x) => x.id === rq.id), "buyer lists requests for their email");
+    r = await call("POST", `/api/booking-requests/${rq.id}/approve`, { kode, accept_terms: true }, BUY);
+    const rtx = r.body.transaction_id && cols.transactions.docs.find((t) => t.id === r.body.transaction_id);
+    ok(r.status === 200 && rtx && rtx.buyer_id === buyerUid && rtx.created_by === buyerUid && rtx.agent_id === agentUid && rtx.booking_request_id === rq.id &&
+      rtx.attribution.source === "agent_request" && rtx.attribution.evidence.some((e) => e.type === "agent_request"), "approval: the buyer books, the agent is attributed");
+    ok(unitOf(pu7[0].id).status === "reserved" && cols.bookings.docs.find((x) => x.id === rtx.booking_id).terms_accepted === true, "unit locked only after the buyer approved");
+    ok(cols.booking_requests.docs.find((x) => x.id === rq.id).status === "approved", "request marked approved");
+    ok((await call("POST", `/api/booking-requests/${rq.id}/approve`, { kode, accept_terms: true }, BUY)).status === 409, "a request is approved once only");
+    ok(!cols.commission_agreements.docs.some((c) => c.id === rtx.commission_agreement_id), "no direct developer→agent agreement on the new booking");
+    // A buyer without an account; the agent can cancel and resend.
+    const rq2 = (await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[1].id, type: "cash", buyer_name: "Calon Baru", buyer_email: "calon@ex.com" }, AGT)).body;
+    ok(rq2.status === "pending" && rq2.buyer_id === "", "request for a buyer who has no account yet");
+    r = await call("POST", `/api/booking-requests/${rq2.id}/resend`, {}, AGT);
+    ok(r.body.ok && r.body.email_status === "sent", "agent resends the email with a new code");
+    ok((await call("POST", `/api/booking-requests/${rq2.id}/cancel`, {}, AG2)).status === 404, "other agent cannot cancel");
+    ok((await call("POST", `/api/booking-requests/${rq2.id}/cancel`, {}, AGT)).body.status === "cancelled", "agent cancels own request");
+    // Unit taken by someone else before the buyer approved.
+    const mb = mail.sent.length;
+    const rq3 = (await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[1].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).body;
+    const kode3 = mail.sent[mb].text.match(/kode=([0-9a-f]+)/)[1];
+    await call("POST", "/api/tx", { unit_id: pu7[1].id, type: "cash", accept_terms: true }, BUY2);
+    ok(unitOf(pu7[1].id).status === "reserved", "another buyer booked the unit first");
+    r = await call("POST", `/api/booking-requests/${rq3.id}/approve`, { kode: kode3, accept_terms: true }, BUY);
+    ok(r.status === 409 && cols.booking_requests.docs.find((x) => x.id === rq3.id).status === "unavailable", "approval after the unit is taken fails cleanly");
+    ok((await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[1].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).status === 409, "no request for a unit that is not available");
+    // Decline and expiry.
+    const rq4 = (await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[2].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).body;
+    r = await call("POST", `/api/booking-requests/${rq4.id}/decline`, { note: "Saya tidak kenal agen ini" }, BUY);
+    ok(r.body.status === "declined" && cols.notifications.docs.some((x) => x.user_id === agentUid && /ditolak pembeli/.test(x.title)) && unitOf(pu7[2].id).status === "available", "buyer declines; agent told; unit untouched");
+    const rq5 = (await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[2].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).body;
+    cols.booking_requests.docs.find((x) => x.id === rq5.id).expires_at = new Date(Date.now() - 1000).toISOString();
+    r = await call("GET", "/api/booking-requests", null, AGT);
+    ok(r.body.find((x) => x.id === rq5.id).status === "expired", "unanswered request expires");
+    config.flags.agentDirectBooking = true;
+    config.flags.directAgentCommission = true;
+    mail.sent.length = 0; // the Phase 6 email checks below count from an empty outbox
   }
 
   // =====================================================================
