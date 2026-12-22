@@ -39,7 +39,7 @@ export default function MobileTabBar() {
                     href={WA_URL("Halo Huniaja, saya ingin bertanya tentang properti.")}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Chat agen lewat WhatsApp"
+                    aria-label="Chat tim Huniaja lewat WhatsApp"
                     className={`${item} text-[#00B512]`}
                   >
                     <Ms name={icon} fill />
