@@ -1193,6 +1193,27 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
     ok(r.status === 200 && r.body.some((x) => x.id === sp.id && x.status === "active"), "existing agreements still listed and active");
     ok((await call("PATCH", `/api/commission-agreements/${sp.id}`, { action: "end", note: "Permendag" }, DEV)).body.status === "ended", "existing agreement can still be ended");
 
+    // One commission path: once the partner commission (academy.js) has passed its checks, the old direct one can no longer be approved or paid.
+    r = await call("GET", "/api/admin/commissions/legacy-report", null, SA);
+    ok(r.status === 200 && r.body.direct_open === false && r.body.commissions.total === cols.commissions.docs.length && r.body.overlap.length === 0, "legacy report lists the old scheme read-only");
+    ok((await call("GET", "/api/admin/commissions/legacy-report", null, AGT)).status >= 400, "legacy report is admin only");
+    const comsBefore = JSON.stringify(cols.commissions.docs);
+    await db.collection("agent_commissions").insertOne({ id: "acm_tes_dup", transaction_id: oldTx.id, transaction_code: oldTx.code, agent_id: oldCom.agent_id, status: "pending_validation", calc: { agent: 1, net: 1 }, agreement_snapshot: {}, history: [], created_at: new Date().toISOString() });
+    r = await call("PATCH", `/api/commissions/${oldCom.id}`, { action: "approve" }, DEV);
+    ok(r.status === 409 && /dua kali/.test(JSON.stringify(r.body)), "direct commission cannot be approved once the partner commission is in validation");
+    r = await call("GET", "/api/admin/commissions/legacy-report", null, SA);
+    ok(r.body.overlap.length === 1 && r.body.overlap[0].partner_status === "pending_validation", "legacy report shows the overlap");
+    cols.agent_commissions.docs.find((d) => d.id === "acm_tes_dup").status = "held";
+    ok((await call("PATCH", `/api/commissions/${oldCom.id}`, { action: "approve" }, DEV)).status === 200, "a held partner commission does not block the direct one");
+    cols.agent_commissions.docs.find((d) => d.id === "acm_tes_dup").status = "approved";
+    r = await call("POST", `/api/commissions/${oldCom.id}/payouts`, { amount: 1000, reference: "TES" }, DEV);
+    ok(r.status === 409 && !cols.commission_payouts.docs.some((p) => p.commission_id === oldCom.id), "direct payout refused once the partner commission is approved");
+    ok((await call("PATCH", `/api/commissions/${oldCom.id}`, { action: "pay", reference: "TES" }, DEV)).status === 409, "pay shortcut refused too");
+    await db.collection("agent_commissions").deleteOne({ id: "acm_tes_dup" });
+    r = await call("POST", `/api/commissions/${oldCom.id}/payouts`, { amount: 1000, reference: "TES" }, DEV);
+    ok(r.status === 200 && r.body.status === "partially_paid", "without a partner commission the existing direct one is still paid");
+    ok(JSON.stringify(cols.commissions.docs) !== comsBefore && cols.commissions.docs.length === JSON.parse(comsBefore).length, "no commission history was removed");
+
     // Permendag 33/2025 (B4): the agent sends a booking request; the buyer approves it from their own account.
     config.flags.agentDirectBooking = false;
     const agentUid = cols.users.docs.find((u) => u.email === "agen1@ex.com").user_id;

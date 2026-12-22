@@ -280,6 +280,12 @@ Semua rute butuh login kecuali webhook. Kunci Midtrans hanya di environment serv
 | PATCH | `/api/commission-agreements/:id` | agen (decline), developer/admin (end) | `accept` untuk tawaran yang belum dijawab → 409 (ditutup). Perjanjian aktif yang sudah ada tetap berlaku dan bisa diakhiri. |
 
 Catatan Permendag 33/2025: booking baru oleh agen tidak lagi mendapat perjanjian/komisi langsung developer→agen, dan perubahan syarat komisi proyek tidak membuat versi perjanjian baru. Transaksi yang sudah mengunci perjanjian sebelum perubahan ini tetap mendapat komisinya (persetujuan, pembayaran bertahap, konfirmasi agen seperti biasa). Komisi agen untuk transaksi baru lewat program mitra Huniaja (`academy.js`).
+
+Satu jalur komisi (keputusan pemilik 22 Des 2026): bila transaksi juga punya komisi program mitra (`agent_commissions`) berstatus `pending_validation`, `approved`, `ready` atau `paid`, komisi langsung lama untuk transaksi itu tidak bisa disetujui (`PATCH /api/commissions/:id` `approve`) atau dibayar (`pay`, `POST /api/commissions/:id/payouts`) → 409. Sebaliknya `academy.js` menahan komisi mitra bila komisi langsung sudah disetujui/dibayar. Riwayat tidak dihapus.
+
+| Metode | Rute | Akses | Keterangan |
+|---|---|---|---|
+| GET | `/api/admin/commissions/legacy-report` | admin | Hanya baca: jumlah perjanjian & komisi skema lama per status, sisa belum dibayar, pembayaran yang disengketakan, transaksi yang masih membawa perjanjian lama tanpa komisi (`pipeline`), dan transaksi yang punya dua komisi (`overlap`). |
 | GET | `/api/commissions/:id/detail` | agen penerima, developer, admin | + `agreement`, `payouts`. |
 | POST | `/api/commissions/:id/payouts` | developer, admin | `{amount, paid_at, reference, method, note}`; boleh bertahap. Status jadi `partially_paid` / `paid`. |
 | POST/GET | `/api/commission-payouts/:id/proof` | developer (unggah); agen, developer, admin (lihat) | Bukti transfer komisi. |
