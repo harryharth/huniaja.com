@@ -136,7 +136,7 @@ export default function SearchPage() {
   const path = cityParam ? `/cari-properti/lokasi/${cityParam}` : catParam ? `/cari-properti/kategori/${catParam}` : "/cari-properti";
   useSeo({
     title: `${heading} | Huniaja`,
-    description: `${heading}${data ? `: ${data.total} listing aktif` : ""} dari developer dan agen terverifikasi. Filter harga, lokasi, luas tanah, luas bangunan, kamar tidur, dan kamar mandi di Huniaja.`,
+    description: `${heading}${data ? `: ${data.total} listing aktif` : ""} dari developer terverifikasi. Filter harga, lokasi, luas tanah, luas bangunan, kamar tidur, dan kamar mandi di Huniaja.`,
     path,
     jsonLd: data
       ? {

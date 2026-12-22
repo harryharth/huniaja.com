@@ -142,6 +142,8 @@ export default function Footer() {
           <span>
             © {new Date().getFullYear()} Huniaja. Seluruh hak cipta dilindungi.
             <span className="mx-2 text-white/40" aria-hidden="true">|</span>
+            Huniaja.com dikelola oleh PT Woodoo Kreatif Digital
+            <span className="mx-2 text-white/40" aria-hidden="true">|</span>
             Didukung oleh{" "}
             <a
               href="https://haotian.co.id/"
