@@ -584,6 +584,7 @@ function CertificatesTab() {
                 {c.curriculum_label && <p className="text-[12.5px] text-slate-500">{c.curriculum_label}</p>}
                 <p className="mt-1 text-[13.5px] text-slate-600 tabular-nums">{c.code}</p>
                 <p className="text-[12.5px] text-slate-500">Terbit {fmtDateTime(c.issued_at)} · ujian akhir {c.final_score} · praktik {c.practical_score}</p>
+                <p className="mt-1 text-[12px] text-slate-500">{c.disclaimer || "Sertifikat internal Huniaja Agent Academy. Bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti."}</p>
                 <a href={`/sertifikat/${c.code}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[13px] font-semibold text-[#001DF3] underline">Halaman verifikasi</a>
               </li>
             ))}
