@@ -115,7 +115,7 @@ function HomeHeader({ items }) {
 
   const submit = (e) => {
     e.preventDefault();
-    if (mode === "jual") return navigate("/titip-jual");
+    if (mode === "jual") return navigate("/pasang-iklan");
     const q = query.trim();
     navigate(q ? `/cari-properti?q=${encodeURIComponent(q)}` : "/cari-properti");
   };
@@ -162,7 +162,7 @@ function HomeHeader({ items }) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={mode === "jual" ? "Titip jual rumah Anda lewat agen" : 'Cari "rumah di Depok"'}
+            placeholder={mode === "jual" ? "Pasang iklan rumah Anda sendiri" : 'Cari "rumah di Depok"'}
             aria-label="Cari lokasi atau nama perumahan"
             className="flex-1 min-w-0 h-full px-3 bg-transparent outline-none text-[15px] md:text-[16px] text-slate-800 placeholder:text-slate-400"
           />
@@ -394,10 +394,10 @@ function Closing() {
             <MessageCircle className="w-5 h-5" /> {home.closing_button}
           </a>
           <Link
-            to="/titip-jual"
+            to="/pasang-iklan"
             className="text-white font-semibold underline underline-offset-4 decoration-white/40 hover:decoration-white"
           >
-            Mau jual rumah? Titip jual
+            Mau jual rumah? Pasang iklan sendiri
           </Link>
         </div>
        </div>

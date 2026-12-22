@@ -6,7 +6,7 @@ import { Badge, Button, Empty, IconButton, PageHeader, Select, TextArea, errMsg,
 export const TYPE_LABEL = {
   kontak: "Kontak",
   konsultasi: "Konsultasi",
-  titip: "Titip jual",
+  titip: "Pasang iklan",
   karir: "Lamaran kerja",
   brosur: "Minta brosur",
 };
@@ -263,7 +263,7 @@ export default function SubmissionsSection({ items, setItems, reload, loading })
           <div className="bg-white rounded-[20px] border border-slate-200/80 shadow-[0_8px_24px_-18px_rgba(16,24,40,0.35)]">
             <Empty
               title={items.length ? "Tidak ada pengajuan di filter ini" : "Belum ada pengajuan"}
-              desc={items.length ? "Ubah filter untuk melihat yang lain." : "Pesan dari form Kontak, Titip Jual dan Karir akan muncul di sini."}
+              desc={items.length ? "Ubah filter untuk melihat yang lain." : "Pesan dari form Kontak, Pasang Iklan dan Karir akan muncul di sini."}
             />
           </div>
         )}

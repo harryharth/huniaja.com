@@ -143,7 +143,7 @@ const KB = [
   },
   {
     k: ["titip jual", "jual rumah", "menjual", "titip", "listing rumah saya"],
-    a: "Huniaja bisa bantu memasarkan properti Anda: penentuan harga, foto, promosi, sampai transaksi. Detail biaya jasa dijelaskan agen saat melihat properti Anda.",
+    a: "Pemilik bisa memasang iklan propertinya sendiri di Huniaja. Huniaja hanya tempat iklan, bukan perantara: tanpa komisi penjualan, dan calon pembeli menghubungi Anda langsung.",
     flow: "jual",
   },
   {
@@ -193,7 +193,7 @@ const Q = {
     text: "Ada yang bisa saya bantu hari ini?",
     chips: [
       ["Cari rumah untuk dibeli", "beli"],
-      ["Jual / titip properti", "jual"],
+      ["Jual / pasang iklan properti", "jual"],
       ["Tanya-tanya dulu", "tanya"],
     ],
   },
@@ -379,7 +379,7 @@ export default function LeadBot() {
     const rows =
       p.intent === "jual"
         ? [
-            ["Rencana", "Jual / titip properti"],
+            ["Rencana", "Jual / pasang iklan properti"],
             ["Lokasi", p.lokasi],
             ["Harga harapan", budgetLabel(p.harga)],
             ["Target terjual", WAKTU_LABEL[p.waktu]],
@@ -432,7 +432,7 @@ export default function LeadBot() {
       return ask(
         "nama",
         p.intent === "jual"
-          ? "Rencana Anda sudah jelas. Agen kami siap bantu langsung untuk survei dan penentuan harga."
+          ? "Rencana Anda sudah jelas. Tim Huniaja siap bantu memasang iklan properti Anda."
           : "Rencana Anda sudah jelas. Agen kami siap bantu langsung: cek unit, jadwal survei, sampai pengajuan KPR."
       );
     }
@@ -441,11 +441,11 @@ export default function LeadBot() {
     if (p.intent === "jual") {
       say(
         p.suhu === "WARM"
-          ? "Terima kasih. Karena rencananya masih beberapa bulan lagi, saya bantu persiapannya dulu di sini. Begitu waktunya sudah dekat dan sertifikat siap, saya sambungkan ke agen."
-          : "Terima kasih. Rencananya masih belum pasti, jadi saya bantu informasi dulu di sini. Kapan pun siap, saya sambungkan ke agen.",
+          ? "Terima kasih. Karena rencananya masih beberapa bulan lagi, saya bantu persiapannya dulu di sini. Begitu waktunya sudah dekat dan sertifikat siap, iklan Anda bisa langsung dipasang."
+          : "Terima kasih. Rencananya masih belum pasti, jadi saya bantu informasi dulu di sini. Kapan pun siap, Anda bisa memasang iklan di Huniaja.",
         {
           links: [
-            { label: "Cara titip jual di Huniaja", to: "/titip-jual" },
+            { label: "Cara pasang iklan di Huniaja", to: "/pasang-iklan" },
             ...relatedArticles("jual rumah harga pajak", ["Pajak", "Legal"]),
           ],
         }

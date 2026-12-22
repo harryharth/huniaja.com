@@ -18,7 +18,7 @@ export const NAV_ITEMS = [
 const MENU_ITEMS = [
   ...NAV_ITEMS,
   { to: "/proyek", label: "Proyek Baru" },
-  { to: "/titip-jual", label: "Titip Jual" },
+  { to: "/pasang-iklan", label: "Pasang Iklan" },
   { to: "/kpr", label: "Simulasi KPR" },
   { to: "/berita", label: "Panduan" },
   { to: "/kontak", label: "Kontak" },
