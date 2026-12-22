@@ -67,7 +67,7 @@ export default function BeritaPage() {
     <PageShell>
       <PageHero
         eyebrow="Panduan Properti"
-        title="Belajar dulu, baru melangkah. Panduan dari agen untuk pembeli dan penjual."
+        title="Belajar dulu, baru melangkah. Panduan dari tim Huniaja untuk pembeli dan penjual."
         desc="Kumpulan artikel praktis seputar KPR, legalitas, dan tips jual beli rumah, ditulis dengan bahasa yang mudah dipahami."
       >
         <label className="mt-8 flex items-center gap-3 bg-white rounded-full border border-slate-200 shadow-[0_8px_24px_-16px_rgba(16,24,40,0.35)] px-5 h-[52px] max-w-xl focus-within:border-[#001DF3]">
@@ -167,7 +167,7 @@ export default function BeritaPage() {
 
       <CtaBand
         title="Lebih cepat kalau ditanyakan langsung."
-        desc="Agen kami siap menjelaskan situasi Anda secara spesifik."
+        desc="Tim Huniaja siap menjelaskan situasi Anda secara spesifik."
         message="Halo Huniaja, saya ingin bertanya setelah membaca panduan."
       />
     </PageShell>

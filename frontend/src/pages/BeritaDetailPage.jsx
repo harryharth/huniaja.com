@@ -7,7 +7,7 @@ import { getArticleBySlug, getRelatedArticles } from "../data/articles";
 import { openLeadBot } from "../components/LeadBot";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const TEAM = { name: "Tim Huniaja", initial: "H", role: "Agen Properti Huniaja" };
+const TEAM = { name: "Tim Huniaja", initial: "H", role: "Tim Konten Huniaja" };
 
 const slugify = (s) =>
   String(s || "")
@@ -298,14 +298,14 @@ export default function BeritaDetailPage() {
                 ))}
               </article>
 
-              {/* Penutup: tanya agen lewat asisten */}
+              {/* Penutup: tanya tim Huniaja lewat asisten */}
               <div className="mt-12 rounded-2xl bg-[#F3F5FF] p-6 md:p-8">
                 <h2 className="text-xl md:text-2xl font-extrabold text-[#101828] leading-snug">
                   Masih ada yang membingungkan?
                 </h2>
                 <p className="mt-2 text-slate-600 leading-relaxed max-w-xl">
                   {ctaText ||
-                    "Ceritakan rencana Anda ke asisten Huniaja. Pertanyaan umum langsung dijawab, dan begitu rencana Anda siap, kami sambungkan ke agen."}
+                    "Ceritakan rencana Anda ke asisten Huniaja. Pertanyaan umum langsung dijawab, dan begitu rencana Anda siap, kami sambungkan ke tim Huniaja."}
                 </p>
                 <button
                   type="button"

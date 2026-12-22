@@ -9,7 +9,7 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const ROLES = [
   { value: "buyer", label: "Pembeli", desc: "Cari, booking, dan pantau proses rumah", Icon: Home },
-  { value: "agent", label: "Agen", desc: "Pasarkan proyek dan dapatkan komisi", Icon: BadgeCheck },
+  { value: "agent", label: "Mitra", desc: "Bagikan listing dan dapatkan komisi referral", Icon: BadgeCheck },
   { value: "developer", label: "Developer", desc: "Kelola proyek, unit, dan transaksi", Icon: Building2 },
 ];
 
@@ -136,7 +136,7 @@ export default function LoginPage() {
               {mode === "login" ? (
                 <form onSubmit={submitLogin} className="mt-7 space-y-3">
                   <h1 className="text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">Masuk ke Huniaja</h1>
-                  <p className="text-sm text-slate-500 pb-2">Untuk pembeli, agen, developer, dan admin.</p>
+                  <p className="text-sm text-slate-500 pb-2">Untuk pembeli, mitra, developer, dan admin.</p>
                   <IconInput Icon={Mail} type="email" autoComplete="email" placeholder="Email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} data-testid="pw-login-email" />
                   <div className="relative">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -186,7 +186,7 @@ export default function LoginPage() {
                   <p className="text-[12px] text-slate-500 pb-1">{ROLES.find((r) => r.value === reg.role).desc}.{reg.role !== "buyer" && " Akun diverifikasi tim Huniaja sebelum bisa bertransaksi."}</p>
                   {reg.role === "developer" && <IconInput Icon={Building2} placeholder="Nama perusahaan (PT/CV)" value={reg.company_name} onChange={set("company_name")} autoComplete="organization" />}
                   <IconInput Icon={User} placeholder={reg.role === "developer" ? "Nama penanggung jawab" : "Nama lengkap"} value={reg.name} onChange={set("name")} autoComplete="name" />
-                  {reg.role === "agent" && <IconInput Icon={Building2} placeholder="Kantor agen (opsional)" value={reg.agency} onChange={set("agency")} />}
+                  {reg.role === "agent" && <IconInput Icon={Building2} placeholder="Kantor atau komunitas (opsional)" value={reg.agency} onChange={set("agency")} />}
                   <IconInput Icon={Mail} type="email" placeholder="Email" value={reg.email} onChange={set("email")} autoComplete="email" />
                   <IconInput Icon={Phone} type="tel" inputMode="tel" placeholder="Nomor HP / WhatsApp" value={reg.phone} onChange={set("phone")} autoComplete="tel" />
                   <IconInput Icon={Lock} type="password" placeholder="Password (minimal 8 karakter)" value={reg.password} onChange={set("password")} autoComplete="new-password" />
