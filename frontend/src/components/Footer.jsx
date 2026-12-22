@@ -10,13 +10,18 @@ const COLS = [
   {
     title: "Properti",
     links: [
-      { to: "/cari-properti", label: "Cari Properti Dijual" },
-  { to: "/proyek", label: "Proyek Baru" },
-  { to: "/developer", label: "Direktori Developer" },
-  { to: "/untuk-developer", label: "Untuk Developer" },
-  { to: "/untuk-agen", label: "Untuk Mitra" },
-      { to: "/pasang-iklan", label: "Pasang Iklan oleh Pemilik" },
+      { to: "/cari-properti", label: "Cari Properti" },
+      { to: "/proyek", label: "Proyek Baru" },
+      { to: "/developer", label: "Direktori Developer" },
       { to: "/kpr", label: "Simulasi KPR" },
+    ],
+  },
+  {
+    title: "Kerja Sama",
+    links: [
+      { to: "/untuk-developer", label: "Untuk Developer" },
+      { to: "/untuk-agen", label: "Untuk Mitra" },
+      { to: "/pasang-iklan", label: "Pasang Iklan oleh Pemilik" },
     ],
   },
   {
@@ -91,46 +96,54 @@ export default function Footer() {
   const s = useSettings();
   const socials = SOCIALS.map((x) => ({ ...x, href: String(s[x.key] || "").trim() })).filter((x) => x.href);
   return (
-    <footer className="hj-dark-panel text-white/85">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8">
-        <div className="lg:col-span-5">
+    /* Navy polos (tanpa cahaya di sudut), wadah sama dengan header: max-w-7xl. */
+    <footer className="bg-[#0A1033] text-white/85">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 pt-14 pb-12 lg:pt-16 grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-12">
+        {/* Merek: logo, satu kalimat, media sosial, lalu tombol */}
+        <div className="lg:col-span-4">
           <img src={LOGO_WHITE} alt="Huniaja" className="h-9 w-auto" />
-          <p className="mt-4 text-sm leading-relaxed text-white/75 max-w-sm">{s.footer_about}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <p className="mt-4 text-sm leading-relaxed text-white/70 max-w-[46ch]">{s.footer_about}</p>
+          {socials.length > 0 && (
+            <div className="mt-5 flex items-center gap-2.5">
+              {socials.map((x) => (
+                <a
+                  key={x.key}
+                  href={x.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Huniaja di ${x.label}`}
+                  title={x.label}
+                  className="w-10 h-10 rounded-full border border-white/20 text-white/90 flex items-center justify-center hover:bg-white hover:text-[#0A1033] transition"
+                >
+                  <SocialIcon name={x.key} />
+                </a>
+              ))}
+            </div>
+          )}
+          {/* Tombol utama, lalu Install sebagai tombol teks di bawahnya (rapi di semua lebar). */}
+          <div className="mt-7 flex flex-col items-start gap-2">
             <a
               href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#00B512] text-white text-sm font-semibold hover:bg-[#009E0F] transition"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#00B512] text-white text-sm font-semibold whitespace-nowrap hover:bg-[#009E0F] transition"
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
               Konsultasi dengan tim Huniaja
             </a>
             <InstallButton variant="footer" />
-            {socials.map((x) => (
-              <a
-                key={x.key}
-                href={x.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Huniaja di ${x.label}`}
-                title={x.label}
-                className="w-11 h-11 rounded-full border border-white/25 text-white flex items-center justify-center hover:bg-white hover:text-[#001DF3] transition"
-              >
-                <SocialIcon name={x.key} />
-              </a>
-            ))}
           </div>
         </div>
 
-        <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
+        {/* 4 kolom tautan, lebar sama */}
+        <nav aria-label="Tautan footer" className="lg:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-10">
           {COLS.map((c) => (
             <div key={c.title}>
-              <h4 className="text-white text-sm font-bold">{c.title}</h4>
+              <h4 className="text-[12px] font-bold uppercase tracking-[0.08em] text-white/50">{c.title}</h4>
               <ul className="mt-4 space-y-3">
                 {c.links.map((l) => (
                   <li key={l.to}>
-                    <Link to={l.to} className="text-sm text-white/75 hover:text-white transition">
+                    <Link to={l.to} className="text-sm text-white/80 hover:text-white transition">
                       {l.label}
                     </Link>
                   </li>
@@ -138,25 +151,37 @@ export default function Footer() {
               </ul>
             </div>
           ))}
-        </div>
+        </nav>
       </div>
+
+      {/* Bilah bawah */}
       <div className="border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-5 text-xs text-white/70 flex flex-col md:flex-row gap-2 md:justify-between">
-          <span>
-            © {new Date().getFullYear()} Huniaja. Seluruh hak cipta dilindungi.
-            <span className="mx-2 text-white/40" aria-hidden="true">|</span>
-            Huniaja.com dikelola oleh{" "}
-            <a
-              href="https://haotian.co.id/"
-              target="_blank"
-              rel="noopener"
-              translate="no"
-              className="notranslate font-semibold text-white underline-offset-2 hover:underline"
-            >
-              Haotian Group (haotian.co.id)
-            </a>
-          </span>
-          <span>{s.footer_note}</span>
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 flex flex-col md:flex-row md:items-start md:justify-between gap-3 text-xs text-white/60">
+          <div className="space-y-1.5">
+            <p>
+              © {new Date().getFullYear()} Huniaja.com
+              <span className="mx-1.5" aria-hidden="true">·</span>
+              dikelola oleh{" "}
+              <a
+                href="https://haotian.co.id/"
+                target="_blank"
+                rel="noopener"
+                translate="no"
+                className="notranslate font-semibold text-white/90 underline-offset-2 hover:underline"
+              >
+                Haotian Group (haotian.co.id)
+              </a>
+            </p>
+            {s.footer_note && <p className="text-white/45">{s.footer_note}</p>}
+          </div>
+          <div className="flex items-center gap-5 shrink-0">
+            <Link to="/syarat-ketentuan" className="hover:text-white transition">
+              Syarat &amp; Ketentuan
+            </Link>
+            <Link to="/kebijakan-privasi" className="hover:text-white transition">
+              Kebijakan Privasi
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
