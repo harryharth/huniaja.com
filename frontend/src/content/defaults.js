@@ -52,7 +52,7 @@ export const DEFAULTS = {
     hero_eyebrow: "Tentang Huniaja",
     hero_title: "Kami ada supaya membeli dan menjual rumah tidak lagi menakutkan.",
     hero_desc:
-      "Huniaja adalah agen properti yang mendampingi pembeli dan penjual dengan satu prinsip sederhana: transparan di setiap langkah.",
+      "Huniaja adalah platform marketplace dan referral properti yang mempertemukan pembeli dengan developer dan pemilik, dengan satu prinsip sederhana: transparan di setiap langkah.",
     hero_image: "https://images.unsplash.com/photo-1449034446853-66c86144b0ad?w=1600&q=85",
     founder_name: "Harry Harth",
     founder_role: "Pendiri Huniaja",
@@ -79,7 +79,7 @@ export const DEFAULTS = {
       },
       {
         year: "2026",
-        title: "Membangun cara kerja agen yang baru",
+        title: "Membangun cara baru membeli rumah",
         desc: "Verifikasi listing, pemeriksaan legalitas, dan pendampingan KPR kami jadikan standar, bukan layanan tambahan.",
       },
       {
@@ -88,7 +88,7 @@ export const DEFAULTS = {
         desc: "Huniaja.com resmi online. Satu janji berubah menjadi layanan yang bisa dirasakan keluarga Indonesia.",
       },
     ],
-    values_title: "Empat prinsip yang menjadi kompas kerja agen kami",
+    values_title: "Empat prinsip yang menjadi kompas kerja tim Huniaja",
     values: [
       { title: "Jujur soal harga dan legalitas", desc: "Kami sampaikan kondisi properti apa adanya, termasuk kekurangannya." },
       { title: "Berpihak pada keluarga", desc: "Rumah adalah tempat anak-anak tumbuh. Keputusan ini kami perlakukan dengan serius." },
@@ -281,7 +281,7 @@ export const DEFAULTS = {
       {
         title: "Ketentuan Umum",
         body: [
-          'Huniaja.com ("Huniaja" atau "kami") dikelola oleh PT Harry Harth Corporation. Syarat & Ketentuan ini berlaku bagi setiap orang yang mengakses situs, menggunakan asisten chat, mengisi formulir, atau menggunakan layanan agen Huniaja ("Anda").',
+          'Huniaja.com ("Huniaja" atau "kami") dikelola oleh Haotian Group (haotian.co.id). Syarat & Ketentuan ini berlaku bagi setiap orang yang mengakses situs, menggunakan asisten chat, mengisi formulir, atau menggunakan layanan platform Huniaja ("Anda").',
           "Dengan menggunakan layanan kami, Anda menyatakan telah membaca, memahami, dan menyetujui Syarat & Ketentuan ini beserta Kebijakan Privasi Huniaja. Apabila Anda tidak setuju, mohon untuk tidak menggunakan layanan kami.",
           "Layanan ditujukan bagi pengguna yang berusia minimal 18 tahun atau telah cakap hukum menurut peraturan perundang-undangan di Indonesia.",
         ],
@@ -289,7 +289,10 @@ export const DEFAULTS = {
       {
         title: "Layanan Huniaja",
         body: [
-          "Huniaja adalah layanan agen properti yang mendampingi pembelian dan penjualan rumah, mulai dari pencarian properti, penjadwalan survei, negosiasi harga, pendampingan pengajuan KPR, hingga penandatanganan akad.",
+          "Huniaja adalah platform marketplace informasi dan referral properti. Kami menampilkan informasi properti dari developer dan pemilik, mempertemukan calon pembeli dengan developer, serta membantu penjadwalan survei dan kelengkapan dokumen pengajuan KPR.",
+          "Huniaja bukan perantara perdagangan properti (broker) dan tidak bertindak atas nama pembeli maupun penjual. Kesepakatan harga, perjanjian jual beli, dan pembayaran terjadi langsung antara pembeli dan developer atau pemilik. Tim Huniaja membantu kelancaran prosesnya.",
+          "Huniaja dapat menerima imbalan referral dari developer berdasarkan perjanjian kerja sama.",
+          "Mitra Referral Huniaja adalah mitra yang membagikan informasi listing dan meneruskan calon pembeli kepada tim Huniaja. Mitra bukan broker atau agen properti berlisensi, serta tidak berwenang menegosiasikan harga, menerima pembayaran, atau membuat janji atas nama Huniaja maupun developer.",
           "Konsultasi awal tidak dipungut biaya. Biaya jasa untuk penjualan atau layanan tertentu akan disampaikan dan disepakati secara tertulis sebelum layanan dimulai.",
           "Simulasi KPR, perkiraan cicilan, dan jawaban asisten chat bersifat informasi awal, bukan penawaran resmi. Keputusan pemberian kredit sepenuhnya berada pada bank atau lembaga pembiayaan.",
         ],
@@ -335,7 +338,7 @@ export const DEFAULTS = {
       {
         title: "Batasan Tanggung Jawab",
         body: [
-          "Huniaja bertindak sebagai perantara dan pendamping. Perjanjian jual beli terjadi antara pembeli dan penjual atau developer, yang masing-masing bertanggung jawab atas kewajibannya.",
+          "Huniaja menyediakan platform informasi dan referral serta membantu kelancaran proses. Perjanjian jual beli terjadi antara pembeli dan penjual atau developer, yang masing-masing bertanggung jawab atas kewajibannya.",
           "Huniaja tidak bertanggung jawab atas kerugian yang timbul dari transaksi di luar pendampingan kami, keterlambatan pihak ketiga (bank, developer, atau instansi terkait), maupun gangguan teknis di luar kendali kami.",
           "Tanggung jawab kami terbatas pada layanan yang kami berikan sesuai perjanjian yang berlaku.",
         ],
@@ -364,7 +367,7 @@ export const DEFAULTS = {
       {
         title: "Ruang Lingkup",
         body: [
-          "Kebijakan Privasi ini berlaku untuk seluruh layanan Huniaja.com yang dikelola oleh PT Harry Harth Corporation, termasuk situs, asisten chat, formulir, serta komunikasi melalui WhatsApp dan email.",
+          "Kebijakan Privasi ini berlaku untuk seluruh layanan Huniaja.com yang dikelola oleh Haotian Group (haotian.co.id), termasuk situs, asisten chat, formulir, serta komunikasi melalui WhatsApp dan email.",
           "Dengan menggunakan layanan kami, Anda menyetujui pemrosesan data pribadi sebagaimana dijelaskan dalam kebijakan ini.",
         ],
       },
