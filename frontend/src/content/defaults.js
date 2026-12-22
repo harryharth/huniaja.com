@@ -9,7 +9,7 @@ export const DEFAULTS = {
     email: "halo@huniaja.com",
     hours: "Senin – Jumat, 09.00 – 18.00",
     footer_about:
-      "Agen properti yang membantu Anda membeli dan menjual rumah dengan aman: listing terverifikasi, pengecekan legalitas, dan pendampingan KPR sampai akad.",
+      "Marketplace properti dengan listing terverifikasi dari developer, plus panduan KPR dan pengecekan dokumen.",
     footer_note: "Harga dan ketersediaan properti dapat berubah sewaktu-waktu.",
     instagram: "https://www.instagram.com/huniajadotcom/",
     youtube: "https://www.youtube.com/@Huniaja",
