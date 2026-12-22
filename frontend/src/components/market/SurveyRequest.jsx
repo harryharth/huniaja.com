@@ -111,7 +111,7 @@ export default function SurveyRequest({ item, priceLabel = "", className = "", c
         )}
       </button>
       {open && (
-        <div className="fixed inset-0 z-[70] bg-[#0A1240]/50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={close}>
+        <div className="fixed inset-0 z-[70] bg-[#0A1240]/50 flex items-end sm:items-center justify-center p-0 sm:p-4 text-[#0A1240] font-normal" onClick={close}>
           <div
             role="dialog"
             aria-modal="true"
