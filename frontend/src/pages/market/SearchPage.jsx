@@ -28,7 +28,7 @@ const LEGACY_TYPE = { rumah: "rumah", apartemen: "apartemen", villa: "villa", ru
 const field =
   "w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-[14px] text-[#101828] outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15";
 
-// Short human label for a saved search, e.g. "Ruko disewakan · bogor · maks. Rp 50 Jt".
+// Short human label for a saved search, e.g. "Ruko disewakan Â· bogor Â· maks. Rp 50 Jt".
 function describe(f) {
   const parts = [];
   if (f.q) parts.push(`"${f.q}"`);
@@ -152,7 +152,7 @@ export default function SearchPage() {
   const active = Object.keys(filters).filter((k) => k !== "q" || filters.q);
   const filterForm = (
     <div className="space-y-4">
-      <div role="radiogroup" aria-label="Jenis transaksi" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100">
+      <div role="radiogroup" aria-label="Jenis transaksi" className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[#EEF1FB]">
         {[["", "Semua"], ["sale", "Dijual"], ["rent", "Disewakan"]].map(([v, l]) => (
           <button
             key={v || "all"}
@@ -160,7 +160,7 @@ export default function SearchPage() {
             role="radio"
             aria-checked={(filters.offer || "") === v}
             onClick={() => update({ offer: v, price_min: "", price_max: "" })}
-            className={`h-9 rounded-lg text-[13.5px] font-semibold ${(filters.offer || "") === v ? "bg-white text-[#001DF3] shadow-sm" : "text-slate-600 hover:text-[#101828]"}`}
+            className={`h-9 rounded-full text-[13.5px] font-bold ${(filters.offer || "") === v ? "bg-[#001DF3] text-white shadow-sm" : "text-slate-600 hover:text-[#101828]"}`}
           >
             {l}
           </button>
@@ -242,14 +242,14 @@ export default function SearchPage() {
           <Label htmlFor="f-lt">Luas tanah min.</Label>
           <HjSelect icon="landscape" aria-label="Luas tanah minimal" id="f-lt" className={field} value={filters.lt_min || ""} onChange={set("lt_min")}>
             <option value="">Bebas</option>
-            {[60, 72, 90, 120, 150, 200, 300].map((v) => <option key={v} value={v}>{v} m²</option>)}
+            {[60, 72, 90, 120, 150, 200, 300].map((v) => <option key={v} value={v}>{v} mÂ²</option>)}
           </HjSelect>
         </div>
         <div>
           <Label htmlFor="f-lb">Luas bangunan min.</Label>
           <HjSelect icon="square_foot" aria-label="Luas bangunan minimal" id="f-lb" className={field} value={filters.lb_min || ""} onChange={set("lb_min")}>
             <option value="">Bebas</option>
-            {[36, 45, 60, 90, 120, 150, 200].map((v) => <option key={v} value={v}>{v} m²</option>)}
+            {[36, 45, 60, 90, 120, 150, 200].map((v) => <option key={v} value={v}>{v} mÂ²</option>)}
           </HjSelect>
         </div>
       </div>
@@ -283,65 +283,74 @@ export default function SearchPage() {
 
   return (
     <PageShell>
-      <section className="hj-dots border-b border-slate-200/70">
-        <Container className="py-10 md:py-14">
-          <nav aria-label="Breadcrumb" className="text-[13px] text-slate-500">
-            <Link to="/" className="hover:text-[#001DF3]">Beranda</Link> <span aria-hidden="true">/</span>{" "}
-            <Link to="/cari-properti" className="hover:text-[#001DF3]">Cari properti</Link>
-            {(cityName || catName) && <> <span aria-hidden="true">/</span> {cityName || catName}</>}
+      <div className="bg-[#F5F7FC] [overflow-x:clip]">
+      <Container className="pt-6 lg:pt-10">
+        <section className="relative rounded-[24px] lg:rounded-[32px] bg-[linear-gradient(120deg,#0A3BFF,#001DF3_55%,#0016C4)] text-white px-6 pt-7 pb-14 sm:px-10 sm:pt-9 lg:px-14 lg:pt-11 lg:pb-16">
+          <div className="absolute right-6 top-6 lg:right-10 lg:top-8 w-[110px] h-[80px] lg:w-[150px] lg:h-[110px] bg-[radial-gradient(rgba(255,255,255,0.45)_2.4px,transparent_2.6px)] [background-size:16px_16px] pointer-events-none" aria-hidden="true" />
+          <nav aria-label="Breadcrumb" className="relative text-[13px] text-white/70">
+            <Link to="/" className="hover:text-white">Beranda</Link> <span aria-hidden="true">/</span>{" "}
+            <Link to="/cari-properti" className="hover:text-white">Cari properti</Link>
+            {(cityName || catName) && <> <span aria-hidden="true">/</span> <span className="text-white">{cityName || catName}</span></>}
           </nav>
-          <h1 className="mt-3 text-[30px] md:text-[44px] font-bold text-[#101828] hj-display">{heading}</h1>
-          <form
-            role="search"
-            className="mt-5 flex gap-2 max-w-2xl"
-            onSubmit={(e) => {
-              e.preventDefault();
-              update({ q: qText.trim() });
-            }}
-          >
-            <label htmlFor="f-q" className="sr-only">Kata kunci</label>
-            <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
-              <input id="f-q" value={qText} onChange={(e) => setQText(e.target.value)} placeholder="Nama properti, lokasi, atau developer" className="w-full h-12 pl-11 pr-4 rounded-xl bg-white border border-slate-200 outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 text-[14px] shadow-[0_18px_40px_-30px_rgba(0,29,243,0.5)]" />
-            </div>
-            <button type="submit" className="h-12 pl-5 pr-2 rounded-xl bg-[#001DF3] text-white font-semibold hover:bg-[#0017C4] inline-flex items-center gap-3">Cari<span className="w-8 h-8 rounded-lg bg-white text-[#001DF3] inline-flex items-center justify-center"><Search className="w-4 h-4" aria-hidden="true" /></span></button>
-          </form>
-        </Container>
-      </section>
+          {data && data.total > 0 && (
+            <span className="relative mt-4 inline-block rounded-full bg-[#FFC928] text-[#0A1240] text-[12.5px] lg:text-[13px] font-extrabold px-3.5 py-[7px]">
+              {data.total} listing aktif
+            </span>
+          )}
+          <h1 className="relative mt-3 text-[28px] sm:text-[36px] lg:text-[42px] leading-[1.08] tracking-[-0.04em] font-extrabold max-w-[720px]">{heading}</h1>
+          <p className="relative mt-2 text-[15px] text-white/85 max-w-[560px]">Listing langsung dari developer dan pemilik, dicek tim Huniaja sebelum tayang.</p>
+        </section>
+        <form
+          role="search"
+          className="relative z-10 -mt-7 mx-3 sm:mx-auto sm:max-w-[760px] flex items-center gap-2 rounded-full bg-white pl-4 sm:pl-5 pr-1.5 py-1.5 shadow-[0_18px_40px_rgba(10,18,64,0.16)] focus-within:ring-2 focus-within:ring-[#001DF3]/30"
+          onSubmit={(e) => {
+            e.preventDefault();
+            update({ q: qText.trim() });
+          }}
+        >
+          <Search className="w-[18px] h-[18px] text-[#001DF3] shrink-0" aria-hidden="true" />
+          <label htmlFor="f-q" className="sr-only">Kata kunci</label>
+          <input id="f-q" type="search" value={qText} onChange={(e) => setQText(e.target.value)} placeholder="Nama properti, lokasi, atau developer" className="flex-1 min-w-0 px-1.5 bg-transparent border-0 outline-none text-[14px] font-medium text-[#0A1240] placeholder:text-[#8A90A8]" />
+          <button type="submit" className="shrink-0 rounded-full bg-[#001DF3] text-white text-[14px] font-bold px-5 sm:px-6 py-[13px] hover:bg-[#0016C4] transition">Cari</button>
+        </form>
+      </Container>
 
-      <Container className="py-8 md:py-10 grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8 items-start">
-        <aside className="hidden lg:block lg:sticky lg:top-24" aria-label="Filter">{filterForm}</aside>
+      <Container className="py-8 md:py-10 grid grid-cols-1 lg:grid-cols-[288px_1fr] gap-8 items-start">
+        <aside className="hidden lg:block lg:sticky lg:top-24 rounded-[24px] bg-white p-5 shadow-[0_12px_32px_rgba(10,18,64,0.06)]" aria-label="Filter">
+          <p className="mb-4 text-[16px] font-extrabold text-[#0A1240]">Filter</p>
+          {filterForm}
+        </aside>
 
         <div className="min-w-0">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p className="text-[14px] text-slate-600" aria-live="polite">
-              {data ? <><b className="text-[#101828]">{data.total}</b> properti ditemukan</> : failed ? "" : "Memuat..."}
+              {data ? <><b className="text-[#0A1240] font-extrabold">{data.total}</b> properti ditemukan</> : failed ? "" : "Memuat..."}
             </p>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setOpen(true)} className="lg:hidden h-10 px-4 rounded-full border border-slate-300 text-[14px] font-semibold inline-flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" /> Filter{active.length ? ` (${active.length})` : ""}
+              <button type="button" onClick={() => setOpen(true)} className="lg:hidden h-10 px-4 rounded-full bg-white shadow-[0_6px_18px_rgba(10,18,64,0.08)] text-[14px] font-bold text-[#0A1240] inline-flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-[#001DF3]" aria-hidden="true" /> Filter{active.length ? ` (${active.length})` : ""}
               </button>
               <label htmlFor="f-sort" className="sr-only">Urutkan</label>
-              <HjSelect icon="swap_vert" aria-label="Urutkan" id="f-sort" value={sort} onChange={(e) => update({ sort: e.target.value })} className="h-10 rounded-full border border-slate-300 bg-white px-3 text-[14px] font-semibold text-[#101828]">
+              <HjSelect icon="swap_vert" aria-label="Urutkan" id="f-sort" value={sort} onChange={(e) => update({ sort: e.target.value })} className="h-10 rounded-full border-0 bg-white shadow-[0_6px_18px_rgba(10,18,64,0.08)] px-3 text-[14px] font-bold text-[#0A1240]">
                 {SORTS.filter((s) => s.value !== "relevant" || filters.q).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </HjSelect>
             </div>
           </div>
 
           {failed ? (
-            <div className="mt-8 rounded-2xl bg-slate-50 p-8 text-center">
-              <p className="font-semibold text-[#101828]">Hasil pencarian belum bisa dimuat</p>
+            <div className="mt-8 rounded-[24px] bg-white p-8 text-center shadow-[0_12px_32px_rgba(10,18,64,0.06)]">
+              <p className="font-extrabold text-[#0A1240]">Hasil pencarian belum bisa dimuat</p>
               <p className="mt-1 text-[14px] text-slate-600">Periksa koneksi lalu muat ulang halaman.</p>
             </div>
           ) : !data ? (
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" aria-busy="true">
-              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="rounded-2xl border border-slate-200 bg-slate-50 aspect-[4/5] animate-pulse" />)}
+              {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="rounded-[24px] bg-white aspect-[4/5] animate-pulse" />)}
             </div>
           ) : data.items.length === 0 ? (
-            <div className="mt-8 rounded-2xl bg-slate-50 p-8 text-center">
-              <p className="font-semibold text-[#101828]">Belum ada properti yang cocok</p>
+            <div className="mt-8 rounded-[24px] bg-white p-8 text-center shadow-[0_12px_32px_rgba(10,18,64,0.06)]">
+              <p className="font-extrabold text-[#0A1240]">Belum ada properti yang cocok</p>
               <p className="mt-1 text-[14px] text-slate-600">Coba longgarkan filter harga, luas, atau lokasi.</p>
-              <Link to="/cari-properti" className="mt-5 inline-flex h-11 px-5 rounded-xl bg-[#00B512] text-white font-semibold items-center hover:bg-[#009A10]">Lihat semua properti</Link>
+              <Link to="/cari-properti" className="mt-5 inline-flex h-11 px-6 rounded-full bg-[#001DF3] text-white font-bold items-center hover:bg-[#0016C4]">Lihat semua properti</Link>
             </div>
           ) : (
             <>
@@ -350,25 +359,25 @@ export default function SearchPage() {
               </div>
               {data.pages > 1 && (
                 <nav aria-label="Halaman" className="mt-10 flex items-center justify-center gap-2">
-                  <button type="button" disabled={data.page <= 1} onClick={() => update({ page: String(data.page - 1) })} aria-label="Halaman sebelumnya" className="w-10 h-10 rounded-full border border-slate-300 inline-flex items-center justify-center disabled:opacity-40">
+                  <button type="button" disabled={data.page <= 1} onClick={() => update({ page: String(data.page - 1) })} aria-label="Halaman sebelumnya" className="w-10 h-10 rounded-full bg-white text-[#001DF3] shadow-[0_6px_18px_rgba(10,18,64,0.06)] inline-flex items-center justify-center disabled:opacity-40">
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   {Array.from({ length: data.pages }, (_, i) => i + 1)
                     .filter((n) => n === 1 || n === data.pages || Math.abs(n - data.page) <= 1)
                     .map((n, i, arr) => (
                       <React.Fragment key={n}>
-                        {i > 0 && n - arr[i - 1] > 1 && <span className="text-slate-400" aria-hidden="true">…</span>}
+                        {i > 0 && n - arr[i - 1] > 1 && <span className="text-slate-400" aria-hidden="true">â€¦</span>}
                         <button
                           type="button"
                           onClick={() => update({ page: String(n) })}
                           aria-current={n === data.page ? "page" : undefined}
-                          className={`min-w-[40px] h-10 px-3 rounded-full text-[14px] font-semibold tabular-nums ${n === data.page ? "bg-[#001DF3] text-white" : "border border-slate-300 text-[#101828]"}`}
+                          className={`min-w-[40px] h-10 px-3 rounded-full text-[14px] font-semibold tabular-nums ${n === data.page ? "bg-[#001DF3] text-white" : "bg-white text-[#0A1240] shadow-[0_6px_18px_rgba(10,18,64,0.06)] hover:text-[#001DF3]"}`}
                         >
                           {n}
                         </button>
                       </React.Fragment>
                     ))}
-                  <button type="button" disabled={data.page >= data.pages} onClick={() => update({ page: String(data.page + 1) })} aria-label="Halaman berikutnya" className="w-10 h-10 rounded-full border border-slate-300 inline-flex items-center justify-center disabled:opacity-40">
+                  <button type="button" disabled={data.page >= data.pages} onClick={() => update({ page: String(data.page + 1) })} aria-label="Halaman berikutnya" className="w-10 h-10 rounded-full bg-white text-[#001DF3] shadow-[0_6px_18px_rgba(10,18,64,0.06)] inline-flex items-center justify-center disabled:opacity-40">
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </nav>
@@ -378,11 +387,11 @@ export default function SearchPage() {
 
           {facets.cities.length > 0 && !cityParam && (
             <section className="mt-14">
-              <h2 className="text-[18px] font-semibold text-[#101828]">Cari berdasarkan lokasi</h2>
+              <h2 className="text-[20px] font-extrabold tracking-[-0.02em] text-[#0A1240]">Cari berdasarkan lokasi</h2>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {facets.cities.map((c) => (
                   <li key={c.slug}>
-                    <Link to={`/cari-properti/lokasi/${c.slug}`} className="h-9 px-4 rounded-full border border-slate-200 text-[13.5px] text-[#101828] inline-flex items-center gap-1.5 hover:border-[#001DF3] hover:text-[#001DF3]">
+                    <Link to={`/cari-properti/lokasi/${c.slug}`} className="h-9 px-4 rounded-full bg-white shadow-[0_6px_18px_rgba(10,18,64,0.06)] text-[13.5px] font-semibold text-[#0A1240] inline-flex items-center gap-1.5 hover:text-[#001DF3]">
                       {c.name} <span className="text-slate-400 tabular-nums">{c.count}</span>
                     </Link>
                   </li>
@@ -392,6 +401,7 @@ export default function SearchPage() {
           )}
         </div>
       </Container>
+      </div>
 
       {open && (
         <div className="lg:hidden fixed inset-0 z-[60] bg-[#101828]/40" onClick={() => setOpen(false)}>
@@ -401,7 +411,7 @@ export default function SearchPage() {
               <button type="button" onClick={() => setOpen(false)} aria-label="Tutup filter" className="w-9 h-9 rounded-full border border-slate-200 inline-flex items-center justify-center"><X className="w-4 h-4" /></button>
             </div>
             {filterForm}
-            <button type="button" onClick={() => setOpen(false)} className="mt-5 w-full h-12 rounded-xl bg-[#001DF3] text-white font-semibold">
+            <button type="button" onClick={() => setOpen(false)} className="mt-5 w-full h-12 rounded-full bg-[#001DF3] text-white font-bold">
               Lihat {data ? data.total : ""} properti
             </button>
           </div>
