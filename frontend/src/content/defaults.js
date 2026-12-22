@@ -184,11 +184,11 @@ export const DEFAULTS = {
   kpr: {
     hero_title: "Rumah impian dimulai dari cicilan yang nyaman.",
     hero_desc:
-      "Hitung perkiraan cicilan, ketahui dokumen yang perlu disiapkan, lalu biarkan agen kami membantu mencari program KPR yang paling sesuai untuk Anda.",
+      "Hitung perkiraan cicilan, ketahui dokumen yang perlu disiapkan, lalu tim Huniaja membantu mencari program KPR yang paling sesuai untuk Anda.",
     hero_image: "https://images.unsplash.com/photo-1560520653-9e0e4c89eb11?w=1600&q=80",
     calc_title: "Hitung perkiraan cicilan sebelum survei",
     calc_desc:
-      "Gunakan simulasi ini untuk menentukan budget yang nyaman. Agen kami akan membantu membandingkan program KPR dari beberapa bank sesuai profil Anda.",
+      "Gunakan simulasi ini untuk menentukan budget yang nyaman. Tim Huniaja membantu membandingkan program KPR dari beberapa bank sesuai profil Anda.",
     calc_points: [
       "Bantu cek kelayakan dan kelengkapan dokumen KPR",
       "Bandingkan suku bunga dan program dari beberapa bank",
@@ -221,7 +221,7 @@ export const DEFAULTS = {
       { q: "Berapa lama proses KPR?", a: "Umumnya 2–4 minggu sejak dokumen lengkap, tergantung bank dan hasil appraisal." },
       { q: "Apakah Huniaja membantu KPR syariah?", a: "Ya. Kami bisa membantu membandingkan program pembiayaan syariah dari bank yang tersedia sesuai kebutuhan Anda." },
     ],
-    cta_title: "Bingung pilih bank? Biar agen kami yang bandingkan.",
+    cta_title: "Bingung pilih bank? Biar tim Huniaja yang bandingkan.",
     cta_desc: "Ceritakan penghasilan dan rumah incaran Anda, kami bantu cari program KPR yang paling masuk akal.",
   },
 
