@@ -387,7 +387,7 @@ export default function ProjectDetailPage() {
           <Link to="/proyek" className="text-[13px] font-semibold text-slate-500 hover:text-[#001DF3]">← Semua proyek</Link>
           {refAgent && (
             <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[13px] text-[#101828]">
-              <BadgeCheck className="w-4 h-4 text-[#00B512]" /> Dibantu agen <b>{refAgent.name}</b>{refAgent.agency ? `, ${refAgent.agency}` : ""}
+              <BadgeCheck className="w-4 h-4 text-[#00B512]" /> Dibantu mitra <b>{refAgent.name}</b>{refAgent.agency ? `, ${refAgent.agency}` : ""}
             </p>
           )}
           <div className="mt-4 grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6 lg:gap-10 items-start">
@@ -511,7 +511,7 @@ export default function ProjectDetailPage() {
           <form onSubmit={sendLead} className="rounded-[24px] bg-white border border-slate-200/80 p-5 md:p-6 space-y-3">
             <h3 className="text-[17px] font-extrabold text-[#101828]">Tanya atau jadwalkan survei</h3>
             {leadState === "sent" ? (
-              <p className="rounded-2xl bg-[#00B512]/10 text-[#065F0D] p-4 text-sm font-semibold">Terima kasih. Tim {refAgent ? "agen" : "developer"} akan menghubungi Anda.</p>
+              <p className="rounded-2xl bg-[#00B512]/10 text-[#065F0D] p-4 text-sm font-semibold">Terima kasih. Tim {refAgent ? "Huniaja" : "developer"} akan menghubungi Anda.</p>
             ) : (
               <>
                 <input required className={field} placeholder="Nama" value={lead.name} onChange={(e) => setLead({ ...lead, name: e.target.value })} />
@@ -520,7 +520,7 @@ export default function ProjectDetailPage() {
                 <textarea rows={2} className={`${field} h-auto py-2.5`} placeholder="Pertanyaan atau jadwal survei" value={lead.note} onChange={(e) => setLead({ ...lead, note: e.target.value })} />
                 <label className="flex items-start gap-2 text-[12px] text-slate-600 cursor-pointer">
                   <input type="checkbox" checked={lead.consent} onChange={(e) => setLead({ ...lead, consent: e.target.checked })} className="mt-0.5 w-4 h-4 accent-[#001DF3]" />
-                  <span>Saya setuju data ini dibagikan ke developer{refAgent ? " dan agen" : ""} untuk dihubungi, sesuai <Link to="/kebijakan-privasi" className="text-[#001DF3] font-semibold">Kebijakan Privasi</Link>.</span>
+                  <span>Saya setuju data ini dibagikan ke developer{refAgent ? " dan tim Huniaja" : ""} untuk dihubungi, sesuai <Link to="/kebijakan-privasi" className="text-[#001DF3] font-semibold">Kebijakan Privasi</Link>.</span>
                 </label>
                 {leadState && leadState !== "sending" && <p className="text-sm text-red-600 font-semibold" role="alert">{leadState}</p>}
                 <button type="submit" disabled={leadState === "sending" || !lead.consent} className={`${btn.primary} w-full disabled:opacity-50`}>Kirim</button>

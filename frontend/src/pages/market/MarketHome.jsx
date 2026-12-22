@@ -29,7 +29,7 @@ const catIcon = (slug = "") => CAT_ICON[Object.keys(CAT_ICON).find((k) => slug.i
 
 const STEPS = [
   { who: "Pembeli", title: "Temukan", desc: "Cari properti berdasarkan lokasi, jenis, harga, luas, dan jumlah kamar. Simpan dan bandingkan yang Anda suka." },
-  { who: "Pembeli dan agen", title: "Hubungkan", desc: "Tanya developer atau agen langsung dari halaman properti, atau jadwalkan survei lokasi." },
+  { who: "Pembeli dan mitra", title: "Hubungkan", desc: "Tanya developer atau tim Huniaja langsung dari halaman properti, atau jadwalkan survei lokasi." },
   { who: "Pembeli dan developer", title: "Transaksikan", desc: "Booking unit yang masih tersedia. Unit langsung dikunci agar tidak dipesan orang lain." },
   { who: "Semua pihak", title: "Pantau", desc: "Ikuti setiap tahap, dari verifikasi pembayaran, KPR, dokumen, akad, sampai serah terima kunci." },
 ];
@@ -116,11 +116,11 @@ const ROLES = [
     ],
   },
   {
-    key: "agent", label: "Agen", Icon: Users, tag: "Untuk agen properti",
+    key: "agent", label: "Mitra", Icon: Users, tag: "Untuk Mitra Referral",
     title: "Pasarkan proyek resmi,", accent: "komisi tercatat rapi.",
     desc: "Ambil proyek dari katalog dengan harga langsung dari developer, bagikan link referral, dan kelola prospek sampai booking.",
     chips: ["Katalog harga resmi", "Link referral", "Prospek dan booking", "Komisi"],
-    cta: { to: "/untuk-agen", label: "Pelajari untuk agen" }, alt: { to: "/login?daftar=agent", label: "Daftar sebagai agen" },
+    cta: { to: "/untuk-agen", label: "Pelajari program mitra" }, alt: { to: "/login?daftar=agent", label: "Daftar sebagai mitra" },
     menu: [
       { Icon: ClipboardList, t: "Katalog proyek", d: "Harga dan stok dari developer" },
       { Icon: Megaphone, t: "Daftar pemasaran", d: "Materi promosi dan brosur" },
@@ -137,7 +137,7 @@ const ROLES = [
     menu: [
       { Icon: Building2, t: "Proyek dan unit", d: "Foto, legalitas, tipe, dan harga" },
       { Icon: History, t: "Riwayat unit", d: "Perubahan harga dan status tercatat" },
-      { Icon: Users, t: "Prospek dan agen", d: "Siapa yang memasarkan proyek Anda" },
+      { Icon: Users, t: "Prospek dan mitra", d: "Siapa yang memasarkan proyek Anda" },
       { Icon: LineChart, t: "Statistik proyek", d: "Dilihat, prospek, dan booking" },
     ],
   },
@@ -146,14 +146,14 @@ const ROLES = [
 const TRUST = [
   { Icon: ShieldCheck, title: "Developer diverifikasi", desc: "Akun developer diperiksa tim Huniaja sebelum bisa memasang proyek." },
   { Icon: BadgeCheck, title: "Listing diperiksa sebelum tayang", desc: "Proyek harus lengkap: foto, lokasi, kategori, legalitas, dan unit berharga, lalu disetujui admin." },
-  { Icon: Tag, title: "Harga dan stok dari developer", desc: "Harga dan status unit hanya bisa diubah developer pemilik proyek. Agen tidak bisa mengubahnya." },
+  { Icon: Tag, title: "Harga dan stok dari developer", desc: "Harga dan status unit hanya bisa diubah developer pemilik proyek. Mitra tidak bisa mengubahnya." },
   { Icon: FileLock2, title: "Dokumen pribadi terlindungi", desc: "KTP dan dokumen transaksi hanya bisa dibuka pihak yang berwenang. Setiap akses dicatat." },
   { Icon: History, title: "Riwayat tercatat", desc: "Perubahan harga, status unit, dan tahap transaksi disimpan lengkap dengan waktu dan pelakunya." },
   { Icon: Wallet, title: "Dana tidak dipegang Huniaja", desc: "Pembayaran langsung ke developer. Huniaja mencatat tagihan, bukti bayar, dan status verifikasinya." },
 ];
 
 const JOIN_STEPS = [
-  { when: "Langkah 1", what: "Daftar akun sebagai developer atau agen" },
+  { when: "Langkah 1", what: "Daftar akun sebagai developer atau mitra" },
   { when: "Langkah 2", what: "Lengkapi profil, lalu diverifikasi tim Huniaja" },
   { when: "Langkah 3", what: "Pasang proyek, atau pilih proyek untuk dipasarkan" },
   { when: "Langkah 4", what: "Terima prospek dan pantau booking serta komisi" },
@@ -162,11 +162,11 @@ const JOIN_STEPS = [
 const FAQ = [
   {
     q: "Apa itu Huniaja?",
-    a: "Huniaja adalah marketplace properti yang mempertemukan pembeli, agen, dan developer. Selain mencari properti, Anda bisa booking unit dan memantau proses transaksi sampai serah terima dari satu dashboard.",
+    a: "Huniaja adalah marketplace properti yang mempertemukan pembeli, mitra, dan developer. Selain mencari properti, Anda bisa booking unit dan memantau proses transaksi sampai serah terima dari satu dashboard.",
   },
   {
     q: "Apakah mencari properti di Huniaja dikenakan biaya?",
-    a: "Tidak. Mencari, menyimpan, membandingkan, dan menghubungi developer atau agen tidak dipungut biaya oleh Huniaja.",
+    a: "Tidak. Mencari, menyimpan, membandingkan, dan menghubungi developer atau tim Huniaja tidak dipungut biaya oleh Huniaja.",
   },
   {
     q: "Bagaimana Huniaja memeriksa listing?",
@@ -190,11 +190,11 @@ const FAQ = [
   },
   {
     q: "Siapa yang bisa melihat dokumen saya?",
-    a: "Dokumen pribadi seperti KTP hanya bisa dibuka oleh Anda, developer pada transaksi tersebut, dan admin Huniaja. Agen tidak dapat membuka KTP pembeli. Setiap unduhan dokumen tercatat.",
+    a: "Dokumen pribadi seperti KTP hanya bisa dibuka oleh Anda, developer pada transaksi tersebut, dan admin Huniaja. Mitra tidak dapat membuka KTP pembeli. Setiap unduhan dokumen tercatat.",
   },
   {
-    q: "Bagaimana developer dan agen bergabung?",
-    a: "Daftar akun sesuai peran lalu lengkapi profil. Setelah diverifikasi tim Huniaja, developer bisa memasang proyek dan unit, sedangkan agen bisa memasarkan proyek dengan link referral serta memantau prospek dan komisi.",
+    q: "Bagaimana developer dan mitra bergabung?",
+    a: "Daftar akun sesuai peran lalu lengkapi profil. Setelah diverifikasi tim Huniaja, developer bisa memasang proyek dan unit, sedangkan mitra bisa memasarkan proyek dengan link referral serta memantau prospek dan komisi.",
   },
 ];
 
@@ -431,7 +431,7 @@ function ShowcaseCard({ l, fav, onFav }) {
 
       <div className="absolute inset-x-3 bottom-3 rounded-[22px] border border-white/15 bg-white/[0.08] backdrop-blur-xl p-4 text-white transition-transform duration-500 group-hover:-translate-y-1">
         <p className="text-[12px] text-white/60">{l.kind === "project" ? "Mulai dari" : "Harga"}</p>
-        <p className="text-[24px] font-bold leading-tight tabular-nums">{l.price_from > 0 ? shortRupiah(l.price_from) : "Hubungi agen"}</p>
+        <p className="text-[24px] font-bold leading-tight tabular-nums">{l.price_from > 0 ? shortRupiah(l.price_from) : "Hubungi Huniaja"}</p>
         <h3 className="mt-2 text-[16px] font-semibold leading-snug line-clamp-1">
           <Link to={l.url} className="after:absolute after:inset-0 focus:outline-none">{l.title}</Link>
         </h3>
@@ -651,7 +651,7 @@ export default function MarketHome() {
       {/* Cara kerja */}
       <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
         <Container>
-          <Heading Icon={Route} eyebrow="Cara kerja Huniaja" title="Empat langkah," accent="dari mencari sampai kunci." desc="Satu alur yang sama untuk pembeli, agen, dan developer." />
+          <Heading Icon={Route} eyebrow="Cara kerja Huniaja" title="Empat langkah," accent="dari mencari sampai kunci." desc="Satu alur yang sama untuk pembeli, mitra, dan developer." />
           <ol className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {STEPS.map((s, i) => (
               <li key={s.title} className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-[0_18px_40px_-30px_rgba(16,24,40,0.45)]">
@@ -748,7 +748,7 @@ export default function MarketHome() {
                 eyebrow="Pelacakan transaksi"
                 title="Setiap tahap transaksi,"
                 accent="terlihat jelas."
-                desc="Pembeli, agen, dan developer melihat status yang sama, dari booking sampai terima kunci."
+                desc="Pembeli, mitra, dan developer melihat status yang sama, dari booking sampai terima kunci."
               />
               <PhaseTrack />
               <p className="mt-12 mx-auto max-w-3xl rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-center text-[13.5px] text-white/75 leading-relaxed">
@@ -814,15 +814,15 @@ export default function MarketHome() {
         </Container>
       </section>
 
-      {/* Untuk developer & agen */}
+      {/* Untuk developer & mitra */}
       <section className="pb-16 md:pb-24">
         <Container>
           <div className="hj-dark-panel relative overflow-hidden rounded-[32px] px-5 py-12 md:px-10 md:py-16 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-8 items-center shadow-[0_40px_80px_-40px_rgba(0,29,243,0.55)]">
             <div className="hj-grid-floor" aria-hidden="true" />
             <div className="relative">
-              <Heading dark center={false} Icon={Megaphone} eyebrow="Untuk developer dan agen" title="Pasarkan properti" accent="dengan data yang sama." />
+              <Heading dark center={false} Icon={Megaphone} eyebrow="Untuk developer dan mitra" title="Pasarkan properti" accent="dengan data yang sama." />
               <p className="mt-3 text-[15px] text-white/70 leading-relaxed">
-                Developer memegang harga dan stok, agen memasarkan dengan link referral, dan semua prospek tercatat di satu tempat.
+                Developer memegang harga dan stok, mitra memasarkan dengan link referral, dan semua prospek tercatat di satu tempat.
               </p>
               <ol className="mt-6 relative space-y-2.5 before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-px before:bg-[#7FE0FF]/40">
                 {JOIN_STEPS.map((s) => (
@@ -839,7 +839,7 @@ export default function MarketHome() {
             <div className="relative grid gap-3">
               {[
                 { Icon: Building2, title: "Untuk developer", desc: "Pasang proyek, atur harga dan unit, terima prospek dan booking.", reg: "/login?daftar=developer", more: "/untuk-developer", label: "Daftar sebagai developer" },
-                { Icon: Users, title: "Untuk agen", desc: "Pasarkan proyek resmi, bagikan link referral, pantau komisi.", reg: "/login?daftar=agent", more: "/untuk-agen", label: "Daftar sebagai agen" },
+                { Icon: Users, title: "Untuk mitra", desc: "Bagikan listing resmi lewat link referral, pantau komisi.", reg: "/login?daftar=agent", more: "/untuk-agen", label: "Daftar sebagai mitra" },
               ].map((c) => (
                 <div key={c.title} className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
                   <div className="flex items-center gap-3">
