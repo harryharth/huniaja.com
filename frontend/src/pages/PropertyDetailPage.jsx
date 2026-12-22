@@ -29,6 +29,7 @@ import { WA_URL } from "../components/ChatWidget";
 import { fetchProperties, fetchProperty } from "../lib/publicApi";
 import { useAuth } from "../context/AuthContext";
 import ReportListing from "../components/market/ReportListing";
+import SurveyRequest from "../components/market/SurveyRequest";
 import { userApi } from "../lib/market";
 import { priceValueOf, formatRupiahShort, formatRupiah, monthlyInstallment } from "../lib/format";
 
@@ -100,9 +101,6 @@ export default function PropertyDetailPage() {
     .filter((l) => l.city === item.city && !seen.has(l.id) && seen.add(l.id))
     .slice(0, 3);
 
-  const waSurvey = WA_URL(
-    `Halo Huniaja, saya tertarik dengan ${item.title} (${item.location}) seharga ${formatRupiahShort(priceValue)}. Bisa dijadwalkan survei?`
-  );
   const waAsk = WA_URL(`Halo Huniaja, saya ingin bertanya tentang ${item.title} di ${item.location}.`);
 
   const toggleLike = async () => {
@@ -273,9 +271,9 @@ export default function PropertyDetailPage() {
                   </p>
                 )}
               </div>
-              <a href={waSurvey} target="_blank" rel="noopener noreferrer" className="h-11 px-4 rounded-full bg-[#001DF3] text-white text-sm font-bold inline-flex items-center gap-2 shrink-0">
-                <CalendarCheck className="w-4 h-4" /> Survei
-              </a>
+              <SurveyRequest item={item} priceLabel={formatRupiahShort(priceValue)} className="h-11 px-4 rounded-full bg-[#001DF3] text-white text-sm font-bold inline-flex items-center gap-2 shrink-0">
+                <CalendarCheck className="w-4 h-4" aria-hidden="true" /> Survei
+              </SurveyRequest>
             </div>
 
             {specList.length > 0 && (
@@ -393,9 +391,7 @@ export default function PropertyDetailPage() {
                 </>
               )}
               <div className="relative mt-6 space-y-2.5">
-                <a href={waSurvey} target="_blank" rel="noopener noreferrer" className="w-full h-12 rounded-full bg-white text-[#001DF3] font-extrabold inline-flex items-center justify-center gap-2 hover:bg-white/90 transition">
-                  <CalendarCheck className="w-5 h-5" /> Jadwalkan survei gratis
-                </a>
+                <SurveyRequest item={item} priceLabel={formatRupiahShort(priceValue)} className="w-full h-12 rounded-full bg-white text-[#001DF3] font-extrabold inline-flex items-center justify-center gap-2 hover:bg-white/90 transition" />
                 <a href={waAsk} target="_blank" rel="noopener noreferrer" className="w-full h-12 rounded-full border border-white/40 text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-white/10 transition">
                   <MessageCircle className="w-5 h-5" /> Tanya tim Huniaja
                 </a>
