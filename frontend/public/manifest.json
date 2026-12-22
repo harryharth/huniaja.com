@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Huniaja",
+  "short_name": "Huniaja",
+  "description": "Cari rumah baru langsung dari developer, simulasi KPR, dan pantau prosesnya sampai serah terima kunci.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#001DF3",
+  "theme_color": "#0D1650",
+  "categories": ["lifestyle", "business"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Cari Properti", "url": "/cari-properti", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Simulasi KPR", "url": "/kpr", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
