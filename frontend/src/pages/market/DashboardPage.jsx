@@ -3,10 +3,11 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2, GraduationCap, FileSignature,
+  History, Search, Trash2, GraduationCap, FileSignature, Briefcase,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
+import { MitraToolsSection } from "../../components/market/MitraTools";
 import { LOGO_BLUE } from "../../mock";
 import { useAuth } from "../../context/AuthContext";
 import { ToastProvider, Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextArea, TextInput, useNotify } from "../admin/dashboard/ui";
@@ -45,6 +46,7 @@ const ROLE_NAV = {
     { id: "katalog", label: "Katalog proyek", Icon: Store },
     { id: "pemasaran", label: "Daftar pemasaran", Icon: Megaphone },
     { id: "prospek", label: "Prospek", Icon: Contact },
+    { id: "alat", label: "Alat kerja", Icon: Briefcase },
     { id: "pembeli", label: "Pembeli", Icon: Users },
     { id: "komisi", label: "Komisi", Icon: Wallet },
   ],
@@ -685,6 +687,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "riwayat") body = <UserHistory />;
   else if (menu === "jejak") body = <BrowsingHistory />;
   else if (menu === "akademi") body = <AcademySection key={params.get("tab") || ""} initialTab={params.get("tab") || ""} />;
+  else if (menu === "alat" && user.role === "agent") body = <MitraToolsSection key={params.get("tab") || ""} user={user} initialTab={params.get("tab") || ""} />;
   else if (menu === "katalog") body = <Catalog user={user} />;
   else if (menu === "pemasaran") body = <MarketingList user={user} go={go} />;
   else if (menu === "prospek") body = <LeadsSection api={userApi} role={user.role} projects={(devProjects.data || []).filter((p) => user.role !== "developer" || p.verification === "verified")} />;
