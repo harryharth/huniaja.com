@@ -47,7 +47,7 @@ export function ProjectCard({ p, className = "" }) {
   return (
     <Link
       to={`/properti/${encodeURIComponent(p.id)}`}
-      className={`block rounded-[18px] bg-white border border-[#EEF1FF] shadow-[0_12px_22px_-16px_rgba(10,16,51,0.45)] overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3] ${className}`}
+      className={`block h-full rounded-[18px] bg-white border border-[#EEF1FF] shadow-[0_12px_22px_-16px_rgba(10,16,51,0.45)] overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3] ${className}`}
     >
       <span className="block relative aspect-[3/4] bg-[#E8ECFF]">
         {p.image && <img src={fileUrl(p.image)} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
@@ -56,7 +56,7 @@ export function ProjectCard({ p, className = "" }) {
         <span className="block text-[13px] font-extrabold text-[#0A1033] truncate">{p.title}</span>
         <span className="block mt-px text-[10.5px] font-medium text-[#667085] truncate">{shortPlace(p)}</span>
         <span className="block mt-1.5 text-[12.5px] font-extrabold text-[#001DF3] tabular-nums truncate">{priceText(p)}</span>
-        {p.installment && <span className="block mt-px text-[10px] font-bold text-[#008C0E] truncate">{p.installment}</span>}
+        {p.installment && <span className="block mt-px text-[10px] leading-snug font-bold text-[#008C0E] line-clamp-2">{p.installment}</span>}
       </span>
     </Link>
   );
