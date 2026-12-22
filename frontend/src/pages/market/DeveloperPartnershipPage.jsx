@@ -400,7 +400,7 @@ const BENEFITS = [
   { Icon: Contact, t: "Prospek terpusat", d: "Prospek dari halaman proyek dan dari mitra masuk ke satu tempat, lengkap dengan status, catatan, dan riwayat tindak lanjut." },
   { Icon: Boxes, t: "Proyek dan stok unit", d: "Kelola tipe unit, harga, spesifikasi, dan status Tersedia sampai Terjual. Setiap perubahan harga dan status tersimpan dalam riwayat." },
   { Icon: TrendingUp, t: "Pemantauan penjualan", d: "Lihat kunjungan, prospek, booking, unit terjual, dan nilai penjualan per proyek berdasarkan data yang tercatat." },
-  { Icon: Route, t: "Alur transaksi terhubung", d: "Konfirmasi booking, verifikasi pembayaran, dan lanjutkan tahapan transaksi sampai serah terima dalam satu alur." },
+  { Icon: Route, t: "Alur transaksi terhubung", d: "Konfirmasi booking, verifikasi pembayaran yang masuk langsung ke rekening developer, dan lanjutkan tahapan transaksi sampai serah terima dalam satu alur." },
 ];
 function Benefits() {
   return (
@@ -436,7 +436,7 @@ const STEPS = [
   { Icon: ClipboardCheck, t: "Daftar", d: "Daftarkan perusahaan atau profil developer lewat formulir singkat." },
   { Icon: ShieldCheck, t: "Verifikasi", d: "Tim Huniaja meninjau data dan dokumen usaha yang Anda unggah." },
   { Icon: Building2, t: "Masukkan proyek", d: "Isi informasi proyek, tipe unit, harga, spesifikasi, dan ketersediaan." },
-  { Icon: Megaphone, t: "Aktivasi pasar", d: "Proyek tayang setelah lolos pemeriksaan dan PKS disepakati." },
+  { Icon: Megaphone, t: "Aktivasi pasar", d: "Setelah akun diverifikasi, PKS tertulis disiapkan dan ditandatangani secara elektronik. Proyek tayang setelah lolos pemeriksaan." },
   { Icon: TrendingUp, t: "Pantau dan kembangkan", d: "Kelola prospek, aktivitas mitra, booking, dan penjualan dari dashboard." },
 ];
 function HowItWorks() {
@@ -741,7 +741,7 @@ function Partnership() {
               Kemitraan yang Dibangun untuk <span className="text-[#8FA0FF]">Tumbuh Bersama.</span>
             </h2>
             <p className="mt-5 text-[16px] text-white/70 leading-relaxed">
-              Setiap kerja sama dituangkan dalam Perjanjian Kerja Sama (PKS) tertulis. Ketentuan biaya, bagi hasil, dan cakupan proyek dibahas bersama tim kemitraan sebelum proyek tayang.
+              Setiap kerja sama dituangkan dalam Perjanjian Kerja Sama (PKS) tertulis dengan Huniaja sebagai pengelola platform huniaja.com. PKS disiapkan dan ditandatangani secara elektronik setelah akun diverifikasi; ketentuan biaya, bagi hasil, dan cakupan proyek dibahas bersama tim kemitraan sebelum proyek tayang.
             </p>
             <ul className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
               {PRINCIPLES.map((p) => (
@@ -775,17 +775,17 @@ const FAQ = [
   ["Apa itu Huniaja Developer Partnership?", "Program kerja sama bagi developer untuk menayangkan proyek di marketplace Huniaja, menghubungkannya dengan mitra Huniaja, serta mengelola unit, prospek, booking, dan laporan penjualan dari dashboard developer."],
   ["Siapa yang dapat bergabung?", "Developer, perusahaan pengembang, dan pemilik proyek properti yang dapat menunjukkan dokumen usaha dan legalitas proyek untuk diverifikasi tim Huniaja."],
   ["Apakah developer harus memiliki banyak proyek?", "Tidak. Anda bisa mulai dari satu proyek dan menambahkan proyek lain kapan saja."],
-  ["Bagaimana proses pendaftaran developer?", "Isi formulir singkat di halaman ini. Akun Anda langsung dibuat dengan status menunggu verifikasi. Setelah itu lengkapi profil dan dokumen usaha di dashboard, lalu tim Huniaja meninjau dan menghubungi Anda."],
+  ["Bagaimana proses pendaftaran developer?", "Isi formulir singkat di halaman ini. Akun Anda langsung dibuat dengan status menunggu verifikasi. Setelah itu lengkapi profil dan dokumen usaha di dashboard, lalu tim Huniaja meninjau dan menghubungi Anda. Setelah akun diverifikasi, PKS tertulis disiapkan dan ditandatangani secara elektronik."],
   ["Dokumen apa saja yang dibutuhkan?", "Untuk verifikasi akun: NIB atau izin usaha, akta perusahaan, NPWP perusahaan, dan KTP direktur. Dokumen legal proyek diunggah secara privat saat Anda menambahkan proyek."],
   ["Bagaimana cara memasukkan proyek?", "Di menu Proyek & unit pada dashboard: isi foto, lokasi, kategori, fasilitas, legalitas, dan brosur, lalu tambahkan unit beserta harganya. Setelah lengkap, ajukan untuk tayang."],
   ["Apakah proyek akan dipasarkan oleh mitra?", "Proyek yang sudah tayang dapat dimasukkan mitra Huniaja ke daftar pemasaran mereka dan dibagikan lewat link referral, sesuai pengaturan dan PKS. Mitra bukan broker properti berlisensi; penawaran harga dan transaksi ditangani developer dan tim Huniaja."],
   ["Bagaimana sistem bagi hasil mitra?", "Kebijakan bagi hasil mitra diatur per proyek di dashboard dan mengikuti PKS yang disepakati. Besarannya dibahas bersama tim kemitraan; kami tidak menampilkan angka umum di halaman ini."],
-  ["Apakah ada biaya bergabung?", "Pendaftaran akun developer gratis. Ketentuan biaya layanan atas transaksi dituangkan tertulis dalam PKS dan dibahas sebelum proyek tayang."],
+  ["Apakah ada biaya bergabung?", "Pendaftaran akun developer gratis. Ketentuan biaya layanan atas transaksi dituangkan tertulis dalam PKS, yang disiapkan setelah akun diverifikasi dan dibahas bersama tim kemitraan sebelum proyek tayang."],
   ["Bagaimana developer memantau prospek?", "Melalui menu Prospek: setiap prospek dari halaman proyek dan dari mitra tercatat lengkap dengan status, catatan, riwayat aktivitas, dan mitra yang menangani."],
   ["Bagaimana jika proyek memiliki banyak tipe unit?", "Setiap unit dapat diisi harga, luas, jumlah kamar, spesifikasi, dan status masing-masing: Tersedia, Dipesan, Booked, Terjual, atau Tidak tersedia."],
   ["Bagaimana proses pembaruan harga dan stok?", "Ubah langsung di dashboard. Perubahan harga dan status unit tersimpan dalam riwayat dan tampil di marketplace serta katalog mitra."],
   ["Apakah developer dapat mengelola beberapa proyek?", "Ya. Satu akun developer dapat mengelola beberapa proyek sekaligus."],
-  ["Bagaimana proses booking dan transaksi?", "Pembeli mengajukan booking unit, developer mengonfirmasi dan memverifikasi pembayaran, lalu transaksi berlanjut per tahap sampai serah terima, semuanya tercatat di dashboard."],
+  ["Bagaimana proses booking dan transaksi?", "Pembeli mengajukan booking unit, developer mengonfirmasi dan memverifikasi pembayaran, lalu transaksi berlanjut per tahap sampai serah terima, semuanya tercatat di dashboard. Pembeli membayar langsung kepada developer; Huniaja tidak memegang dana pembeli. Komisi Huniaja dibayarkan developer sesuai PKS."],
   ["Siapa yang dapat dihubungi jika membutuhkan bantuan?", "Tim kemitraan Huniaja melalui WhatsApp atau halaman Kontak. Developer yang sudah terdaftar juga dapat memakai menu Bantuan di dashboard."],
 ];
 function Faq() {
@@ -1012,7 +1012,7 @@ function RegisterSection() {
   const next = [
     ["Kirim formulir", "Akun developer dibuat dengan status menunggu verifikasi."],
     ["Lengkapi dokumen", "Unggah NIB, akta, NPWP, dan KTP direktur dari dashboard."],
-    ["Diskusi kemitraan", "Tim Huniaja meninjau data, menghubungi Anda, dan membahas PKS."],
+    ["Diskusi kemitraan", "Tim Huniaja meninjau data dan menghubungi Anda. Setelah akun diverifikasi, PKS tertulis disiapkan dan ditandatangani secara elektronik."],
   ];
   return (
     <section id="daftar" className="py-20 md:py-28 bg-[#F2F4F7] scroll-mt-20">
