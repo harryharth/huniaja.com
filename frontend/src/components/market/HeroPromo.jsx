@@ -148,24 +148,16 @@ function Chip({ icon, tone, children, className = "" }) {
   );
 }
 
-/* Visual kanan untuk slide tanpa foto: kartu putih berisi ikon layanan (tanpa angka karangan). */
-function IconStack({ items }) {
-  return (
-    <div className="relative mx-auto lg:mx-0 w-[260px] sm:w-[300px]" aria-hidden="true">
-      <div className="absolute -inset-6 rounded-[40px] bg-white/10 blur-2xl" />
-      <div className="relative rounded-[28px] bg-white/10 border border-white/20 p-4 backdrop-blur-sm space-y-3">
-        {items.map((it, i) => (
-          <div key={it.label} className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-3 shadow-[0_14px_30px_rgba(10,18,64,0.18)]" style={{ marginLeft: i % 2 ? 24 : 0 }}>
-            <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${it.tone || "#001DF3"}1F` }}>
-              <Svg name={it.icon} size={22} color={it.tone || "#001DF3"} />
-            </span>
-            <span className="text-[14px] font-bold text-[#0A1240]">{it.label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+/* Foto model untuk 6 slide tetap: foto stok Pexels (lisensi bebas pakai komersial), latar dihapus jadi WebP transparan.
+   Sumber dan fotografer dicatat di frontend/HERO-PHOTO-CREDITS.md. Hanya ilustrasi: bukan pelanggan atau testimoni Huniaja. */
+const PHOTO = {
+  rumah: { src: "/hero-rumah-baru.webp", w: 1117, h: 860 },
+  kpr: { src: "/hero-kpr.webp", w: 1375, h: 860 },
+  survei: { src: "/hero-survei.webp", w: 994, h: 860 },
+  iklan: { src: "/hero-pasang-iklan.webp", w: 896, h: 860 },
+  developer: { src: "/hero-developer.webp", w: 953, h: 860 },
+  mitra: { src: "/hero-mitra.webp", w: 1098, h: 860 },
+};
 
 function Cta({ to, children }) {
   const cls = "inline-flex mt-6 rounded-full bg-white text-[#001DF3] font-extrabold text-[15px] px-[26px] py-3.5 hover:bg-white/90 transition";
@@ -183,7 +175,7 @@ function Cta({ to, children }) {
   );
 }
 
-function Slide({ s, active, index, total, photoOk, onPhotoError }) {
+function Slide({ s, active, index, total }) {
   return (
     <div
       role="group"
@@ -228,33 +220,20 @@ function Slide({ s, active, index, total, photoOk, onPhotoError }) {
             className="block w-full h-[180px] sm:h-[240px] lg:h-[300px] object-cover rounded-[20px] lg:rounded-[24px] border-4 border-white/20 shadow-[0_24px_50px_rgba(10,18,64,0.35)]"
           />
         </div>
-      ) : s.photo && photoOk ? (
-        <img
-          onError={onPhotoError}
-          src="/hero-a1.webp"
-          alt=""
-          width="992"
-          height="781"
-          loading={index === 0 ? "eager" : "lazy"}
-          className="relative block mx-auto mt-2 -mb-12 h-[200px] sm:h-[280px] w-auto lg:absolute lg:mt-0 lg:mb-0 lg:right-[110px] lg:bottom-0 lg:h-[430px] pointer-events-none select-none"
-        />
-      ) : s.stack ? (
-        <>
-          {/* HP: versi ringkas supaya tinggi slide tidak berlebihan */}
-          <ul className="sm:hidden relative mt-5 px-6 flex flex-wrap gap-2" aria-hidden="true">
-            {s.stack.map((it) => (
-              <li key={it.label} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 pl-1.5 pr-3 py-1.5 text-[12.5px] font-semibold">
-                <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center">
-                  <Svg name={it.icon} size={14} color={it.tone || "#001DF3"} width={2.2} />
-                </span>
-                {it.label}
-              </li>
-            ))}
-          </ul>
-          <div className="hidden sm:block relative mt-8 px-6 lg:absolute lg:mt-0 lg:px-0 lg:right-24 lg:top-1/2 lg:-translate-y-1/2">
-            <IconStack items={s.stack} />
-          </div>
-        </>
+      ) : s.photo ? (
+        /* Kotak foto sama untuk semua slide: foto diletakkan di tengah-bawah supaya skala dan posisi konsisten. */
+        <div className="relative mx-auto mt-2 -mb-12 h-[210px] sm:h-[290px] w-full max-w-[92%] sm:max-w-[420px] lg:absolute lg:m-0 lg:max-w-none lg:right-[90px] lg:bottom-0 lg:w-[560px] lg:h-[430px] pointer-events-none select-none">
+          <img
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
+            src={s.photo.src}
+            alt=""
+            width={s.photo.w}
+            height={s.photo.h}
+            loading={index === 0 ? "eager" : "lazy"}
+            decoding="async"
+            className="block w-full h-full object-contain object-bottom"
+          />
+        </div>
       ) : null}
 
       {/* Keunggulan, versi desktop */}
@@ -282,7 +261,6 @@ function Slide({ s, active, index, total, photoOk, onPhotoError }) {
 export default function HeroPromo({ home }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const [photoOk, setPhotoOk] = useState(true);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [still, setStill] = useState(false);
@@ -309,7 +287,7 @@ export default function HeroPromo({ home }) {
       note: monthlyLabel
         ? `*Estimasi dari harga rumah baru termurah ${shortRupiah(cheapest)}: DP 20%, tenor 15 tahun, bunga 7,5% per tahun. Angka pasti mengikuti bank.`
         : "",
-      photo: true,
+      photo: PHOTO.rumah,
       chips: [
         { icon: "shield", tone: "#19C24A", label: "Dokumen dicek" },
         { icon: "key", tone: "#001DF3", label: "Dipantau sampai serah terima" },
@@ -322,10 +300,10 @@ export default function HeroPromo({ home }) {
       title: ["Hitung cicilan,", "kami bantu urus KPR."],
       desc: "Simulasikan cicilan dari harga rumah, lalu tim Huniaja membantu menyiapkan dokumen dan pengajuan ke bank.",
       cta: { label: "Coba simulasi KPR", to: "/kpr" },
-      stack: [
-        { icon: "calc", label: "Simulasi cicilan" },
-        { icon: "doc", label: "Cek kelengkapan dokumen", tone: "#19C24A" },
-        { icon: "bank", label: "Pengajuan ke bank" },
+      photo: PHOTO.kpr,
+      chips: [
+        { icon: "doc", tone: "#19C24A", label: "Cek kelengkapan dokumen" },
+        { icon: "bank", tone: "#001DF3", label: "Pengajuan ke bank" },
       ],
       bg: BLUE_DEEP,
     },
@@ -335,10 +313,10 @@ export default function HeroPromo({ home }) {
       title: ["Survei lokasi gratis,", "lihat rumahnya langsung."],
       desc: "Pilih rumah yang Anda minati, lalu jadwalkan survei ke lokasi tanpa biaya bersama tim Huniaja.",
       cta: { label: "Jadwalkan survei", to: WA_URL("Halo Huniaja, saya ingin menjadwalkan survei lokasi gratis.") },
-      stack: [
-        { icon: "pin", label: "Pilih rumah & lokasi" },
-        { icon: "calendar", label: "Atur jadwal survei", tone: "#19C24A" },
-        { icon: "key", label: "Lihat unit langsung" },
+      photo: PHOTO.survei,
+      chips: [
+        { icon: "calendar", tone: "#19C24A", label: "Atur jadwal survei" },
+        { icon: "key", tone: "#001DF3", label: "Lihat unit langsung" },
       ],
       bg: BLUE,
     },
@@ -348,10 +326,10 @@ export default function HeroPromo({ home }) {
       title: ["Mau jual rumah?", "Pasang iklan sendiri."],
       desc: "Huniaja adalah tempat iklan, bukan perantara: tanpa komisi penjualan, dan calon pembeli menghubungi Anda langsung.",
       cta: { label: "Pasang iklan", to: "/pasang-iklan" },
-      stack: [
-        { icon: "megaphone", label: "Iklan tayang di Huniaja" },
-        { icon: "phone", label: "Pembeli hubungi Anda", tone: "#19C24A" },
-        { icon: "shield", label: "Data dicek sebelum tayang" },
+      photo: PHOTO.iklan,
+      chips: [
+        { icon: "phone", tone: "#19C24A", label: "Pembeli hubungi Anda" },
+        { icon: "megaphone", tone: "#001DF3", label: "Iklan tayang di Huniaja" },
       ],
       bg: BLUE_DEEP,
     },
@@ -361,10 +339,10 @@ export default function HeroPromo({ home }) {
       title: ["Tayangkan proyek Anda", "di Huniaja."],
       desc: "Kelola proyek, unit, dan prospek dalam satu tempat. Gratis mendaftar, diverifikasi tim Huniaja.",
       cta: { label: "Pelajari untuk developer", to: "/untuk-developer" },
-      stack: [
-        { icon: "building", label: "Proyek & unit" },
-        { icon: "users", label: "Prospek pembeli", tone: "#19C24A" },
-        { icon: "chart", label: "Pantau transaksi" },
+      photo: PHOTO.developer,
+      chips: [
+        { icon: "users", tone: "#19C24A", label: "Prospek pembeli" },
+        { icon: "building", tone: "#001DF3", label: "Proyek & unit" },
       ],
       bg: BLUE,
     },
@@ -374,10 +352,10 @@ export default function HeroPromo({ home }) {
       title: ["Rekomendasikan pembeli,", "belajar di Academy."],
       desc: "Gabung Mitra Affiliate Huniaja dan ikuti materi Akademi Huniaja untuk memahami properti dan KPR.",
       cta: { label: "Lihat Mitra Affiliate", to: "/untuk-agen" },
-      stack: [
-        { icon: "users", label: "Rekomendasikan pembeli" },
-        { icon: "cap", label: "Materi Akademi", tone: "#19C24A" },
-        { icon: "shield", label: "Diverifikasi tim Huniaja" },
+      photo: PHOTO.mitra,
+      chips: [
+        { icon: "cap", tone: "#19C24A", label: "Materi Akademi" },
+        { icon: "shield", tone: "#001DF3", label: "Diverifikasi tim Huniaja" },
       ],
       bg: BLUE_DEEP,
     },
@@ -452,7 +430,7 @@ export default function HeroPromo({ home }) {
         >
           <div className="grid" aria-live={paused || still ? "polite" : "off"}>
             {slides.map((s, idx) => (
-              <Slide key={s.key} s={s} index={idx} total={n} active={idx === i} photoOk={photoOk} onPhotoError={() => setPhotoOk(false)} />
+              <Slide key={s.key} s={s} index={idx} total={n} active={idx === i} />
             ))}
           </div>
 
