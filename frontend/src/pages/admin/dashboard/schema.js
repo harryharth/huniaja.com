@@ -177,22 +177,22 @@ export const PAGES = [
   },
   {
     key: "titip",
-    label: "Titip Jual",
-    path: "/titip-jual",
+    label: "Pasang Iklan",
+    path: "/pasang-iklan",
     fields: [
       { type: "group", label: "Bagian atas" },
       { k: "hero_title", label: "Judul", type: "textarea" },
       { k: "hero_desc", label: "Kalimat pembuka", type: "textarea" },
       { k: "hero_image", label: "Foto latar", type: "image" },
-      { type: "group", label: "Masalah penjual" },
+      { type: "group", label: "Manfaat" },
       { k: "pains_title", label: "Judul", type: "textarea" },
-      { k: "pains", label: "Masalah", type: "list", itemLabel: "Masalah", titleKey: "title", fields: [
+      { k: "pains", label: "Manfaat", type: "list", itemLabel: "Manfaat", titleKey: "title", fields: [
         { k: "title", label: "Judul" },
         { k: "desc", label: "Penjelasan", type: "textarea" },
       ] },
-      { type: "group", label: "Layanan kami" },
+      { type: "group", label: "Peran Huniaja" },
       { k: "offers_title", label: "Judul", type: "textarea" },
-      { k: "offers", label: "Layanan", type: "list", itemLabel: "Layanan", titleKey: "title", fields: [
+      { k: "offers", label: "Poin", type: "list", itemLabel: "Poin", titleKey: "title", fields: [
         { k: "title", label: "Judul" },
         { k: "desc", label: "Penjelasan", type: "textarea" },
       ] },
