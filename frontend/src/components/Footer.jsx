@@ -13,7 +13,7 @@ const COLS = [
   { to: "/proyek", label: "Proyek Baru" },
   { to: "/untuk-developer", label: "Untuk Developer" },
   { to: "/untuk-agen", label: "Untuk Agen" },
-      { to: "/titip-jual", label: "Titip Jual Properti" },
+      { to: "/pasang-iklan", label: "Pasang Iklan oleh Pemilik" },
       { to: "/kpr", label: "Simulasi KPR" },
     ],
   },
