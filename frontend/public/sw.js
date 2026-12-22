@@ -1,27 +1,27 @@
-/* Service worker Huniaja (PWA).
+/* Service worker Huniaja (PWA). Aturan cache sesuai tinjauan Pilar 6 (pilar6-phase4-pwa-review.md).
  *
- * Aturan cache (ditinjau Pilar 6):
- * - Hanya permintaan GET dari domain situs ini. api.huniaja.com, font Google, gambar listing, dan
- *   semua domain lain tidak pernah disentuh (langsung ke jaringan seperti biasa).
- * - Jalur /api tidak pernah di-cache.
- * - Halaman (HTML): selalu coba jaringan dulu. Halaman publik disimpan sebagai cadangan offline.
- *   Halaman akun, login, dashboard, admin, booking, dan auth tidak pernah disimpan.
- * - Aset build bernama hash (/static/js, /static/css, /static/media): cache dulu, karena isinya
- *   tidak pernah berubah untuk nama yang sama. Dibatasi jumlahnya supaya tidak menumpuk.
- * - Gambar/ikon di folder public: pakai cache sambil memperbarui di belakang.
- * - Versi baru tidak langsung mengambil alih: halaman menampilkan "Muat ulang", lalu mengirim
- *   SKIP_WAITING. Jadi pengguna tidak tertahan di bundle lama dan tidak terganggu di tengah isi formulir.
+ * - Hanya GET ke domain situs ini. api.huniaja.com, Midtrans, Google, WhatsApp, analytics, dan
+ *   semua domain lain TIDAK disentuh: tidak dicegat, tidak di-cache (langsung ke jaringan).
+ * - /api di domain sendiri juga dilewati.
+ * - Halaman (navigasi): network-first. Halaman publik disimpan untuk offline. Halaman pribadi
+ *   (/admin, /dashboard, /akun, /login, /auth, /transaksi, /permintaan-booking) tidak pernah
+ *   disimpan; saat offline yang tampil offline.html statis.
+ * - Aset build bertanda hash (/static/...): cache-first. Gambar di folder public: cache lalu diperbarui.
+ * - Nama cache memakai versi build (?v= dari pendaftaran). Cache versi lama dihapus saat activate.
+ * - Versi baru menunggu sampai pengguna menekan "Muat ulang" (SKIP_WAITING).
+ * - CLEAR_USER_CACHE (dikirim saat logout) menghapus cache halaman.
  */
-const VERSION = "hj-v1";
-const SHELL = `${VERSION}-shell`;
-const PAGES = `${VERSION}-pages`;
-const STATIC = "hj-static";
+const BUILD = (new URL(self.location.href).searchParams.get("v") || "dev").replace(/[^a-z0-9]/gi, "").slice(0, 12) || "dev";
+const PREFIX = "huniaja-";
+const SHELL = `${PREFIX}${BUILD}-shell`;
+const PAGES = `${PREFIX}${BUILD}-pages`;
+const STATIC = `${PREFIX}${BUILD}-static`;
 const STATIC_MAX = 80;
 const PAGES_MAX = 30;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icon-192.png", "/manifest.json"];
 
-const PRIVATE = /^\/(api|admin|akun|login|dashboard|auth|permintaan-booking)(\/|$)/;
+const PRIVATE = /^\/(api|admin|akun|login|dashboard|auth|transaksi|permintaan-booking)(\/|$)/;
 const HASHED = /^\/static\/(js|css|media)\//;
 const PUBLIC_FILE = /\.(png|jpe?g|webp|svg|ico|gif)$/i;
 
@@ -34,14 +34,16 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const keep = [SHELL, PAGES, STATIC];
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => !keep.includes(k)).map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => (k.startsWith(PREFIX) || k.startsWith("hj-")) && !keep.includes(k)).map((k) => caches.delete(k)));
       await self.clients.claim();
     })()
   );
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+  const type = event.data && event.data.type;
+  if (type === "SKIP_WAITING") self.skipWaiting();
+  if (type === "CLEAR_USER_CACHE") event.waitUntil(caches.delete(PAGES));
 });
 
 async function trim(cacheName, max) {
@@ -50,18 +52,27 @@ async function trim(cacheName, max) {
   for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
 }
 
-async function pageNetworkFirst(request, url) {
-  const cacheable = !PRIVATE.test(url.pathname) && !url.search;
+function put(cacheName, key, res, max) {
+  const copy = res.clone();
+  return caches.open(cacheName).then((c) => c.put(key, copy)).then(() => trim(cacheName, max)).catch(() => {});
+}
+
+// Halaman publik tanpa query (atau hanya ?source=pwa dari ikon aplikasi) boleh disimpan untuk offline.
+function pageKey(url) {
+  if (PRIVATE.test(url.pathname)) return null;
+  if (url.search && url.search !== "?source=pwa") return null;
+  return url.pathname;
+}
+
+async function page(request, url) {
+  const key = pageKey(url);
   try {
     const res = await fetch(request);
-    if (cacheable && res.ok && res.type === "basic") {
-      const copy = res.clone();
-      caches.open(PAGES).then((c) => c.put(url.pathname, copy)).then(() => trim(PAGES, PAGES_MAX));
-    }
+    if (key && res.ok && res.type === "basic") put(PAGES, key, res, PAGES_MAX);
     return res;
   } catch (err) {
-    if (cacheable) {
-      const hit = await caches.match(url.pathname, { cacheName: PAGES });
+    if (key) {
+      const hit = await caches.match(key, { cacheName: PAGES });
       if (hit) return hit;
     }
     return (await caches.match(OFFLINE_URL, { cacheName: SHELL })) || Response.error();
@@ -72,10 +83,7 @@ async function cacheFirst(request) {
   const hit = await caches.match(request, { cacheName: STATIC });
   if (hit) return hit;
   const res = await fetch(request);
-  if (res.ok && res.type === "basic") {
-    const copy = res.clone();
-    caches.open(STATIC).then((c) => c.put(request, copy)).then(() => trim(STATIC, STATIC_MAX));
-  }
+  if (res.ok && res.type === "basic") put(STATIC, request, res, STATIC_MAX);
   return res;
 }
 
@@ -83,10 +91,7 @@ async function staleWhileRevalidate(request) {
   const hit = await caches.match(request, { cacheName: STATIC });
   const net = fetch(request)
     .then((res) => {
-      if (res.ok && res.type === "basic") {
-        const copy = res.clone();
-        caches.open(STATIC).then((c) => c.put(request, copy)).then(() => trim(STATIC, STATIC_MAX));
-      }
+      if (res.ok && res.type === "basic") put(STATIC, request, res, STATIC_MAX);
       return res;
     })
     .catch(() => hit || Response.error());
@@ -98,18 +103,18 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api")) return;
+  if (PRIVATE.test(url.pathname) && request.mode !== "navigate") return;
   if (url.pathname === "/sw.js") return;
 
   if (request.mode === "navigate") {
-    event.respondWith(pageNetworkFirst(request, url));
+    event.respondWith(page(request, url));
     return;
   }
   if (HASHED.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
     return;
   }
-  if (PUBLIC_FILE.test(url.pathname) && !PRIVATE.test(url.pathname)) {
+  if (PUBLIC_FILE.test(url.pathname)) {
     event.respondWith(staleWhileRevalidate(request));
   }
 });
