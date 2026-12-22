@@ -76,7 +76,7 @@ const STYLES = {
     "h-10 px-3 xl:px-4 rounded-full border border-slate-300 text-[#101828] text-sm font-bold inline-flex items-center gap-2 hover:border-[#001DF3] hover:text-[#001DF3] transition",
   menu: "col-span-2 h-12 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] text-sm font-bold inline-flex items-center justify-center gap-2",
   footer:
-    "inline-flex items-center gap-2 h-11 px-5 rounded-full border border-white/30 text-white text-sm font-semibold hover:bg-white hover:text-[#001DF3] transition",
+    "inline-flex items-center gap-2 h-11 text-white/85 text-sm font-semibold whitespace-nowrap underline-offset-4 hover:text-white hover:underline transition",
 };
 
 /* Tombol disembunyikan kalau Huniaja sudah terpasang (dibuka sebagai aplikasi). */
