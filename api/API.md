@@ -190,7 +190,12 @@ Diagram alur ada di `WORKFLOW.md`; struktur data dan ERD di `DATABASE.md`.
 | Metode | Rute | Keterangan |
 |---|---|---|
 | GET | `/api/units/:id/booking-quote` | publik: harga, booking fee, syarat proyek + syarat standar, batas waktu konfirmasi (`hold_hours`), metode bayar yang diterima beserta alurnya |
-| POST | `/api/tx` | seperti sebelumnya, ditambah `accept_terms` dan `type: inhouse`. Dalam satu transaksi database: kunci unit (`available → reserved`), buat `bookings` + `booking_items` + `transactions` (snapshot harga & spesifikasi, atribusi agen), tandai prospek. Respons memuat `booking: { id, code, status, expires_at }`. 409 bila unit sudah dikunci |
+| POST | `/api/tx` | seperti sebelumnya, ditambah `accept_terms` dan `type: inhouse`. Dalam satu transaksi database: kunci unit (`available → reserved`), buat `bookings` + `booking_items` + `transactions` (snapshot harga & spesifikasi, atribusi agen), tandai prospek. Respons memuat `booking: { id, code, status, expires_at }`. 409 bila unit sudah dikunci. **Sejak 22 Des 2026 (Permendag 33/2025) agen ditolak (409)**: agen memakai permintaan booking di bawah. Developer dan pembeli tidak berubah |
+| POST | `/api/booking-requests` | agen aktif: `{ unit_id, type, buyer_name, buyer_email, buyer_phone?, lead_id?, note?, buyer_consent: true }` (`buyer_consent` wajib, UU PDP; disimpan sebagai `buyer_consent_at`; email menyebut data diberikan oleh mitra). Unit **tidak** dikunci. Email berisi tautan `/permintaan-booking/:id?kode=…` (kode sekali pakai, hanya hash yang disimpan, tidak pernah tampil ke agen) dikirim ke pembeli lewat `ops.sendDirect` (tidak tergantung pengaturan notifikasi). Berlaku 72 jam. 409 bila unit tidak tersedia atau permintaan sama masih menunggu |
+| GET | `/api/booking-requests` | agen: miliknya; developer: proyeknya; pembeli: yang ditujukan ke email akunnya; admin: semua |
+| GET | `/api/booking-requests/:id` | pihak di atas. Memuat `quote` (harga, booking fee, syarat) dan `is_buyer` |
+| POST | `/api/booking-requests/:id/approve` | pembeli dengan email tujuan: `{ kode, accept_terms: true }`. Booking dibuat oleh pembeli (`created_by` = pembeli), agen tercatat dengan atribusi `agent_request` + bukti; unit baru dikunci saat ini. Unit keburu diambil orang → 409, status `unavailable` |
+| POST | `/api/booking-requests/:id/decline` · `/cancel` · `/resend` | pembeli menolak · agen membatalkan · agen kirim ulang email dengan kode baru (kode lama mati, maks 3/jam) |
 | GET | `/api/bookings?status=` | booking sesuai peran |
 | GET | `/api/bookings/:id` | detail + `items`; hanya pihak transaksi |
 | POST | `/api/tx/:id/reject` | developer/admin, hanya saat `booking_request`: `{ reason }`. Booking & transaksi `rejected`, unit kembali tersedia |
@@ -271,8 +276,10 @@ Semua rute butuh login kecuali webhook. Kunci Midtrans hanya di environment serv
 | PATCH | `/api/tx/:id/refunds/:rid` | developer, admin (pemohon: cancel) | `approve` (admin wajib `note`), `reject` (wajib `note`), `process` (gateway: panggil API refund Midtrans dengan `refund_key` = id refund), `confirm` (transfer: wajib `transfer_reference`), `cancel`. |
 | GET | `/api/finance/summary` | semua peran | Pembeli: tagihan, refund. Developer: + per proyek, per unit, settlement, per bulan. Admin: + `gateway_status`, `orders`. Agen: hanya persentase terbayar per transaksi. |
 | GET | `/api/commission-agreements` | developer, agen, admin | Perjanjian standar (per proyek, berversi) dan khusus agen. |
-| POST | `/api/dev/projects/:id/commission-agreements` | developer proyek, admin | `{agent_code, basis: percent|fixed, rate, trigger, note}` → status `proposed`. |
-| PATCH | `/api/commission-agreements/:id` | agen (accept/decline), developer/admin (end) | |
+| POST | `/api/dev/projects/:id/commission-agreements` | developer proyek, admin | **Ditutup sejak 22 Des 2026 (Permendag 33/2025): selalu 403.** Dulu: `{agent_code, basis: percent|fixed, rate, trigger, note}` → status `proposed`. |
+| PATCH | `/api/commission-agreements/:id` | agen (decline), developer/admin (end) | `accept` untuk tawaran yang belum dijawab → 409 (ditutup). Perjanjian aktif yang sudah ada tetap berlaku dan bisa diakhiri. |
+
+Catatan Permendag 33/2025: booking baru oleh agen tidak lagi mendapat perjanjian/komisi langsung developer→agen, dan perubahan syarat komisi proyek tidak membuat versi perjanjian baru. Transaksi yang sudah mengunci perjanjian sebelum perubahan ini tetap mendapat komisinya (persetujuan, pembayaran bertahap, konfirmasi agen seperti biasa). Komisi agen untuk transaksi baru lewat program mitra Huniaja (`academy.js`).
 | GET | `/api/commissions/:id/detail` | agen penerima, developer, admin | + `agreement`, `payouts`. |
 | POST | `/api/commissions/:id/payouts` | developer, admin | `{amount, paid_at, reference, method, note}`; boleh bertahap. Status jadi `partially_paid` / `paid`. |
 | POST/GET | `/api/commission-payouts/:id/proof` | developer (unggah); agen, developer, admin (lihat) | Bukti transfer komisi. |

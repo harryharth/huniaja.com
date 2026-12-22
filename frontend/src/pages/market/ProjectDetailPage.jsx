@@ -46,6 +46,8 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const forOther = user.role !== "buyer";
+  // Permendag 33/2025: an agent sends a request; the buyer approves it from their own account.
+  const asRequest = user.role === "agent";
   const pending = user.role !== "buyer" && user.status !== "active";
   // Agents and developers can start the booking from one of their open leads for this project.
   const [leads, setLeads] = useState([]);
@@ -68,6 +70,7 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
   // Price, fee, terms and deadline come from the server so the buyer sees exactly what will be recorded.
   const [quote, setQuote] = useState(null);
   const [agree, setAgree] = useState(false);
+  const [consent, setConsent] = useState(false); // UU PDP: buyer agreed to share their contact
   const [done, setDone] = useState(null);
   useEffect(() => {
     let live = true;
@@ -88,14 +91,19 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
   const hold = quote ? quote.hold_hours : 48;
 
   const submit = async () => {
-    if (!agree) {
+    if (!agree && !asRequest) {
       setErr("Centang persetujuan syarat booking dulu.");
       return;
     }
     setBusy(true);
     setErr("");
     try {
-      const { data } = await userApi.post("/tx", { unit_id: unit.id, type, note, ref: refCode, accept_terms: true, ...(forOther ? { ...buyer, ...(leadId ? { lead_id: leadId } : {}) } : {}) });
+      if (asRequest) {
+        const { data } = await userApi.post("/booking-requests", { unit_id: unit.id, type, note, buyer_consent: consent, ...buyer, ...(leadId ? { lead_id: leadId } : {}) });
+        setDone({ ...data, isRequest: true });
+        return;
+      }
+      const { data } = await userApi.post("/tx",{ unit_id: unit.id, type, note, ref: refCode, accept_terms: true, ...(forOther ? { ...buyer, ...(leadId ? { lead_id: leadId } : {}) } : {}) });
       setDone(data);
     } catch (e) {
       setErr(errText(e, "Booking gagal. Coba lagi."));
@@ -104,6 +112,30 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
     }
   };
   const until = (iso) => new Date(iso).toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+
+  if (done && done.isRequest) {
+    return (
+      <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Permintaan booking terkirim">
+        <button type="button" aria-label="Tutup" onClick={onClose} className="absolute inset-0 bg-[#0A1033]/50 backdrop-blur-[2px]" />
+        <div className="relative w-full sm:max-w-lg bg-white rounded-t-[28px] sm:rounded-[28px] p-6 md:p-7 hj-pop">
+          <span className="w-12 h-12 rounded-2xl bg-[#001DF3]/10 text-[#001DF3] flex items-center justify-center"><Check className="w-6 h-6" /></span>
+          <h2 className="mt-4 text-[22px] font-extrabold text-[#101828]">Permintaan terkirim ke pembeli</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {done.email_status === "sent"
+              ? `Email berisi tautan persetujuan sudah dikirim ke ${done.buyer_email}.`
+              : `Email ke ${done.buyer_email} belum terkirim. Coba kirim ulang dari halaman permintaan.`}{" "}
+            Unit {unit.code} belum dikunci. Unit baru dikunci setelah pembeli menyetujui lewat akunnya sendiri.
+          </p>
+          <dl className="mt-5 rounded-2xl border border-slate-200 divide-y divide-slate-100 text-sm">
+            <div className="flex justify-between gap-3 p-3.5"><dt className="text-slate-500">Status</dt><dd className="font-bold text-amber-700">{done.status_label}</dd></div>
+            <div className="flex justify-between gap-3 p-3.5"><dt className="text-slate-500">Berlaku sampai</dt><dd className="font-semibold text-[#101828] text-right">{until(done.expires_at)}</dd></div>
+          </dl>
+          <p className="mt-3 text-[12px] text-slate-500">Sesuai Permendag 33/2025, mitra Huniaja tidak membooking atas nama pembeli. Kalau unit keburu dibooking orang lain, permintaan ini gagal otomatis.</p>
+          <button type="button" onClick={() => navigate(`/permintaan-booking/${done.id}`)} className={`${btn.primary} w-full mt-5`}>Lihat permintaan</button>
+        </div>
+      </div>
+    );
+  }
 
   if (done) {
     return (
@@ -165,7 +197,11 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
                 <input className={field} placeholder="Nama pembeli" value={buyer.buyer_name} onChange={(e) => setBuyer({ ...buyer, buyer_name: e.target.value })} />
                 <input className={field} type="email" placeholder="Email pembeli" value={buyer.buyer_email} onChange={(e) => setBuyer({ ...buyer, buyer_email: e.target.value })} />
                 <input className={field} type="tel" placeholder="Nomor HP pembeli" value={buyer.buyer_phone} onChange={(e) => setBuyer({ ...buyer, buyer_phone: e.target.value })} />
-                <p className="text-[12px] text-slate-500">Pembeli bisa memantau transaksi setelah mendaftar dengan email yang sama.</p>
+                <p className="text-[12px] text-slate-500">
+                  {asRequest
+                    ? "Pembeli menerima email berisi tautan persetujuan. Unit baru dikunci setelah pembeli menyetujui lewat akunnya sendiri."
+                    : "Pembeli bisa memantau transaksi setelah mendaftar dengan email yang sama."}
+                </p>
               </div>
             )}
             <label className="block text-[13px] font-semibold text-slate-700">Catatan (opsional)
@@ -192,13 +228,23 @@ function BookingDialog({ project, unit, user, refCode, onClose }) {
                 {quote && quote.terms && <p className="mt-3 rounded-xl bg-slate-50 p-3 whitespace-pre-line"><span className="font-semibold text-[#101828]">Dari developer: </span>{quote.terms}</p>}
               </div>
             </div>
-            <label className="flex items-start gap-3 text-[13px] text-slate-700 cursor-pointer">
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#001DF3]" />
-              <span>Saya sudah membaca dan menyetujui syarat booking di atas.</span>
-            </label>
+            {asRequest ? (
+              <>
+                <p className="text-[12.5px] text-slate-600">Syarat di atas dibaca dan disetujui sendiri oleh pembeli saat menyetujui permintaan.</p>
+                <label className="flex items-start gap-3 text-[13px] text-slate-700 cursor-pointer">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#001DF3]" />
+                  <span>Pembeli sudah setuju data kontaknya (nama, email, HP) saya berikan ke Huniaja untuk permintaan booking ini.</span>
+                </label>
+              </>
+            ) : (
+              <label className="flex items-start gap-3 text-[13px] text-slate-700 cursor-pointer">
+                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#001DF3]" />
+                <span>Saya sudah membaca dan menyetujui syarat booking di atas.</span>
+              </label>
+            )}
             {err && <p className="text-sm font-semibold text-red-600" role="alert">{err}</p>}
-            <button type="button" onClick={submit} disabled={busy || !agree} className={`${btn.primary} w-full disabled:opacity-60`}>
-              {busy && <Loader2 className="w-4 h-4 animate-spin" />} Booking sekarang
+            <button type="button" onClick={submit} disabled={busy || (asRequest ? !consent : !agree)} className={`${btn.primary} w-full disabled:opacity-60`}>
+              {busy && <Loader2 className="w-4 h-4 animate-spin" />} {asRequest ? "Kirim permintaan ke pembeli" : "Booking sekarang"}
             </button>
           </div>
         )}

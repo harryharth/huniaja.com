@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import "./App.css";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
@@ -36,6 +36,7 @@ import ProjectDetailPage from "./pages/market/ProjectDetailPage";
 import DashboardPage from "./pages/market/DashboardPage";
 import AkademiAgenPage from "./pages/market/AkademiAgenPage";
 import SertifikatPage from "./pages/market/SertifikatPage";
+import BookingRequestPage from "./pages/market/BookingRequestPage";
 
 function App() {
   return (
@@ -107,6 +108,8 @@ function AppRoutes() {
       <Route path="/dashboard" element={<DashboardPage />} />
       <Route path="/proyek" element={<ProjectsPage />} />
       <Route path="/proyek/:id" element={<ProjectDetailPage />} />
+      <Route path="/permintaan-booking" element={<BookingRequestPage />} />
+      <Route path="/permintaan-booking/:id" element={<BookingRequestPage />} />
       <Route path="/bandingkan" element={<ComparePage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       {RETIRED.map((p) => (

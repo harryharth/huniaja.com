@@ -175,6 +175,21 @@ function register(h) {
   }
   const flushDeliveries = () => Promise.all([...pending]);
 
+  // (Pilar 4) One transactional email to an address that may have no account yet, e.g. a buyer
+  // asked to approve an agent's booking request. Not subject to notification preferences, because
+  // the action cannot happen without it. Waits for the result and returns the delivery status.
+  async function sendDirect({ to, title, body, link, cta, category = "transaction" }) {
+    if (!emailReady()) return "disabled";
+    const n = { id: uuid(), title, body, link, cta };
+    const d = { id: uuid(), notification_id: n.id, user_id: "", channel: "email", category, to, subject: title,
+      status: "queued", attempts: 0, error: "", created_at: nowIso(), sent_at: "", direct: true };
+    if (/@huniaja\.test$/i.test(to)) d.status = "skipped", d.error = "Alamat akun tes tidak menerima email";
+    await col("notification_deliveries").insertOne({ ...d });
+    if (d.status === "queued") await sendEmail(d, n, { email: to });
+    const out = await col("notification_deliveries").findOne({ id: d.id }, NO_ID);
+    return out ? out.status : "failed";
+  }
+
   // Super admin: send one test email to prove the provider works. Waits for the result.
   route("POST", "/api/admin/notification-test", async (ctx) => {
     await requireSuperAdmin(ctx);
@@ -588,7 +603,7 @@ function register(h) {
     };
   });
 
-  return { runAutomation, flushDeliveries, healthOf, healthList, relatedFor, categorize, stop: () => timer && clearInterval(timer), NOTIF_CATEGORIES, RULES };
+  return { runAutomation, flushDeliveries, sendDirect, healthOf, healthList, relatedFor, categorize, stop: () => timer && clearInterval(timer), NOTIF_CATEGORIES, RULES };
 }
 
 module.exports = { register, renderEmail, NOTIF_CATEGORIES, RULES, KIND_LABEL, categorize };

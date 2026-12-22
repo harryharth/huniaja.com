@@ -72,6 +72,7 @@ const DISPUTE_KINDS = { attribution: "Atribusi agen", price: "Harga / pembayaran
 const DISPUTE_STATUS = { open: "Terbuka", resolved: "Selesai", rejected: "Ditolak admin", withdrawn: "Ditarik" };
 const ATTRIBUTION_SOURCES = {
   agent_booking: "Agen membuat booking untuk pembeli",
+  agent_request: "Permintaan booking dari agen, disetujui pembeli lewat akunnya",
   lead_referral: "Prospek dari tautan referral agen",
   lead_agent: "Prospek didaftarkan agen",
   lead_assignment: "Agen ditunjuk developer untuk prospek",
@@ -1274,13 +1275,26 @@ function register(h) {
   // Create a booking. Buyers book for themselves; agents/developers book for a buyer.
   // One request locks the unit, writes the booking, its item and the central transaction
   // record together, with snapshots of the price, specification and agent attribution.
+  // Permendag 33/2025 (owner decision 22 Dec 2026): an agent without a BNSP certificate does not
+  // book for a buyer. The agent sends a booking request; the buyer approves it from their own
+  // account (link with a one-time code in the email) and only then is the unit locked.
+  // cfg.flags.agentDirectBooking reopens the old path; only the older tests use it.
+  const agentDirectBooking = () => !!(h.cfg && h.cfg.flags && h.cfg.flags.agentDirectBooking);
   route("POST", "/api/tx", async (ctx) => {
     const a = await actor(ctx);
     if (isAdmin(a)) throw new HttpError(403, "Booking dibuat oleh pembeli, agen, atau developer");
     if (a.role !== "buyer" && a.status !== "active") throw new HttpError(403, "Akun Anda belum diverifikasi");
+    if (a.role === "agent" && !agentDirectBooking()) {
+      throw new HttpError(409, "Agen tidak membooking atas nama pembeli (Permendag 33/2025). Kirim permintaan booking; pembeli menyetujuinya sendiri lewat akunnya.");
+    }
     limiter.hit("tx:" + a.id, 20, 3600 * 1000);
     await expireStale();
     const b = await readJson(ctx.req);
+    return createBooking(ctx, a, b, null);
+  });
+
+  // Shared by POST /api/tx and the buyer's approval of an agent's request (req).
+  async function createBooking(ctx, a, b, req) {
     const unit = await col("property_units").findOne({ id: str(b.unit_id), is_deleted: { $ne: true } }, NO_ID);
     if (!unit) throw new HttpError(404, "Unit tidak ditemukan");
     const p = await col("projects").findOne({ id: unit.project_id }, NO_ID);
@@ -1344,6 +1358,21 @@ function register(h) {
         evidence.push({ type: "referral_code", ref: ag.agent_code, note: "Pembeli datang lewat tautan/kode referral agen" });
       }
     }
+    if (req) {
+      // The agent who sent the request is the attributed agent; the buyer made the booking.
+      agentId = req.agent_id;
+      source = "agent_request";
+      sourceRef = req.id;
+      referredAt = req.created_at;
+      if (req.lead_id) {
+        const l = await col("leads").findOne({ id: req.lead_id }, NO_ID);
+        if (l && l.agent_id === req.agent_id && l.project_id === p.id && !l.transaction_id) {
+          lead = l;
+          evidence.push({ type: "lead", ref: l.id, note: `Prospek ${l.name} tercatat ${String(l.created_at).slice(0, 10)} (${l.source})` });
+        }
+      }
+      evidence.push({ type: "agent_request", ref: req.id, note: `Permintaan booking agen ${req.agent_code || ""} dikirim ${String(req.created_at).slice(0, 16).replace("T", " ")} UTC, disetujui pembeli ${a.email} lewat akunnya` });
+    }
     if (agentId && source === "agent_booking") evidence.push({ type: "agent_booking", ref: a.id, note: "Booking dibuat langsung dari akun agen" });
     const agentDoc = agentId ? await col("agents").findOne({ user_id: agentId }, NO_ID) : null;
 
@@ -1372,6 +1401,7 @@ function register(h) {
       payment_status: "unpaid", paid_amount: 0, billed_amount: 0, outstanding: unit.price,
       financing_status: type === "kpr" ? "not_started" : "cash", legal_status: "not_started",
       contract_status: "none", handover_status: "not_ready", created_by: a.id, created_at: now, updated_at: now,
+      ...(req ? { booking_request_id: req.id, requested_by_agent: req.agent_id } : {}),
     };
     const booking = {
       id: bookingId, code: "BK-" + now.slice(0, 7).replace("-", "") + "-" + hex(3).toUpperCase(), transaction_id: tx.id, transaction_code: tx.code,
@@ -1381,6 +1411,7 @@ function register(h) {
       terms_accepted: b.accept_terms === true, terms_accepted_at: b.accept_terms === true ? now : "",
       terms_snapshot: { terms: p.booking_terms || "", hold_hours: hold, booking_fee: num(p.booking_fee) },
       price_snapshot: priceSnapshot, attribution, note: str(b.note).slice(0, 1000), created_by: a.id, created_at: now, updated_at: now,
+      ...(req ? { booking_request_id: req.id } : {}),
     };
     tx.booking_code = booking.code;
 
@@ -1434,6 +1465,198 @@ function register(h) {
       title: `Booking baru ${tx.code}`, body: `${buyerName} memesan unit ${unit.code} di ${p.name}. Konfirmasi sebelum ${new Date(expiresAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}.`, tx, kind: "action",
     });
     return { ...tx, booking: { id: booking.id, code: booking.code, status: booking.status, expires_at: expiresAt } };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Agent booking requests. The unit is NOT locked while a request waits; the buyer approves it
+  // from their own account with the one-time code that only went to their email, and the booking
+  // is then made by the buyer (createBooking) with the agent attributed.
+  // ---------------------------------------------------------------------------
+  const REQUEST_HOURS = 72;
+  const REQUEST_STATUS = {
+    pending: "Menunggu persetujuan pembeli", approving: "Sedang diproses", approved: "Disetujui pembeli", declined: "Ditolak pembeli",
+    cancelled: "Dibatalkan agen", expired: "Kedaluwarsa", unavailable: "Unit sudah tidak tersedia",
+  };
+  const codeHash = (t) => nodeCrypto.createHash("sha256").update(String(t || "")).digest("hex");
+  const sameHash = (x, y) => x.length === y.length && nodeCrypto.timingSafeEqual(Buffer.from(x), Buffer.from(y));
+  const siteBase = () => (h.cfg && h.cfg.publicSiteUrl) || "https://www.huniaja.com";
+  const brqWhen = (iso) => new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB";
+
+  async function expireRequests() {
+    await col("booking_requests").updateMany({ status: "pending", expires_at: { $lt: nowIso() } }, { $set: { status: "expired", decided_at: nowIso(), updated_at: nowIso() } });
+  }
+  const publicRequest = (r) => {
+    const { token_hash, ...rest } = r; // eslint-disable-line no-unused-vars
+    return { ...rest, status_label: REQUEST_STATUS[r.status] || r.status };
+  };
+  async function loadRequest(ctx, id) {
+    const a = await actor(ctx);
+    await expireRequests();
+    const r = await col("booking_requests").findOne({ id: str(id) }, NO_ID);
+    if (!r) throw new HttpError(404, "Permintaan booking tidak ditemukan");
+    const isBuyer = a.role === "buyer" && String(a.email || "").toLowerCase() === r.buyer_email;
+    const allowed = isAdmin(a) || isBuyer || (a.role === "agent" && r.agent_id === a.id) || (a.role === "developer" && r.developer_id === a.id);
+    if (!allowed) throw new HttpError(a.role === "buyer" ? 403 : 404, a.role === "buyer" ? `Permintaan ini ditujukan ke email lain. Masuk dengan akun pembeli yang memakai email tujuan permintaan.` : "Permintaan booking tidak ditemukan");
+    return { a, r, isBuyer };
+  }
+  async function sendRequestEmail(r, code, agentName) {
+    if (!ops || !ops.sendDirect) return "disabled";
+    return ops.sendDirect({
+      to: r.buyer_email,
+      title: `Permintaan booking unit ${r.unit_code} untuk Anda`,
+      body: [
+        `${agentName || "Mitra Huniaja"} (${r.agent_code || "mitra"}) mengajukan permintaan booking atas nama Anda. Unit belum dikunci dan belum ada yang dibayar.`,
+        `Nama, email, dan nomor HP Anda diberikan ke Huniaja oleh mitra tersebut, yang menyatakan Anda sudah setuju. Data ini hanya dipakai untuk permintaan booking ini.`,
+        `Proyek: ${r.project_name}, unit ${r.unit_code}, harga ${r.price_label}.`,
+        "Kalau Anda setuju: buka tautan di bawah, masuk atau daftar dengan email ini, baca syarat booking, lalu tekan Setujui. Baru setelah itu unit dikunci untuk Anda.",
+        `Permintaan berlaku sampai ${brqWhen(r.expires_at)}. Kalau Anda tidak mengenal permintaan ini, abaikan email ini atau tolak lewat tautan yang sama.`,
+        "Jangan teruskan email ini: tautannya hanya untuk Anda.",
+      ].join("\n"),
+      link: `${siteBase()}/permintaan-booking/${r.id}?kode=${code}`,
+      cta: "Lihat dan setujui",
+    });
+  }
+
+  route("POST", "/api/booking-requests", async (ctx) => {
+    const a = await actor(ctx);
+    if (a.role !== "agent") throw new HttpError(403, "Permintaan booking dikirim oleh agen; pembeli membooking sendiri");
+    if (a.status !== "active") throw new HttpError(403, "Akun Anda belum diverifikasi");
+    limiter.hit("brq:" + a.id, 20, 3600 * 1000);
+    await expireStale();
+    await expireRequests();
+    const b = await readJson(ctx.req);
+    const unit = await col("property_units").findOne({ id: str(b.unit_id), is_deleted: { $ne: true } }, NO_ID);
+    if (!unit) throw new HttpError(404, "Unit tidak ditemukan");
+    const p = await col("projects").findOne({ id: unit.project_id }, NO_ID);
+    if (!p || p.verification !== "verified" || p.status !== "published") throw new HttpError(409, "Proyek ini belum dibuka untuk booking");
+    if (p.open_to_agents === false) throw new HttpError(403, "Proyek ini tidak dibuka untuk agen");
+    if (unit.status !== "available") throw new HttpError(409, "Unit ini sedang tidak tersedia. Pilih unit lain.");
+    const wf = await workflows();
+    const type = Object.keys(TX_TYPES).includes(b.type) ? b.type : "kpr";
+    if (!wf[type].enabled) throw new HttpError(400, `Metode ${wf[type].label} sedang tidak dipakai`);
+    if (p.payment_methods && p.payment_methods.length && !p.payment_methods.includes(type)) throw new HttpError(400, `Proyek ini tidak menerima pembayaran ${wf[type].label}`);
+    const buyerEmail = str(b.buyer_email).trim().toLowerCase();
+    const buyerName = str(b.buyer_name).trim().slice(0, 120);
+    const buyerPhone = str(b.buyer_phone).replace(/[^\d+]/g, "").slice(0, 20);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail) || buyerEmail.length > 200) throw new HttpError(400, "Email pembeli wajib diisi dengan benar");
+    if (buyerName.length < 2) throw new HttpError(400, "Nama pembeli wajib diisi");
+    if (buyerEmail === String(a.email || "").toLowerCase()) throw new HttpError(400, "Email pembeli tidak boleh email Anda sendiri");
+    // UU PDP 27/2022: the agent confirms the buyer agreed to share their contact for this request.
+    if (b.buyer_consent !== true) throw new HttpError(400, "Pastikan pembeli sudah setuju data kontaknya Anda berikan ke Huniaja untuk permintaan ini");
+    const bu = await col("users").findOne({ email: buyerEmail }, NO_ID);
+    if (bu && normRole(bu.role) !== "buyer") throw new HttpError(400, "Email itu terdaftar sebagai akun agen/developer");
+    let leadId = "";
+    if (b.lead_id) {
+      const lead = await col("leads").findOne({ id: str(b.lead_id) }, NO_ID);
+      if (!lead || lead.agent_id !== a.id) throw new HttpError(404, "Prospek tidak ditemukan");
+      if (lead.project_id !== p.id) throw new HttpError(400, "Prospek ini untuk proyek lain");
+      if (lead.transaction_id) throw new HttpError(409, "Prospek ini sudah punya booking");
+      leadId = lead.id;
+    }
+    if (await col("booking_requests").findOne({ agent_id: a.id, unit_id: unit.id, buyer_email: buyerEmail, status: "pending" }, NO_ID)) {
+      throw new HttpError(409, "Permintaan yang sama masih menunggu persetujuan pembeli");
+    }
+    const agentDoc = await col("agents").findOne({ user_id: a.id }, NO_ID);
+    const code = nodeCrypto.randomBytes(24).toString("hex");
+    const now = nowIso();
+    const r = {
+      id: "brq_" + hex(10), status: "pending", unit_id: unit.id, unit_code: unit.code, price: unit.price, price_label: formatPrice(unit.price),
+      project_id: p.id, project_name: p.name, developer_id: p.developer_id, agent_id: a.id, agent_code: agentDoc ? agentDoc.agent_code : "",
+      buyer_email: buyerEmail, buyer_name: buyerName, buyer_phone: buyerPhone, buyer_id: bu ? bu.user_id : "", type, type_label: wf[type].label,
+      lead_id: leadId, note: str(b.note).slice(0, 1000), token_hash: codeHash(code), email_status: "", buyer_consent_at: now,
+      created_at: now, updated_at: now, expires_at: new Date(Date.now() + REQUEST_HOURS * 3600 * 1000).toISOString(), decided_at: "", transaction_id: "",
+    };
+    await col("booking_requests").insertOne({ ...r });
+    r.email_status = await sendRequestEmail(r, code, a.user && a.user.name);
+    await col("booking_requests").updateOne({ id: r.id }, { $set: { email_status: r.email_status } });
+    if (bu) await notify([bu.user_id], { title: `Permintaan booking unit ${unit.code}`, body: `${r.agent_code || "Mitra Huniaja"} meminta persetujuan Anda untuk booking di ${p.name}. Buka tautan di email Anda untuk menyetujui atau menolak.`, link: `/permintaan-booking/${r.id}`, kind: "action" });
+    await audit(ctx, "booking_request.created", "booking_requests", r.id, null, publicRequest(r));
+    return publicRequest(r);
+  });
+
+  route("GET", "/api/booking-requests", async (ctx) => {
+    const a = await actor(ctx);
+    await expireRequests();
+    let q;
+    if (isAdmin(a)) q = {};
+    else if (a.role === "agent") q = { agent_id: a.id };
+    else if (a.role === "developer") q = { developer_id: a.id };
+    else q = { buyer_email: String(a.email || "").toLowerCase() };
+    const list = await col("booking_requests").find(q, NO_ID).sort({ created_at: -1 }).limit(500).toArray();
+    return list.map(publicRequest);
+  });
+
+  route("GET", "/api/booking-requests/:id", async (ctx) => {
+    const { r, isBuyer } = await loadRequest(ctx, ctx.params.id);
+    let quote = null;
+    try {
+      quote = await bookingQuote(r.unit_id);
+    } catch (e) {
+      quote = null;
+    }
+    return { ...publicRequest(r), is_buyer: isBuyer, quote };
+  });
+
+  route("POST", "/api/booking-requests/:id/approve", async (ctx) => {
+    const { a, r, isBuyer } = await loadRequest(ctx, ctx.params.id);
+    if (!isBuyer) throw new HttpError(403, "Hanya pembeli tujuan yang bisa menyetujui");
+    limiter.hit("brq-approve:" + a.id, 20, 3600 * 1000);
+    const b = await readJson(ctx.req);
+    if (r.status !== "pending") throw new HttpError(409, `Permintaan ini sudah tidak bisa disetujui (${REQUEST_STATUS[r.status] || r.status})`);
+    if (!b.kode || !sameHash(codeHash(b.kode), r.token_hash)) throw new HttpError(403, "Kode persetujuan tidak cocok. Buka tautan langsung dari email Anda.");
+    if (b.accept_terms !== true) throw new HttpError(400, "Baca dan setujui syarat booking dulu");
+    const claim = await col("booking_requests").updateOne({ id: r.id, status: "pending" }, { $set: { status: "approving", updated_at: nowIso() } });
+    if (!claim.matchedCount) throw new HttpError(409, "Permintaan ini baru saja diproses");
+    await expireStale();
+    let tx;
+    try {
+      tx = await createBooking(ctx, a, { unit_id: r.unit_id, type: r.type, note: r.note, accept_terms: true, buyer_phone: r.buyer_phone }, r);
+    } catch (e) {
+      const unit = await col("property_units").findOne({ id: r.unit_id }, NO_ID);
+      const gone = !unit || unit.is_deleted || unit.status !== "available";
+      await col("booking_requests").updateOne({ id: r.id, status: "approving" }, { $set: gone ? { status: "unavailable", decided_at: nowIso(), updated_at: nowIso() } : { status: "pending", updated_at: nowIso() } });
+      if (gone) await notify([r.agent_id], { title: `Permintaan booking unit ${r.unit_code} gagal`, body: `Pembeli menyetujui, tetapi unit sudah tidak tersedia.`, link: `/permintaan-booking/${r.id}` });
+      throw e;
+    }
+    const set = { status: "approved", decided_at: nowIso(), updated_at: nowIso(), transaction_id: tx.id, buyer_id: a.id };
+    await col("booking_requests").updateOne({ id: r.id }, { $set: set });
+    await audit(ctx, "booking_request.approved", "booking_requests", r.id, { status: "pending" }, set);
+    return { ok: true, ...set, transaction: tx };
+  });
+
+  route("POST", "/api/booking-requests/:id/decline", async (ctx) => {
+    const { a, r, isBuyer } = await loadRequest(ctx, ctx.params.id);
+    if (!isBuyer) throw new HttpError(403, "Hanya pembeli tujuan yang bisa menolak");
+    const b = await readJson(ctx.req);
+    const set = { status: "declined", decided_at: nowIso(), updated_at: nowIso(), decline_note: str(b.note).slice(0, 500) };
+    const u = await col("booking_requests").updateOne({ id: r.id, status: "pending" }, { $set: set });
+    if (!u.matchedCount) throw new HttpError(409, `Permintaan ini sudah tidak menunggu jawaban (${REQUEST_STATUS[r.status] || r.status})`);
+    await audit(ctx, "booking_request.declined", "booking_requests", r.id, { status: "pending" }, { status: "declined", by: a.id });
+    await notify([r.agent_id], { title: `Permintaan booking unit ${r.unit_code} ditolak pembeli`, body: set.decline_note || `${r.buyer_name} tidak menyetujui permintaan booking di ${r.project_name}.`, link: `/permintaan-booking/${r.id}` });
+    return { ok: true, status: "declined" };
+  });
+
+  route("POST", "/api/booking-requests/:id/cancel", async (ctx) => {
+    const { a, r } = await loadRequest(ctx, ctx.params.id);
+    if (!(a.role === "agent" && r.agent_id === a.id) && !isAdmin(a)) throw new HttpError(403, "Hanya agen pengirim yang bisa membatalkan");
+    const u = await col("booking_requests").updateOne({ id: r.id, status: "pending" }, { $set: { status: "cancelled", decided_at: nowIso(), updated_at: nowIso() } });
+    if (!u.matchedCount) throw new HttpError(409, "Permintaan ini sudah tidak menunggu jawaban");
+    await audit(ctx, "booking_request.cancelled", "booking_requests", r.id, { status: "pending" }, { status: "cancelled" });
+    return { ok: true, status: "cancelled" };
+  });
+
+  // A new code and a new email (the old link stops working). For a lost or failed email.
+  route("POST", "/api/booking-requests/:id/resend", async (ctx) => {
+    const { a, r } = await loadRequest(ctx, ctx.params.id);
+    if (!(a.role === "agent" && r.agent_id === a.id)) throw new HttpError(403, "Hanya agen pengirim yang bisa mengirim ulang");
+    if (r.status !== "pending") throw new HttpError(409, "Permintaan ini sudah tidak menunggu jawaban");
+    limiter.hit("brq-resend:" + r.id, 3, 3600 * 1000);
+    const code = nodeCrypto.randomBytes(24).toString("hex");
+    await col("booking_requests").updateOne({ id: r.id, status: "pending" }, { $set: { token_hash: codeHash(code), updated_at: nowIso() } });
+    const status = await sendRequestEmail(r, code, a.user && a.user.name);
+    await col("booking_requests").updateOne({ id: r.id }, { $set: { email_status: status } });
+    await audit(ctx, "booking_request.resent", "booking_requests", r.id, null, { email_status: status });
+    return { ok: true, email_status: status };
   });
 
   // Undo whatever part of a failed booking was written (guarded so another booking's lock is never touched).
@@ -3441,6 +3664,7 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       removed.leads++;
     }
     await col("file_blobs").deleteMany({ owner: { $in: ids } });
+    await col("booking_requests").deleteMany({ $or: [{ agent_id: { $in: ids } }, { buyer_id: { $in: ids } }, { developer_id: { $in: ids } }] });
     // Phase 6 records of the test accounts.
     await col("notification_preferences").deleteMany({ user_id: { $in: ids } });
     await col("notification_deliveries").deleteMany({ user_id: { $in: ids } });

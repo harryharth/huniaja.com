@@ -218,6 +218,9 @@ const AGREEMENT_STATUS = {
   declined: { label: "Ditolak agen", tone: "red" }, ended: { label: "Diakhiri", tone: "slate" }, superseded: { label: "Versi lama", tone: "slate" },
 };
 
+// Permendag 33/2025: new direct developer→agent agreements are closed on the server (finance.js).
+const DIRECT_AGENT_COMMISSION_OPEN = false;
+
 function CommissionAgreements({ api, role }) {
   const notify = useNotify();
   const { data, reload } = useFetch(api, "/commission-agreements");
@@ -268,7 +271,7 @@ function CommissionAgreements({ api, role }) {
                 <Badge tone={st.tone}>{st.label}</Badge>
                 {role === "agent" && ag.status === "proposed" && (
                   <span className="flex gap-2">
-                    <Button size="sm" variant="green" onClick={() => act(ag, "accept")}>Terima</Button>
+                    {DIRECT_AGENT_COMMISSION_OPEN && <Button size="sm" variant="green" onClick={() => act(ag, "accept")}>Terima</Button>}
                     <Button size="sm" variant="ghost" onClick={() => act(ag, "decline")}>Tolak</Button>
                   </span>
                 )}
@@ -282,10 +285,16 @@ function CommissionAgreements({ api, role }) {
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" onClick={() => setShowOld((v) => !v)}>{showOld ? "Sembunyikan versi lama" : "Tampilkan semua versi"}</Button>
-        {role === "developer" && !form && (
+        {DIRECT_AGENT_COMMISSION_OPEN && role === "developer" && !form && (
           <Button size="sm" variant="outline" icon={Plus} onClick={() => setForm({ project_id: (projects[0] || {}).id || "", agent_code: "", basis: "percent", rate: "", trigger: "completed" })}>Komisi khusus untuk agen</Button>
         )}
       </div>
+      {!DIRECT_AGENT_COMMISSION_OPEN && (
+        <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+          Sesuai Permendag 33/2025, perjanjian komisi langsung dari developer ke agen perorangan tidak bisa dibuat lagi. Perjanjian yang sudah berjalan tetap berlaku sampai selesai.
+          Komisi agen untuk transaksi baru diatur lewat program mitra Huniaja.
+        </p>
+      )}
       {form && (
         <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 grid grid-cols-1 md:grid-cols-5 gap-2 items-end">
           <Field label="Proyek">
