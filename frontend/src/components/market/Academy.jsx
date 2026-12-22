@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Circle, Upload, Info, ShieldCheck, BookOpen, Award, Wallet, Share2, Trophy, MessageCircle, TrendingUp } from "lucide-react";
+import { CheckCircle2, Circle, Upload, Info, ShieldCheck, BookOpen, Award, Wallet, Share2, Trophy, MessageCircle, TrendingUp, Target } from "lucide-react";
 import CareerLevel from "./CareerLevel";
 import { ModuleIntro, ModuleOutro, RemedialPlan, parseIdNumber } from "./AcademyModuleGuide";
-import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextInput, Select, useNotify } from "../../pages/admin/dashboard/ui";
+import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextInput, TextArea, Select, useNotify } from "../../pages/admin/dashboard/ui";
 import { userApi, errText, fmtDateTime, rupiah } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
 
@@ -245,6 +245,64 @@ function CourseList({ onOpen }) {
   );
 }
 
+// Understanding check at the end of a lesson. Not an exam: every wrong answer shows its explanation
+// and the agent may try again (the server slows down rapid guessing).
+function LessonCheck({ lesson, onPassed }) {
+  const notify = useNotify();
+  const [answers, setAnswers] = useState({});
+  const [results, setResults] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const qs = lesson.check || [];
+  const send = async () => {
+    setBusy(true);
+    try {
+      const { data } = await userApi.post(`/academy/lessons/${lesson.id}/complete`, { answers: qs.map((_, i) => (answers[i] == null ? null : answers[i])) });
+      if (data.ok) onPassed();
+      else setResults(data.results);
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+    setBusy(false);
+  };
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-4" aria-label="Cek pemahaman">
+      <p className="text-[13px] font-bold text-[#001DF3]">Cek pemahaman</p>
+      <p className="mt-0.5 text-[12.5px] text-slate-500">{lesson.done ? "Anda sudah lulus cek ini. Jawaban dan pembahasannya:" : "Jawab dengan benar untuk menandai pelajaran selesai. Salah tidak apa-apa: baca pembahasannya lalu coba lagi."}</p>
+      <ol className="mt-3 space-y-4">
+        {qs.map((q, i) => {
+          const res = results && results[i];
+          return (
+            <li key={i}>
+              <fieldset>
+                <legend className="text-[14px] font-semibold text-[#101828]">{i + 1}. {q.q}</legend>
+                <div className="mt-2 space-y-1.5">
+                  {q.options.map((o, oi) => {
+                    const right = lesson.done && q.answer === oi;
+                    return (
+                      <label key={oi} className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-[14px] ${right ? "border-[#00B512] bg-[#00B512]/10" : "border-slate-200 bg-white"} ${lesson.done ? "" : "cursor-pointer"}`}>
+                        <input type="radio" name={`chk-${lesson.id}-${i}`} className="mt-1" disabled={lesson.done} checked={lesson.done ? right : answers[i] === oi}
+                          onChange={() => { setAnswers({ ...answers, [i]: oi }); setResults(null); }} />
+                        <span>{o}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {lesson.done && q.explain && <p className="mt-2 text-[13px] text-slate-600">{q.explain}</p>}
+                {res && <p className={`mt-2 text-[13px] ${res.correct ? "text-[#007A0C]" : "text-red-700"}`} role="status">{res.correct ? "Benar. " : ""}{res.explain}</p>}
+              </fieldset>
+            </li>
+          );
+        })}
+      </ol>
+      {!lesson.done && (
+        <div className="mt-4">
+          <Button size="sm" variant="green" loading={busy} disabled={Object.keys(answers).length < qs.length} onClick={send}>Periksa jawaban</Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function CourseView({ id, onBack, renderAssessments }) {
   const notify = useNotify();
   const course = useAcademyFetch(`/academy/courses/${id}`);
@@ -294,7 +352,9 @@ function CourseView({ id, onBack, renderAssessments }) {
                         <p className="mt-1 text-[14px] text-slate-700 leading-relaxed">{l.case.text}</p>
                       </div>
                     )}
-                    {!l.done && <Button size="sm" variant="green" loading={busy === l.id} onClick={() => complete(l.id)}>Saya sudah mempelajari ini</Button>}
+                    {(l.check || []).length > 0
+                      ? <LessonCheck lesson={l} onPassed={() => { notify("Cek pemahaman lulus. Pelajaran selesai."); course.reload(); }} />
+                      : !l.done && <Button size="sm" variant="green" loading={busy === l.id} onClick={() => complete(l.id)}>Saya sudah mempelajari ini</Button>}
                   </div>
                 )}
               </li>
@@ -919,10 +979,102 @@ function MentorTab() {
   );
 }
 
+/* --------------------------- Misi kontribusi --------------------------- */
+const MISSION_TONE = { open: "slate", submitted: "blue", revise: "amber", approved: "green", rejected: "red" };
+
+function MissionCard({ m, rules, onSent }) {
+  const notify = useNotify();
+  const [text, setText] = useState("");
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await userApi.post(`/academy/missions/${m.id}/submit`, { proof_text: text, proof_link: link });
+      notify("Bukti terkirim. Tim Huniaja akan memvalidasinya.");
+      setText(""); setLink(""); setShowForm(false);
+      onSent();
+    } catch (e) {
+      notify(errText(e), "error");
+    }
+    setBusy(false);
+  };
+  return (
+    <Panel title={m.title} desc={`Jenjang ${m.level} · ${m.course_name}`} actions={<Badge tone={MISSION_TONE[m.status] || "slate"}>{m.status_label}</Badge>}>
+      <div className="space-y-3 text-[14px] text-slate-700 leading-relaxed">
+        <p><span className="font-semibold text-[#101828]">Tujuan: </span>{m.goal}</p>
+        <div>
+          <p className="font-semibold text-[#101828]">Langkah</p>
+          <ol className="mt-1 list-decimal pl-5 space-y-1">{m.instructions.map((x, i) => <li key={i}>{x}</li>)}</ol>
+        </div>
+        <div>
+          <p className="font-semibold text-[#101828]">Dianggap berhasil bila</p>
+          <ul className="mt-1 list-disc pl-5 space-y-1">{m.success.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        </div>
+        <p><span className="font-semibold text-[#101828]">Bukti: </span>{m.proof.hint}</p>
+        <ul className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[13px] text-amber-900 space-y-0.5">{m.limits.map((x, i) => <li key={i}>{x}</li>)}</ul>
+      </div>
+      {!m.unlocked && <p className="mt-3 text-[13px] text-slate-500">Terbuka setelah Anda lulus jenjang sebelumnya.</p>}
+      {m.unlocked && m.can_submit && !showForm && (
+        <div className="mt-4"><Button size="sm" onClick={() => setShowForm(true)}>{m.submissions.length ? "Kirim perbaikan" : "Kirim bukti"}</Button></div>
+      )}
+      {m.unlocked && m.can_submit && showForm && (
+        <div className="mt-4 space-y-3">
+          <Field label="Hasil kerja Anda" hint={`Minimal ${rules.min_proof} karakter. Jangan cantumkan nomor HP, email, atau NIK siapa pun.`}>
+            <TextArea rows={7} value={text} onChange={setText} maxLength={4000} />
+          </Field>
+          {m.proof.link !== "none" && (
+            <Field label={m.proof.link === "required" ? "Tautan bukti (wajib)" : "Tautan bukti (boleh dikosongkan)"} hint="Alamat https, misalnya halaman proyek di katalog Huniaja atau dokumen resmi.">
+              <TextInput value={link} onChange={setLink} inputMode="url" placeholder="https://" />
+            </Field>
+          )}
+          <div className="flex gap-2">
+            <Button size="sm" loading={busy} disabled={text.trim().length < rules.min_proof} onClick={send}>Kirim untuk divalidasi</Button>
+            <Button size="sm" variant="ghost" onClick={() => setShowForm(false)}>Batal</Button>
+          </div>
+        </div>
+      )}
+      {m.submissions.length > 0 && (
+        <div className="mt-5 border-t border-slate-100 pt-4">
+          <p className="text-[13px] font-bold text-[#101828]">Riwayat</p>
+          <ul className="mt-2 space-y-3">
+            {m.submissions.map((s) => (
+              <li key={s.id} className="rounded-xl border border-slate-200 px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-slate-700">Percobaan {s.attempt} · {fmtDateTime(s.created_at)}</span>
+                  <Badge tone={MISSION_TONE[s.status] || "slate"}>{s.status_label}</Badge>
+                </div>
+                {s.feedback && <p className="mt-1.5 text-[13.5px] text-slate-700"><span className="font-semibold">Umpan balik {s.reviewed_by}: </span>{s.feedback}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function MissionsTab() {
+  const list = useAcademyFetch("/academy/missions");
+  if (list.error) return <Panel><Empty title="Misi belum bisa dimuat" desc={list.error} /></Panel>;
+  if (!list.data) return <Loading />;
+  const { missions, rules, note } = list.data;
+  return (
+    <div className="space-y-4">
+      <p className="rounded-2xl bg-[#001DF3]/[0.05] border border-[#001DF3]/15 px-4 py-3 text-[13.5px] text-slate-700 flex gap-2"><Info className="w-4 h-4 text-[#001DF3] shrink-0 mt-0.5" aria-hidden="true" />{note}</p>
+      {!missions.length
+        ? <Panel><Empty title="Belum ada misi" desc="Misi muncul bersama jenjang Academy kurikulum 2026 saat jenjang itu dirilis." /></Panel>
+        : missions.map((m) => <MissionCard key={m.id} m={m} rules={rules} onSent={list.reload} />)}
+    </div>
+  );
+}
+
 const TABS = [
   { id: "status", label: "Status & profil", Icon: ShieldCheck },
   { id: "karier", label: "My Career Level", Icon: TrendingUp },
   { id: "belajar", label: "Belajar", Icon: BookOpen },
+  { id: "misi", label: "Misi", Icon: Target },
   { id: "sertifikat", label: "Sertifikat & nilai", Icon: Award },
   { id: "komisi", label: "Komisi & level", Icon: Wallet },
   { id: "pemasaran", label: "Alat pemasaran", Icon: Share2 },
@@ -952,6 +1104,7 @@ export function AcademySection({ initialTab = "" }) {
       </div>
       {tab === "status" && <ProfileTab me={me.data} onSaved={me.reload} />}
       {tab === "belajar" && <LearnTab renderAssessments={(p) => <Assessments {...p} />} />}
+      {tab === "misi" && <MissionsTab />}
       {tab === "sertifikat" && <CertificatesTab />}
       {tab === "karier" && <CareerTab goTo={goTo} />}
       {tab === "komisi" && <CommissionTab goTo={goTo} />}

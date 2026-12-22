@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Eye, CheckCircle2, XCircle, RefreshCw, Users, Settings2, BookOpen, ClipboardCheck, ListChecks, Award, Wallet, Scale, Trophy, MessageCircle, BarChart3, Library } from "lucide-react";
+import { Eye, CheckCircle2, XCircle, RefreshCw, Users, Settings2, BookOpen, ClipboardCheck, ListChecks, Award, Wallet, Scale, Trophy, MessageCircle, BarChart3, Library, Target } from "lucide-react";
 import { adminApi } from "../adminApi";
 import AcademySourcesTab from "./AcademySources";
 import { Leaderboard } from "../../../components/market/Academy";
@@ -308,6 +308,88 @@ function ReviewsTab() {
               )}
             </li>
           ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+// Mission validation: every decision needs written feedback; the agent sees it in the mission history.
+function MissionReview({ s, onDone }) {
+  const notify = useNotify();
+  const [feedback, setFeedback] = useState("");
+  const [suspicious, setSuspicious] = useState(false);
+  const [busy, setBusy] = useState("");
+  const act = async (action) => {
+    setBusy(action);
+    try {
+      await adminApi.patch(`/admin/academy/missions/submissions/${s.id}`, { action, feedback, suspicious });
+      notify("Validasi tersimpan dan mitra diberi tahu");
+      onDone();
+    } catch (e) {
+      notify(errMsg(e), "error");
+    }
+    setBusy("");
+  };
+  return (
+    <div className="space-y-2">
+      <Field label="Umpan balik untuk mitra" hint="Wajib, minimal 15 karakter. Jelaskan apa yang sudah baik dan apa yang perlu diperbaiki.">
+        <TextArea rows={3} value={feedback} onChange={setFeedback} />
+      </Field>
+      <Toggle checked={suspicious} onChange={setSuspicious} label="Tandai mencurigakan (bukti tidak asli atau aktivitas palsu)" />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="green" icon={CheckCircle2} loading={busy === "approve"} disabled={feedback.trim().length < 15} onClick={() => act("approve")}>Terima</Button>
+        <Button size="sm" variant="outline" icon={RefreshCw} loading={busy === "revise"} disabled={feedback.trim().length < 15} onClick={() => act("revise")}>Minta perbaikan</Button>
+        <Button size="sm" variant="outline" icon={XCircle} loading={busy === "reject"} disabled={feedback.trim().length < 15} onClick={() => act("reject")}>Tolak</Button>
+      </div>
+    </div>
+  );
+}
+
+function MissionsAdminTab() {
+  const [status, setStatus] = useState("submitted");
+  const list = useAdminFetch(`/admin/academy/missions${status === "all" ? "" : `?status=${status}`}`);
+  const [open, setOpen] = useState("");
+  const tone = { submitted: "amber", revise: "blue", approved: "green", rejected: "red" };
+  return (
+    <Panel title="Validasi misi" desc="Cek bukti terhadap indikator berhasil misi. Bukti yang sama dengan kiriman lain sudah ditolak sistem; tautan yang dipakai mitra lain diberi tanda."
+      actions={<Select value={status} onChange={setStatus} options={[{ value: "submitted", label: "Menunggu" }, { value: "revise", label: "Perlu perbaikan" }, { value: "approved", label: "Diterima" }, { value: "rejected", label: "Ditolak" }, { value: "all", label: "Semua" }]} />}>
+      {list.error ? <Empty title="Gagal memuat" desc={list.error} /> : !list.data ? <Loading /> : list.data.submissions.length === 0 ? <Empty title="Tidak ada kiriman" /> : (
+        <ul className="space-y-3">
+          {list.data.submissions.map((s) => {
+            const m = list.data.missions.find((x) => x.id === s.mission_id);
+            return (
+              <li key={s.id} className="rounded-2xl border border-slate-200 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="flex-1 font-semibold text-[#101828]">{s.agent_name} · {s.mission_title}</span>
+                  {s.duplicate_of && <Badge tone="red">Tautan sama dengan mitra lain</Badge>}
+                  {s.suspicious && <Badge tone="red">Mencurigakan</Badge>}
+                  <Badge tone={tone[s.status] || "slate"}>{s.status_label}</Badge>
+                  <span className="text-[12.5px] text-slate-500">Percobaan {s.attempt} · {fmtDateTime(s.created_at)}</span>
+                  <Button size="sm" variant="outline" onClick={() => setOpen(open === s.id ? "" : s.id)}>{open === s.id ? "Tutup" : "Buka"}</Button>
+                </div>
+                {open === s.id && (
+                  <div className="mt-3 space-y-3">
+                    {m && (
+                      <div className="rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-600">
+                        <p className="font-semibold text-slate-700">Indikator berhasil</p>
+                        <ul className="mt-1 list-disc pl-5">{m.success.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                      </div>
+                    )}
+                    <p className="whitespace-pre-line rounded-xl border border-slate-200 px-3.5 py-3 text-[14px] text-slate-700">{s.proof_text}</p>
+                    {s.proof_link && <a href={s.proof_link} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] text-[#001DF3] underline break-all">{s.proof_link}</a>}
+                    {s.status === "submitted" ? <MissionReview s={s} onDone={() => { setOpen(""); list.reload(); }} /> : (
+                      <p className="text-[13.5px] text-slate-600">{s.status_label} oleh {s.reviewed_by} · {fmtDateTime(s.reviewed_at)}. {s.feedback}</p>
+                    )}
+                    <details className="text-[12.5px] text-slate-500">
+                      <summary className="cursor-pointer">Riwayat ({s.history.length})</summary>
+                      <ul className="mt-1 space-y-0.5">{s.history.map((h, i) => <li key={i}>{fmtDateTime(h.at)} · {h.status} · {h.by}{h.note ? `: ${h.note}` : ""}</li>)}</ul>
+                    </details>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Panel>
@@ -987,6 +1069,7 @@ const TABS = [
   { id: "mentor", label: "Log AI Mentor", Icon: MessageCircle },
   { id: "materi", label: "Materi", Icon: BookOpen },
   { id: "penilaian", label: "Penilaian praktik", Icon: ClipboardCheck },
+  { id: "misi", label: "Validasi misi", Icon: Target },
   { id: "soal", label: "Bank soal", Icon: ListChecks },
   { id: "sumber", label: "Sumber & pembaruan", Icon: Library },
   { id: "sertifikat", label: "Sertifikat", Icon: Award },
@@ -1014,6 +1097,7 @@ export default function AcademyAdmin({ isSuper, initialTab = "" }) {
       {tab === "mentor" && <MentorLogsTab />}
       {tab === "ceo" && <CeoTab isSuper={isSuper} />}
       {tab === "penilaian" && <ReviewsTab />}
+      {tab === "misi" && <MissionsAdminTab />}
       {tab === "soal" && <QuestionsTab />}
       {tab === "sumber" && <AcademySourcesTab />}
       {tab === "sertifikat" && <CertificatesAdminTab isSuper={isSuper} />}
