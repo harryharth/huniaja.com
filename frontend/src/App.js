@@ -37,6 +37,7 @@ import DashboardPage from "./pages/market/DashboardPage";
 import AkademiAgenPage from "./pages/market/AkademiAgenPage";
 import SertifikatPage from "./pages/market/SertifikatPage";
 import BookingRequestPage from "./pages/market/BookingRequestPage";
+import DeveloperDirectoryPage from "./pages/market/DeveloperDirectoryPage";
 
 function App() {
   return (
@@ -106,6 +107,8 @@ function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/akun" element={<DashboardPage />} />
       <Route path="/dashboard" element={<DashboardPage />} />
+      <Route path="/developer" element={<DeveloperDirectoryPage />} />
+      <Route path="/developer/:slug" element={<DeveloperDirectoryPage />} />
       <Route path="/proyek" element={<ProjectsPage />} />
       <Route path="/proyek/:id" element={<ProjectDetailPage />} />
       <Route path="/permintaan-booking" element={<BookingRequestPage />} />
