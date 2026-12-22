@@ -25,20 +25,20 @@ const PATH = "/untuk-agen";
 const JOIN = "/akademi-agen#daftar";
 
 const FALLBACK_COURSES = [
-  { level: 1, name: "Starter", summary: "Mengenal Huniaja dan dasar profesi agen properti." },
-  { level: 2, name: "Basic Agent", summary: "Memahami properti, harga, lokasi, dan spesifikasi." },
-  { level: 3, name: "Junior Agent", summary: "Promosi lewat WhatsApp dan media sosial." },
-  { level: 4, name: "Intermediate Agent", summary: "Komunikasi, kebutuhan pembeli, dan follow-up." },
-  { level: 5, name: "Advanced Agent", summary: "Negosiasi, closing, booking, dan proses transaksi." },
-  { level: 6, name: "Professional Agent", summary: "Strategi penjualan dan pengelolaan calon pembeli secara profesional." },
+  { level: 1, name: "Starter", summary: "Mengenal Huniaja, dasar properti, dan peran Mitra Affiliate." },
+  { level: 2, name: "Basic", summary: "Memahami properti, harga, lokasi, dan spesifikasi." },
+  { level: 3, name: "Junior", summary: "Promosi lewat WhatsApp dan media sosial." },
+  { level: 4, name: "Intermediate", summary: "Komunikasi yang jujur dan meneruskan calon pembeli dengan rapi." },
+  { level: 5, name: "Advanced", summary: "Memahami alur booking dan transaksi yang ditangani tim Huniaja." },
+  { level: 6, name: "Professional", summary: "Strategi referral dan pengelolaan calon pembeli secara profesional." },
 ];
 const STAGE_FOCUS = [
-  "Mengenal Huniaja dan dasar profesi agen",
+  "Mengenal Huniaja dan peran Mitra Affiliate",
   "Properti, harga, lokasi, dan spesifikasi",
   "Promosi lewat WhatsApp dan media sosial",
   "Komunikasi, kebutuhan pembeli, dan follow-up",
-  "Negosiasi, closing, booking, dan proses transaksi",
-  "Strategi penjualan dan pengelolaan calon pembeli",
+  "Memahami alur booking dan transaksi (ditangani tim Huniaja)",
+  "Strategi referral dan pengelolaan calon pembeli",
 ];
 
 /* ---------------- motion helpers ---------------- */
@@ -267,7 +267,7 @@ function Story() {
 /* ---------------- 3. Learn · Practice · Earn ---------------- */
 
 const PILLARS = [
-  { key: "LEARN", Icon: BookOpen, tone: "#001DF3", title: "Belajar dari nol", items: ["Materi properti", "Komunikasi", "Pemasaran", "Teknik penjualan"] },
+  { key: "LEARN", Icon: BookOpen, tone: "#001DF3", title: "Belajar dari nol", items: ["Materi properti", "Komunikasi", "Pemasaran", "Etika referral"] },
   { key: "PRACTICE", Icon: ClipboardCheck, tone: "#0EA5E9", title: "Latih dan buktikan", items: ["Ujian", "Simulasi", "Tugas praktik", "Evaluasi kemampuan"] },
   { key: "EARN", Icon: Handshake, tone: "#00B512", title: "Pasarkan properti resmi", items: ["Link referral pribadi", "Proyek dari developer terverifikasi", "Komisi dari transaksi yang memenuhi syarat"] },
 ];
@@ -426,7 +426,7 @@ function PhoneSim() {
       <div className="rounded-[36px] bg-[#101828] p-2.5 shadow-[0_40px_80px_-40px_rgba(16,24,40,0.8)]">
         <div className="rounded-[28px] bg-[#F5F6FA] overflow-hidden h-[460px] flex flex-col">
           <div className="bg-[#001DF3] text-white px-4 pt-6 pb-3">
-            <p className="text-[11px] text-white/70">Dashboard agen</p>
+            <p className="text-[11px] text-white/70">Dashboard mitra</p>
             <p className="text-[14px] font-bold">Link referral saya</p>
             <div className="mt-2 flex items-center gap-2 rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px]"><Link2 className="w-3.5 h-3.5" />huniaja.com/proyek/…?ref=KODEMU</div>
           </div>
@@ -456,7 +456,7 @@ function HowItWorks() {
   return (
     <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
       <Container>
-        <Reveal><Heading Icon={Smartphone} eyebrow="Cara kerja agen" title="Mulai dari Smartphone," accent="Bangun Peluang dari Mana Saja." desc="Tanpa modal, tanpa stok properti, tanpa beli paket." /></Reveal>
+        <Reveal><Heading Icon={Smartphone} eyebrow="Cara kerja Mitra Affiliate" title="Mulai dari Smartphone," accent="Bangun Peluang dari Mana Saja." desc="Tanpa modal, tanpa stok properti, tanpa beli paket." /></Reveal>
         <div className="mt-12 grid lg:grid-cols-[1fr_auto] gap-10 items-center max-w-5xl mx-auto">
           <ol className="space-y-3">
             {HOW.map((h, i) => (
@@ -482,9 +482,9 @@ const BOARDS = [
   { Icon: Trophy, label: "Top Affiliate of The Month" },
   { Icon: Star, label: "Top Sales" },
   { Icon: TrendingUp, label: "Top Revenue" },
-  { Icon: Sprout, label: "Agen Baru Terbaik" },
-  { Icon: Repeat, label: "Most Consistent Agent" },
-  { Icon: Sparkles, label: "Fastest Growing Agent" },
+  { Icon: Sprout, label: "Mitra Baru Terbaik" },
+  { Icon: Repeat, label: "Most Consistent Partner" },
+  { Icon: Sparkles, label: "Fastest Growing Partner" },
 ];
 const REWARDS = ["Bonus", "Voucher", "Smartphone", "Merchandise", "Penghargaan", "Wisata", "Sertifikat pencapaian"];
 
@@ -529,7 +529,7 @@ function Recognition() {
             <ul className="mt-6 space-y-2.5 text-[14px] text-slate-600 leading-relaxed">
               {[
                 "Peringkat dihitung otomatis dari transaksi yang sudah tervalidasi.",
-                "Leaderboard publik hanya memakai nama tampilan agen, tanpa data pribadi pembeli.",
+                "Leaderboard publik hanya memakai nama tampilan mitra, tanpa data pribadi pembeli.",
                 "Jenis, syarat, periode, dan anggaran reward diumumkan per periode. Tidak setiap periode pasti ada reward.",
                 "Reward dibiayai dari anggaran program Huniaja, tidak pernah dari uang pelanggan.",
               ].map((t) => <li key={t} className="flex gap-2.5"><Check className="w-4 h-4 mt-0.5 shrink-0 text-[#00B512]" aria-hidden="true" />{t}</li>)}
@@ -560,7 +560,7 @@ function Tools() {
   return (
     <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
       <Container>
-        <Reveal><Heading Icon={Building2} eyebrow="Perlengkapan agen" title="Kamu Tidak Harus" accent="Melakukan Semuanya Sendirian." desc="Semua tersedia di dashboard agen, bisa dibuka dari HP." /></Reveal>
+        <Reveal><Heading Icon={Building2} eyebrow="Perlengkapan mitra" title="Kamu Tidak Harus" accent="Melakukan Semuanya Sendirian." desc="Semua tersedia di dashboard mitra, bisa dibuka dari HP." /></Reveal>
         <ul className="mt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 max-w-5xl mx-auto">
           {TOOLS.map((t, i) => (
             <Reveal as="li" key={t.label} delay={(i % 5) * 70} className="ac-lift relative rounded-2xl bg-white border border-slate-200 p-4 text-center">
@@ -630,17 +630,18 @@ function WhoCanJoin({ minAge }) {
 function faqItems(passScore, minAge) {
   return [
     { q: "Apakah saya harus punya pengalaman sales?", a: "Tidak. Program ini dirancang untuk pemula. Pengalaman sales akan membantu, tetapi bukan syarat." },
-    { q: "Apakah saya bisa mulai dari nol?", a: `Bisa. Kamu mulai dari Tahap 1 (Starter) yang menjelaskan dasar-dasar Huniaja dan profesi agen. Syarat pendaftaran: usia minimal ${minAge} tahun dan bersedia memverifikasi identitas (KTP).` },
+    { q: "Apakah saya bisa mulai dari nol?", a: `Bisa. Kamu mulai dari Tahap 1 (Starter) yang menjelaskan dasar-dasar Huniaja, properti, dan peran Mitra Affiliate. Syarat pendaftaran: usia minimal ${minAge} tahun dan bersedia memverifikasi identitas (KTP).` },
     { q: "Apakah ada biaya pendaftaran?", a: "Tidak. Pendaftaran, materi Academy, dan ujian gratis. Kamu juga tidak wajib membeli paket, stok properti, atau keanggotaan apa pun." },
-    { q: "Bagaimana proses pendidikannya?", a: "Ada enam tahap, dari Starter sampai Professional Agent. Setiap tahap berisi materi bertahap, kuis per modul, ujian akhir, dan tugas praktik yang dinilai tim Huniaja. Semua bisa dikerjakan dari HP." },
+    { q: "Bagaimana proses pendidikannya?", a: "Ada enam tahap, dari Starter sampai Professional. Setiap tahap berisi materi bertahap, kuis per modul, ujian akhir, dan tugas praktik yang dinilai tim Huniaja. Semua bisa dikerjakan dari HP." },
     { q: "Apakah setiap tahap ada ujiannya?", a: `Ya. Setiap tahap punya kuis per modul, ujian akhir, dan tugas praktik. Nilai minimal lulus ${passScore}. Sebelum ujian, identitasmu perlu diverifikasi terlebih dulu.` },
     { q: "Bagaimana cara mendapatkan komisi?", a: "Bagikan link referral dari proyek yang tersedia untuk program affiliate. Jika pembeli dari link-mu menyelesaikan transaksi yang sah, dan komisi dari developer sudah diterima Huniaja, bagianmu dihitung sesuai level affiliate-mu. Untuk menerima komisi, kamu perlu sudah lulus tahap Starter." },
-    { q: "Bagaimana cara naik level?", a: "Level ditentukan dari jumlah transaksi selesai yang tervalidasi setiap bulan, bukan dari leads atau booking. Rincian level, target, dan progresmu bisa dilihat di dashboard agen (MY CAREER LEVEL) setelah mendaftar." },
-    { q: "Apakah bisa bekerja dari rumah?", a: "Belajar, promosi, dan follow-up bisa dilakukan dari HP di mana saja. Untuk survei lokasi atau proses transaksi, kamu berkoordinasi dengan tim Huniaja dan developer." },
-    { q: "Apakah saya harus punya stok properti?", a: "Tidak. Kamu memasarkan proyek resmi dari developer terverifikasi yang ada di katalog Huniaja." },
+    { q: "Bagaimana cara naik level?", a: "Level ditentukan dari jumlah transaksi selesai yang tervalidasi setiap bulan, bukan dari leads atau booking. Rincian level, target, dan progresmu bisa dilihat di dashboard mitra (MY CAREER LEVEL) setelah mendaftar." },
+    { q: "Apakah bisa bekerja dari rumah?", a: "Belajar, promosi, dan mencatat calon pembeli bisa dilakukan dari HP di mana saja. Konsultasi, survei lokasi, negosiasi, dan proses transaksi ditangani tim Huniaja dan developer; peranmu adalah referral." },
+    { q: "Apakah saya harus punya stok properti?", a: "Tidak. Kamu mengenalkan proyek resmi dari developer terverifikasi yang ada di katalog Huniaja." },
     { q: "Kapan komisi dibayarkan?", a: "Setelah transaksi selesai, komisi dari developer diterima Huniaja, lalu divalidasi dan disetujui. Statusnya (estimasi, menunggu validasi, disetujui, siap dibayar, dibayar) bisa kamu pantau di dashboard. Tidak ada tanggal pembayaran yang dijanjikan sebelum dana diterima." },
     { q: "Apakah ada target penjualan?", a: "Tidak ada target wajib. Target transaksi hanya dipakai untuk menentukan level affiliate dan persentase bagianmu." },
     { q: "Apakah penghasilan dijamin?", a: "Tidak. Ini adalah peluang kemitraan berbasis kompetensi dan hasil, bukan pekerjaan bergaji tetap. Pendapatan bergantung pada aktivitas, kemampuan, transaksi yang benar-benar selesai, dan ketentuan komisi yang berlaku." },
+    { q: "Apakah saya seorang broker properti?", a: "Bukan. Mitra Affiliate Huniaja berperan sebagai referral: membagikan tautan dan katalog resmi, lalu meneruskan calon pembeli ke tim Huniaja. Mitra tidak memberi saran harga, tidak bernegosiasi, tidak menyiapkan perjanjian, dan tidak menerima tanda jadi. Sertifikat Huniaja Agent Academy adalah sertifikat internal, bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti." },
     { q: "Bagaimana jika saya belum berhasil menjual?", a: "Tidak apa-apa. Kamu tetap bisa terus belajar, mengulang materi, dan memperbaiki cara promosi. Tidak ada denda atau kewajiban membayar apa pun." },
     { q: "Bagaimana cara ikut leaderboard?", a: "Otomatis. Setiap transaksi yang tervalidasi dihitung ke leaderboard bulanan. Yang tampil hanya nama tampilanmu, tanpa data pribadi pembeli." },
   ];
@@ -718,11 +719,11 @@ export default function AgentCareerPage() {
   const isAgent = user && user.role === "agent";
   const primary = isAgent
     ? { to: "/dashboard?menu=akademi", label: "Lanjutkan Perjalananmu", final: "Buka Academy saya" }
-    : { to: JOIN, label: "Mulai Perjalananmu", final: "Daftar Jadi Agen" };
+    : { to: JOIN, label: "Mulai Perjalananmu", final: "Daftar Jadi Mitra Affiliate" };
   const learn = isAgent ? { to: "/dashboard?menu=akademi", label: "Mulai Belajar" } : { to: "/akademi-agen", label: "Mulai Belajar" };
 
   useSeo({
-    title: "Huniaja Agent Academy & Affiliate Career Program | Belajar Jadi Agen Properti dari Nol",
+    title: "Huniaja Agent Academy & Affiliate Career Program | Jadi Mitra Affiliate Huniaja dari Nol",
     description: "Belajar jadi pemasar properti dari nol sampai profesional bersama Huniaja: enam tahap pendidikan gratis, ujian dan sertifikat yang bisa diverifikasi, lalu pasarkan proyek resmi lewat link referral.",
     path: PATH,
     jsonLd: {
@@ -731,7 +732,7 @@ export default function AgentCareerPage() {
         {
           "@type": "EducationalOccupationalProgram",
           name: "Huniaja Agent Academy & Affiliate Career Program",
-          description: "Program pendidikan dan kemitraan affiliate properti: enam tahap dari Starter sampai Professional Agent, dengan ujian dan tugas praktik.",
+          description: "Program pendidikan dan kemitraan Mitra Affiliate Huniaja (referral, bukan broker properti): enam tahap dari Starter sampai Professional, dengan ujian dan tugas praktik.",
           provider: { "@type": "Organization", name: "Huniaja", url: "https://www.huniaja.com" },
           url: `https://www.huniaja.com${PATH}`,
           isAccessibleForFree: true,
@@ -758,7 +759,7 @@ export default function AgentCareerPage() {
       <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
         <Container>
           <div className="max-w-3xl mx-auto">
-          <Reveal><Heading Icon={Info} eyebrow="Pertanyaan umum" title="Yang sering ditanyakan" accent="calon agen." /></Reveal>
+          <Reveal><Heading Icon={Info} eyebrow="Pertanyaan umum" title="Yang sering ditanyakan" accent="calon Mitra Affiliate." /></Reveal>
           <Reveal className="mt-10"><FaqList items={faq} /></Reveal>
           <p className="mt-6 text-center text-[13.5px] text-slate-500">
             Ketentuan lengkap ada di <Link to="/akademi-agen#ketentuan-program" className="text-[#001DF3] underline">ketentuan program</Link>, <Link to="/syarat-ketentuan" className="text-[#001DF3] underline">Syarat & Ketentuan</Link>, dan <Link to="/kebijakan-privasi" className="text-[#001DF3] underline">Kebijakan Privasi</Link>. Sudah punya akun? <Link to="/login" className="text-[#001DF3] font-semibold">Masuk</Link>.
