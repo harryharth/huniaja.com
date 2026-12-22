@@ -199,7 +199,8 @@ const dict = {
     "Dekat Dengan": "Nearby",
     "Belum ada fasilitas yang ditandai untuk properti ini.": "No facilities marked yet for this property.",
     "Simulasi KPR Properti Ini": "Simulate mortgage for this property",
-    "Chat Agen": "Chat Agent",
+    "Chat Agen": "Chat Huniaja Team",
+    "Chat Tim Huniaja": "Chat Huniaja Team",
 
     // Akun page (extra)
     "Diterima": "Received",
