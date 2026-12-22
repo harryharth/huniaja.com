@@ -120,7 +120,8 @@ export default function Footer() {
               ))}
             </div>
           )}
-          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+          {/* Tombol utama, lalu Install sebagai tombol teks di bawahnya (rapi di semua lebar). */}
+          <div className="mt-7 flex flex-col items-start gap-2">
             <a
               href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
               target="_blank"
