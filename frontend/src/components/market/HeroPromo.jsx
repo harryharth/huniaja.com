@@ -170,23 +170,15 @@ function Slide({ s, active, index, total, photoOk, onPhotoError }) {
       {/* Teks */}
       <div className="relative z-10 px-6 pt-8 sm:px-10 sm:pt-10 lg:absolute lg:left-14 lg:top-11 lg:p-0 lg:w-[580px]">
         <span className="inline-block rounded-full bg-[#FFC928] text-[#0A1240] text-[12.5px] lg:text-[13px] font-extrabold px-3.5 py-[7px]">{s.pill}</span>
-        <h2 className="mt-4 lg:mt-[18px] text-[30px] sm:text-[38px] lg:text-[42px] leading-[1.06] tracking-[-0.04em] font-extrabold">
+        <h2 className="mt-4 lg:mt-[18px] text-[27px] sm:text-[38px] lg:text-[42px] leading-[1.06] tracking-[-0.04em] font-extrabold">
           {s.title[0]}
           <br />
           {s.title[1]}
+          {s.title[2] && <span className="whitespace-nowrap">{s.title[2]}</span>}
         </h2>
         <p className="mt-3 text-[15px] lg:text-[16px] text-white/85 max-w-[460px] leading-relaxed">{s.desc}</p>
         <Cta to={s.cta.to}>{s.cta.label}</Cta>
         {s.note && <p className="mt-3 text-[11.5px] text-white/65 max-w-[460px] leading-snug">{s.note}</p>}
-        {s.chips && (
-          <div className="lg:hidden mt-5 flex flex-wrap gap-2">
-            {s.chips.map((c) => (
-              <Chip key={c.label} icon={c.icon} tone={c.tone}>
-                {c.label}
-              </Chip>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Visual kanan */}
@@ -198,12 +190,25 @@ function Slide({ s, active, index, total, photoOk, onPhotoError }) {
           width="992"
           height="781"
           loading={index === 0 ? "eager" : "lazy"}
-          className="relative block mx-auto mt-4 -mb-12 h-[240px] sm:h-[300px] w-auto lg:absolute lg:mt-0 lg:mb-0 lg:right-[110px] lg:bottom-0 lg:h-[430px] pointer-events-none select-none"
+          className="relative block mx-auto mt-2 -mb-12 h-[200px] sm:h-[280px] w-auto lg:absolute lg:mt-0 lg:mb-0 lg:right-[110px] lg:bottom-0 lg:h-[430px] pointer-events-none select-none"
         />
       ) : s.stack ? (
-        <div className="relative mt-8 px-6 lg:absolute lg:mt-0 lg:px-0 lg:right-24 lg:top-1/2 lg:-translate-y-1/2">
-          <IconStack items={s.stack} />
-        </div>
+        <>
+          {/* HP: versi ringkas supaya tinggi slide tidak berlebihan */}
+          <ul className="sm:hidden relative mt-5 px-6 flex flex-wrap gap-2" aria-hidden="true">
+            {s.stack.map((it) => (
+              <li key={it.label} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 pl-1.5 pr-3 py-1.5 text-[12.5px] font-semibold">
+                <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center">
+                  <Svg name={it.icon} size={14} color={it.tone || "#001DF3"} width={2.2} />
+                </span>
+                {it.label}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block relative mt-8 px-6 lg:absolute lg:mt-0 lg:px-0 lg:right-24 lg:top-1/2 lg:-translate-y-1/2">
+            <IconStack items={s.stack} />
+          </div>
+        </>
       ) : null}
 
       {/* Keunggulan, versi desktop */}
@@ -251,7 +256,7 @@ export default function HeroPromo({ home }) {
     {
       key: "rumah-baru",
       pill: verified ? "Developer terverifikasi" : "Rumah baru",
-      title: ["Rumah baru,", monthlyLabel ? `cicilan mulai ${monthlyLabel}*` : "langsung dari developer."],
+      title: monthlyLabel ? ["Rumah baru,", "cicilan mulai ", `${monthlyLabel}*`] : ["Rumah baru,", "langsung dari developer."],
       desc: "Listing langsung dari developer, dengan dokumen yang dicek tim Huniaja.",
       cta: { label: "Lihat rumah baru", to: "/cari-properti?condition=baru&sort=price_asc" },
       note: monthlyLabel
