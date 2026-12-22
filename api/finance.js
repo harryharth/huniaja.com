@@ -762,11 +762,50 @@ function register(h) {
   });
 
   // ---------------------------------------------------------------------------
+  // One commission path (owner decision 22 Dec 2026: agent commission only through the Huniaja
+  // partner scheme, 20–45% per level, academy.js). A transaction can carry an old direct
+  // commission (this file) and a partner commission at the same time. Whichever is committed
+  // first wins: academy.js holds its commission when the direct one is approved or paid, and
+  // here a direct commission can no longer be approved or paid once the partner commission has
+  // passed its checks. "held" is left out on purpose: it is usually held because of the direct one.
+  // ---------------------------------------------------------------------------
+  const PARTNER_TAKEN = ["pending_validation", "approved", "ready", "paid"];
+  const PARTNER_TAKEN_MSG = "Transaksi ini sudah memakai komisi program mitra Huniaja. Komisi langsung (skema lama) tidak bisa disetujui atau dibayar agar agen tidak dibayar dua kali.";
+  const partnerCommission = (txId) => col("agent_commissions").findOne({ transaction_id: txId, status: { $in: PARTNER_TAKEN } }, NO_ID);
+
+  // Read-only overview of the old direct scheme, to plan its retirement (nothing is changed).
+  route("GET", "/api/admin/commissions/legacy-report", async (ctx) => {
+    await h.requireAdmin(ctx);
+    const [agreements, coms, payouts, partner] = await Promise.all([
+      col("commission_agreements").find({}, { projection: { _id: 0, id: 1, status: 1, scope: 1 } }).toArray(),
+      col("commissions").find({}, NO_ID).toArray(),
+      col("commission_payouts").find({}, { projection: { _id: 0, id: 1, status: 1, amount: 1 } }).toArray(),
+      col("agent_commissions").find({ status: { $nin: ["cancelled"] } }, { projection: { _id: 0, transaction_id: 1, status: 1 } }).toArray(),
+    ]);
+    const countBy = (list, f) => list.reduce((m, x) => ((m[f(x)] = (m[f(x)] || 0) + 1), m), {});
+    const open = coms.filter((c) => !["paid", "cancelled"].includes(c.status));
+    const partnerTx = new Map(partner.map((p) => [p.transaction_id, p.status]));
+    const snapTx = await col("transactions").find({ commission_agreement_id: { $nin: ["", null] }, status: { $nin: ["cancelled", "rejected", "expired"] } }, { projection: { _id: 0, id: 1, code: 1, status: 1 } }).toArray();
+    const withCom = new Set(coms.filter((c) => c.status !== "cancelled").map((c) => c.transaction_id));
+    return {
+      direct_open: directOpen(),
+      agreements: { total: agreements.length, by_status: countBy(agreements, (x) => `${x.scope || "standard"}:${x.status}`) },
+      commissions: { total: coms.length, by_status: countBy(coms, (x) => x.status), legacy_without_trigger: coms.filter((c) => !c.trigger).length },
+      outstanding: { count: open.length, amount: open.reduce((s, c) => s + Math.max(0, (c.amount || 0) - (c.paid_amount || 0)), 0) },
+      payouts: { total: payouts.length, by_status: countBy(payouts, (x) => x.status), disputed: payouts.filter((p) => p.status === "disputed").map((p) => p.id) },
+      pipeline: snapTx.filter((t) => !withCom.has(t.id)).map((t) => ({ id: t.id, code: t.code, status: t.status })),
+      overlap: coms.filter((c) => c.status !== "cancelled" && partnerTx.has(c.transaction_id))
+        .map((c) => ({ transaction_code: c.transaction_code, direct_status: c.status, partner_status: partnerTx.get(c.transaction_id) })),
+    };
+  });
+
+  // ---------------------------------------------------------------------------
   // Commission payouts (paid by the developer directly to the agent)
   // ---------------------------------------------------------------------------
   async function addPayout(ctx, com, { amount, paid_at, method, reference, note }) {
     const a = ctx.actor || {};
     if (!["approved", "partially_paid"].includes(com.status)) throw new HttpError(409, "Setujui komisi sebelum mencatat pembayaran");
+    if (await partnerCommission(com.transaction_id)) throw new HttpError(409, PARTNER_TAKEN_MSG);
     const left = com.amount - (com.paid_amount || 0);
     amount = Math.round(amount);
     if (amount <= 0 || amount > left) throw new HttpError(400, `Nominal pembayaran harus antara Rp1 dan ${formatPrice(left)}`);
@@ -947,7 +986,7 @@ function register(h) {
 
   return {
     gatewayInfo, invoiceEvent, txFinance, snapshotAgreement, createCommission, evaluateCommission, addPayout, reconcile, applyGatewayStatus,
-    standardAgreement, COMMISSION_TRIGGERS, COMMISSION_STATUS, ORDER_STATUS, REFUND_STATUS, midtransAdapter,
+    standardAgreement, partnerCommission, PARTNER_TAKEN_MSG, COMMISSION_TRIGGERS, COMMISSION_STATUS, ORDER_STATUS, REFUND_STATUS, midtransAdapter,
   };
 }
 
