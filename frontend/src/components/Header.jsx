@@ -128,7 +128,7 @@ export default function Header() {
                 className="h-12 rounded-full bg-[#00B512] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
               >
                 <MessageCircle className="w-4 h-4" />
-                Chat Agen
+                Chat Tim Huniaja
               </a>
             </div>
           </nav>
