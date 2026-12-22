@@ -1,11 +1,48 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Container } from "../site/ui";
-import { shortRupiah } from "../../lib/market";
+import { shortRupiah, fileUrl } from "../../lib/market";
 import { monthlyInstallment } from "../../lib/format";
 import { WA_URL } from "../ChatWidget";
+import { useContent } from "../../content/SiteContent";
 
-/* Hero beranda "A1 Promo Biru": banner biru bergeser (6 slide), kolom cari tetap di bawahnya.
+const BLUE = "linear-gradient(120deg,#0A3BFF,#001DF3 55%,#0016C4)";
+const BLUE_DEEP = "linear-gradient(120deg,#001DF3,#0016C4 55%,#000F8F)";
+
+// Tanggal hari ini di Jakarta, format YYYY-MM-DD (untuk jadwal tayang slide promo).
+const todayJakarta = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+
+/* Slide promo dari dashboard super admin ("Banner beranda" > Slide promo), disimpan di konten situs home.promo_slides.
+   Hanya yang aktif, punya judul dan tautan, dan sedang dalam jadwal tayang. */
+function promoSlides(list, listings) {
+  const today = todayJakarta();
+  return (Array.isArray(list) ? list : [])
+    .filter((p) => p && p.active !== false && String(p.title || "").trim())
+    .filter((p) => (!p.start || p.start <= today) && (!p.end || p.end >= today))
+    .map((p, n) => {
+      const pid = String(p.property_id || "").trim();
+      const item = pid ? listings.find((l) => l && (l.id === pid || String(l.url || "").endsWith(`/${pid}`))) : null;
+      // Hanya tautan internal (/...) atau https://; selain itu diabaikan.
+      const link = String(p.cta_link || "").trim();
+      const safe = /^\/(?!\/)/.test(link) || /^https:\/\//i.test(link) ? link : "";
+      const to = safe || (pid ? (item && item.url) || `/properti/${encodeURIComponent(pid)}` : "");
+      const own = String(p.image || "").trim();
+      const img = (/^(https:\/\/|\/api\/)/i.test(own) ? own : "") || (item && item.image) || "";
+      return {
+        key: `promo-${n}-${pid || p.title}`,
+        pill: String(p.pill || "").trim() || "Promo",
+        title: [String(p.title).trim()],
+        desc: String(p.text || "").trim(),
+        cta: { label: String(p.cta_label || "").trim() || "Lihat detail", to },
+        note: String(p.note || "").trim(),
+        image: img ? fileUrl(img) : "",
+        bg: n % 2 ? BLUE_DEEP : BLUE,
+      };
+    })
+    .filter((s) => s.cta.to);
+}
+
+/* Hero beranda "A1 Promo Biru": banner biru bergeser (slide promo dari dashboard + 6 slide tetap), kolom cari tetap di bawahnya.
    Semua isi slide nyata: angka cicilan dihitung dari harga rumah baru termurah yang tayang
    (data /api/market/home); slide lain menjelaskan layanan yang memang ada, dengan tautan yang berfungsi.
    Tidak ada promo karangan. Kalimat mengikuti Permendag 33/2025 (Huniaja bukan perantara). */
@@ -168,21 +205,30 @@ function Slide({ s, active, index, total, photoOk, onPhotoError }) {
       />
 
       {/* Teks */}
-      <div className="relative z-10 px-6 pt-8 sm:px-10 sm:pt-10 lg:absolute lg:left-14 lg:top-11 lg:p-0 lg:w-[580px]">
+      <div className={`relative z-10 px-6 pt-8 sm:px-10 sm:pt-10 lg:absolute lg:left-14 lg:top-11 lg:p-0 ${s.image ? "lg:w-[calc(100%-580px)] xl:w-[560px]" : "lg:w-[580px]"}`}>
         <span className="inline-block rounded-full bg-[#FFC928] text-[#0A1240] text-[12.5px] lg:text-[13px] font-extrabold px-3.5 py-[7px]">{s.pill}</span>
-        <h2 className="mt-4 lg:mt-[18px] text-[27px] sm:text-[38px] lg:text-[42px] leading-[1.06] tracking-[-0.04em] font-extrabold">
+        <h2 className={`mt-4 lg:mt-[18px] text-[27px] sm:text-[38px] font-extrabold leading-[1.06] tracking-[-0.04em] ${s.image ? "lg:text-[36px] line-clamp-3" : "lg:text-[42px]"}`}>
           {s.title[0]}
-          <br />
+          {s.title[1] && <br />}
           {s.title[1]}
           {s.title[2] && <span className="whitespace-nowrap">{s.title[2]}</span>}
         </h2>
-        <p className="mt-3 text-[15px] lg:text-[16px] text-white/85 max-w-[460px] leading-relaxed">{s.desc}</p>
+        {s.desc && <p className="mt-3 text-[15px] lg:text-[16px] text-white/85 max-w-[460px] leading-relaxed line-clamp-3">{s.desc}</p>}
         <Cta to={s.cta.to}>{s.cta.label}</Cta>
         {s.note && <p className="mt-3 text-[11.5px] text-white/65 max-w-[460px] leading-snug">{s.note}</p>}
       </div>
 
       {/* Visual kanan */}
-      {s.photo && photoOk ? (
+      {s.image ? (
+        <div className="relative mt-6 mx-6 sm:mx-10 lg:absolute lg:m-0 lg:right-12 lg:top-1/2 lg:-translate-y-1/2 lg:w-[440px]">
+          <img
+            src={s.image}
+            alt=""
+            loading={index === 0 ? "eager" : "lazy"}
+            className="block w-full h-[180px] sm:h-[240px] lg:h-[300px] object-cover rounded-[20px] lg:rounded-[24px] border-4 border-white/20 shadow-[0_24px_50px_rgba(10,18,64,0.35)]"
+          />
+        </div>
+      ) : s.photo && photoOk ? (
         <img
           onError={onPhotoError}
           src="/hero-a1.webp"
@@ -232,8 +278,6 @@ function Slide({ s, active, index, total, photoOk, onPhotoError }) {
   );
 }
 
-const BLUE = "linear-gradient(120deg,#0A3BFF,#001DF3 55%,#0016C4)";
-const BLUE_DEEP = "linear-gradient(120deg,#001DF3,#0016C4 55%,#000F8F)";
 
 export default function HeroPromo({ home }) {
   const navigate = useNavigate();
@@ -251,8 +295,11 @@ export default function HeroPromo({ home }) {
   const monthly = cheapest ? monthlyInstallment(cheapest) : 0;
   const monthlyLabel = monthly ? `Rp${(Math.round(monthly / 1e5) / 10).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt/bln` : "";
   const verified = fresh.some((l) => l.verified);
+  const site = useContent("home");
+  const promos = promoSlides(site.promo_slides, all);
 
   const slides = [
+    ...promos,
     {
       key: "rumah-baru",
       pill: verified ? "Developer terverifikasi" : "Rumah baru",
@@ -336,6 +383,10 @@ export default function HeroPromo({ home }) {
     },
   ];
   const n = slides.length;
+  // Jumlah slide bisa berubah setelah konten promo termuat.
+  useEffect(() => {
+    if (i >= n) setI(0);
+  }, [i, n]);
 
   const go = useCallback((to) => setI(((to % n) + n) % n), [n]);
 
