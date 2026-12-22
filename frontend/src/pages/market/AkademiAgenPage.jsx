@@ -12,7 +12,7 @@ import { userApi, errText } from "../../lib/market";
    Semua angka (usia minimal, nilai lulus, batas atas komisi) diambil dari server.
    Tabel level komisi sengaja tidak ditampilkan di sini; agen melihatnya di dashboard (MY CAREER LEVEL). */
 
-const COURSE_NAMES = ["Starter", "Basic Agent", "Junior Agent", "Intermediate Agent", "Advanced Agent", "Professional Agent"];
+const COURSE_NAMES = ["Starter", "Mitra Dasar", "Mitra Junior", "Mitra Madya", "Mitra Lanjut", "Mitra Profesional"];
 
 const PRINCIPLES = [
   "Tidak boleh menipu calon pembeli.",
