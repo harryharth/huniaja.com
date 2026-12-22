@@ -4,6 +4,7 @@ import { MessageCircle } from "lucide-react";
 import { LOGO_WHITE } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useSettings } from "../content/SiteContent";
+import { InstallButton } from "./InstallApp";
 
 const COLS = [
   {
@@ -105,6 +106,7 @@ export default function Footer() {
               <MessageCircle className="w-4 h-4" />
               Konsultasi dengan tim Huniaja
             </a>
+            <InstallButton variant="footer" />
             {socials.map((x) => (
               <a
                 key={x.key}

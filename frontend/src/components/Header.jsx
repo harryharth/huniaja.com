@@ -5,6 +5,7 @@ import { LOGO_BLUE } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useAuth } from "../context/AuthContext";
 import LangSwitcher from "./LangSwitcher";
+import { InstallButton } from "./InstallApp";
 
 export const NAV_ITEMS = [
   { to: "/", label: "Beranda", end: true },
@@ -55,6 +56,7 @@ export default function Header() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2">
+          <InstallButton variant="header" />
           <LangSwitcher />
           {user ? (
             <Link to="/dashboard" className="h-10 px-5 rounded-full bg-[#101828] text-white text-sm font-bold inline-flex items-center gap-2 hover:bg-[#001DF3] transition">
@@ -114,6 +116,7 @@ export default function Header() {
               </NavLink>
             ))}
             <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+              <InstallButton variant="menu" />
               <Link
                 to={user ? "/dashboard" : "/login"}
                 className="h-12 rounded-full border border-slate-300 text-[#101828] text-sm font-bold inline-flex items-center justify-center gap-2"
