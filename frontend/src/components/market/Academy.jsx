@@ -6,7 +6,7 @@ import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextInput, Tex
 import { userApi, errText, fmtDateTime, rupiah } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
 
-/* Huniaja Agent Academy di dashboard agen.
+/* Huniaja Mitra Academy di dashboard agen.
    Tab: Status & profil (Tahap B). Tab lain ditambahkan per tahap. */
 
 export function useAcademyFetch(path) {
@@ -644,7 +644,7 @@ function CertificatesTab() {
                 {c.curriculum_label && <p className="text-[12.5px] text-slate-500">{c.curriculum_label}</p>}
                 <p className="mt-1 text-[13.5px] text-slate-600 tabular-nums">{c.code}</p>
                 <p className="text-[12.5px] text-slate-500">Terbit {fmtDateTime(c.issued_at)} · ujian akhir {c.final_score} · praktik {c.practical_score}</p>
-                <p className="mt-1 text-[12px] text-slate-500">{c.disclaimer || "Sertifikat internal Huniaja Agent Academy. Bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti."}</p>
+                <p className="mt-1 text-[12px] text-slate-500">{c.disclaimer || "Sertifikat internal Huniaja Mitra Academy. Bukan Sertifikat Kompetensi Kerja BNSP dan bukan lisensi broker properti."}</p>
                 <a href={`/sertifikat/${c.code}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[13px] font-semibold text-[#001DF3] underline">Halaman verifikasi</a>
               </li>
             ))}
@@ -1093,7 +1093,7 @@ export function AcademySection({ initialTab = "" }) {
   };
   return (
     <div>
-      <PageHeader title="Huniaja Agent Academy" desc="Belajar dari nol, ikut ujian dan praktik, lalu bangun karier sebagai mitra affiliate Huniaja." />
+      <PageHeader title="Huniaja Mitra Academy" desc="Belajar dari nol, ikut ujian dan praktik, lalu bangun karier sebagai mitra affiliate Huniaja." />
       <div role="tablist" aria-label="Bagian Academy" className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}

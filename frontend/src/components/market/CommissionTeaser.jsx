@@ -31,7 +31,7 @@ export default function CommissionTeaser({ maxPct, note, joinTo, learnTo = "/aka
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <CtaPrimary to={joinTo}>Gabung Jadi Mitra Affiliate</CtaPrimary>
-                <CtaLink to={learnTo} dark>Pelajari Agent Academy</CtaLink>
+                <CtaLink to={learnTo} dark>Pelajari Mitra Academy</CtaLink>
               </div>
             </div>
             <div className="relative mx-auto w-full max-w-[340px]" aria-hidden="true">

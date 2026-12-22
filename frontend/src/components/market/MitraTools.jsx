@@ -257,7 +257,7 @@ function printPassport(pp) {
   if (!w) return;
   const rows = pp.levels.map((l) => `<tr><td>Level ${l.level}</td><td>${esc(l.name)}<br><small>Kurikulum ${esc(l.curriculum)}</small></td><td>${l.certificate ? `Lulus<br><small>No. ${esc(l.certificate.code)} · ${esc(String(l.certificate.issued_at).slice(0, 10))}</small>` : esc((LEVEL_STATUS[l.status] || [])[1] || "")}</td><td>${l.missions.approved}/${l.missions.total}</td></tr>`).join("");
   w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Paspor Kompetensi ${esc(pp.holder.agent_code)}</title><style>body{font-family:system-ui,sans-serif;color:#101828;margin:32px}h1{font-size:22px;margin:0}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}td,th{border:1px solid #d0d5dd;padding:8px;text-align:left;vertical-align:top}small{color:#667085}.note{font-size:12px;color:#475467;margin-top:16px}</style></head><body>
-<h1>Paspor Kompetensi Huniaja Academy</h1><p>${esc(pp.holder.name)} · Kode ${esc(pp.holder.agent_code)} · ${esc(pp.holder.role_label)}</p>
+<h1>Paspor Kompetensi Huniaja Mitra Academy</h1><p>${esc(pp.holder.name)} · Kode ${esc(pp.holder.agent_code)} · ${esc(pp.holder.role_label)}</p>
 <p>${pp.totals.certificates} sertifikat sah · level tertinggi ${pp.totals.highest_level} · ${pp.totals.missions_approved} misi diterima · dicetak ${esc(String(pp.generated_at).slice(0, 10))}</p>
 <table><thead><tr><th>Level</th><th>Jenjang</th><th>Status</th><th>Misi</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="note">${esc(pp.verify_hint)}</p><p class="note">${esc(pp.disclaimer)}</p></body></html>`);
