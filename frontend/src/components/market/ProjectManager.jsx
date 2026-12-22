@@ -131,13 +131,13 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
             </div>
           </Field>
           <Field label="Booking fee (Rp)"><TextInput inputMode="numeric" value={String(f.booking_fee || "")} onChange={(v) => set("booking_fee")(Number(v.replace(/\D/g, "")) || 0)} /></Field>
-          <Field label="Komisi agen">
+          <Field label="Komisi agen (perjanjian lama)" hint="Sejak Permendag 33/2025, komisi untuk agen baru dibayarkan lewat Huniaja (program mitra), sesuai PKS di menu Perjanjian kerja sama. Pengaturan ini hanya berlaku untuk perjanjian agen yang sudah ada.">
             <div className="flex gap-2">
               <Select value={f.commission_type} onChange={set("commission_type")} className="w-32" options={[{ value: "percent", label: "Persen" }, { value: "fixed", label: "Nominal" }]} />
               <TextInput inputMode="decimal" value={String(f.commission_value || "")} onChange={(v) => set("commission_value")(Number(v.replace(/[^\d.]/g, "")) || 0)} placeholder={f.commission_type === "percent" ? "contoh 2" : "contoh 10000000"} />
             </div>
           </Field>
-          <Field label="Komisi dibayar setelah">
+          <Field label="Komisi agen dibayar setelah (perjanjian lama)">
             <Select value={f.commission_trigger || "completed"} onChange={set("commission_trigger")} options={[
               { value: "booking_confirmed", label: "Booking dikonfirmasi" }, { value: "first_payment", label: "Pembayaran pertama terverifikasi" },
               { value: "dp_paid", label: "DP lunas" }, { value: "akad_completed", label: "Akad / PPJB selesai" }, { value: "completed", label: "Transaksi selesai" },
