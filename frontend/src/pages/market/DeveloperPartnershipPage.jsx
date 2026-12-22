@@ -16,7 +16,8 @@ import { WA_URL } from "../../components/ChatWidget";
 /* Huniaja Developer Partnership: pintu masuk kerja sama B2B untuk developer.
    Aturan isi: hanya fitur yang sudah berjalan di dashboard developer; sebutan publik "mitra", bukan "agen"
    (Permendag 33/2025); tanpa angka komisi/biaya (diatur di PKS tertulis); data dashboard dan kartu proyek
-   adalah contoh tampilan yang diberi label jelas; tanpa klaim jumlah mitra, pembeli, proyek, atau transaksi. */
+   adalah contoh tampilan yang diberi label jelas; tanpa klaim jumlah mitra, pembeli, proyek, atau transaksi.
+   Huniaja = pengelola platform huniaja.com (bukan broker); pembeli membayar langsung ke developer. */
 
 const PATH = "/developer-partnership";
 const WA_MSG = "Halo tim Huniaja, saya ingin berdiskusi tentang Huniaja Developer Partnership.";
