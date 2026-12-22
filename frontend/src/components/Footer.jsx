@@ -11,6 +11,7 @@ const COLS = [
     links: [
       { to: "/cari-properti", label: "Cari Properti Dijual" },
   { to: "/proyek", label: "Proyek Baru" },
+  { to: "/developer", label: "Direktori Developer" },
   { to: "/untuk-developer", label: "Untuk Developer" },
   { to: "/untuk-agen", label: "Untuk Agen" },
       { to: "/pasang-iklan", label: "Pasang Iklan oleh Pemilik" },
