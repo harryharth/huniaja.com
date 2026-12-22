@@ -180,12 +180,12 @@ export default function ProjectsPage() {
         )}
         <div className="mt-14 rounded-[28px] hj-dark-panel text-white p-7 md:p-10 flex flex-col md:flex-row md:items-center gap-5 justify-between">
           <div>
-            <h2 className="text-[22px] md:text-[28px] font-extrabold tracking-[-0.02em]">Developer atau agen properti?</h2>
-            <p className="mt-2 text-white/75 max-w-xl">Kelola proyek, unit, prospek, dan transaksi dalam satu tempat. Gratis mendaftar, diverifikasi tim Huniaja.</p>
+            <h2 className="text-[22px] md:text-[28px] font-extrabold tracking-[-0.02em]">Developer atau Mitra Affiliate?</h2>
+            <p className="mt-2 text-white/75 max-w-xl">Developer mengelola proyek, unit, dan prospek dalam satu tempat. Mitra Affiliate merekomendasikan pembeli. Gratis mendaftar, diverifikasi tim Huniaja.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to="/login?daftar=developer" className="h-12 px-6 rounded-full font-bold inline-flex items-center justify-center bg-white text-[#101828] hover:bg-white/90 transition">Daftar developer</Link>
-            <Link to="/login?daftar=agent" className={btn.ghostLight}>Daftar agen</Link>
+            <Link to="/login?daftar=agent" className={btn.ghostLight}>Daftar Mitra Affiliate</Link>
           </div>
         </div>
       </Container>
