@@ -8,11 +8,11 @@ import { useAuth } from "../../context/AuthContext";
 import { useSeo } from "../../lib/seo";
 import { userApi, errText } from "../../lib/market";
 
-/* Halaman publik Huniaja Agent Academy & Affiliate Career Program, sekaligus formulir pendaftaran agen.
+/* Halaman publik Huniaja Mitra Academy & Affiliate Career Program, sekaligus formulir pendaftaran agen.
    Semua angka (usia minimal, nilai lulus, batas atas komisi) diambil dari server.
    Tabel level komisi sengaja tidak ditampilkan di sini; agen melihatnya di dashboard (MY CAREER LEVEL). */
 
-const COURSE_NAMES = ["Starter", "Basic Agent", "Junior Agent", "Intermediate Agent", "Advanced Agent", "Professional Agent"];
+const COURSE_NAMES = ["Starter", "Mitra Dasar", "Mitra Junior", "Mitra Madya", "Mitra Lanjut", "Mitra Profesional"];
 
 const PRINCIPLES = [
   "Tidak boleh menipu calon pembeli.",
@@ -123,7 +123,7 @@ export default function AkademiAgenPage() {
   const [program, setProgram] = useState(null);
   const [loadErr, setLoadErr] = useState("");
   useSeo({
-    title: "Huniaja Agent Academy | Belajar Properti dari Nol, Jadi Mitra Affiliate Huniaja",
+    title: "Huniaja Mitra Academy | Belajar Properti dari Nol, Jadi Mitra Affiliate Huniaja",
     description: "Program pendidikan dan kemitraan affiliate properti Huniaja. Gratis, terbuka untuk pemula, dengan ujian dan sertifikat yang bisa diverifikasi.",
     path: "/akademi-agen",
   });
@@ -148,7 +148,7 @@ export default function AkademiAgenPage() {
     <PageShell>
       <section className="hj-dots border-b border-slate-200/70">
         <Container className="py-14 md:py-20">
-          <Heading level={1} Icon={GraduationCap} eyebrow="Huniaja Agent Academy" title="Belum punya pengalaman jualan properti?" accent="Mulai dari nol bersama Huniaja."
+          <Heading level={1} Icon={GraduationCap} eyebrow="Huniaja Mitra Academy" title="Belum punya pengalaman jualan properti?" accent="Mulai dari nol bersama Huniaja."
             desc="Belajar gratis dari dasar sampai profesional, ikut ujian dan praktik yang dinilai sungguhan, lalu pasarkan properti resmi sebagai mitra affiliate Huniaja." />
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             {user && user.role === "agent" ? <CtaPrimary to="/dashboard?menu=akademi">Buka Academy saya</CtaPrimary> : !user ? (
