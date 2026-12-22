@@ -18,7 +18,7 @@ export default function SertifikatPage() {
 
   useSeo({
     title: "Cek Sertifikat Huniaja Agent Academy",
-    description: "Masukkan nomor sertifikat untuk memastikan sertifikat agen benar diterbitkan oleh Huniaja Agent Academy.",
+    description: "Masukkan nomor sertifikat untuk memastikan sertifikat mitra benar diterbitkan oleh Huniaja Agent Academy.",
     path: "/sertifikat",
   });
 
@@ -48,7 +48,7 @@ export default function SertifikatPage() {
     <PageShell>
       <section className="hj-dots min-h-[70vh]">
         <Container className="py-14 md:py-20 max-w-2xl">
-          <Heading level={1} Icon={Award} eyebrow="Huniaja Agent Academy" title="Cek keaslian" accent="sertifikat agen." desc="Nomor sertifikat tercetak di sertifikat agen, dengan format HJA-XXXX-XXXX-XXXX." />
+          <Heading level={1} Icon={Award} eyebrow="Huniaja Agent Academy" title="Cek keaslian" accent="sertifikat mitra." desc="Nomor sertifikat tercetak di sertifikat mitra, dengan format HJA-XXXX-XXXX-XXXX." />
           <form onSubmit={submit} className="mt-8 flex flex-col sm:flex-row gap-3">
             <label htmlFor="cert-code" className="sr-only">Nomor sertifikat</label>
             <input id="cert-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="HJA-XXXX-XXXX-XXXX" autoComplete="off"

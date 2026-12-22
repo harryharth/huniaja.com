@@ -16,7 +16,7 @@ export default function KontakPage() {
   const s = useSettings();
   const c = useContent("contact");
   const CHANNELS = [
-    { Icon: MessageCircle, label: "Chat", value: "Asisten Huniaja", href: WA_URL("Halo Huniaja, saya ingin bertanya."), note: "Disambungkan ke agen saat Anda siap" },
+    { Icon: MessageCircle, label: "Chat", value: "Asisten Huniaja", href: WA_URL("Halo Huniaja, saya ingin bertanya."), note: "Disambungkan ke tim Huniaja saat Anda siap" },
     s.email && { Icon: Mail, label: "Email", value: s.email, href: `mailto:${s.email}`, note: "Untuk dokumen & kerja sama" },
     { Icon: Clock, label: "Jam layanan", value: s.hours, note: "Pesan di luar jam dibalas hari kerja berikutnya" },
   ].filter(Boolean);
@@ -86,7 +86,7 @@ export default function KontakPage() {
               );
             })}
             <a href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")} target="_blank" rel="noopener noreferrer" className={`${btn.wa} w-full`}>
-              <MessageCircle className="w-5 h-5" /> Chat agen sekarang
+              <MessageCircle className="w-5 h-5" /> Chat tim Huniaja sekarang
             </a>
           </div>
 

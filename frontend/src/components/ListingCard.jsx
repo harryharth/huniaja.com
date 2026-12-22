@@ -127,7 +127,7 @@ export default function ListingCard({ item }) {
             target="_blank"
             rel="noopener noreferrer"
             data-testid={`listing-wa-${item.id}`}
-            aria-label={`Tanya agen tentang ${item.title}`}
+            aria-label={`Tanya tim Huniaja tentang ${item.title}`}
             className="shrink-0 w-9 h-9 rounded-full bg-[#00B512] text-white flex items-center justify-center hover:bg-[#009E0F] transition"
           >
             <MessageCircle className="w-4 h-4" />

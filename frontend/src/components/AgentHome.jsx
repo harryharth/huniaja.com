@@ -524,7 +524,7 @@ export function KprCalculator() {
             rel="noopener noreferrer"
             className="mt-4 h-12 w-full rounded-full bg-[#00B512] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#009E0F] transition"
           >
-            <MessageCircle className="w-4 h-4" /> Konsultasikan KPR dengan agen
+            <MessageCircle className="w-4 h-4" /> Konsultasikan KPR dengan tim Huniaja
           </a>
         </div>
       </Container>

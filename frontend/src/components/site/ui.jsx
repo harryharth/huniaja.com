@@ -157,10 +157,10 @@ export function FaqList({ items }) {
   );
 }
 
-/* Penutup halaman: ajakan bicara dengan agen */
+/* Penutup halaman: ajakan bicara dengan tim Huniaja */
 export function CtaBand({
   title = "Siap mencari atau menjual properti?",
-  desc = "Konsultasi dengan agen Huniaja gratis. Ceritakan kebutuhan Anda, kami bantu sampai tuntas.",
+  desc = "Konsultasi dengan tim Huniaja gratis. Ceritakan kebutuhan Anda, kami bantu sampai tuntas.",
   message = "Halo Huniaja, saya ingin konsultasi properti.",
   secondary = { label: "Lihat properti dijual", to: "/cari-properti" },
 }) {

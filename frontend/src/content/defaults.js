@@ -21,11 +21,11 @@ export const DEFAULTS = {
   },
 
   home: {
-    hero_badge: "Agen properti di Jabodetabek",
+    hero_badge: "Marketplace properti di Jabodetabek",
     hero_title: "Cari rumah lebih tenang,",
-    hero_title_accent: "didampingi agen sampai akad.",
-    hero_desc: "Pilih rumah dari listing yang sudah dicek agen, hitung cicilan KPR-nya, lalu kami temani dari survei sampai serah terima kunci.",
-    hero_points: ["Konsultasi gratis", "Dibantu proses KPR", "Survei bareng agen"],
+    hero_title_accent: "didampingi tim Huniaja sampai akad.",
+    hero_desc: "Pilih rumah dari listing yang sudah dicek tim Huniaja, hitung cicilan KPR-nya, lalu kami temani dari survei sampai serah terima kunci.",
+    hero_points: ["Konsultasi gratis", "Dibantu proses KPR", "Survei bareng tim Huniaja"],
     // Slide promo di hero beranda (HeroPromo). Kosong bawaannya: diisi super admin lewat "Banner beranda".
     promo_slides: [],
     slides: [
@@ -37,15 +37,15 @@ export const DEFAULTS = {
     slide_button: "Lihat rumahnya",
     journey_title: "Dari chat pertama sampai terima kunci",
     steps: [
-      { title: "Ceritakan kebutuhan", text: "Chat agen lewat WhatsApp: lokasi, budget, dan jumlah kamar yang Anda cari." },
-      { title: "Survei bareng agen", text: "Kami atur jadwal dan menemani Anda melihat rumahnya langsung." },
+      { title: "Ceritakan kebutuhan", text: "Chat tim Huniaja lewat WhatsApp: lokasi, budget, dan jumlah kamar yang Anda cari." },
+      { title: "Survei bareng tim Huniaja", text: "Kami atur jadwal dan menemani Anda melihat rumahnya langsung." },
       { title: "Urus KPR & dokumen", text: "Kami bandingkan program bank dan cek legalitas rumah sebelum Anda membayar." },
       { title: "Akad & terima kunci", text: "Kami dampingi sampai tanda tangan akad dan serah terima kunci." },
     ],
     closing_title: "Belum ketemu yang pas?",
     closing_text:
-      "Ceritakan rumah yang Anda cari. Agen kami carikan dari jaringan developer dan pemilik, konsultasinya gratis.",
-    closing_button: "Chat agen di WhatsApp",
+      "Ceritakan rumah yang Anda cari. Tim Huniaja carikan dari jaringan developer dan pemilik, konsultasinya gratis.",
+    closing_button: "Chat tim Huniaja di WhatsApp",
   },
 
   about: {
@@ -145,14 +145,14 @@ export const DEFAULTS = {
 
   faq: {
     hero_title: "Jawaban jujur untuk pertanyaan yang paling sering kami terima.",
-    hero_desc: "Pilih topik di bawah. Kalau jawabannya belum ada, agen kami siap membantu lewat WhatsApp.",
+    hero_desc: "Pilih topik di bawah. Kalau jawabannya belum ada, tim Huniaja siap membantu lewat WhatsApp.",
     groups: [
       {
         label: "Membeli",
         items: [
-          { q: "Apakah konsultasi dengan agen Huniaja berbayar?", a: "Konsultasi awal gratis. Kami membantu memahami kebutuhan, budget, dan area yang cocok sebelum Anda memutuskan survei." },
-          { q: "Bagaimana cara menjadwalkan survei properti?", a: "Tekan tombol “Jadwalkan survei” di halaman properti atau hubungi kami via WhatsApp. Agen akan mengatur waktu yang sesuai dengan Anda dan pemilik." },
-          { q: "Apa arti label “Terverifikasi”?", a: "Properti tersebut sudah ditinjau agen kami, baik kondisi fisiknya maupun kelengkapan dokumen dasarnya." },
+          { q: "Apakah konsultasi dengan tim Huniaja berbayar?", a: "Konsultasi awal gratis. Kami membantu memahami kebutuhan, budget, dan area yang cocok sebelum Anda memutuskan survei." },
+          { q: "Bagaimana cara menjadwalkan survei properti?", a: "Tekan tombol “Jadwalkan survei” di halaman properti atau hubungi kami via WhatsApp. Tim Huniaja akan mengatur waktu yang sesuai dengan Anda dan pemilik." },
+          { q: "Apa arti label “Terverifikasi”?", a: "Properti tersebut sudah ditinjau tim Huniaja, baik kondisi fisiknya maupun kelengkapan dokumen dasarnya." },
           { q: "Bisakah saya minta dicarikan properti yang belum ada di website?", a: "Bisa. Ceritakan kriteria Anda dan kami bantu carikan dari jaringan pemilik dan developer kami." },
         ],
       },
@@ -177,7 +177,7 @@ export const DEFAULTS = {
         items: [
           { q: "Dokumen apa yang perlu dicek sebelum membeli?", a: "Sertifikat (SHM/HGB) yang datanya sesuai di BPN, PBG/IMB, bukti lunas PBB, serta identitas pemilik. Kami bantu memeriksanya sebelum Anda membayar tanda jadi." },
           { q: "Apa beda SHM dan HGB?", a: "SHM adalah hak milik penuh tanpa batas waktu. HGB adalah hak membangun di atas tanah untuk jangka waktu tertentu dan dapat diperpanjang atau ditingkatkan menjadi SHM sesuai ketentuan." },
-          { q: "Siapa yang mengurus AJB dan balik nama?", a: "AJB dibuat di hadapan notaris/PPAT. Agen kami membantu koordinasi jadwal dan kelengkapan dokumen sampai proses balik nama." },
+          { q: "Siapa yang mengurus AJB dan balik nama?", a: "AJB dibuat di hadapan notaris/PPAT. Tim Huniaja membantu koordinasi jadwal dan kelengkapan dokumen sampai proses balik nama." },
         ],
       },
     ],
@@ -269,8 +269,8 @@ export const DEFAULTS = {
   },
 
   contact: {
-    hero_title: "Ceritakan kebutuhan Anda. Agen kami yang akan mengurus sisanya.",
-    hero_desc: "Tidak ada pertanyaan yang terlalu kecil. Konsultasi awal dengan agen Huniaja selalu gratis.",
+    hero_title: "Ceritakan kebutuhan Anda. Tim Huniaja yang akan membantu sisanya.",
+    hero_desc: "Tidak ada pertanyaan yang terlalu kecil. Konsultasi awal dengan tim Huniaja selalu gratis.",
     form_title: "Apa yang bisa kami bantu?",
   },
 

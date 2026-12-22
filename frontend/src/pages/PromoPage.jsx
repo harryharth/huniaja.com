@@ -229,7 +229,7 @@ export default function PromoPage() {
           <img src={LOGO_BLUE} alt="Huniaja" className="h-7 w-auto" />
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
             <ShieldCheck className="w-4 h-4 text-[#00B512]" />
-            Agen properti terverifikasi
+            Listing dari developer terverifikasi
           </span>
         </div>
       </header>
@@ -304,7 +304,7 @@ export default function PromoPage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-5 pt-5">
               <h2 className="text-lg font-extrabold text-[#0D1650]">Cek kelayakan Anda</h2>
-              <p className="text-sm text-slate-500">30 detik. Yang memenuhi syarat langsung terhubung ke agen.</p>
+              <p className="text-sm text-slate-500">30 detik. Yang memenuhi syarat langsung terhubung ke tim Huniaja.</p>
               <div className="mt-4 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                 <div className="h-full bg-[#1C3AC6] transition-all duration-300" style={{ width: `${progress}%` }} />
               </div>
@@ -369,7 +369,7 @@ export default function PromoPage() {
                     {sending ? "Memeriksa…" : "Lihat hasil"}
                   </button>
                   <p className="text-xs text-slate-500">
-                    Dengan mengirim, Anda setuju dihubungi agen Huniaja sesuai{" "}
+                    Dengan mengirim, Anda setuju dihubungi tim Huniaja sesuai{" "}
                     <Link to="/kebijakan-privasi" className="underline">
                       Kebijakan Privasi
                     </Link>
@@ -392,7 +392,7 @@ export default function PromoPage() {
                     <div>
                       <p className="font-extrabold text-slate-900">Anda memenuhi syarat untuk survei prioritas</p>
                       <p className="mt-1 text-sm text-slate-600">
-                        Agen kami siap membantu jadwal survei dan simulasi KPR untuk {p.title}.
+                        Tim Huniaja siap membantu jadwal survei dan simulasi KPR untuk {p.title}.
                       </p>
                     </div>
                   </div>
@@ -409,7 +409,7 @@ export default function PromoPage() {
                     className="mt-5 w-full h-12 rounded-full bg-[#00B512] hover:bg-[#009E0F] text-white font-semibold inline-flex items-center justify-center gap-2"
                   >
                     <MessageCircle className="w-5 h-5" />
-                    Chat agen sekarang
+                    Chat tim Huniaja sekarang
                   </a>
                 </div>
               )}
@@ -418,7 +418,7 @@ export default function PromoPage() {
                 <div>
                   <p className="font-extrabold text-slate-900">Terima kasih, {form.name.trim().split(" ")[0]}!</p>
                   <p className="mt-1 text-sm text-slate-600">
-                    Data Anda sudah kami terima. Agen kami akan mengirimkan info {p.title} dan pilihan yang sesuai
+                    Data Anda sudah kami terima. Tim Huniaja akan mengirimkan info {p.title} dan pilihan yang sesuai
                     dengan rencana Anda lewat WhatsApp.
                   </p>
                   {result.info.penghasilan && (

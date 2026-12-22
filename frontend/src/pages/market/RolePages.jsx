@@ -108,7 +108,7 @@ export function ForDeveloperPage() {
       eyebrow="Untuk developer"
       title="Pasarkan proyek dan kelola penjualan"
       accent="dari satu dashboard."
-      desc="Pasang proyek, atur harga dan stok unit, terima prospek dari pembeli dan agen, lalu pantau setiap booking sampai serah terima."
+      desc="Pasang proyek, atur harga dan stok unit, terima prospek dari pembeli dan mitra, lalu pantau setiap booking sampai serah terima."
       groups={[
         {
           title: "Proyek dan unit",
@@ -122,9 +122,9 @@ export function ForDeveloperPage() {
         {
           title: "Penjualan",
           items: [
-            "Terima prospek dari halaman proyek dan dari agen.",
+            "Terima prospek dari halaman proyek dan dari mitra Huniaja.",
             "Konfirmasi booking, verifikasi pembayaran, dan lanjutkan tahap transaksi.",
-            "Atur kebijakan komisi agen per proyek.",
+            "Atur kebijakan komisi mitra per proyek.",
             "Lihat performa proyek: kunjungan, prospek, booking, unit terjual, dan nilai penjualan.",
           ],
         },

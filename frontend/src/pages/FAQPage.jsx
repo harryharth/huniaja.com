@@ -43,7 +43,7 @@ export default function FAQPage() {
       </section>
       <CtaBand
         title="Pertanyaan Anda belum terjawab?"
-        desc="Tanyakan langsung ke agen kami. Gratis dan tanpa kewajiban."
+        desc="Tanyakan langsung ke tim Huniaja. Gratis dan tanpa kewajiban."
         message="Halo Huniaja, saya punya pertanyaan."
         secondary={{ label: "Halaman kontak", to: "/kontak" }}
       />
