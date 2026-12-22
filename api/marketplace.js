@@ -2780,7 +2780,6 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
       const legacy = com.status === "potential" && !com.trigger;
       if (com.status === "potential" && !legacy) throw new HttpError(409, "Syarat komisi belum terpenuhi. Komisi bisa disetujui setelah syaratnya tercapai.");
       if (com.status !== "eligible" && !legacy) throw new HttpError(409, "Hanya komisi yang berhak dibayar yang bisa disetujui");
-      if (await fin.partnerCommission(com.transaction_id)) throw new HttpError(409, fin.PARTNER_TAKEN_MSG);
       set.status = "approved";
       set.approved_at = nowIso();
       set.approved_by = a.name || a.email;
@@ -3739,6 +3738,9 @@ ${inv && inv.status === "cancelled" ? row("Status invoice", "DIBATALKAN") : ""}
 
   // Phase 2 completion: search history, recently viewed, saved comparison, listing reports, duplicates.
   require("./discovery").register({ ...h, notify, publicCatalog, slugify, hooks });
+
+  // Pilar 2: Huniaja Agent Academy & Affiliate Career Program (api/academy.js).
+  hooks.academy = require("./academy").register({ ...h, actor, isAdmin, requireUser, notify, systemCtx, userNames, readPrivateFile, sealBlob, sendBlob, readBlob, fin, hooks });
 
   // Pilar 3: developer partnership agreements (PKS) — api/partners.js.
   hooks.partners = require("./partners").register({ ...h, actor, isAdmin, requireUser, notify, readPrivateFile, sealBlob, sendBlob, hooks });

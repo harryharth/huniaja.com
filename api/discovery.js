@@ -270,6 +270,83 @@ function register(h) {
     return [...groups.values()].filter((g) => g.length > 1).map((g) => ({ key: g.map((x) => x.id).sort().join("+"), items: g }));
   });
 
+  // --- promo popup ----------------------------------------------------------------------
+  // One popup, set by an admin. It starts switched off and empty: nothing shows until an admin
+  // uploads a real promo image. Dates are calendar days in WIB (UTC+7), both ends included.
+  const PROMO_KEY = "promo_popup";
+  const PROMO_EMPTY = { enabled: false, title: "", image: "", alt: "", cta_text: "", cta_url: "", start_date: "", end_date: "", repeat_days: 0, version: "" };
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const wibDayStart = (d) => Date.parse(`${d}T00:00:00+07:00`);
+  async function promoDoc() {
+    const d = await col("site_settings").findOne({ key: PROMO_KEY }, NO_ID);
+    return { ...PROMO_EMPTY, ...(d ? d.data : {}), updated_at: d ? d.updated_at : "", updated_by: d ? d.updated_by : "" };
+  }
+  function promoLive(p, now = Date.now()) {
+    if (!p.enabled || !p.image) return false;
+    if (p.start_date && now < wibDayStart(p.start_date)) return false;
+    if (p.end_date && now >= wibDayStart(p.end_date) + 24 * 3600 * 1000) return false;
+    return true;
+  }
+  // Link target: a page of this site ("/cari-properti") or a full https address.
+  function cleanLink(v) {
+    const s = str(v).trim().slice(0, 500);
+    if (!s) return "";
+    if (/^\/(?!\/)[^\s]*$/.test(s)) return s;
+    if (/^https:\/\/[^\s/]+\.[^\s]+$/i.test(s)) return s;
+    throw new HttpError(400, "Link tujuan harus diawali / (halaman Huniaja) atau https://");
+  }
+  function cleanImage(v) {
+    const s = str(v).trim().slice(0, 500);
+    if (!s) return "";
+    if (/^\/api\/files\/huniaja\/uploads\/admin\/[a-z0-9]+\.(jpg|jpeg|png|webp|gif)$/i.test(s)) return s;
+    if (/^https:\/\/[^\s]+$/i.test(s)) return s;
+    throw new HttpError(400, "Gambar promo harus diunggah lewat tombol Unggah gambar");
+  }
+
+  route("GET", "/api/promo-popup", async () => {
+    const p = await promoDoc();
+    if (!promoLive(p)) return { active: false };
+    const { title, image, alt, cta_text, cta_url, repeat_days, version, end_date } = p;
+    return { active: true, title, image, alt, cta_text, cta_url, repeat_days, version, end_date };
+  });
+
+  route("GET", "/api/admin/promo-popup", async (ctx) => {
+    await requireAdmin(ctx);
+    const p = await promoDoc();
+    return { ...p, live: promoLive(p) };
+  });
+
+  route("PUT", "/api/admin/promo-popup", async (ctx) => {
+    await requireAdmin(ctx);
+    const b = await readJson(ctx.req);
+    const next = {
+      enabled: b.enabled === true,
+      title: str(b.title).trim().slice(0, 120),
+      image: cleanImage(b.image),
+      alt: str(b.alt).trim().slice(0, 200),
+      cta_text: str(b.cta_text).trim().slice(0, 40),
+      cta_url: cleanLink(b.cta_url),
+      start_date: str(b.start_date).trim(),
+      end_date: str(b.end_date).trim(),
+      repeat_days: Math.max(0, Math.min(365, int(b.repeat_days, 0))),
+    };
+    for (const k of ["start_date", "end_date"]) {
+      if (next[k] && (!DATE_RE.test(next[k]) || Number.isNaN(wibDayStart(next[k])))) throw new HttpError(400, "Format tanggal tidak valid");
+    }
+    if (next.start_date && next.end_date && next.end_date < next.start_date) throw new HttpError(400, "Tanggal selesai tidak boleh sebelum tanggal mulai");
+    if (next.cta_text && !next.cta_url) throw new HttpError(400, "Isi link tujuan untuk tombol");
+    if (next.cta_url && !next.cta_text) throw new HttpError(400, "Isi teks tombol");
+    if (next.enabled && !next.image) throw new HttpError(400, "Unggah gambar promo sebelum menyalakan popup");
+    const before = await promoDoc();
+    // A new version makes the popup show again to visitors who closed the previous promo.
+    const same = ["title", "image", "alt", "cta_text", "cta_url", "start_date", "end_date"].every((k) => before[k] === next[k]);
+    next.version = same && before.version ? before.version : uuid().replace(/-/g, "").slice(0, 10);
+    await col("site_settings").replaceOne({ key: PROMO_KEY }, { key: PROMO_KEY, data: next, updated_at: nowIso(), updated_by: ctx.adminEmail }, { upsert: true });
+    const { updated_at, updated_by, ...prev } = before;
+    await audit(ctx, "promo_popup.updated", "site_settings", PROMO_KEY, prev, next);
+    return { ...(await promoDoc()), live: promoLive(next) };
+  });
+
   // --- test-account cleanup and account deletion --------------------------------------
   const prevPurge = hooks.purgeTestUsers;
   hooks.purgeTestUsers = async (ids) => {
