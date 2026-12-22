@@ -216,12 +216,14 @@ function Slide({ s, active, index, total }) {
           <img
             src={s.image}
             alt=""
-            loading={index === 0 ? "eager" : "lazy"}
+            loading="eager"
+            fetchPriority={index === 0 ? "high" : "low"}
             className="block w-full h-[180px] sm:h-[240px] lg:h-[300px] object-cover rounded-[20px] lg:rounded-[24px] border-4 border-white/20 shadow-[0_24px_50px_rgba(10,18,64,0.35)]"
           />
         </div>
       ) : s.photo ? (
-        /* Kotak foto sama untuk semua slide: foto diletakkan di tengah-bawah supaya skala dan posisi konsisten. */
+        /* Kotak foto sama untuk semua slide: foto diletakkan di tengah-bawah supaya skala dan posisi konsisten.
+           Semua foto diunduh sejak awal (kecil, 43–74 KB). Dengan lazy, foto slide tersembunyi baru diunduh saat slide tampil, jadi slide sempat kosong. */
         <div className="relative mx-auto mt-2 -mb-12 h-[210px] sm:h-[290px] w-full max-w-[92%] sm:max-w-[420px] lg:absolute lg:m-0 lg:max-w-none lg:right-[90px] lg:bottom-0 lg:w-[560px] lg:h-[430px] pointer-events-none select-none">
           <img
             onError={(e) => { e.currentTarget.style.display = "none"; }}
@@ -229,7 +231,8 @@ function Slide({ s, active, index, total }) {
             alt=""
             width={s.photo.w}
             height={s.photo.h}
-            loading={index === 0 ? "eager" : "lazy"}
+            loading="eager"
+            fetchPriority={index === 0 ? "high" : "low"}
             decoding="async"
             className="block w-full h-full object-contain object-bottom"
           />
