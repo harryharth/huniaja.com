@@ -25,12 +25,12 @@ const PATH = "/untuk-agen";
 const JOIN = "/akademi-agen#daftar";
 
 const FALLBACK_COURSES = [
-  { level: 1, name: "Starter", summary: "Mengenal Huniaja, dasar properti, dan peran Mitra Affiliate." },
-  { level: 2, name: "Basic", summary: "Memahami properti, harga, lokasi, dan spesifikasi." },
-  { level: 3, name: "Junior", summary: "Promosi lewat WhatsApp dan media sosial." },
-  { level: 4, name: "Intermediate", summary: "Komunikasi yang jujur dan meneruskan calon pembeli dengan rapi." },
-  { level: 5, name: "Advanced", summary: "Memahami alur booking dan transaksi yang ditangani tim Huniaja." },
-  { level: 6, name: "Professional", summary: "Strategi referral dan pengelolaan calon pembeli secara profesional." },
+  { level: 1, name: "Newbie: Property Fundamentals", summary: "Dasar dunia properti dan peran Mitra Affiliate (referral)." },
+  { level: 2, name: "Mitra Dasar", summary: "Memahami properti, harga, lokasi, dan spesifikasi." },
+  { level: 3, name: "Mitra Junior", summary: "Promosi lewat WhatsApp dan media sosial." },
+  { level: 4, name: "Mitra Madya", summary: "Komunikasi yang jujur dan meneruskan calon pembeli dengan rapi." },
+  { level: 5, name: "Mitra Lanjut", summary: "Memahami alur booking dan transaksi yang ditangani tim Huniaja." },
+  { level: 6, name: "Mitra Profesional", summary: "Strategi referral dan pengelolaan calon pembeli secara profesional." },
 ];
 const STAGE_FOCUS = [
   "Mengenal Huniaja dan peran Mitra Affiliate",
@@ -133,7 +133,7 @@ function HeroVisual({ courses }) {
         ))}
       </div>
 
-      {/* Garis perjalanan Starter → Professional */}
+      {/* Garis perjalanan Newbie → Mitra Profesional */}
       <div className="absolute inset-x-0 -bottom-2 rounded-2xl bg-white/90 backdrop-blur border border-slate-200 px-4 pt-3 pb-3.5 shadow-[0_24px_50px_-34px_rgba(16,24,40,0.55)]">
         <div className="flex justify-between text-[11px] font-semibold text-slate-500"><span>Pemula</span><span>Profesional</span></div>
         <div className="relative mt-2 h-7">
@@ -392,7 +392,7 @@ function Exams({ passScore }) {
               <div className="mt-6 rounded-2xl border-2 border-dashed border-[#001DF3]/25 bg-[#001DF3]/[0.03] p-5 text-center">
                 <Award className="w-9 h-9 mx-auto text-[#001DF3]" aria-hidden="true" />
                 <p className="mt-2 text-[12px] font-semibold uppercase tracking-wider text-slate-500">Contoh sertifikat digital <IlustrasiTag /></p>
-                <p className="mt-1 text-[17px] font-bold text-[#101828]">Huniaja Mitra Academy · Starter</p>
+                <p className="mt-1 text-[17px] font-bold text-[#101828]">Huniaja Mitra Academy · Newbie</p>
                 <p className="mt-1 font-mono text-[13px] text-slate-500">HJA-XXXX-XXXX-XXXX</p>
               </div>
               <p className="mt-4 text-[13px] text-slate-500 leading-relaxed">
@@ -630,11 +630,11 @@ function WhoCanJoin({ minAge }) {
 function faqItems(passScore, minAge) {
   return [
     { q: "Apakah saya harus punya pengalaman sales?", a: "Tidak. Program ini dirancang untuk pemula. Pengalaman sales akan membantu, tetapi bukan syarat." },
-    { q: "Apakah saya bisa mulai dari nol?", a: `Bisa. Kamu mulai dari Tahap 1 (Starter) yang menjelaskan dasar-dasar Huniaja, properti, dan peran Mitra Affiliate. Syarat pendaftaran: usia minimal ${minAge} tahun dan bersedia memverifikasi identitas (KTP).` },
+    { q: "Apakah saya bisa mulai dari nol?", a: `Bisa. Kamu mulai dari Tahap 1 (Newbie) yang menjelaskan dasar-dasar Huniaja, properti, dan peran Mitra Affiliate. Syarat pendaftaran: usia minimal ${minAge} tahun dan bersedia memverifikasi identitas (KTP).` },
     { q: "Apakah ada biaya pendaftaran?", a: "Tidak. Pendaftaran, materi Academy, dan ujian gratis. Kamu juga tidak wajib membeli paket, stok properti, atau keanggotaan apa pun." },
-    { q: "Bagaimana proses pendidikannya?", a: "Ada enam tahap, dari Starter sampai Professional. Setiap tahap berisi materi bertahap, kuis per modul, ujian akhir, dan tugas praktik yang dinilai tim Huniaja. Semua bisa dikerjakan dari HP." },
+    { q: "Bagaimana proses pendidikannya?", a: "Ada enam tahap, dari Newbie sampai Mitra Profesional. Setiap tahap berisi materi bertahap, kuis per modul, ujian akhir, dan tugas praktik yang dinilai tim Huniaja. Semua bisa dikerjakan dari HP." },
     { q: "Apakah setiap tahap ada ujiannya?", a: `Ya. Setiap tahap punya kuis per modul, ujian akhir, dan tugas praktik. Nilai minimal lulus ${passScore}. Sebelum ujian, identitasmu perlu diverifikasi terlebih dulu.` },
-    { q: "Bagaimana cara mendapatkan komisi?", a: "Bagikan link referral dari proyek yang tersedia untuk program affiliate. Jika pembeli dari link-mu menyelesaikan transaksi yang sah, dan komisi dari developer sudah diterima Huniaja, bagianmu dihitung sesuai level affiliate-mu. Untuk menerima komisi, kamu perlu sudah lulus tahap Starter." },
+    { q: "Bagaimana cara mendapatkan komisi?", a: "Bagikan link referral dari proyek yang tersedia untuk program affiliate. Jika pembeli dari link-mu menyelesaikan transaksi yang sah, dan komisi dari developer sudah diterima Huniaja, bagianmu dihitung sesuai level affiliate-mu. Untuk menerima komisi, kamu perlu sudah lulus Tahap 1 (Newbie, atau Starter bagi yang lulus sebelumnya)." },
     { q: "Bagaimana cara naik level?", a: "Level ditentukan dari jumlah transaksi selesai yang tervalidasi setiap bulan, bukan dari leads atau booking. Rincian level, target, dan progresmu bisa dilihat di dashboard mitra (MY CAREER LEVEL) setelah mendaftar." },
     { q: "Apakah bisa bekerja dari rumah?", a: "Belajar, promosi, dan mencatat calon pembeli bisa dilakukan dari HP di mana saja. Konsultasi, survei lokasi, negosiasi, dan proses transaksi ditangani tim Huniaja dan developer; peranmu adalah referral." },
     { q: "Apakah saya harus punya stok properti?", a: "Tidak. Kamu mengenalkan proyek resmi dari developer terverifikasi yang ada di katalog Huniaja." },
@@ -660,7 +660,7 @@ function FinalCta({ primary, learn, courses }) {
               Perjalananmu Tidak Harus Dimulai dengan Pengalaman. <span className="text-[#8FA0FF]">Cukup Dimulai dengan Kemauan.</span>
             </h2>
             <p className="mt-4 text-[15.5px] text-white/70 max-w-xl mx-auto">Belajar dari nol, kembangkan kemampuan, dan bangun peluang bersama ekosistem properti Huniaja.</p>
-            <ol className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Perjalanan Starter sampai Professional">
+            <ol className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Perjalanan Newbie sampai Mitra Profesional">
               {courses.map((c, i) => (
                 <li key={c.level} className="flex items-center gap-2">
                   <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[12.5px] text-white/85">{c.name}</span>
@@ -732,7 +732,7 @@ export default function AgentCareerPage() {
         {
           "@type": "EducationalOccupationalProgram",
           name: "Huniaja Mitra Academy & Affiliate Career Program",
-          description: "Program pendidikan dan kemitraan Mitra Affiliate Huniaja (referral, bukan broker properti): enam tahap dari Starter sampai Professional, dengan ujian dan tugas praktik.",
+          description: "Program pendidikan dan kemitraan Mitra Affiliate Huniaja (referral, bukan broker properti): enam tahap dari Newbie sampai Mitra Profesional, dengan ujian dan tugas praktik.",
           provider: { "@type": "Organization", name: "Huniaja", url: "https://www.huniaja.com" },
           url: `https://www.huniaja.com${PATH}`,
           isAccessibleForFree: true,
