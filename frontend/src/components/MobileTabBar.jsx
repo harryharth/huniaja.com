@@ -4,27 +4,37 @@ import { useAuth } from "../context/AuthContext";
 import { WA_URL } from "./ChatWidget";
 import Icon from "./Icon";
 
-const N = 5; // jumlah menu; posisi gelembung dihitung dari urutan menu
+const N = 5; // jumlah menu; posisi lingkaran dan lekukan dihitung dari urutan menu
 const MOVE = "duration-300 ease-out motion-reduce:transition-none";
 
-// Lekukan di bar: lubang bulat sedikit di bawah gelembung (gelembung melayang di atas bar), digeser lewat mask-position.
-// Gambar mask 2x lebar bar; posisi x% menaruh pusat lubang di (1 - x) dari lebar bar.
+/* Lekukan berbentuk U di tepi atas bar, membungkus lingkaran aktif dengan celah 5px.
+   Lingkaran 52px, atasnya 8px di atas garis bar, jadi pusatnya 18px di bawah garis bar.
+   Gambar mask: SVG 2000x300 px berisi bidang penuh dengan lekukan halus di x = 1000. */
+const MASK_W = 2000;
+const NOTCH_SVG =
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${MASK_W}" height="300" viewBox="0 0 ${MASK_W} 300">` +
+  `<path d="M0 0H946C959 0 969 8 969 18A31 31 0 0 0 1031 18C1031 8 1041 0 1054 0H${MASK_W}V300H0Z"/></svg>`;
+const NOTCH_IMG = `url("data:image/svg+xml,${encodeURIComponent(NOTCH_SVG)}")`;
+
+// Posisi x gambar mask agar pusat lekukan jatuh di pusat menu ke-i.
+// Persentase pada mask-position dihitung dari (lebar bar - lebar gambar), jadi ditambah koreksi piksel.
 const notchStyle = (index) => {
-  const center = index < 0 ? -0.5 : (index + 0.5) / N;
-  const mask = "radial-gradient(circle 31px at 50% -6px, transparent 30px, #000 31px)";
+  const c = index < 0 ? -0.3 : (index + 0.5) / N; // tanpa menu aktif: lekukan disembunyikan di luar bar
+  const pos = `calc(${(c * 100).toFixed(2)}% + ${(c * MASK_W - MASK_W / 2).toFixed(1)}px) 0`;
   return {
-    WebkitMaskImage: mask,
-    maskImage: mask,
-    WebkitMaskSize: "200% 100%",
-    maskSize: "200% 100%",
+    WebkitMaskImage: NOTCH_IMG,
+    maskImage: NOTCH_IMG,
+    WebkitMaskSize: `${MASK_W}px 300px`,
+    maskSize: `${MASK_W}px 300px`,
     WebkitMaskRepeat: "no-repeat",
     maskRepeat: "no-repeat",
-    WebkitMaskPosition: `${(1 - center) * 100}% 0`,
-    maskPosition: `${(1 - center) * 100}% 0`,
+    WebkitMaskPosition: pos,
+    maskPosition: pos,
   };
 };
 
-// Menu bawah ala aplikasi: bar putih bersudut bulat; menu aktif naik menjadi gelembung biru Huniaja.
+// Menu bawah ala aplikasi: bar putih bersudut bulat besar; menu aktif menjadi lingkaran biru Huniaja
+// yang duduk di dalam lekukan, lalu meluncur bersama lekukannya saat pindah menu.
 // Hanya tampil di HP/tablet (juga di aplikasi terpasang).
 export default function MobileTabBar() {
   const { pathname } = useLocation();
@@ -40,30 +50,34 @@ export default function MobileTabBar() {
   const activeIndex = tabs.findIndex((t) => !t.wa && t.match(pathname));
   const activeTab = tabs[activeIndex];
 
-  const itemClass = "relative h-16 w-full flex flex-col items-center justify-end pb-2.5 gap-1 text-[11px] font-semibold rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
+  const itemClass =
+    "relative h-[76px] w-full flex items-center justify-center rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
+  // Label hanya terlihat di bawah menu aktif; menu lain tetap punya label untuk pembaca layar.
+  const labelClass = (active) =>
+    active ? "absolute inset-x-0 bottom-2 text-center text-[11px] font-bold text-[#001DF3] leading-none" : "sr-only";
 
   return (
     <>
-      {/* ruang kosong agar isi halaman tidak tertutup menu dan gelembungnya */}
-      <div className="lg:hidden bg-[#0A1033] h-[calc(6rem+env(safe-area-inset-bottom))]" aria-hidden="true" />
+      {/* ruang kosong agar isi halaman tidak tertutup menu */}
+      <div className="lg:hidden bg-[#0A1033] h-[calc(5.5rem+env(safe-area-inset-bottom))] md:h-[calc(6.5rem+env(safe-area-inset-bottom))]" aria-hidden="true" />
       <nav aria-label="Menu utama" className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none">
         <div className="mx-auto max-w-[560px] md:px-3 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="relative pointer-events-auto">
-          {/* bar putih dengan lekukan; bayangan lewat drop-shadow agar ikut bentuk lekukan */}
-          <div className="absolute inset-0 [filter:drop-shadow(0_-6px_18px_rgba(16,24,40,0.10))]" aria-hidden="true">
+          {/* bar putih dengan lekukan; bayangan di pembungkus agar ikut bentuk lekukan */}
+          <div className="absolute inset-0 [filter:drop-shadow(0_-4px_16px_rgba(16,24,40,0.10))]" aria-hidden="true">
             <div
-              className={`h-full bg-white rounded-t-[26px] md:rounded-[26px] transition-[mask-position,-webkit-mask-position] ${MOVE}`}
+              className={`h-full bg-white rounded-t-[28px] md:rounded-[28px] transition-[mask-position,-webkit-mask-position] ${MOVE}`}
               style={notchStyle(activeIndex)}
             />
           </div>
 
-          {/* gelembung menu aktif */}
+          {/* lingkaran menu aktif, duduk di dalam lekukan */}
           <span
             aria-hidden="true"
-            className={`absolute top-0 w-[50px] h-[50px] -ml-[25px] -mt-[33px] rounded-full bg-[#001DF3] text-white flex items-center justify-center shadow-[0_10px_22px_-8px_rgba(0,29,243,0.75)] transition-[left,opacity,transform] ${MOVE} ${
+            className={`absolute -top-2 w-[52px] h-[52px] -ml-[26px] rounded-full bg-[#001DF3] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(0,29,243,0.7)] transition-[left,opacity,transform] ${MOVE} ${
               activeTab ? "opacity-100 scale-100" : "opacity-0 scale-50"
             }`}
-            style={{ left: `calc(${activeIndex < 0 ? 50 : ((activeIndex + 0.5) / N) * 100}% )` }}
+            style={{ left: `${activeIndex < 0 ? 50 : ((activeIndex + 0.5) / N) * 100}%` }}
           >
             {activeTab && <Icon name={activeTab.icon} fill size={26} />}
           </span>
@@ -78,10 +92,10 @@ export default function MobileTabBar() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Chat tim Huniaja lewat WhatsApp"
-                      className={`${itemClass} text-slate-400 hover:text-slate-600`}
+                      className={itemClass}
                     >
-                      <Icon name={icon} size={24} />
-                      {label}
+                      <Icon name={icon} size={26} />
+                      <span className="sr-only">{label}</span>
                     </a>
                   </li>
                 );
@@ -89,13 +103,9 @@ export default function MobileTabBar() {
               const active = match(pathname);
               return (
                 <li key={label}>
-                  <Link
-                    to={to}
-                    aria-current={active ? "page" : undefined}
-                    className={`${itemClass} ${active ? "text-[#001DF3] font-bold" : "text-slate-400 hover:text-slate-600"}`}
-                  >
-                    <Icon name={icon} size={24} className={`transition-opacity ${MOVE} ${active ? "opacity-0" : "opacity-100"}`} />
-                    {label}
+                  <Link to={to} aria-current={active ? "page" : undefined} className={itemClass}>
+                    <Icon name={icon} size={26} className={`transition-opacity ${MOVE} ${active ? "opacity-0" : "opacity-100"}`} />
+                    <span className={labelClass(active)}>{label}</span>
                   </Link>
                 </li>
               );
