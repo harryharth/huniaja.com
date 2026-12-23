@@ -172,6 +172,13 @@ export default function Footer() {
                 Haotian Group (haotian.co.id)
               </a>
             </p>
+            <p>
+              Ikon antarmuka oleh{" "}
+              <a href="https://www.streamlinehq.com" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white">
+                Streamline
+              </a>{" "}
+              (CC BY 4.0)
+            </p>
             {s.footer_note && <p className="text-white/45">{s.footer_note}</p>}
           </div>
           <div className="flex items-center gap-5 shrink-0">

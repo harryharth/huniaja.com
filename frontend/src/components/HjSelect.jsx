@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Icon from "./Icon";
 
 /*
   Pengganti <select> bawaan browser dengan tampilan Huniaja.
@@ -8,9 +9,8 @@ import { createPortal } from "react-dom";
   Tambahan: icon (ikon Material Symbols Rounded) untuk kolom dan pilihan.
 */
 
-export const Ms = ({ name, fill = false, className = "" }) => (
-  <span className={`ms ${fill ? "ms-fill" : ""} ${className}`} aria-hidden="true">{name}</span>
-);
+// Ikon SVG bergaya Streamline Flex lewat komponen Icon; ukurannya mengikuti kelas teks (1em).
+export const Ms = ({ name, fill = false, className = "" }) => <Icon name={name} fill={fill} size="1em" className={className} />;
 
 /* Ikon pilihan dipilih dari namanya; bila tidak cocok, pakai ikon kolom. */
 const ICON_RULES = [

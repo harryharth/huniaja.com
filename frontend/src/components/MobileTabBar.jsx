@@ -85,7 +85,7 @@ export default function MobileTabBar() {
             }`}
             style={{ left: activeIndex < 0 ? "50%" : centerOf((activeIndex + 0.5) / N) }}
           >
-            {activeTab && <Icon name={activeTab.icon} fill size={26} />}
+            {activeTab && <Icon name={activeTab.icon} strong size={26} />}
           </span>
 
           <ul className="relative grid grid-cols-5 px-[44px] pb-[env(safe-area-inset-bottom)] md:pb-0">
