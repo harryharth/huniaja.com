@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2, GraduationCap, FileSignature, Briefcase,
+  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
@@ -15,6 +15,7 @@ import {
   TransactionsSection, LeadsSection, CommissionsSection, NotificationsSection, ComplaintsSection, Stat, useFetch, useUnread, BellButton,
 } from "../../components/market/Sections";
 import ProjectManager from "../../components/market/ProjectManager";
+import { MyPurchases, DevFlexiPay } from "../../components/market/FlexiPay";
 import { FinanceSection } from "../../components/market/Finance";
 import { ContractTemplates } from "../../components/market/LegalCenter";
 import { FavoritTab, RiwayatTab } from "../AkunPage";
@@ -36,6 +37,7 @@ const COMMON_BOTTOM = [
 ];
 const ROLE_NAV = {
   buyer: [
+    { id: "pembelian", label: "Pembelian Saya", Icon: KeyRound },
     { id: "favorit", label: "Favorit", Icon: Heart },
     { id: "bandingkan", label: "Bandingkan", Icon: Scale },
     { id: "jejak", label: "Riwayat pencarian", Icon: History },
@@ -52,6 +54,7 @@ const ROLE_NAV = {
   ],
   developer: [
     { id: "proyek", label: "Proyek & unit", Icon: Building2 },
+    { id: "cicilan", label: "Cicilan DP", Icon: CalendarClock },
     { id: "pks", label: "Perjanjian kerja sama", Icon: FileSignature },
     { id: "prospek", label: "Prospek", Icon: Contact },
     { id: "agen", label: "Agen mitra", Icon: Users },
@@ -697,6 +700,8 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "kontrak" && user.role === "developer") body = <ContractTemplates api={userApi} />;
   else if (menu === "pks" && user.role === "developer") body = <DeveloperPartnership api={userApi} user={user} />;
   else if (menu === "laporan") body = <Report />;
+  else if (menu === "pembelian") body = <MyPurchases />;
+  else if (menu === "cicilan" && user.role === "developer") body = <DevFlexiPay />;
   else if (menu === "proyek")
     body = <ProjectManager api={userApi} canCreate={user.status === "active"} pendingNote={<PendingBanner user={user} go={go} />} />;
 

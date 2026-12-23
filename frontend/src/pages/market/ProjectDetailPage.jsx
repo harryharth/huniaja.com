@@ -8,6 +8,7 @@ import { toggleCompare, useCompare, CompareBar } from "./ProjectsPage";
 import { useSeo, projectIdOf, projectPath, SITE_URL } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
 import ReportListing from "../../components/market/ReportListing";
+import { FlexiPayDialog } from "../../components/market/FlexiPay";
 
 /* Halaman proyek: unit & ketersediaan, simulasi cicilan, daftar minat, booking. */
 
@@ -262,6 +263,7 @@ export default function ProjectDetailPage() {
   const [photo, setPhoto] = useState(0);
   const [onlyAvail, setOnlyAvail] = useState(true);
   const [booking, setBooking] = useState(null);
+  const [simUnit, setSimUnit] = useState(null); // Flexi-Pay: simulasi cicilan DP per unit
   const [lead, setLead] = useState({ name: "", phone: "", email: "", note: "", consent: false });
   const [leadState, setLeadState] = useState("");
   const [fav, setFav] = useState(false);
@@ -473,7 +475,10 @@ export default function ProjectDetailPage() {
                       <p className="font-extrabold text-[#001DF3] tabular-nums">{u.price_label}{per && <span className="text-[12px] font-semibold text-slate-500">{per}</span>}</p>
                       <span className={`text-[12px] font-bold rounded-full px-2.5 py-1 w-fit ${tone[st.tone]}`}>{st.label}</span>
                       {u.status === "available" && (
-                        <button type="button" onClick={() => startBooking(u)} className="h-10 px-5 rounded-full bg-[#001DF3] text-white text-sm font-bold hover:bg-[#0017C4]">Booking</button>
+                        <span className="flex flex-wrap gap-2">
+                          {!rent && <button type="button" onClick={() => setSimUnit(u)} className="h-10 px-4 rounded-full border border-[#001DF3]/30 text-[#001DF3] text-sm font-bold hover:bg-[#001DF3]/5">Simulasi DP</button>}
+                          <button type="button" onClick={() => startBooking(u)} className="h-10 px-5 rounded-full bg-[#001DF3] text-white text-sm font-bold hover:bg-[#0017C4]">Booking</button>
+                        </span>
                       )}
                     </li>
                   );
@@ -508,7 +513,7 @@ export default function ProjectDetailPage() {
 
         <aside className="space-y-5 lg:sticky lg:top-24">
           {!rent && <Simulator price={p.price_from || 0} />}
-          <form onSubmit={sendLead} className="rounded-[24px] bg-white border border-slate-200/80 p-5 md:p-6 space-y-3">
+          <form id="konsultasi" onSubmit={sendLead} className="scroll-mt-24 rounded-[24px] bg-white border border-slate-200/80 p-5 md:p-6 space-y-3">
             <h3 className="text-[17px] font-extrabold text-[#101828]">Tanya atau jadwalkan survei</h3>
             {leadState === "sent" ? (
               <p className="rounded-2xl bg-[#00B512]/10 text-[#065F0D] p-4 text-sm font-semibold">Terima kasih. Tim {refAgent ? "Huniaja" : "developer"} akan menghubungi Anda.</p>
@@ -530,6 +535,20 @@ export default function ProjectDetailPage() {
         </aside>
       </Container>
       {booking && user && <BookingDialog project={p} unit={booking} user={user} refCode={refCode} onClose={() => { setBooking(null); load(); }} />}
+      {simUnit && (
+        <FlexiPayDialog
+          project={p}
+          unit={simUnit}
+          onClose={() => setSimUnit(null)}
+          onBook={() => { const u = simUnit; setSimUnit(null); startBooking(u); }}
+          onConsult={() => {
+            const u = simUnit;
+            setSimUnit(null);
+            setLead((l) => ({ ...l, note: l.note || `Konsultasi pembelian unit ${u.code} (cicilan DP)` }));
+            setTimeout(() => { const el = document.getElementById("konsultasi"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50);
+          }}
+        />
+      )}
       <CompareBar />
     </PageShell>
   );
