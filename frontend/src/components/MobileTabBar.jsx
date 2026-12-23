@@ -1,125 +1,130 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { motion, MotionConfig, useReducedMotion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
-import { WA_URL } from "./ChatWidget";
 import Icon from "./Icon";
 
-const N = 5; // jumlah menu; posisi lingkaran dan lekukan dihitung dari urutan menu
-const MOVE = "duration-300 ease-out motion-reduce:transition-none";
+/* Menu bawah HP/tablet: satu pil kaca mengambang berisi 4 menu.
+   Menu aktif mendapat sorotan biru muda yang meluncur (shared layout framer-motion) dan menampilkan labelnya.
+   Notifikasi ada di header (lonceng), Chat dan Simulasi KPR ada di menu ☰ dan ubin beranda. */
 
-/* Lekukan berbentuk U di tepi atas bar, membungkus lingkaran aktif dengan celah 5px.
-   Lingkaran 52px, atasnya 8px di atas garis bar, jadi pusatnya 18px di bawah garis bar.
-   Gambar mask: SVG 2000x300 px berisi bidang penuh dengan lekukan halus di x = 1000. */
-const MASK_W = 2000;
-const NOTCH_SVG =
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${MASK_W}" height="300" viewBox="0 0 ${MASK_W} 300">` +
-  `<path d="M0 0H953C962 0 969 8 969 18A31 31 0 0 0 1031 18C1031 8 1038 0 1047 0H${MASK_W}V300H0Z"/></svg>`;
-const NOTCH_IMG = `url("data:image/svg+xml,${encodeURIComponent(NOTCH_SVG)}")`;
+const SPRING = { type: "spring", stiffness: 430, damping: 30, mass: 0.9 }; // ±420 ms dengan sedikit pantulan
+const ACTIVE = "#001DF3";
+const IDLE = "#7A8394";
 
-// Jarak kiri-kanan baris menu. Lekukan (lebar 94px termasuk bahu) di menu paling kiri/kanan
-// harus utuh di bagian lurus bar, tidak menabrak sudut bulat 24px.
-const PAD = 44;
-// Pusat menu ke-i = c * lebar bar + PAD * (1 - 2c), dengan c = (i + 0.5) / N.
-const centerOf = (c) => `calc(${(c * 100).toFixed(2)}% + ${(PAD * (1 - 2 * c)).toFixed(1)}px)`;
+function buzz() {
+  try {
+    if (navigator.vibrate) navigator.vibrate(8);
+  } catch (e) {
+    /* tidak didukung */
+  }
+}
 
-// Posisi x gambar mask agar pusat lekukan jatuh di pusat menu ke-i.
-// Persentase pada mask-position dihitung dari (lebar bar - lebar gambar), jadi ditambah koreksi piksel.
-const notchStyle = (index) => {
-  const c = index < 0 ? -1 : (index + 0.5) / N; // tanpa menu aktif: lekukan disembunyikan di luar bar
-  const pos = `calc(${(c * 100).toFixed(2)}% + ${(c * MASK_W - MASK_W / 2 + PAD * (1 - 2 * c)).toFixed(1)}px) 0`;
-  return {
-    WebkitMaskImage: NOTCH_IMG,
-    maskImage: NOTCH_IMG,
-    WebkitMaskSize: `${MASK_W}px 300px`,
-    maskSize: `${MASK_W}px 300px`,
-    WebkitMaskRepeat: "no-repeat",
-    maskRepeat: "no-repeat",
-    WebkitMaskPosition: pos,
-    maskPosition: pos,
-  };
-};
+// Saat menggulir ke bawah pil turun sedikit dan mengecil, saat menggulir ke atas kembali.
+function useScrollTuck() {
+  const [tucked, setTucked] = useState(false);
+  const last = useRef(0);
+  useEffect(() => {
+    last.current = window.scrollY;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY;
+        const d = y - last.current;
+        if (Math.abs(d) > 6) {
+          setTucked(d > 0 && y > 120);
+          last.current = y;
+        }
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+  return tucked;
+}
 
-// Menu bawah ala aplikasi: bar putih bersudut bulat besar; menu aktif menjadi lingkaran biru Huniaja
-// yang duduk di dalam lekukan, lalu meluncur bersama lekukannya saat pindah menu.
-// Hanya tampil di HP/tablet (juga di aplikasi terpasang).
 export default function MobileTabBar() {
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const reduce = useReducedMotion();
+  const tucked = useScrollTuck();
 
   const tabs = [
     { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
     { to: "/cari-properti", label: "Cari", icon: "search", match: (p) => p.startsWith("/cari-properti") || p.startsWith("/properti") },
-    { label: "Chat", icon: "chat", wa: true },
-    { to: "/kpr", label: "KPR", icon: "calculate", match: (p) => p.startsWith("/kpr") },
-    { to: user ? "/akun" : "/login", label: "Akun", icon: "person", match: (p) => p.startsWith("/akun") },
+    { to: "/wishlist", label: "Wishlist", icon: "favorite", match: (p) => p.startsWith("/wishlist") },
+    { to: user ? "/akun" : "/login", label: "Akun", icon: "person", match: (p) => p.startsWith("/akun") || p.startsWith("/dashboard") },
   ];
-  const activeIndex = tabs.findIndex((t) => !t.wa && t.match(pathname));
-  const activeTab = tabs[activeIndex];
-
-  const itemClass =
-    "relative h-[76px] w-full flex items-center justify-center rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
-  // Label hanya terlihat di bawah menu aktif; menu lain tetap punya label untuk pembaca layar.
-  const labelClass = (active) =>
-    active ? "absolute inset-x-0 bottom-2 text-center text-[11px] font-bold text-[#001DF3] leading-none" : "sr-only";
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* ruang kosong agar isi halaman tidak tertutup menu */}
-      <div className="lg:hidden bg-[#0A1033] h-[calc(5.5rem+env(safe-area-inset-bottom))] md:h-[calc(6.5rem+env(safe-area-inset-bottom))]" aria-hidden="true" />
-      <nav aria-label="Menu utama" className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none">
-        <div className="mx-auto max-w-[560px] md:px-3 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <div className="relative pointer-events-auto">
-          {/* bar putih dengan lekukan; bayangan di pembungkus agar ikut bentuk lekukan */}
-          <div className="absolute inset-0 [filter:drop-shadow(0_-4px_16px_rgba(16,24,40,0.10))]" aria-hidden="true">
-            <div
-              className={`h-full bg-white rounded-t-[24px] md:rounded-[24px] transition-[mask-position,-webkit-mask-position] ${MOVE}`}
-              style={notchStyle(activeIndex)}
-            />
-          </div>
-
-          {/* lingkaran menu aktif, duduk di dalam lekukan */}
-          <span
-            aria-hidden="true"
-            className={`absolute -top-2 w-[52px] h-[52px] -ml-[26px] rounded-full bg-[#001DF3] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(0,29,243,0.7)] transition-[left,opacity,transform] ${MOVE} ${
-              activeTab ? "opacity-100 scale-100" : "opacity-0 scale-50"
-            }`}
-            style={{ left: activeIndex < 0 ? "50%" : centerOf((activeIndex + 0.5) / N) }}
-          >
-            {activeTab && <Icon name={activeTab.icon} strong size={26} />}
-          </span>
-
-          <ul className="relative grid grid-cols-5 px-[44px] pb-[env(safe-area-inset-bottom)] md:pb-0">
-            {tabs.map(({ to, label, icon, match, wa }) => {
-              if (wa) {
-                return (
-                  <li key={label}>
-                    <a
-                      href={WA_URL("Halo Huniaja, saya ingin bertanya tentang properti.")}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Chat tim Huniaja lewat WhatsApp"
-                      className={itemClass}
-                    >
-                      <Icon name={icon} size={26} />
-                      <span className="sr-only">{label}</span>
-                    </a>
-                  </li>
-                );
-              }
+      <div className="lg:hidden bg-[#0A1033] h-[calc(6rem+env(safe-area-inset-bottom))]" aria-hidden="true" />
+      <nav
+        aria-label="Menu utama"
+        className="lg:hidden fixed z-40 inset-x-3 bottom-[calc(16px+env(safe-area-inset-bottom))] pointer-events-none"
+      >
+        <motion.div
+          className="mx-auto max-w-[480px] pointer-events-auto"
+          animate={tucked && !reduce ? { y: 8, scale: 0.96 } : { y: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        >
+          <ul className="h-16 px-1.5 rounded-full bg-white/85 backdrop-blur-xl [-webkit-backdrop-filter:blur(24px)] shadow-[0_10px_28px_rgba(16,24,40,0.14)] ring-1 ring-white/90 flex items-center justify-between">
+            {tabs.map(({ to, label, icon, match }) => {
               const active = match(pathname);
               return (
-                <li key={label}>
-                  <Link to={to} aria-label={label} aria-current={active ? "page" : undefined} className={itemClass}>
-                    <Icon name={icon} size={26} className={`transition-opacity ${MOVE} ${active ? "opacity-0" : "opacity-100"}`} />
-                    <span className={labelClass(active)}>{label}</span>
+                <motion.li key={label} layout transition={SPRING} className="relative">
+                  {active && (
+                    <motion.span
+                      layoutId="hj-tab-highlight"
+                      transition={SPRING}
+                      className="absolute inset-0 rounded-full bg-[#E9EDFF]"
+                      style={{ borderRadius: 999 }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Link
+                    to={to}
+                    onClick={buzz}
+                    aria-label={label}
+                    aria-current={active ? "page" : undefined}
+                    className="relative h-[52px] min-w-[52px] px-3.5 rounded-full flex items-center justify-center gap-1.5 text-[13px] font-bold transition-[transform,color] duration-150 active:scale-[0.94] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
+                    style={{ color: active ? ACTIVE : IDLE }}
+                  >
+                    <motion.span
+                      layout="position"
+                      transition={SPRING}
+                      className="flex"
+                      initial={false}
+                      animate={active ? { scale: [0.9, 1.06, 1] } : { scale: 1 }}
+                    >
+                      <Icon name={icon} size={24} strong={active} />
+                    </motion.span>
+                    {active && (
+                      <motion.span
+                        key={`${label}-text`}
+                        layout="position"
+                        initial={{ opacity: 0, x: -4 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.25, ease: "easeOut", delay: 0.05 }}
+                        className="whitespace-nowrap leading-none"
+                        aria-hidden="true"
+                      >
+                        {label}
+                      </motion.span>
+                    )}
                   </Link>
-                </li>
+                </motion.li>
               );
             })}
           </ul>
-        </div>
-        </div>
+        </motion.div>
       </nav>
-    </>
+    </MotionConfig>
   );
 }

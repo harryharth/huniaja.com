@@ -5,6 +5,7 @@ import { LOGO_BLUE } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useAuth } from "../context/AuthContext";
 import LangSwitcher from "./LangSwitcher";
+import HeaderBell from "./HeaderBell";
 import { InstallButton } from "./InstallApp";
 
 // Daftar halaman utama (datar). Header memakai MEGA di bawah; daftar ini tetap diekspor untuk pemakai lain.
@@ -287,6 +288,7 @@ export default function Header() {
 
         <div className="hidden lg:flex items-center gap-2">
           <InstallButton variant="header" />
+            {user && <HeaderBell />}
           <LangSwitcher />
           {user ? (
             <Link to="/dashboard" className="h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 hover:bg-[#001DF3] transition">
@@ -319,6 +321,7 @@ export default function Header() {
             <Icon name="chat" size={18} />
             Hubungi Tim Huniaja
           </a>
+          <HeaderBell />
           <button
             onClick={() => setOpen((v) => !v)}
             className="w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition"
