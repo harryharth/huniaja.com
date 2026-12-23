@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Globe } from "lucide-react";
+import { Check, ChevronDown, Globe } from "lucide-react";
 
 /**
  * Pilihan bahasa memakai Google Translate (otomatis, seluruh isi halaman).
@@ -120,11 +120,12 @@ export default function LangSwitcher({ className = "", dark = false }) {
         className={
           dark
             ? "h-10 md:h-11 px-3 rounded-full border-2 border-white/80 text-white text-sm font-bold inline-flex items-center gap-1.5 hover:bg-white hover:text-[#001DF3] transition"
-            : "h-10 px-3 rounded-lg border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-[#001DF3] hover:text-[#001DF3] transition"
+            : "h-9 pl-3 pr-2.5 rounded-full border border-slate-200 bg-white text-[#101828] text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition"
         }
       >
-        <Globe className="w-4 h-4" />
+        <Globe className={dark ? "w-4 h-4" : "w-3.5 h-3.5 text-[#001DF3]"} />
         <span>{current.short}</span>
+        {!dark && <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />}
       </button>
       {open && (
         <ul
