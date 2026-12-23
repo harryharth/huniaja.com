@@ -4,6 +4,8 @@ import { Download, Share, SquarePlus, X, RefreshCw } from "lucide-react";
 import { useInstall, promptInstall, applyUpdate } from "../pwa";
 
 const LABEL = "Install Aplikasi Huniaja";
+// Teks pendek untuk tombol di header dan menu HP
+const SHORT_LABEL = "Instal App";
 
 const Step = ({ n, children }) => (
   <li className="flex gap-3">
@@ -85,18 +87,12 @@ export function InstallButton({ variant = "header", className = "" }) {
   const [guide, setGuide] = useState(false);
   if (!mode) return null;
   const onClick = () => (mode === "prompt" ? promptInstall() : setGuide(true));
+  const label = variant === "footer" ? LABEL : SHORT_LABEL;
   return (
     <>
-      <button type="button" onClick={onClick} className={`${STYLES[variant]} ${className}`} title={LABEL}>
+      <button type="button" onClick={onClick} className={`${STYLES[variant]} ${className}`} title={label}>
         <Download className={variant === "header" ? "w-3.5 h-3.5 text-[#001DF3]" : "w-4 h-4"} aria-hidden="true" />
-        {variant === "header" ? (
-          <>
-            <span className="hidden xl:inline">{LABEL}</span>
-            <span className="xl:hidden">Install Aplikasi</span>
-          </>
-        ) : (
-          LABEL
-        )}
+        {label}
       </button>
       {/* Portal ke body: header memakai backdrop-blur, yang membuat posisi fixed di dalamnya ikut terkurung. */}
       {guide && createPortal(<GuideDialog ios={mode === "ios"} onClose={() => setGuide(false)} />, document.body)}
