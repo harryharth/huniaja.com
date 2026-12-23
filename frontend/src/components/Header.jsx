@@ -40,13 +40,13 @@ export default function Header() {
   useEffect(() => setOpen(false), [pathname]);
 
   const linkClass = ({ isActive }) =>
-    `h-9 px-3 rounded-full inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold transition ${
+    `h-9 px-2.5 xl:px-3 rounded-full inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold transition ${
       isActive ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:text-[#101828] hover:bg-slate-100"
     }`;
 
   return (
     <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-[72px] flex items-center gap-3 lg:gap-6">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-[72px] flex items-center gap-3 lg:gap-4 xl:gap-6">
         <Link to="/" className="flex items-center shrink-0" aria-label="Huniaja - Beranda">
           <img src={LOGO_BLUE} alt="Huniaja" className="h-[27px] md:h-[30px] w-auto" />
         </Link>
