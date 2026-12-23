@@ -65,7 +65,8 @@ export const Award = flex("star-badge", "Award");
 export const BadgeCheck = flex("warranty-badge-highlight", "BadgeCheck");
 export const Ban = flex("block-2", "Ban");
 export const BarChart3 = flex("graph-bar-increase-square", "BarChart3");
-export const Bell = flex("bell", "Bell");
+// Lonceng notifikasi biasa (bukan "bell" Flex yang berbentuk lonceng meja).
+export const Bell = flex("bell-notification", "Bell");
 export const BellRing = flex("bell-notification", "BellRing");
 export const BookOpen = flex("book-reading", "BookOpen");
 export const Bot = flex("ai-chip-robot", "Bot");
