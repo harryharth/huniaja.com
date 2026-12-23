@@ -60,7 +60,7 @@ export function CompareBar() {
   const list = useCompare();
   if (!list.length) return null;
   return (
-    <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#101828] text-white rounded-full pl-5 pr-2 py-2 flex items-center gap-3 shadow-2xl">
+    <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#101828] text-white rounded-full pl-5 pr-2 py-2 flex items-center gap-3 shadow-2xl">
       <Scale className="w-4 h-4" />
       <span className="text-sm font-semibold">{list.length} proyek dipilih</span>
       <Link to="/bandingkan" className="h-9 px-4 rounded-full bg-white text-[#101828] text-sm font-bold inline-flex items-center">

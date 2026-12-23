@@ -12,7 +12,7 @@ import { LOGO_BLUE } from "../../mock";
 import { useAuth } from "../../context/AuthContext";
 import { ToastProvider, Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextArea, TextInput, useNotify } from "../admin/dashboard/ui";
 import {
-  TransactionsSection, LeadsSection, CommissionsSection, NotificationsSection, ComplaintsSection, Stat, useFetch, useUnread, BellButton,
+  TransactionsSection, LeadsSection, CommissionsSection, NotificationsSection, ComplaintsSection, Stat, useFetch, useUnread,
 } from "../../components/market/Sections";
 import ProjectManager from "../../components/market/ProjectManager";
 import { MyPurchases, DevFlexiPay } from "../../components/market/FlexiPay";
@@ -22,8 +22,11 @@ import { FavoritTab, RiwayatTab } from "../AkunPage";
 import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
+import Header from "../../components/Header";
 
-/* Dashboard pembeli, agen, dan developer. Menu mengikuti peran akun; menu tersimpan di alamat (?menu=...). */
+/* Dashboard pembeli, mitra, dan developer. Menu mengikuti peran akun; menu tersimpan di alamat (?menu=...).
+   Berada di dalam kerangka global: header situs di atas, menu dashboard sebagai sidebar (desktop) atau
+   bar menu di bawah header (HP), dan menu bawah situs tetap tampil. */
 
 const COMMON_TOP = [
   { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
@@ -735,21 +738,23 @@ function Dashboard({ user, refresh, logout }) {
 
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
-      <aside className="hidden lg:flex fixed inset-y-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(16,24,40,0.4)] flex-col px-3 py-5 z-20">
-        <Link to="/" className="px-3 mb-6 flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-7 w-auto" />{roleTag}</Link>
+      <Header />
+      <aside aria-label="Menu dashboard" className="hidden lg:flex fixed top-[84px] bottom-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(16,24,40,0.4)] flex-col px-3 py-5 z-20">
+        <p className="px-3 mb-4 flex items-center gap-2 text-[13px] font-bold text-[#101828]">Dashboard {roleTag}</p>
         <div className="flex-1 overflow-y-auto">{navList}</div>
         {footer}
       </aside>
-      <header className="lg:hidden sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
-        <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu" className="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]"><Menu className="w-5 h-5" /></button>
-        <img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />
-        <span className="ml-auto" />
-        <BellButton count={unread} onClick={() => go("notifikasi")} />
-      </header>
+      <div className="lg:hidden sticky top-16 md:top-[72px] z-30 h-14 bg-white/90 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
+        <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu dashboard" aria-expanded={drawer} className="h-11 min-w-0 pl-3 pr-4 rounded-full border border-slate-300 bg-white inline-flex items-center gap-2 text-sm font-bold text-[#101828] hover:border-[#001DF3]">
+          <Menu className="w-5 h-5 shrink-0" />
+          <span className="truncate">{(nav.find((n) => n.id === menu) || nav[0]).label}</span>
+        </button>
+        <span className="ml-auto shrink-0">{roleTag}</span>
+      </div>
       {drawer && (
-        <div className="lg:hidden fixed inset-0 z-40">
+        <div className="lg:hidden fixed inset-0 z-[60]">
           <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-[#0A1033]/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
-          <div className="absolute inset-y-2 left-2 w-72 max-w-[85%] bg-white rounded-[24px] shadow-2xl flex flex-col px-3 py-4">
+          <div role="dialog" aria-modal="true" aria-label="Menu dashboard" className="absolute inset-y-2 left-2 w-72 max-w-[85%] bg-white rounded-[24px] shadow-2xl flex flex-col px-3 py-4">
             <div className="flex items-center justify-between px-3 mb-5">
               <span className="flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />{roleTag}</span>
               <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100"><X className="w-5 h-5" /></button>
@@ -762,9 +767,8 @@ function Dashboard({ user, refresh, logout }) {
       <main className="lg:pl-[264px]">
         <div className="hidden lg:flex max-w-6xl mx-auto px-8 pt-6 justify-end items-center gap-3">
           {user.status === "active" && user.role !== "buyer" && <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#007A0C]"><ShieldCheck className="w-4 h-4" /> Terverifikasi</span>}
-          <BellButton count={unread} onClick={() => go("notifikasi")} />
         </div>
-        <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 lg:pt-2 pb-28 lg:pb-10">{body}</div>
+        <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 lg:pt-2 pb-10">{body}</div>
       </main>
     </div>
   );

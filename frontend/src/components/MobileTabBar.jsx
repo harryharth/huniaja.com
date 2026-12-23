@@ -3,11 +3,11 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
 
-/* Menu bawah HP/tablet: bar putih dengan lekukan U; menu aktif menjadi bola biru di dalam lekukan.
-   Pindah menu: bola terangkat, melompat melengkung ke menu baru, lalu mendarat dengan pegas;
-   lekukan lama menutup dan lekukan baru terbuka dengan sedikit overshoot.
-   Bar digambar sebagai path SVG (ukuran piksel asli), digerakkan dengan requestAnimationFrame.
-   Notifikasi ada di header (lonceng); Chat dan Simulasi KPR ada di menu ☰ dan ubin beranda. */
+/* Menu bawah HP/tablet (bagian dari kerangka global): bar putih dengan lekukan U; menu aktif menjadi
+   bola biru di dalam lekukan. Pindah menu: bola terangkat, melompat melengkung ke menu baru, lalu
+   mendarat dengan pegas; lekukan lama menutup dan lekukan baru terbuka dengan sedikit overshoot.
+   Tampil juga di Profil dan Dashboard. Disembunyikan saat keyboard HP atau jendela modal terbuka.
+   Notifikasi ada di header (lonceng). */
 
 const H = 96; // tinggi area menu (bar + ruang bola di atasnya)
 const TOP = 40; // garis atas bar
@@ -17,12 +17,13 @@ const REST = TOP + 10; // pusat bola saat duduk di lekukan
 const DUR = 620;
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 const spring = (t) => 1 - Math.exp(-6 * t) * Math.cos(9 * t);
+const N = 5;
 
-// Jarak tepi: pusat menu paling kiri/kanan minimal 72px dari tepi, supaya lekukan (lebar 80px)
+// Jarak tepi: pusat menu paling kiri/kanan minimal 68px dari tepi, supaya lekukan (lebar 80px)
 // tetap di bagian lurus bar dan tidak menabrak sudut bulat.
 const geom = (W) => {
-  const pad = Math.max(16, (72 - W / 8) / 0.75);
-  const slot = (W - 2 * pad) / 4;
+  const pad = Math.max(12, (68 - W / (2 * N)) / (1 - 1 / N));
+  const slot = (W - 2 * pad) / N;
   return { pad, slot, cx: (i) => pad + slot * (i + 0.5) };
 };
 
@@ -50,15 +51,73 @@ function buzz() {
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const NO_KEYBOARD = /^(checkbox|radio|button|submit|reset|range|color|file|image|hidden)$/i;
+const isTyping = (el) =>
+  !!el && (el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && !NO_KEYBOARD.test(el.type)));
+
+// true saat keyboard HP terbuka (kolom isian aktif di perangkat sentuh) atau ada jendela modal yang tampil
+function useShouldHide() {
+  const [typing, setTyping] = useState(false);
+  const [modal, setModal] = useState(false);
+  useEffect(() => {
+    const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    const sync = () => setTyping(coarse && isTyping(document.activeElement));
+    const onOut = () => setTimeout(sync, 0);
+    document.addEventListener("focusin", sync);
+    document.addEventListener("focusout", onOut);
+
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const open = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((d) => d.getClientRects().length > 0);
+      setModal(open);
+    };
+    const mo = new MutationObserver(() => {
+      if (!raf) raf = requestAnimationFrame(check);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    check();
+    return () => {
+      document.removeEventListener("focusin", sync);
+      document.removeEventListener("focusout", onOut);
+      mo.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+  return typing || modal;
+}
+
+const DASH = (p) => p === "/dashboard" || p === "/akun";
+const TX_MENUS = ["transaksi", "pembelian", "keuangan"];
+const loginTo = (next) => `/login?next=${encodeURIComponent(next)}`;
+
 export default function MobileTabBar() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { user } = useAuth();
+  const hidden = useShouldHide();
+  const menu = DASH(pathname) ? new URLSearchParams(search).get("menu") || "" : "";
 
   const tabs = [
     { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
-    { to: "/cari-properti", label: "Cari", icon: "search", match: (p) => p.startsWith("/cari-properti") || p.startsWith("/properti") },
-    { to: "/wishlist", label: "Wishlist", icon: "favorite", match: (p) => p.startsWith("/wishlist") },
-    { to: user ? "/akun" : "/login", label: "Akun", icon: "person", match: (p) => p.startsWith("/akun") || p.startsWith("/dashboard") },
+    {
+      to: "/cari-properti",
+      label: "Cari",
+      icon: "search",
+      match: (p) => ["/cari-properti", "/beli", "/properti/", "/proyek", "/bandingkan"].some((x) => p === x || p.startsWith(x.endsWith("/") ? x : `${x}/`)),
+    },
+    { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") || (DASH(p) && menu === "favorit") },
+    {
+      to: user ? "/dashboard?menu=transaksi" : loginTo("/dashboard?menu=transaksi"),
+      label: "Transaksi",
+      icon: "compare_arrows",
+      match: (p) => DASH(p) && TX_MENUS.includes(menu),
+    },
+    {
+      to: user ? "/akun" : loginTo("/akun"),
+      label: "Profil",
+      icon: "person",
+      match: (p) => DASH(p) && menu !== "favorit" && !TX_MENUS.includes(menu),
+    },
   ];
   const active = tabs.findIndex((t) => t.match(pathname));
 
@@ -117,7 +176,6 @@ export default function MobileTabBar() {
 
     const from = a.x;
     const to = cx(active);
-    const startDepth = 1;
     let swapped = false;
     setOnIdx(-1); // ikon menu lama muncul lagi di bar
     const t0 = performance.now();
@@ -131,7 +189,7 @@ export default function MobileTabBar() {
       const y = REST - 16 * ease(lift) * (1 - land) - arc + (land > 0 ? (1 - spring(land)) * 6 : 0);
       place(x, y);
       draw([
-        [from, startDepth * (1 - ease(lift))],
+        [from, 1 - ease(lift)],
         [to, land > 0 ? Math.min(1.18, spring(land)) : 0],
       ]);
       if (!swapped && fly > 0.5) {
@@ -149,9 +207,15 @@ export default function MobileTabBar() {
 
   return (
     <>
-      {/* ruang kosong agar isi halaman tidak tertutup menu */}
-      <div className="lg:hidden bg-[#0A1033] h-[calc(3.5rem+env(safe-area-inset-bottom))]" aria-hidden="true" />
-      <nav aria-label="Menu utama" className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none pb-[env(safe-area-inset-bottom)]">
+      {/* ruang kosong agar isi halaman tidak tertutup menu (warna mengikuti footer / latar dashboard) */}
+      <div className={`lg:hidden h-[calc(3.5rem+env(safe-area-inset-bottom))] ${DASH(pathname) ? "bg-[#F5F6FA]" : "bg-[#0A1033]"}`} aria-hidden="true" />
+      <nav
+        aria-label="Menu bawah"
+        inert={hidden}
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none pb-[env(safe-area-inset-bottom)] transition-transform duration-200 motion-reduce:transition-none ${
+          hidden ? "translate-y-full" : "translate-y-0"
+        }`}
+      >
         <div ref={wrapRef} className="relative mx-auto max-w-[560px]" style={{ height: H }}>
           {/* bar putih dengan lekukan; bayangan mengikuti bentuk path */}
           <svg
@@ -191,7 +255,7 @@ export default function MobileTabBar() {
                       <Icon name={icon} size={24} className={`transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-0" : "opacity-100"}`} />
                       <span
                         aria-hidden="true"
-                        className={`absolute inset-x-0 bottom-1 text-center text-[11px] font-bold leading-none text-[#001DF3] transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-100" : "opacity-0"}`}
+                        className={`absolute -inset-x-2 bottom-1 text-center whitespace-nowrap text-[11px] font-bold leading-none text-[#001DF3] transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-100" : "opacity-0"}`}
                       >
                         {label}
                       </span>

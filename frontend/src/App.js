@@ -132,18 +132,23 @@ function AppRoutes() {
   );
 }
 
+/* Bagian kerangka global yang mengambang: menu bawah HP tampil di semua halaman, termasuk Profil
+   (/akun) dan Dashboard. Pengecualian hanya halaman fokus yang punya tombol kembali sendiri:
+   masuk/daftar, callback login, admin (punya kerangka sendiri), dan landing page iklan. */
 function ConditionalWhatsApp() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/admin") || pathname === "/dashboard" || pathname === "/akun") return null;
+  if (pathname.startsWith("/admin")) return null;
   if (pathname === "/login" || pathname.startsWith("/auth/")) return null;
   // Landing page iklan: tanpa tombol WA mengambang/asisten, supaya hanya yang lolos kuis yang masuk WA
   if (pathname.startsWith("/promo/")) return null;
+  // Profil dan Dashboard: menu bawah tetap ada; tombol WA, asisten, dan sambutan aplikasi tidak
+  const app = pathname === "/dashboard" || pathname === "/akun";
   return (
     <>
-      <FloatingWhatsApp />
+      {!app && <FloatingWhatsApp />}
       <MobileTabBar />
-      <AppOnboarding />
-      <LeadBot />
+      {!app && <AppOnboarding />}
+      {!app && <LeadBot />}
     </>
   );
 }

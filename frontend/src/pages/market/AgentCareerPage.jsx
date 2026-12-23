@@ -691,8 +691,8 @@ function StickyCta({ primary }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   return (
-    // Duduk tepat di atas menu bawah situs (MobileTabBar, tinggi 4rem, tampil di bawah lebar lg).
-    <div className={`lg:hidden fixed inset-x-0 z-30 px-4 pb-2 pt-2 transition-all duration-300 ${show ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"}`} style={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }} aria-hidden={!show}>
+    // Duduk di atas menu bawah situs (MobileTabBar: bar 3.5rem + bola aktif menonjol ke atas), tampil di bawah lebar lg.
+    <div className={`lg:hidden fixed inset-x-0 z-30 px-4 pb-2 pt-2 transition-all duration-300 ${show ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"}`} style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }} aria-hidden={!show}>
       <Link to={primary.to} tabIndex={show ? 0 : -1} className="h-12 w-full rounded-xl bg-[#00B512] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_12px_28px_-12px_rgba(0,181,18,0.85)]">
         {primary.label} <ChevronRight className="w-4 h-4" aria-hidden="true" />
       </Link>
