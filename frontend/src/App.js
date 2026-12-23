@@ -37,6 +37,7 @@ import MitraProfilePage from "./pages/market/MitraProfilePage";
 import ProjectsPage, { ComparePage } from "./pages/market/ProjectsPage";
 import ProjectDetailPage from "./pages/market/ProjectDetailPage";
 import DashboardPage from "./pages/market/DashboardPage";
+import WishlistPage from "./pages/WishlistPage";
 import AkademiAgenPage from "./pages/market/AkademiAgenPage";
 import SertifikatPage from "./pages/market/SertifikatPage";
 import BookingRequestPage from "./pages/market/BookingRequestPage";
@@ -120,6 +121,7 @@ function AppRoutes() {
       <Route path="/permintaan-booking" element={<BookingRequestPage />} />
       <Route path="/permintaan-booking/:id" element={<BookingRequestPage />} />
       <Route path="/bandingkan" element={<ComparePage />} />
+        <Route path="/wishlist" element={<WishlistPage />} />
       <Route path="/mitra/:code" element={<MitraProfilePage />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       {RETIRED.map((p) => (
