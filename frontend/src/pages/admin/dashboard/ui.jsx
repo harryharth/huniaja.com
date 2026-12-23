@@ -49,7 +49,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastCtx.Provider value={notify}>
       {children}
-      <div className="fixed z-[80] bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm space-y-2" aria-live="polite">
+      <div className="fixed z-[80] bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm space-y-2" aria-live="polite">
         {items.map((t) => (
           <div
             key={t.id}
