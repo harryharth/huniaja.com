@@ -54,6 +54,7 @@ const BY_NAME = {
   map: I.Map,
   menu: I.Menu,
   menu_book: I.BookOpen,
+  notifications: I.Bell,
   more_horiz: I.MoreHorizontal,
   new_releases: I.NewBadge,
   palette: I.Palette,
