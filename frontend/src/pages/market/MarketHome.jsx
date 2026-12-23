@@ -14,6 +14,7 @@ import { LOGO_BLUE } from "../../mock";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 import HeroPromo from "../../components/market/HeroPromo";
 import AppHomeMobile from "../../components/market/AppHomeMobile";
+import Icon from "../../components/Icon";
 
 /* Beranda marketplace Huniaja, mengikuti gaya patnerku.com (latar titik, judul tebal dengan aksen biru,
    chip judul bagian, panel gelap bergradasi) dengan warna Huniaja.
@@ -199,10 +200,8 @@ const FAQ = [
   },
 ];
 
-/* Ikon Material Symbols. */
-const Ms = ({ name, className = "", fill = false }) => (
-  <span className={`ms ${fill ? "ms-fill" : ""} ${className}`} aria-hidden="true">{name}</span>
-);
+/* Ikon SVG bergaya Streamline Flex lewat komponen Icon; ukurannya mengikuti kelas teks (1em). */
+const Ms = ({ name, className = "", fill = false }) => <Icon name={name} fill={fill} size="1em" className={className} />;
 
 
 /* Peta titik Jabodetabek: tiap kota ditandai sesuai letak aslinya. Kota yang dipilih menyala dan
