@@ -35,6 +35,7 @@ import {
   CopyCheck,
   GraduationCap,
   FileSignature,
+  CalendarClock,
 } from "lucide-react";
 import { PartnershipAdmin } from "../../components/market/Partnership";
 import { adminApi, getToken, clearToken } from "./adminApi";
@@ -50,6 +51,7 @@ import AccountSection from "./dashboard/AccountSection";
 import { UsersSection, AnalyticsSection, AuditLogSection } from "./dashboard/MarketAdmin";
 import { TransactionHealthSection, AutomationSection, SystemHealthSection, CommunicationsSection, DeliveriesPanel } from "./dashboard/OpsAdmin";
 import ProjectManager from "../../components/market/ProjectManager";
+import { AdminFlexiPay } from "../../components/market/FlexiPay";
 import CategoriesSection from "./dashboard/CategoriesSection";
 import { ListingReportsSection, DuplicatesSection } from "./dashboard/ListingReportsSection";
 import { FinanceSection } from "../../components/market/Finance";
@@ -70,6 +72,7 @@ const NAV = [
   { id: "duplicates", label: "Listing ganda", Icon: CopyCheck, group: "marketplace" },
   { id: "transactions", label: "Transaksi", Icon: ArrowLeftRight, group: "marketplace" },
   { id: "finance", label: "Keuangan & Midtrans", Icon: Receipt, group: "marketplace" },
+  { id: "flexipay", label: "Cicilan DP (Flexi-Pay)", Icon: CalendarClock, group: "marketplace" },
   { id: "commissions", label: "Komisi", Icon: Wallet, group: "marketplace" },
   { id: "academy", label: "Agent Academy & Affiliate", Icon: GraduationCap, group: "marketplace" },
   { id: "contracts", label: "Template kontrak", Icon: FileText, group: "marketplace" },
@@ -424,6 +427,7 @@ function Dashboard() {
   else if (menu === "duplicates") body = <DuplicatesSection />;
   else if (menu === "transactions")
     body = <TransactionsSection api={adminApi} txId={params.get("tx") || ""} tab={params.get("tab") || ""} openTx={(id) => go("transactions", { tx: id })} canDelete={isSuper} title="Semua transaksi" desc="Admin bisa melihat semua transaksi, mengoreksi tahap dengan catatan, dan menangani kendala." />;
+  else if (menu === "flexipay") body = <AdminFlexiPay api={adminApi} />;
   else if (menu === "commissions") body = <CommissionsSection api={adminApi} role="admin" />;
   else if (menu === "academy") body = <AcademyAdmin key={params.get("tab") || ""} isSuper={isSuper} initialTab={params.get("tab") || ""} />;
   else if (menu === "finance") body = <FinanceSection api={adminApi} role="admin" openTx={(id) => go("transactions", { tx: id, tab: "bayar" })} />;
