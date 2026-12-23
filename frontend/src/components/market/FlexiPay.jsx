@@ -51,34 +51,26 @@ function Schedule({ items, estimate }) {
   return (
     <div className="mt-3">
       <p className="text-[13px] font-bold text-[#101828]">Jadwal pembayaran{estimate ? " (perkiraan)" : ""}</p>
-      <div className="mt-1.5 rounded-2xl border border-slate-200 overflow-hidden">
-        <table className="w-full text-[12.5px]">
-          <thead className="bg-slate-50 text-slate-500">
-            <tr><th className="text-left font-semibold px-3 py-2">Tagihan</th><th className="text-left font-semibold px-3 py-2">Jatuh tempo</th><th className="text-right font-semibold px-3 py-2">Jumlah</th></tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.map((s, i) => {
-              const ps = s.payment_status && PAY_STATUS[s.payment_status];
-              return (
-                <tr key={s.no || i} className={s.overdue ? "bg-red-50/60" : ""}>
-                  <td className="px-3 py-2 text-slate-700">
-                    {s.label || `Cicilan ${s.no || i + 1}`}
-                    {(ps || s.overdue) && (
-                      <span className="flex flex-wrap gap-1 mt-0.5">
-                        {ps && <Badge tone={ps.tone}>{ps.label}</Badge>}
-                        {s.overdue && <Badge tone="red">Terlambat</Badge>}
-                      </span>
-                    )}
-                    {s.receipt_number && <span className="block text-[11px] text-slate-500">Kwitansi {s.receipt_number}</span>}
-                  </td>
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{dateText(s.due_date)}</td>
-                  <td className="px-3 py-2 text-right font-semibold text-[#101828] tabular-nums whitespace-nowrap">{s.amount_label || "-"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ul className="mt-1.5 rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden text-[12.5px]">
+        {items.map((s, i) => {
+          const ps = s.payment_status && PAY_STATUS[s.payment_status];
+          return (
+            <li key={s.no || i} className={`px-3 py-2 flex items-start justify-between gap-3 ${s.overdue ? "bg-red-50/60" : ""}`}>
+              <div className="min-w-0">
+                <p className="font-semibold text-[#101828]">{s.label || `Cicilan ${s.no || i + 1}`}</p>
+                <p className="text-[11.5px] text-slate-500">Jatuh tempo {dateText(s.due_date)}{s.receipt_number ? ` · kwitansi ${s.receipt_number}` : ""}</p>
+                {(ps || s.overdue) && (
+                  <span className="flex flex-wrap gap-1 mt-1">
+                    {ps && <Badge tone={ps.tone}>{ps.label}</Badge>}
+                    {s.overdue && <Badge tone="red">Terlambat</Badge>}
+                  </span>
+                )}
+              </div>
+              <p className="shrink-0 text-right font-bold text-[#101828] tabular-nums">{s.amount_label || "-"}</p>
+            </li>
+          );
+        })}
+      </ul>
       {estimate && <p className="mt-1 text-[11.5px] text-slate-500">Tanggal pasti mengikuti rencana yang disetujui developer.</p>}
     </div>
   );
@@ -100,7 +92,7 @@ function SimResult({ r }) {
         <Row k="Booking fee" v={r.booking_fee_label && `${r.booking_fee_label}${r.booking_fee_treatment_label ? ` (${r.booking_fee_treatment_label})` : ""}`} />
         <Row k={`DP ${r.dp_pct != null ? r.dp_pct + "%" : ""}`} v={r.dp_amount_label} />
         <Row k="Total dicicil" v={r.dp_installments_total_label} />
-        <Row k={`Sisa harga${r.settlement_label ? `, dilunasi ${String(r.settlement_label).toLowerCase()}` : ""}`} v={r.remaining_label} />
+        <Row k={`Sisa harga${r.settlement_label ? ` (lunas via ${r.settlement_label})` : ""}`} v={r.remaining_label} />
         <Row k="Perkiraan pembiayaan" v={r.estimated_financing_label} />
         {(r.extra_fees || []).map((f, i) => <Row key={i} k={f.label} v={feeText(f)} />)}
         <Row k="Total" v={r.total_label} strong />
@@ -307,10 +299,10 @@ export function PlanSummary({ plan }) {
         </div>
       </div>
       {(plan.dp_total_label || plan.dp_paid_label || plan.dp_remaining_label) && (
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2">
           {[["Total DP", plan.dp_total_label], ["Sudah dibayar", plan.dp_paid_label], ["Sisa DP", plan.dp_remaining_label]].map(([k, v]) => (
-            <div key={k} className="rounded-2xl bg-slate-50 p-2.5">
-              <p className="text-[11px] text-slate-500">{k}</p>
+            <div key={k} className="rounded-2xl bg-slate-50 px-3 py-2 sm:p-2.5 flex sm:block items-center justify-between sm:text-center">
+              <p className="text-[12px] sm:text-[11px] text-slate-500">{k}</p>
               <p className="text-[13.5px] font-extrabold text-[#101828] tabular-nums">{v || "-"}</p>
             </div>
           ))}
