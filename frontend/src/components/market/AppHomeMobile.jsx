@@ -174,8 +174,10 @@ export default function AppHomeMobile() {
                 Lihat semua
               </Link>
             </div>
+            {/* Jarak kiri kartu pertama sama dengan judul: scroll-padding ikut 20px agar snap tidak menempelkan kartu ke tepi layar.
+                Jarak kanan kartu terakhir: gap 12px + elemen ::after 8px = 20px (padding kanan sering diabaikan Safari). */}
             <ul
-              className="mt-2.5 -mx-5 px-5 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="mt-2.5 -mx-5 pl-5 scroll-pl-5 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 after:content-[''] after:shrink-0 after:w-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               aria-label="Proyek terbaru"
               aria-busy={!items}
             >
