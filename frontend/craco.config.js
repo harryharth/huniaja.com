@@ -113,9 +113,9 @@ let webpackConfig = {
     alias: {
       '@': path.resolve(__dirname, 'src'),
       // Semua ikon lucide di situs diarahkan ke ikon bergaya Streamline Flex (src/components/HjIcons.jsx).
-      // "lucide-real" menunjuk paket lucide-react asli untuk ikon dasar yang tidak ada di set Flex gratis.
+      // "lucide-real" menunjuk berkas ESM lucide-react asli untuk ikon dasar yang tidak ada di set Flex gratis.
       'lucide-react$': path.resolve(__dirname, 'src/components/HjIcons.jsx'),
-      'lucide-real': path.resolve(__dirname, 'node_modules/lucide-react'),
+      'lucide-real': 'lucide-react/dist/esm/lucide-react.js',
     },
     configure: (webpackConfig) => {
 
