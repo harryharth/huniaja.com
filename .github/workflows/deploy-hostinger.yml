@@ -10,6 +10,7 @@
 #   Variables: STAGING_FTP_SERVER, STAGING_FTP_USERNAME
 #              PROD_FTP_SERVER, PROD_FTP_USERNAME, HOSTINGER_PROD_AKTIF  (nanti, saat pindah domain utama)
 #   Secrets:   STAGING_FTP_PASSWORD, PROD_FTP_PASSWORD (diisi sendiri oleh pemilik)
+# Catatan: akun FTP per-website Hostinger langsung masuk ke public_html, jadi server-dir = ./
 name: Deploy ke Hostinger
 
 on:
@@ -87,7 +88,7 @@ jobs:
           protocol: ftps
           security: loose
           local-dir: ./build/
-          server-dir: ./public_html/
+          server-dir: ./
 
   produksi:
     needs: build
@@ -115,4 +116,4 @@ jobs:
           protocol: ftps
           security: loose
           local-dir: ./build/
-          server-dir: ./public_html/
+          server-dir: ./
