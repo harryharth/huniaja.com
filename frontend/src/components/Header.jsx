@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import {
-  Menu, X, MessageCircle, User, ArrowRight, ChevronDown, Search, Building2, Building, Scale, Calculator, Megaphone,
-  BookOpen, LifeBuoy, Phone, Handshake, GraduationCap, Wallet, ShoppingBag, CalendarClock, ShieldCheck,
-} from "lucide-react";
+import Icon from "./Icon";
 import { LOGO_BLUE } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useAuth } from "../context/AuthContext";
@@ -28,18 +25,18 @@ const MEGA = [
     main: {
       title: "Cari properti",
       items: [
-        { to: "/cari-properti", icon: Search, title: "Cari Properti", desc: "Telusuri listing properti" },
-        { to: "/proyek", icon: Building2, title: "Proyek Baru", desc: "Proyek perumahan dari developer" },
-        { to: "/developer", icon: Building, title: "Direktori Developer", desc: "Kenali developer dan proyeknya" },
-        { to: "/bandingkan", icon: Scale, title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
+        { to: "/cari-properti", icon: "search", title: "Cari Properti", desc: "Telusuri listing properti" },
+        { to: "/proyek", icon: "apartment", title: "Proyek Baru", desc: "Proyek perumahan dari developer" },
+        { to: "/developer", icon: "domain", title: "Direktori Developer", desc: "Kenali developer dan proyeknya" },
+        { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
       ],
     },
     side: {
       title: "Bantuan",
       items: [
-        { to: "/berita", icon: BookOpen, title: "Panduan", desc: "Artikel dan tips membeli rumah" },
-        { to: "/faq", icon: LifeBuoy, title: "FAQ", desc: "Pertanyaan yang sering diajukan" },
-        { to: "/kontak", icon: Phone, title: "Kontak", desc: "Hubungi tim Huniaja" },
+        { to: "/berita", icon: "menu_book", title: "Panduan", desc: "Artikel dan tips membeli rumah" },
+        { to: "/faq", icon: "help", title: "FAQ", desc: "Pertanyaan yang sering diajukan" },
+        { to: "/kontak", icon: "call", title: "Kontak", desc: "Hubungi tim Huniaja" },
       ],
     },
   },
@@ -50,18 +47,18 @@ const MEGA = [
     main: {
       title: "Solusi",
       items: [
-        { to: "/untuk-developer", icon: Building2, title: "Untuk Developer", desc: "Pasarkan proyek bersama Huniaja" },
-        { to: "/untuk-agen", icon: Handshake, title: "Untuk Mitra", desc: "Gabung jadi mitra penjualan" },
-        { to: "/akademi-agen", icon: GraduationCap, title: "Akademi Mitra", desc: "Materi belajar untuk mitra" },
-        { to: "/pasang-iklan", icon: Megaphone, title: "Untuk Pemilik", desc: "Titip jual atau pasang iklan" },
+        { to: "/untuk-developer", icon: "business_center", title: "Untuk Developer", desc: "Pasarkan proyek bersama Huniaja" },
+        { to: "/untuk-agen", icon: "handshake", title: "Untuk Mitra", desc: "Gabung jadi mitra penjualan" },
+        { to: "/akademi-agen", icon: "school", title: "Akademi Mitra", desc: "Materi belajar untuk mitra" },
+        { to: "/pasang-iklan", icon: "campaign", title: "Untuk Pemilik", desc: "Titip jual atau pasang iklan" },
       ],
     },
     side: {
       title: "Untuk pembeli",
       items: [
-        { to: "/proyek", icon: Wallet, title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
-        { to: "/kpr", icon: Calculator, title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
-        { to: "/dashboard?menu=pembelian", icon: ShoppingBag, title: "Pembelian Saya", desc: "Booking dan cicilan DP Anda" },
+        { to: "/proyek", icon: "savings", title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
+        { to: "/kpr", icon: "calculate", title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
+        { to: "/dashboard?menu=pembelian", icon: "shopping_bag", title: "Pembelian Saya", desc: "Booking dan cicilan DP Anda" },
       ],
       note: "Pembelian Saya perlu masuk dengan akun pembeli.",
     },
@@ -80,9 +77,9 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const DASH_LABEL = { buyer: "Dashboard Pembeli", agent: "Dashboard Mitra", developer: "Dashboard Developer" };
 const dashLabel = (user) => DASH_LABEL[user.role] || "Dashboard";
 
-const IconBox = ({ icon: Icon, small }) => (
+const IconBox = ({ icon, small }) => (
   <span className={`${small ? "w-7 h-7 rounded-lg" : "w-9 h-9 rounded-xl"} shrink-0 bg-[#001DF3]/[0.08] text-[#001DF3] flex items-center justify-center`}>
-    <Icon className={small ? "w-4 h-4" : "w-[18px] h-[18px]"} aria-hidden="true" />
+    <Icon name={icon} size={small ? 18 : 21} />
   </span>
 );
 
@@ -124,18 +121,18 @@ const Spotlight = ({ onPick }) => (
       ditransfer langsung ke rekening developer. Huniaja bukan pemberi pinjaman.
     </p>
     <Link to="/proyek" onClick={onPick} className={`mt-3 inline-flex items-center gap-1.5 self-start rounded-full text-[13px] font-semibold text-[#001DF3] hover:underline underline-offset-4 ${FOCUS}`}>
-      Lihat proyek <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+      Lihat proyek <Icon name="arrow_forward" size={16} />
     </Link>
     <div className="mt-auto pt-4" aria-hidden="true">
       <div className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_10px_24px_-18px_rgba(16,24,40,0.5)]">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#001DF3] text-white">
-          <CalendarClock className="h-5 w-5" />
+          <Icon name="calendar_month" size={22} />
         </span>
         <span className="flex-1 space-y-1.5">
           <span className="block h-2 w-3/4 rounded-full bg-slate-200" />
           <span className="block h-2 w-1/2 rounded-full bg-slate-100" />
         </span>
-        <ShieldCheck className="h-5 w-5 text-[#00B512]" />
+        <Icon name="verified_user" size={22} className="text-[#00B512]" />
       </div>
     </div>
   </div>
@@ -181,7 +178,8 @@ export default function Header() {
   const { pathname, search } = useLocation();
   const navRef = useRef(null);
   const closeTimer = useRef(0);
-  const hoverAt = useRef(0);
+  // Cara panel terakhir dibuka: "hover" atau "click"
+  const openedBy = useRef(null);
 
   useEffect(() => {
     setOpen(false);
@@ -224,12 +222,16 @@ export default function Header() {
   const hoverOpen = (id) => (e) => {
     if (e.pointerType !== "mouse") return;
     cancelClose();
-    if (mega !== id) hoverAt.current = Date.now();
+    if (mega !== id) openedBy.current = "hover";
     setMega(id);
   };
   const clickToggle = (id) => {
-    // Klik sesaat setelah panel dibuka oleh hover tidak langsung menutupnya
-    if (mega === id && Date.now() - hoverAt.current < 400) return;
+    // Panel yang terbuka karena hover tetap terbuka saat diklik; klik berikutnya baru menutup.
+    if (mega === id && openedBy.current === "hover") {
+      openedBy.current = "click";
+      return;
+    }
+    openedBy.current = "click";
     setMega((m) => (m === id ? null : id));
   };
   const closeMega = () => setMega(null);
@@ -272,7 +274,7 @@ export default function Header() {
                   } ${isOpen ? "bg-[#001DF3]/[0.08]" : active ? "bg-[#001DF3]/[0.08]" : "hover:bg-slate-100"}`}
                 >
                   {m.label}
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                  <Icon name="expand_more" size={18} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
                 </button>
                 {isOpen && <MegaPanel menu={m} onPick={closeMega} />}
               </div>
@@ -288,18 +290,18 @@ export default function Header() {
           <LangSwitcher />
           {user ? (
             <Link to="/dashboard" className="h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 hover:bg-[#001DF3] transition">
-              <User className="w-3.5 h-3.5" />
+              <Icon name="person" size={17} />
               {dashLabel(user)}
             </Link>
           ) : (
             <>
               <Link to="/login" className={PILL}>
-                <User className="w-3.5 h-3.5 text-[#001DF3]" />
+                <Icon name="person" size={17} className="text-[#001DF3]" />
                 Masuk
               </Link>
               <Link to="/login?daftar" className="h-9 pl-4 pr-3.5 rounded-full bg-[#001DF3] text-white text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 shadow-[0_6px_16px_-8px_rgba(0,29,243,0.75)] hover:bg-[#0017C4] transition">
                 Daftar
-                <ArrowRight className="w-3.5 h-3.5" />
+                <Icon name="arrow_forward" size={16} />
               </Link>
             </>
           )}
@@ -314,7 +316,7 @@ export default function Header() {
             rel="noopener noreferrer"
             className="hidden md:inline-flex h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap items-center gap-1.5 hover:bg-[#001DF3] transition"
           >
-            <MessageCircle className="w-4 h-4" />
+            <Icon name="chat" size={18} />
             Hubungi Tim Huniaja
           </a>
           <button
@@ -323,7 +325,7 @@ export default function Header() {
             aria-label={open ? "Tutup menu" : "Buka menu"}
             aria-expanded={open}
           >
-            {open ? <X className="w-[18px] h-[18px]" /> : <Menu className="w-[18px] h-[18px]" />}
+            <Icon name={open ? "close" : "menu"} size={21} />
           </button>
         </div>
       </div>
@@ -350,7 +352,7 @@ export default function Header() {
                     } hover:bg-slate-50`}
                   >
                     {m.label}
-                    <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                    <Icon name="expand_more" size={20} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
                   </button>
                   {isOpen && (
                     <div id={`acc-${m.id}`} className="pb-2 pl-2">
@@ -376,7 +378,7 @@ export default function Header() {
                           onClick={() => setOpen(false)}
                           className="mt-1 mx-1 flex items-start gap-3 rounded-2xl bg-[#001DF3]/[0.05] p-3"
                         >
-                          <IconBox icon={CalendarClock} small />
+                          <IconBox icon="calendar_month" small />
                           <span className="text-[12.5px] leading-relaxed text-slate-600">
                             <b className="block text-[13.5px] text-[#101828]">Cicilan DP langsung ke developer</b>
                             Tersedia di proyek yang developernya membukanya. Huniaja bukan pemberi pinjaman.
@@ -395,7 +397,7 @@ export default function Header() {
                 to={user ? "/dashboard" : "/login"}
                 className="h-12 rounded-full border border-slate-300 text-[#101828] text-sm font-bold inline-flex items-center justify-center gap-2"
               >
-                <User className="w-4 h-4" />
+                <Icon name="person" size={19} />
                 {user ? dashLabel(user) : "Masuk / Daftar"}
               </Link>
               <a
@@ -404,7 +406,7 @@ export default function Header() {
                 rel="noopener noreferrer"
                 className="h-12 rounded-full bg-[#00B512] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
               >
-                <MessageCircle className="w-4 h-4" />
+                <Icon name="chat" size={19} />
                 Chat Tim Huniaja
               </a>
             </div>

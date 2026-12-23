@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Globe } from "lucide-react";
+import Icon from "./Icon";
 
 /**
  * Pilihan bahasa memakai Google Translate (otomatis, seluruh isi halaman).
@@ -123,9 +123,9 @@ export default function LangSwitcher({ className = "", dark = false }) {
             : "h-9 pl-3 pr-2.5 rounded-full border border-slate-200 bg-white text-[#101828] text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition"
         }
       >
-        <Globe className={dark ? "w-4 h-4" : "w-3.5 h-3.5 text-[#001DF3]"} />
+        <Icon name="language" size={dark ? 19 : 17} className={dark ? "" : "text-[#001DF3]"} />
         <span>{current.short}</span>
-        {!dark && <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />}
+        {!dark && <Icon name="expand_more" size={18} className={`text-slate-400 transition ${open ? "rotate-180" : ""}`} />}
       </button>
       {open && (
         <ul
@@ -144,7 +144,7 @@ export default function LangSwitcher({ className = "", dark = false }) {
                 }`}
               >
                 <span className="flex-1" dir={l.code === "ar" ? "rtl" : undefined}>{l.label}</span>
-                {l.code === lang && <Check className="w-4 h-4" />}
+                {l.code === lang && <Icon name="check" size={19} />}
               </button>
             </li>
           ))}

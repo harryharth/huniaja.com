@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { MessageCircle } from "lucide-react";
+import Icon from "./Icon";
 import { LOGO_WHITE } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useSettings } from "../content/SiteContent";
@@ -128,7 +128,7 @@ export default function Footer() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#00B512] text-white text-sm font-semibold whitespace-nowrap hover:bg-[#009E0F] transition"
             >
-              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              <Icon name="chat" size={18} />
               Konsultasi dengan tim Huniaja
             </a>
             <InstallButton variant="footer" />
