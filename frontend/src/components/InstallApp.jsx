@@ -73,7 +73,7 @@ function GuideDialog({ ios, onClose }) {
 }
 const STYLES = {
   header:
-    "h-10 px-3 xl:px-4 rounded-full border border-slate-300 text-[#101828] text-sm font-bold inline-flex items-center gap-2 hover:border-[#001DF3] hover:text-[#001DF3] transition",
+    "h-9 px-3.5 rounded-full border border-slate-200 bg-white text-[#101828] text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition",
   menu: "col-span-2 h-12 rounded-full bg-[#001DF3]/[0.08] text-[#001DF3] text-sm font-bold inline-flex items-center justify-center gap-2",
   footer:
     "inline-flex items-center gap-2 h-11 text-white/85 text-sm font-semibold whitespace-nowrap underline-offset-4 hover:text-white hover:underline transition",
@@ -88,7 +88,7 @@ export function InstallButton({ variant = "header", className = "" }) {
   return (
     <>
       <button type="button" onClick={onClick} className={`${STYLES[variant]} ${className}`} title={LABEL}>
-        <Download className="w-4 h-4" aria-hidden="true" />
+        <Download className={variant === "header" ? "w-3.5 h-3.5 text-[#001DF3]" : "w-4 h-4"} aria-hidden="true" />
         {variant === "header" ? (
           <>
             <span className="hidden xl:inline">{LABEL}</span>
