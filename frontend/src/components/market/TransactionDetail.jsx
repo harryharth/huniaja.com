@@ -10,6 +10,7 @@ import {
 import DangerDelete from "./DangerDelete";
 import { DocumentCenter, Financing, LegalContracts, AkadHandover } from "./LegalCenter";
 import HjSelect from "../HjSelect";
+import { TxFlexiPayPanel } from "./FlexiPay";
 
 /* Detail satu transaksi. Dipakai pembeli, agen, developer, dan admin: isi dan tombol mengikuti hak akses dari server. */
 
@@ -1044,7 +1045,12 @@ export default function TransactionDetail({ api, id, onBack, initialTab, canDele
       {tab === "ringkasan" && <HealthNotice tx={tx} api={api} onTab={setTab} />}
       {tab === "ringkasan" && <Overview tx={tx} api={api} reload={load} />}
       {tab === "booking" && <Room tx={tx} api={api} reload={load} />}
-      {tab === "bayar" && <Payments tx={tx} api={api} reload={load} />}
+      {tab === "bayar" && (
+        <>
+          <TxFlexiPayPanel tx={tx} api={api} reload={load} />
+          <Payments tx={tx} api={api} reload={load} />
+        </>
+      )}
       {tab === "dokumen" && <DocumentCenter tx={tx} api={api} reload={load} />}
       {tab === "kpr" && <Financing tx={tx} api={api} reload={load} />}
       {tab === "legal" && <LegalContracts tx={tx} api={api} reload={load} />}
