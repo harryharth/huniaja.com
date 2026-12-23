@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useProperties, ProjectCard, citySlug } from "./AppHomeMobile";
+import Icon from "../Icon";
 
 /* Halaman cari/daftar proyek versi HP (isi aplikasi v5, di bawah lg):
    judul "Proyek di <kota>" + jumlah, kolom cari, chip filter, grid 2 kolom kartu foto potret.
@@ -103,7 +104,7 @@ export default function AppProjectListMobile({ city = "", q = "" }) {
           const on = citySlug(name) === citySlug(city);
           return (
             <Link key={name} to={on ? "/cari-properti" : `/cari-properti/lokasi/${citySlug(name)}`} aria-current={on ? "page" : undefined} className={`${chipCls(on)} inline-flex items-center gap-1`}>
-              <span className="ms text-[16px]" aria-hidden="true">location_on</span>
+              <Icon name="location_on" size={16} />
               {name} <span className={on ? "text-white/70" : "text-slate-400"}>{n}</span>
             </Link>
           );
