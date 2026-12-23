@@ -5,13 +5,13 @@ import { WA_URL } from "./ChatWidget";
 import Icon from "./Icon";
 
 const N = 5; // jumlah menu; posisi gelembung dihitung dari urutan menu
-const MOVE = "duration-[280ms] ease-[cubic-bezier(.4,0,.2,1)] motion-reduce:transition-none";
+const MOVE = "duration-300 ease-out motion-reduce:transition-none";
 
-// Lekukan di bar: lubang bulat tepat di bawah gelembung, digeser lewat mask-position.
+// Lekukan di bar: lubang bulat sedikit di bawah gelembung (gelembung melayang di atas bar), digeser lewat mask-position.
 // Gambar mask 2x lebar bar; posisi x% menaruh pusat lubang di (1 - x) dari lebar bar.
 const notchStyle = (index) => {
   const center = index < 0 ? -0.5 : (index + 0.5) / N;
-  const mask = "radial-gradient(circle 31px at 50% 0, transparent 30px, #000 31px)";
+  const mask = "radial-gradient(circle 31px at 50% -6px, transparent 30px, #000 31px)";
   return {
     WebkitMaskImage: mask,
     maskImage: mask,
@@ -60,7 +60,7 @@ export default function MobileTabBar() {
           {/* gelembung menu aktif */}
           <span
             aria-hidden="true"
-            className={`absolute top-0 w-[52px] h-[52px] -ml-[26px] -mt-[26px] rounded-full bg-[#001DF3] text-white flex items-center justify-center shadow-[0_10px_22px_-8px_rgba(0,29,243,0.75)] transition-[left,opacity,transform] ${MOVE} ${
+            className={`absolute top-0 w-[50px] h-[50px] -ml-[25px] -mt-[33px] rounded-full bg-[#001DF3] text-white flex items-center justify-center shadow-[0_10px_22px_-8px_rgba(0,29,243,0.75)] transition-[left,opacity,transform] ${MOVE} ${
               activeTab ? "opacity-100 scale-100" : "opacity-0 scale-50"
             }`}
             style={{ left: `calc(${activeIndex < 0 ? 50 : ((activeIndex + 0.5) / N) * 100}% )` }}

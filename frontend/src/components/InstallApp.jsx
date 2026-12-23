@@ -106,7 +106,7 @@ export function UpdateToast() {
   const [hidden, setHidden] = useState(false);
   if (!updateReady || hidden) return null;
   return (
-    <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-[2147483000] w-[calc(100%-24px)] max-w-md">
+    <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(7rem+env(safe-area-inset-bottom))] lg:bottom-6 z-[2147483000] w-[calc(100%-24px)] max-w-md">
       <div className="flex items-center gap-3 rounded-2xl bg-[#101828] text-white px-4 py-3 shadow-[0_20px_50px_-20px_rgba(16,24,40,0.6)]">
         <Icon name="refresh" size={22} className="text-[#00B512]" />
         <span className="text-[14px] font-semibold flex-1">Versi baru Huniaja tersedia.</span>
