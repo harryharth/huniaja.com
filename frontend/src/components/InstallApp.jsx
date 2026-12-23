@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Share, SquarePlus, X, RefreshCw } from "lucide-react";
+import Icon from "./Icon";
 import { useInstall, promptInstall, applyUpdate } from "../pwa";
 
 const LABEL = "Install Aplikasi Huniaja";
@@ -39,16 +39,16 @@ function GuideDialog({ ios, onClose }) {
             </h2>
           </div>
           <button onClick={onClose} aria-label="Tutup" className="w-9 h-9 shrink-0 rounded-full border border-slate-200 flex items-center justify-center hover:border-[#001DF3]">
-            <X className="w-4 h-4" />
+            <Icon name="close" size={19} />
           </button>
         </div>
         {ios ? (
           <ol className="mt-4 space-y-3 text-[14px] leading-relaxed">
             <Step n="1">
-              Di Safari, ketuk tombol <b>Bagikan</b> <Share className="inline w-4 h-4 -mt-1 text-[#001DF3]" aria-label="ikon Bagikan" />.
+              Di Safari, ketuk tombol <b>Bagikan</b> <Icon name="ios_share" size={18} label="ikon Bagikan" className="inline-block align-middle -mt-1 text-[#001DF3]" />.
             </Step>
             <Step n="2">
-              Pilih <b>Tambah ke Layar Utama</b> <SquarePlus className="inline w-4 h-4 -mt-1 text-[#001DF3]" aria-hidden="true" />.
+              Pilih <b>Tambah ke Layar Utama</b> <Icon name="add_box" size={18} className="inline-block align-middle -mt-1 text-[#001DF3]" />.
             </Step>
             <Step n="3">Ketuk <b>Tambah</b>. Ikon Huniaja akan muncul di layar utama.</Step>
           </ol>
@@ -91,7 +91,7 @@ export function InstallButton({ variant = "header", className = "" }) {
   return (
     <>
       <button type="button" onClick={onClick} className={`${STYLES[variant]} ${className}`} title={label}>
-        <Download className={variant === "header" ? "w-3.5 h-3.5 text-[#001DF3]" : "w-4 h-4"} aria-hidden="true" />
+        <Icon name="download" size={variant === "header" ? 17 : 19} className={variant === "header" ? "text-[#001DF3]" : ""} />
         {label}
       </button>
       {/* Portal ke body: header memakai backdrop-blur, yang membuat posisi fixed di dalamnya ikut terkurung. */}
@@ -108,13 +108,13 @@ export function UpdateToast() {
   return (
     <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 z-[2147483000] w-[calc(100%-24px)] max-w-md">
       <div className="flex items-center gap-3 rounded-2xl bg-[#101828] text-white px-4 py-3 shadow-[0_20px_50px_-20px_rgba(16,24,40,0.6)]">
-        <RefreshCw className="w-5 h-5 shrink-0 text-[#00B512]" aria-hidden="true" />
+        <Icon name="refresh" size={22} className="text-[#00B512]" />
         <span className="text-[14px] font-semibold flex-1">Versi baru Huniaja tersedia.</span>
         <button onClick={applyUpdate} className="h-9 px-4 rounded-full bg-[#00B512] text-white text-sm font-bold hover:bg-[#009E0F]">
           Muat ulang
         </button>
         <button onClick={() => setHidden(true)} aria-label="Nanti saja" className="w-8 h-8 rounded-full text-white/70 hover:text-white flex items-center justify-center">
-          <X className="w-4 h-4" />
+          <Icon name="close" size={19} />
         </button>
       </div>
     </div>

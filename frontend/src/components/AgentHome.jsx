@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, MessageCircle, Search } from "lucide-react";
+import Icon from "./Icon";
 import Footer from "./Footer";
 import Header from "./Header";
 import ListingCard from "./ListingCard";
@@ -170,7 +170,7 @@ function HomeHeader({ items }) {
             type="submit"
             className="shrink-0 h-10 md:h-11 px-4 md:px-6 rounded-full bg-[#001DF3] text-white text-[14px] font-bold inline-flex items-center gap-2 hover:bg-[#0017C4] transition"
           >
-            <Search className="w-4 h-4" />
+            <Icon name="search" size={19} />
             <span className="hidden sm:inline">Cari rumah</span>
           </button>
         </form>
@@ -179,7 +179,7 @@ function HomeHeader({ items }) {
           <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13.5px] font-medium text-slate-600">
             {points.map((t) => (
               <li key={t} className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#00B512]" />
+                <Icon name="check_circle" fill size={18} className="text-[#00B512]" />
                 {t}
               </li>
             ))}
@@ -391,7 +391,7 @@ function Closing() {
             rel="noopener noreferrer"
             className="h-12 px-6 rounded-full bg-[#00B512] text-white font-bold inline-flex items-center justify-center gap-2 hover:bg-[#009E0F] transition-colors"
           >
-            <MessageCircle className="w-5 h-5" /> {home.closing_button}
+            <Icon name="chat" size={22} /> {home.closing_button}
           </a>
           <Link
             to="/pasang-iklan"
@@ -445,7 +445,7 @@ export function KprCalculator() {
           <ul className="mt-6 space-y-3">
             {(kpr.calc_points || []).map((t) => (
               <li key={t} className="flex items-start gap-3 text-[15px] text-slate-700">
-                <CheckCircle2 className="w-5 h-5 text-[#00B512] shrink-0 mt-0.5" />
+                <Icon name="check_circle" fill size={22} className="text-[#00B512] mt-0.5" />
                 {t}
               </li>
             ))}
@@ -524,7 +524,7 @@ export function KprCalculator() {
             rel="noopener noreferrer"
             className="mt-4 h-12 w-full rounded-full bg-[#00B512] text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#009E0F] transition"
           >
-            <MessageCircle className="w-4 h-4" /> Konsultasikan KPR dengan tim Huniaja
+            <Icon name="chat" size={18} /> Konsultasikan KPR dengan tim Huniaja
           </a>
         </div>
       </Container>
@@ -542,7 +542,7 @@ export function FloatingWhatsApp() {
       aria-label="Chat WhatsApp dengan tim Huniaja"
       className="fixed bottom-5 right-5 z-40 h-14 pl-4 pr-5 rounded-full bg-[#00B512] text-white font-semibold shadow-lg hidden lg:inline-flex items-center gap-2 hover:bg-[#009E0F] transition"
     >
-      <MessageCircle className="w-6 h-6" />
+      <Icon name="chat" size={26} />
       <span className="hidden sm:inline">Chat Tim Huniaja</span>
     </a>
   );
