@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { userApi, fileUrl, shortRupiah } from "../../lib/market";
+import Icon from "../Icon";
 
 /* Isi aplikasi v5, khusus HP (di bawah lg): baris 4 kategori dan "Proyek terbaru" (kartu potret, digeser).
    Data selalu dari /api/properties, tidak ada data karangan. Desktop tidak memakai komponen ini. */
@@ -93,7 +94,7 @@ function CitySheet({ items, onClose }) {
         <div className="flex items-center justify-between mb-3">
           <p className="text-[17px] font-extrabold text-[#0A1033]">Pilih lokasi</p>
           <button type="button" onClick={onClose} aria-label="Tutup" className="w-9 h-9 rounded-full border border-slate-200 inline-flex items-center justify-center">
-            <span className="ms text-[20px]" aria-hidden="true">close</span>
+            <Icon name="close" size={20} />
           </button>
         </div>
         {!items ? (
@@ -113,7 +114,7 @@ function CitySheet({ items, onClose }) {
                   className="w-full flex items-center gap-3 py-3.5 text-left"
                 >
                   <span className="w-10 h-10 rounded-[14px] bg-[#E5F8E8] inline-flex items-center justify-center">
-                    <span className="ms ms-fill text-[22px] text-[#00A611]" aria-hidden="true">location_on</span>
+                    <Icon name="location_on" size={22} className="text-[#00A611]" />
                   </span>
                   <span className="flex-1 text-[15px] font-bold text-[#0A1033]">{name}</span>
                   <span className="text-[13px] text-slate-500 tabular-nums">{n} proyek</span>
@@ -143,9 +144,7 @@ export default function AppHomeMobile() {
             const inner = (
               <>
                 <span className="flex items-center justify-center h-14 rounded-[20px]" style={{ background: c.bg }}>
-                  <span className="ms ms-fill text-[28px]" style={{ color: c.fg }} aria-hidden="true">
-                    {c.icon}
-                  </span>
+                  <Icon name={c.icon} size={28} style={{ color: c.fg }} />
                 </span>
                 <span className="block mt-1.5 text-[11px] font-bold text-[#0A1033] text-center leading-tight">{c.label}</span>
               </>
