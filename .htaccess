@@ -1,0 +1,43 @@
+# Pengaturan server untuk huniaja.com di Hostinger (pengganti vercel.json).
+Options -Indexes
+DirectoryIndex index.html
+
+RewriteEngine On
+RewriteBase /
+
+# Paksa HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Samakan alamat: huniaja.com -> www.huniaja.com (seperti di Vercel sekarang)
+RewriteCond %{HTTP_HOST} ^huniaja\.com$ [NC]
+RewriteRule ^ https://www.huniaja.com%{REQUEST_URI} [L,R=301]
+
+# React Router: URL yang bukan file/folder asli diarahkan ke index.html,
+# supaya halaman seperti /cari-properti atau /admin tidak 404 saat di-refresh.
+RewriteRule ^index\.html$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
+
+<IfModule mod_headers.c>
+  # Halaman utama, service worker, dan manifest selalu dicek ulang agar update langsung terlihat
+  <FilesMatch "^(index\.html|sw\.js|manifest\.json|offline\.html)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+  <Files "sw.js">
+    Header set Service-Worker-Allowed "/"
+  </Files>
+  # File build bernama hash boleh disimpan lama di browser
+  <If "%{REQUEST_URI} =~ m#^/static/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType image/webp .webp
+</IfModule>
