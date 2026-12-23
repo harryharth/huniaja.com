@@ -1,15 +1,15 @@
-# Bangun frontend React lalu kirim hasilnya ke Hostinger lewat FTPS.
+# Bangun frontend React lalu kirim hasilnya ke Hostinger.
 # Pengganti deploy Vercel (paket gratis Vercel dibatasi 100 deploy per hari).
 #
-# - Pull request ke redesign-agen  -> staging.huniaja.com (pratinjau bersama; push terakhir menang)
-# - Push / merge ke redesign-agen  -> staging.huniaja.com, dan juga huniaja.com
-#                                     bila variabel HOSTINGER_PROD_AKTIF = "ya"
+# - Pull request ke redesign-agen  -> staging.huniaja.com lewat FTPS (pratinjau bersama; push terakhir menang)
+# - Push / merge ke redesign-agen  -> staging.huniaja.com, dan huniaja.com:
+#     hasil build disimpan ke cabang `build-produksi`; Hostinger (Git + deploy key + webhook)
+#     menarik cabang itu ke public_html huniaja.com. Tidak perlu password FTP produksi.
 # - Manual (tab Actions > Run workflow) -> pilih staging atau produksi
 #
 # Pengaturan di GitHub (Settings > Secrets and variables > Actions):
 #   Variables: STAGING_FTP_SERVER, STAGING_FTP_USERNAME
-#              PROD_FTP_SERVER, PROD_FTP_USERNAME, HOSTINGER_PROD_AKTIF  (nanti, saat pindah domain utama)
-#   Secrets:   STAGING_FTP_PASSWORD, PROD_FTP_PASSWORD (diisi sendiri oleh pemilik)
+#   Secrets:   STAGING_FTP_PASSWORD (diisi sendiri oleh pemilik)
 # Catatan: akun FTP per-website Hostinger langsung masuk ke public_html, jadi server-dir = ./
 name: Deploy ke Hostinger
 
@@ -93,27 +93,42 @@ jobs:
   produksi:
     needs: build
     if: >-
-      (github.event_name == 'push' && vars.HOSTINGER_PROD_AKTIF == 'ya') ||
+      github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && inputs.target == 'produksi')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     concurrency:
       group: hostinger-produksi
       cancel-in-progress: false
     environment:
       name: produksi
-      url: https://huniaja.com
+      url: https://www.huniaja.com
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: build
           path: build
-      - name: Upload ke huniaja.com
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ vars.PROD_FTP_SERVER }}
-          username: ${{ vars.PROD_FTP_USERNAME }}
-          password: ${{ secrets.PROD_FTP_PASSWORD }}
-          protocol: ftps
-          security: loose
-          local-dir: ./build/
-          server-dir: ./
+      - name: Simpan hasil build ke cabang build-produksi (ditarik Hostinger lewat Git)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPO="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if ! git clone -q --depth 1 --branch build-produksi "$REPO" out; then
+            rm -rf out
+            mkdir out
+            git -C out init -q -b build-produksi
+            git -C out remote add origin "$REPO"
+          fi
+          find out -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a build/. out/
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan"
+            exit 0
+          fi
+          git commit -q -m "Build huniaja.com dari ${GITHUB_SHA}"
+          git push -q origin build-produksi
