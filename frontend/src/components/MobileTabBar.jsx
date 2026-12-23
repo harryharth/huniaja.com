@@ -13,14 +13,20 @@ const MOVE = "duration-300 ease-out motion-reduce:transition-none";
 const MASK_W = 2000;
 const NOTCH_SVG =
   `<svg xmlns="http://www.w3.org/2000/svg" width="${MASK_W}" height="300" viewBox="0 0 ${MASK_W} 300">` +
-  `<path d="M0 0H946C959 0 969 8 969 18A31 31 0 0 0 1031 18C1031 8 1041 0 1054 0H${MASK_W}V300H0Z"/></svg>`;
+  `<path d="M0 0H953C962 0 969 8 969 18A31 31 0 0 0 1031 18C1031 8 1038 0 1047 0H${MASK_W}V300H0Z"/></svg>`;
 const NOTCH_IMG = `url("data:image/svg+xml,${encodeURIComponent(NOTCH_SVG)}")`;
+
+// Jarak kiri-kanan baris menu. Lekukan (lebar 94px termasuk bahu) di menu paling kiri/kanan
+// harus utuh di bagian lurus bar, tidak menabrak sudut bulat 24px.
+const PAD = 44;
+// Pusat menu ke-i = c * lebar bar + PAD * (1 - 2c), dengan c = (i + 0.5) / N.
+const centerOf = (c) => `calc(${(c * 100).toFixed(2)}% + ${(PAD * (1 - 2 * c)).toFixed(1)}px)`;
 
 // Posisi x gambar mask agar pusat lekukan jatuh di pusat menu ke-i.
 // Persentase pada mask-position dihitung dari (lebar bar - lebar gambar), jadi ditambah koreksi piksel.
 const notchStyle = (index) => {
-  const c = index < 0 ? -0.3 : (index + 0.5) / N; // tanpa menu aktif: lekukan disembunyikan di luar bar
-  const pos = `calc(${(c * 100).toFixed(2)}% + ${(c * MASK_W - MASK_W / 2).toFixed(1)}px) 0`;
+  const c = index < 0 ? -1 : (index + 0.5) / N; // tanpa menu aktif: lekukan disembunyikan di luar bar
+  const pos = `calc(${(c * 100).toFixed(2)}% + ${(c * MASK_W - MASK_W / 2 + PAD * (1 - 2 * c)).toFixed(1)}px) 0`;
   return {
     WebkitMaskImage: NOTCH_IMG,
     maskImage: NOTCH_IMG,
@@ -66,7 +72,7 @@ export default function MobileTabBar() {
           {/* bar putih dengan lekukan; bayangan di pembungkus agar ikut bentuk lekukan */}
           <div className="absolute inset-0 [filter:drop-shadow(0_-4px_16px_rgba(16,24,40,0.10))]" aria-hidden="true">
             <div
-              className={`h-full bg-white rounded-t-[28px] md:rounded-[28px] transition-[mask-position,-webkit-mask-position] ${MOVE}`}
+              className={`h-full bg-white rounded-t-[24px] md:rounded-[24px] transition-[mask-position,-webkit-mask-position] ${MOVE}`}
               style={notchStyle(activeIndex)}
             />
           </div>
@@ -77,12 +83,12 @@ export default function MobileTabBar() {
             className={`absolute -top-2 w-[52px] h-[52px] -ml-[26px] rounded-full bg-[#001DF3] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(0,29,243,0.7)] transition-[left,opacity,transform] ${MOVE} ${
               activeTab ? "opacity-100 scale-100" : "opacity-0 scale-50"
             }`}
-            style={{ left: `${activeIndex < 0 ? 50 : ((activeIndex + 0.5) / N) * 100}%` }}
+            style={{ left: activeIndex < 0 ? "50%" : centerOf((activeIndex + 0.5) / N) }}
           >
             {activeTab && <Icon name={activeTab.icon} fill size={26} />}
           </span>
 
-          <ul className="relative grid grid-cols-5 pb-[env(safe-area-inset-bottom)] md:pb-0">
+          <ul className="relative grid grid-cols-5 px-[44px] pb-[env(safe-area-inset-bottom)] md:pb-0">
             {tabs.map(({ to, label, icon, match, wa }) => {
               if (wa) {
                 return (
@@ -103,7 +109,7 @@ export default function MobileTabBar() {
               const active = match(pathname);
               return (
                 <li key={label}>
-                  <Link to={to} aria-current={active ? "page" : undefined} className={itemClass}>
+                  <Link to={to} aria-label={label} aria-current={active ? "page" : undefined} className={itemClass}>
                     <Icon name={icon} size={26} className={`transition-opacity ${MOVE} ${active ? "opacity-0" : "opacity-100"}`} />
                     <span className={labelClass(active)}>{label}</span>
                   </Link>
