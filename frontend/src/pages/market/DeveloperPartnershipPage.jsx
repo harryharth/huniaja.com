@@ -104,6 +104,19 @@ const STYLE = `
 @keyframes hj-sc-drift{from{transform:translateX(var(--cx,-14px))}to{transform:translateX(34px)}}
 @keyframes hj-sc-breathe{from{opacity:.7;transform:translate(-6px,2px) scale(.94)}to{opacity:1;transform:translate(6px,-2px) scale(1.06)}}
 @keyframes hj-sc-shine{from{background-position:100% 0}to{background-position:0 0}}
+/* siteplan hero bergerak (lihat SitePlan) */
+.hj-sp-lot{transition:fill .6s ease,opacity .6s ease;transform-box:fill-box;transform-origin:center}
+.hj-sp-pop{animation:hj-sp-pop .6s cubic-bezier(.34,1.56,.64,1)}
+.hj-sp-dot{animation:hj-sp-run 2.2s cubic-bezier(.45,0,.25,1) both}
+.hj-sp-card{transition:opacity .5s ease,transform .55s cubic-bezier(.22,1,.36,1)}
+.hj-sp-m .hj-sp-card{opacity:0;transform:translate(var(--sx,0),var(--sy,0))}
+.hj-sp-m .hj-sp-card.hj-sp-on{opacity:1;transform:none}
+.hj-sp-m{animation:hj-sp-float 6s ease-in-out infinite alternate;animation-play-state:paused}
+.hj-sp-m.hj-sp-live{animation-play-state:running}
+@keyframes hj-sp-pop{0%,100%{transform:scale(1)}45%{transform:scale(1.08)}}
+@keyframes hj-sp-run{0%{transform:translateX(0);opacity:0}12%,88%{opacity:1}100%{transform:translateX(412px);opacity:0}}
+@keyframes hj-sp-float{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
+@media (prefers-reduced-motion: reduce){.hj-sp,.hj-sp *{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion: reduce){
 .hj-sc-card,.hj-sc-bld,.hj-sc-info{opacity:1!important;transform:none!important;animation:none!important}
 .hj-sc-win{animation:none!important;opacity:.55}
@@ -171,9 +184,82 @@ const LOTS = (() => {
 })();
 const LOT_FILL = { a: "#FFFFFF", b: "#FFC928", s: "#001DF3" };
 
+/* Siteplan bergerak (contoh tampilan), satu cerita berulang 9,6 dtk dengan langkah 1,2 dtk:
+   prospek masuk -> satu unit jadi Dipesan; unit lain Terjual; mitra membagikan proyek (titik berjalan di jalan
+   tengah) -> unit lain jadi Dipesan; lalu kembali pelan ke kondisi awal. Hanya transform/opacity dan warna unit.
+   Jeda saat panel tidak terlihat (IntersectionObserver) atau tab tidak aktif; prefers-reduced-motion: statis. */
+const LOT_BASE = LOTS.map((l) => l.s);
+const SP_GROUPS = [[1, 7, 19], [12, 2, 22], [5, 13, 16]]; // [tersedia->dipesan, dipesan->terjual, tersedia->dipesan]
+const SP_TICK = 1200;
+const setLot = (arr, i, v) => arr.map((x, k) => (k === i ? v : x));
+
 function SitePlan() {
+  const ref = useRef(null);
+  const [motion, setMotion] = useState(false);
+  const [live, setLive] = useState(false);
+  const [st, setSt] = useState(LOT_BASE);
+  const [pop, setPop] = useState(-1);
+  const [card, setCard] = useState(null);
+  const [dot, setDot] = useState(0);
+
+  useEffect(() => {
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !("IntersectionObserver" in window) || !ref.current) return undefined;
+    setMotion(true);
+    let seen = false;
+    const update = () => setLive(seen && !document.hidden);
+    const io = new IntersectionObserver(([en]) => {
+      seen = en.isIntersecting;
+      update();
+    });
+    io.observe(ref.current);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!live) return undefined;
+    let tick = 0;
+    let cycle = 0;
+    const step = () => {
+      const g = SP_GROUPS[cycle % SP_GROUPS.length];
+      if (tick === 0) {
+        setCard("p");
+        setSt((a) => setLot(a, g[0], "b"));
+        setPop(g[0]);
+      } else if (tick === 1) {
+        setSt((a) => setLot(a, g[1], "s"));
+        setPop(g[1]);
+      } else if (tick === 2 || tick === 5) {
+        setCard(null);
+        setPop(-1);
+      } else if (tick === 3) {
+        setCard("m");
+        setDot((d) => d + 1);
+      } else if (tick === 4) {
+        setSt((a) => setLot(a, g[2], "b"));
+        setPop(g[2]);
+      } else if (tick === 7) {
+        setSt(LOT_BASE);
+      }
+      tick = (tick + 1) % 8;
+      if (tick === 0) cycle += 1;
+    };
+    step();
+    const id = setInterval(step, SP_TICK);
+    return () => clearInterval(id);
+  }, [live]);
+
+  const count = { a: 0, b: 0, s: 0 };
+  for (const x of st) count[x] += 1;
+  const showP = !motion || card === "p";
+  const showM = !motion || card === "m";
+
   return (
-    <div className="relative">
+    <div ref={ref} className={`relative hj-sp${motion ? " hj-sp-m" : ""}${live ? " hj-sp-live" : ""}`}>
       <div className="relative rounded-[28px] bg-white/[0.06] border border-white/10 p-4 sm:p-5 backdrop-blur-sm shadow-[0_40px_90px_-40px_rgba(0,0,0,0.8)]">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -187,27 +273,49 @@ function SitePlan() {
           </div>
           <DemoBadge dark />
         </div>
-        <svg viewBox="0 0 460 270" className="mt-4 w-full h-auto" role="img" aria-label="Ilustrasi siteplan dengan status unit tersedia, dipesan, dan terjual">
+        <svg viewBox="0 0 460 270" className="mt-4 w-full h-auto overflow-hidden" role="img" aria-label="Ilustrasi siteplan dengan status unit tersedia, dipesan, dan terjual">
           <rect x="0" y="0" width="460" height="270" rx="18" fill="#0F1A5C" />
           <rect x="14" y="108" width="432" height="26" rx="6" fill="#1B2A7A" />
           <rect x="14" y="250" width="432" height="10" rx="5" fill="#1B2A7A" />
           <line x1="24" y1="121" x2="436" y2="121" stroke="#5B6BC9" strokeDasharray="10 8" strokeWidth="1.5" />
+          {motion && dot > 0 && (
+            <g key={dot} className="hj-sp-dot">
+              <circle cx="24" cy="121" r="9" fill="#00B512" opacity="0.25" />
+              <circle cx="24" cy="121" r="4.5" fill="#00B512" />
+            </g>
+          )}
           <circle cx="420" cy="62" r="20" fill="#0E7A3B" opacity="0.8" />
           <circle cx="404" cy="78" r="12" fill="#14904A" opacity="0.8" />
           {LOTS.map((l, i) => (
-            <rect key={i} x={l.x} y={l.y} width="42" height={i < 8 ? 56 : 48} rx="6" fill={LOT_FILL[l.s]} opacity={l.s === "a" ? 0.92 : 1} stroke="#0A1033" strokeWidth="2" />
+            <rect
+              key={i}
+              className={`hj-sp-lot${pop === i ? " hj-sp-pop" : ""}`}
+              x={l.x}
+              y={l.y}
+              width="42"
+              height={i < 8 ? 56 : 48}
+              rx="6"
+              style={{ fill: LOT_FILL[st[i]], opacity: st[i] === "a" ? 0.92 : 1 }}
+              stroke="#0A1033"
+              strokeWidth="2"
+            />
           ))}
         </svg>
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-white/70">
-          {[["#FFFFFF", "Tersedia"], ["#FFC928", "Dipesan"], ["#001DF3", "Terjual"]].map(([c, l]) => (
-            <li key={l} className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-[3px] border border-white/30" style={{ background: c }} aria-hidden="true" />
+          {[["a", "Tersedia"], ["b", "Dipesan"], ["s", "Terjual"]].map(([k, l]) => (
+            <li key={k} className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-[3px] border border-white/30" style={{ background: LOT_FILL[k] }} aria-hidden="true" />
               {l}
+              <span className="inline-block min-w-[2ch] tabular-nums text-white/45">{count[k]}</span>
             </li>
           ))}
         </ul>
       </div>
-      <div className="hidden sm:flex absolute -left-6 top-[38%] items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.55)]">
+      <div
+        aria-hidden={!showP}
+        style={{ "--sx": "-14px", "--sy": "0px" }}
+        className={`hj-sp-card${showP ? " hj-sp-on" : ""} hidden sm:flex absolute -left-6 top-[38%] items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.55)]`}
+      >
         <span className="w-8 h-8 rounded-lg bg-[#00B512]/10 text-[#00B512] inline-flex items-center justify-center">
           <Inbox className="w-4 h-4" aria-hidden="true" />
         </span>
@@ -216,7 +324,11 @@ function SitePlan() {
           <p className="text-[11px] text-slate-500">dari halaman proyek</p>
         </div>
       </div>
-      <div className="hidden sm:flex absolute -right-4 -bottom-5 items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.55)]">
+      <div
+        aria-hidden={!showM}
+        style={{ "--sx": "0px", "--sy": "12px" }}
+        className={`hj-sp-card${showM ? " hj-sp-on" : ""} hidden sm:flex absolute -right-4 -bottom-5 items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.55)]`}
+      >
         <span className="w-8 h-8 rounded-lg bg-[#001DF3]/10 text-[#001DF3] inline-flex items-center justify-center">
           <Users className="w-4 h-4" aria-hidden="true" />
         </span>
