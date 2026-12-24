@@ -436,8 +436,9 @@ function HomeCategories({ categories }) {
     const found = h.slugs.filter((s) => by[s]);
     return found.length ? { ...h, slug: found[0], count: found.reduce((n, s) => n + (by[s].count || 0), 0) } : null;
   }).filter((c) => c && c.count > 0); // kategori tanpa listing disembunyikan (keputusan owner)
-  if (!items.length) return null;
-  // Satu atau dua kategori: kartu lebar dalam satu baris, bukan kotak kecil sendirian di grid.
+  // Keputusan owner: bagian kategori disembunyikan sampai minimal 3 kategori punya listing; muncul lagi otomatis.
+  if (items.length < 3) return null;
+  // Satu atau dua kategori (bila ambang di atas diturunkan): kartu lebar dalam satu baris, bukan kotak kecil sendirian di grid.
   const few = items.length < 3;
   return (
     <section aria-labelledby="home-cat" className="py-10 md:py-14">
