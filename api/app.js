@@ -185,9 +185,29 @@ function parseMultipartFile(buf, contentType, field) {
 }
 
 // Client IP behind Hostinger's proxy (first X-Forwarded-For entry).
+// Alamat IP pengirim untuk batas laju. Entri pertama X-Forwarded-For bisa diisi bebas oleh pengirim;
+// yang bisa dipercaya hanya entri yang ditambahkan proxy kita sendiri, dihitung dari kanan.
+// TRUST_PROXY_HOPS = jumlah proxy di depan server. Kosong = perilaku lama (entri pertama), sampai jumlah
+// proxy Hostinger dipastikan dari Kesehatan sistem (baris "Alamat IP pengunjung").
 function ipOf(req) {
-  const xf = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  return xf || (req.socket && req.socket.remoteAddress) || "";
+  const chain = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const hops = parseInt(process.env.TRUST_PROXY_HOPS || "", 10);
+  if (chain.length && hops > 0) return chain[Math.max(0, chain.length - hops)];
+  return chain[0] || (req.socket && req.socket.remoteAddress) || "";
+}
+
+// Isian formulir publik: hanya teks, angka dan ya/tidak; maksimal 40 kolom dan 2.000 karakter per kolom.
+// Nilai lain (objek, daftar, null) dibuang.
+function cleanPayload(p) {
+  const out = {};
+  for (const [k, v] of Object.entries(p || {}).slice(0, 40)) {
+    const key = String(k).slice(0, 60);
+    if (key.startsWith("_")) continue;
+    if (typeof v === "string") out[key] = v.slice(0, 2000);
+    else if (typeof v === "number" && Number.isFinite(v)) out[key] = v;
+    else if (typeof v === "boolean") out[key] = v;
+  }
+  return out;
 }
 
 // In-memory counters for rate limits (per server process).
@@ -554,15 +574,10 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
   // --- root / status / chat -------------------------------------------------
   route("GET", "/api", async () => ({ message: "Huniaja API OK" }));
 
-  route("POST", "/api/status", async (ctx) => {
-    limiter.hit("status:" + ipOf(ctx.req), 30, 3600 * 1000);
-    const b = await readJson(ctx.req);
-    requireFields(b, ["client_name"]);
-    const rec = { id: uuid(), client_name: str(b.client_name), timestamp: new Date() };
-    await col("status_checks").insertOne({ ...rec });
-    return rec;
+  // Sisa template lama, tidak dipakai website: pintu tulis publik ditutup.
+  route("POST", "/api/status", async () => {
+    throw new HttpError(410, "Endpoint ini tidak dipakai lagi");
   });
-
   route("GET", "/api/status", async (ctx) => {
     await requireAdmin(ctx);
     return col("status_checks").find({}, NO_ID).limit(1000).toArray();
@@ -1036,7 +1051,10 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
       throw new HttpError(400, "Invalid submission type");
     }
     limiter.hit("sub:" + ipOf(ctx.req), 30, 3600 * 1000);
-    const payload = await readJson(ctx.req);
+    const raw = await readJson(ctx.req);
+    // Kolom jebakan (honeypot) "_hp": tidak terlihat manusia. Terisi = bot; jawab seolah berhasil tanpa menyimpan.
+    if (str(raw._hp || "").trim()) return { ok: true, id: uuid() };
+    const payload = cleanPayload(raw);
     let userId = null;
     const token = ctx.cookies[SESSION_COOKIE];
     if (token) {

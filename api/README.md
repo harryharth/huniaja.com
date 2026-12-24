@@ -31,6 +31,7 @@ tidak perlu diubah. Frontend membaca alamat ini dari variabel Vercel
 | `ADMIN_PASSWORD_RESET` | isi `true` hanya kalau lupa password (lihat di bawah), lalu hapus lagi |
 | `CORS_ORIGINS` | alamat website yang boleh memakai API, dipisah koma |
 | `CORS_PREVIEW_PATTERN` | opsional. Bawaan: semua link preview Vercel proyek ini boleh. Isi kosong untuk menutup |
+| `TRUST_PROXY_HOPS` | opsional. Jumlah proxy Hostinger di depan server, dipakai untuk membaca IP pengunjung pada batas laju. Kosong = cara lama. Lihat baris "Alamat IP pengunjung" di dashboard admin, Kesehatan sistem. |
 
 ## Admin dan password
 

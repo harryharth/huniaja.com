@@ -273,6 +273,18 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
   ok(r.body.length === 1, "admin submissions");
   ok((await call("PATCH", `/api/admin/submissions/${r.body[0].id}`, { status: "done" }, A)).body.ok, "update submission");
 
+  // Honeypot "_hp": dijawab ok tetapi tidak disimpan. Isian dirapikan: objek/daftar dibuang, teks maks 2.000 karakter.
+  const subsBefore = (await call("GET", "/api/admin/submissions", null, A)).body.length;
+  ok((await call("POST", "/api/submissions/kontak", { name: "Bot", _hp: "isi" })).body.ok, "honeypot answers ok");
+  ok((await call("GET", "/api/admin/submissions", null, A)).body.length === subsBefore, "honeypot not stored");
+  r = await call("POST", "/api/submissions/kontak", { name: "Rina", nested: { a: 1 }, list: [1], note: "x".repeat(3000) });
+  const cleaned = (await call("GET", "/api/admin/submissions", null, A)).body.find((x) => x.id === r.body.id);
+  ok(
+    cleaned && cleaned.payload.name === "Rina" && !("nested" in cleaned.payload) && !("list" in cleaned.payload) && cleaned.payload.note.length === 2000,
+    "submission payload cleaned"
+  );
+  ok((await call("POST", "/api/status", { client_name: "x" })).status === 410, "legacy status write closed");
+
   r = await call("POST", "/api/admin/users", { email: "budi@example.com", password: "123456", name: "Budi" }, A);
   ok(r.body.ok, "create user");
   ok((await call("POST", "/api/admin/users", { email: "budi@example.com", password: "123456" }, A)).status === 409, "dup user");
