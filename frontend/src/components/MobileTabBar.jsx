@@ -1,14 +1,12 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { userApi } from "../lib/market";
 import Icon from "./Icon";
 
 /* Menu bawah HP/tablet (bagian dari kerangka global): bar putih dengan lekukan U; menu aktif menjadi
-   bola biru di dalam lekukan. Bola dan lekukan adalah SATU penanda yang digeser bersama dengan
-   transform translateX + transisi CSS ±320ms ease-out ke menu baru (tidak muncul/hilang per menu).
-   Saat halaman pertama dimuat (atau lebar layar berubah) penanda langsung di menu aktif tanpa animasi;
-   prefers-reduced-motion: tanpa animasi geser.
+   bola biru di dalam lekukan. Pindah menu: bola terangkat, melompat melengkung ke menu baru, lalu
+   mendarat dengan pegas; lekukan lama menutup dan lekukan baru terbuka dengan sedikit overshoot.
    Ikon saja (tanpa teks) untuk semua peran; nama menu tetap ada di aria-label dan title.
    Tampil juga di Profil dan Dashboard. Disembunyikan saat keyboard HP atau jendela modal terbuka.
    Notifikasi ada di header (lonceng). */
@@ -19,9 +17,10 @@ const BAR = H - TOP; // tinggi bar putih (48px)
 const R = 24; // sudut atas bar
 const BALL = 46;
 const REST = TOP + 10; // pusat bola saat duduk di lekukan
+const DUR = 620;
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+const spring = (t) => 1 - Math.exp(-6 * t) * Math.cos(9 * t);
 const N = 5;
-// satu kurva dan durasi untuk bola + lekukan, supaya bergerak bersamaan
-const SLIDE = "transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 
 // Jarak tepi: pusat menu paling kiri/kanan minimal 68px dari tepi, supaya lekukan (lebar 80px)
 // tetap di bagian lurus bar dan tidak menabrak sudut bulat.
@@ -31,10 +30,19 @@ const geom = (W) => {
   return { pad, slot, cx: (i) => pad + slot * (i + 0.5) };
 };
 
-// bar putih tanpa lekukan (lekukan dipotong lewat mask yang bisa digeser)
-const barPath = (W) => `M0,${TOP + R} Q0,${TOP} ${R},${TOP} L${W - R},${TOP} Q${W},${TOP} ${W},${TOP + R} L${W},${H} L0,${H} Z`;
-// bentuk lekukan U berpusat di x=0 (lebar 80px, dalam 36px); dipakai sebagai potongan hitam di mask
-const NOTCH = `M-41,${TOP - 2} L-40,${TOP} C-28,${TOP} -28,${TOP + 36} 0,${TOP + 36} C28,${TOP + 36} 28,${TOP} 40,${TOP} L41,${TOP - 2} Z`;
+function barPath(W, notches) {
+  const notch = (x, d) => {
+    const w = 30;
+    const dep = 36 * d;
+    return `L${x - w - 10},${TOP} C${x - w + 2},${TOP} ${x - w + 2},${TOP + dep} ${x},${TOP + dep} C${x + w - 2},${TOP + dep} ${x + w - 2},${TOP} ${x + w + 10},${TOP} `;
+  };
+  let p = `M0,${TOP + R} Q0,${TOP} ${R},${TOP} `;
+  notches
+    .filter((n) => n[1] > 0.001)
+    .sort((a, b) => a[0] - b[0])
+    .forEach(([x, d]) => (p += notch(x, d)));
+  return p + `L${W - R},${TOP} Q${W},${TOP} ${W},${TOP + R} L${W},${H} L0,${H} Z`;
+}
 
 function buzz() {
   try {
@@ -43,6 +51,8 @@ function buzz() {
     /* tidak didukung */
   }
 }
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const NO_KEYBOARD = /^(checkbox|radio|button|submit|reset|range|color|file|image|hidden)$/i;
 const isTyping = (el) =>
@@ -183,15 +193,12 @@ export default function MobileTabBar() {
   const roleNav = role === "agent" || role === "developer";
 
   const wrapRef = useRef(null);
-  const maskId = `hj-tab-notch-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const pathRef = useRef(null);
+  const ballRef = useRef(null);
+  const anim = useRef({ raf: 0, cur: -1, x: 0, W: 0 });
   const [W, setW] = useState(0);
-  // transisi baru dinyalakan setelah penanda tergambar di posisi awal (tidak ada geser saat halaman dimuat)
-  const [ready, setReady] = useState(false);
-  // menu aktif terakhir: saat tidak ada menu aktif, penanda memudar di tempat (tidak meluncur)
-  const [last, setLast] = useState(active);
-  if (active >= 0 && active !== last) setLast(active);
-  const idx = active >= 0 ? active : last;
-  const shown = active >= 0;
+  const [ballIdx, setBallIdx] = useState(active); // ikon di dalam bola
+  const [onIdx, setOnIdx] = useState(active); // menu yang ikonnya disembunyikan (karena sedang di dalam bola)
 
   // ukur lebar bar
   useLayoutEffect(() => {
@@ -208,24 +215,66 @@ export default function MobileTabBar() {
     return () => ro.disconnect();
   }, []);
 
-  // Lebar baru (muat pertama, putar layar): matikan transisi, gambar posisi akhir, lalu nyalakan lagi
-  // dua frame kemudian. Jadi penanda tidak pernah meluncur dari x=0 atau berkedip saat halaman dimuat.
   useLayoutEffect(() => {
-    if (!W) return undefined;
-    setReady(false);
-    let r2 = 0;
-    const r1 = requestAnimationFrame(() => {
-      r2 = requestAnimationFrame(() => setReady(true));
-    });
-    return () => {
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
+    if (!W || !pathRef.current || !ballRef.current) return undefined;
+    const a = anim.current;
+    const { cx } = geom(W);
+    const path = pathRef.current;
+    const ball = ballRef.current;
+    const draw = (n) => path.setAttribute("d", barPath(W, n));
+    const place = (x, y, s = 1) => {
+      a.x = x;
+      ball.style.transform = `translate(${x - BALL / 2}px, ${y - BALL / 2}px) scale(${s})`;
     };
-  }, [W]);
+    const settle = (i) => {
+      a.cur = i;
+      draw(i >= 0 ? [[cx(i), 1]] : []);
+      if (i >= 0) place(cx(i), REST, 1);
+      else place(a.x || W / 2, REST + 30, 0);
+      ball.style.opacity = i >= 0 ? "1" : "0";
+      setBallIdx(i);
+      setOnIdx(i);
+    };
+
+    cancelAnimationFrame(a.raf);
+    const widthChanged = a.W !== W;
+    a.W = W;
+    // tanpa animasi: muat pertama, lebar berubah, tanpa menu aktif sebelum/sesudah, atau reduced motion
+    if (a.cur === active || a.cur < 0 || active < 0 || widthChanged || reducedMotion()) {
+      settle(active);
+      return undefined;
+    }
+
+    const from = a.x;
+    const to = cx(active);
+    let swapped = false;
+    setOnIdx(-1); // ikon menu lama muncul lagi di bar
+    const t0 = performance.now();
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / DUR);
+      const lift = Math.min(1, t / 0.2);
+      const fly = Math.min(1, Math.max(0, (t - 0.12) / 0.5));
+      const land = Math.max(0, (t - 0.55) / 0.45);
+      const x = from + (to - from) * ease(fly);
+      const arc = Math.sin(Math.PI * fly) * 46;
+      const y = REST - 16 * ease(lift) * (1 - land) - arc + (land > 0 ? (1 - spring(land)) * 6 : 0);
+      place(x, y);
+      draw([
+        [from, 1 - ease(lift)],
+        [to, land > 0 ? Math.min(1.18, spring(land)) : 0],
+      ]);
+      if (!swapped && fly > 0.5) {
+        swapped = true;
+        setBallIdx(active);
+      }
+      if (t < 1) a.raf = requestAnimationFrame(frame);
+      else settle(active);
+    };
+    a.raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(a.raf);
+  }, [active, W]);
 
   const g = W ? geom(W) : null;
-  const x = g && idx >= 0 ? g.cx(idx) : 0;
-  const slide = ready ? SLIDE : "";
 
   return (
     <>
@@ -253,43 +302,24 @@ export default function MobileTabBar() {
             viewBox={W ? `0 0 ${W} ${H}` : undefined}
             aria-hidden="true"
           >
-            {W > 0 && (
-              <>
-                <defs>
-                  <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
-                    <rect x="0" y="0" width={W} height={H} fill="#fff" />
-                    {/* lekukan: digeser bersama bola dengan transform yang sama */}
-                    <g className={slide} style={{ transform: `translateX(${x}px)`, opacity: shown ? 1 : 0 }}>
-                      <path d={NOTCH} fill="#000" />
-                    </g>
-                  </mask>
-                </defs>
-                <path d={barPath(W)} fill="#fff" mask={`url(#${maskId})`} />
-              </>
-            )}
+            <path ref={pathRef} fill="#fff" />
           </svg>
 
-          {/* bola biru menu aktif: satu penanda yang meluncur ke menu baru */}
-          {g && idx >= 0 && (
-            <div
-              aria-hidden="true"
-              className={`absolute top-0 left-0 will-change-transform ${slide}`}
-              style={{ transform: `translateX(${x - BALL / 2}px)`, opacity: shown ? 1 : 0 }}
-            >
-              <div
-                className="rounded-full bg-[#001DF3] text-white flex items-center justify-center shadow-[0_8px_18px_rgba(0,29,243,0.35)]"
-                style={{ width: BALL, height: BALL, marginTop: REST - BALL / 2 }}
-              >
-                <Icon name={tabs[idx].icon} strong size={23} />
-              </div>
-            </div>
-          )}
+          {/* bola biru menu aktif (penanda menu yang sedang dibuka) */}
+          <div
+            ref={ballRef}
+            aria-hidden="true"
+            className="absolute left-0 top-0 rounded-full bg-[#001DF3] text-white flex items-center justify-center shadow-[0_8px_18px_rgba(0,29,243,0.35)] will-change-transform opacity-0"
+            style={{ width: BALL, height: BALL }}
+          >
+            {ballIdx >= 0 && <Icon name={tabs[ballIdx].icon} strong size={23} />}
+          </div>
 
           <ul className="absolute inset-x-0 bottom-0" style={{ top: TOP }}>
             {g &&
               tabs.map(({ to, label, icon }, i) => {
                 const isActive = i === active;
-                const on = isActive; // ikon menu aktif ada di dalam bola
+                const on = i === onIdx;
                 const middle = roleNav && i === 2;
                 const badge = role === "agent" && label === "Profil" && level;
                 return (
