@@ -377,7 +377,7 @@ function CityAtlas({ locations, cityInfo }) {
    Semua dari data asli; bagian yang datanya kosong tidak ditampilkan. */
 
 const H2 = "text-[20px] md:text-[26px] font-extrabold text-[#101828] tracking-[-0.02em]";
-const SEE_ALL = "shrink-0 text-sm font-semibold text-[#001DF3] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
+const SEE_ALL = "shrink-0 inline-flex items-center min-h-[44px] px-1 text-sm font-semibold text-[#001DF3] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
 
 function SectionHead({ id, title, desc, to, toLabel = "Lihat semua" }) {
   return (
