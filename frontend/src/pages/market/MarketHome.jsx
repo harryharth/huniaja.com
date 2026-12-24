@@ -13,7 +13,7 @@ import { useSeo, SITE_URL } from "../../lib/seo";
 import { LOGO_BLUE } from "../../mock";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 import HeroPromo from "../../components/market/HeroPromo";
-import { ProjectCard, useProperties } from "../../components/market/AppHomeMobile";
+import { useProperties } from "../../components/market/AppHomeMobile";
 import Icon from "../../components/Icon";
 
 /* Beranda marketplace Huniaja, mengikuti gaya patnerku.com (latar titik, judul tebal dengan aksen biru,
@@ -475,7 +475,7 @@ function HomeCategories({ categories }) {
   const items = HOME_CATS.map((h) => {
     const found = h.slugs.filter((s) => by[s]);
     return found.length ? { ...h, slug: found[0], count: found.reduce((n, s) => n + (by[s].count || 0), 0) } : null;
-  }).filter(Boolean);
+  }).filter((c) => c && c.count > 0); // kategori tanpa listing disembunyikan (keputusan owner)
   if (!items.length) return null;
   return (
     <section aria-labelledby="home-cat" className="py-10 md:py-14">
@@ -492,7 +492,7 @@ function HomeCategories({ categories }) {
                   <Icon name={c.icon} size={24} />
                 </span>
                 <span className="text-[14px] font-bold text-[#101828]">{c.label}</span>
-                <span className="text-[12px] text-slate-500">{c.count ? `${c.count} listing` : "Belum ada listing"}</span>
+                <span className="text-[12px] text-slate-500">{c.count} listing</span>
               </Link>
             </li>
           ))}
@@ -502,31 +502,56 @@ function HomeCategories({ categories }) {
   );
 }
 
-// 5. Proyek baru terverifikasi: proyek unggulan marketplace; bila belum ada, properti terverifikasi dari /api/properties
-function HomeProjects({ featured, favs }) {
+// 5. Proyek baru terverifikasi: proyek unggulan marketplace; bila belum ada, properti terverifikasi dari /api/properties.
+// Kartu sama dengan Properti rekomendasi (MarketCard), satu baris yang bisa digeser.
+const specSpan = (v) => {
+  const n = String(v == null ? "" : v).match(/\d+(?:[.,]\d+)?/g);
+  if (!n) return null;
+  const a = n.map((x) => Number(x.replace(",", ".")));
+  return [a[0], a[a.length - 1]];
+};
+const propToCard = (p) => {
+  const s = p.specs || {};
+  return {
+    id: p.id,
+    kind: "listing",
+    title: p.title,
+    url: `/properti/${encodeURIComponent(p.id)}`,
+    location: p.location,
+    city: p.city,
+    category: p.type,
+    condition: p.condition,
+    offer_type: "sale",
+    price_from: Number(p.price_value) || 0,
+    price_from_label: p.price || "",
+    image: p.image,
+    by: p.developer,
+    verified: p.verified,
+    kt: specSpan(s.kt),
+    km: specSpan(s.km),
+    lt: specSpan(s.lt),
+    lb: specSpan(s.lb),
+  };
+};
+
+function HomeProjects({ home, favs }) {
   const { items } = useProperties();
-  const fromMarket = (featured || []).filter((p) => p.verified !== false);
-  const curated = (items || []).filter((p) => p.verified);
-  if (!fromMarket.length && !curated.length) return null;
+  const fromMarket = ((home && home.featured_projects) || []).filter((p) => p.verified !== false);
+  // Data listing marketplace dipakai bila ada (id sama dengan /api/properties), selain itu dipetakan dari properti.
+  const known = new Map(home ? [...(home.recommended || []), ...(home.featured || []), ...(home.latest || [])].map((l) => [l.id, l]) : []);
+  const list = fromMarket.length ? fromMarket : (items || []).filter((p) => p.verified).map((p) => known.get(p.id) || propToCard(p));
+  if (!list.length) return null;
   return (
     <section aria-labelledby="home-proj" className="py-10 md:py-16">
       <Container>
         <SectionHead id="home-proj" title="Proyek baru terverifikasi" desc="Dari developer yang sudah diverifikasi tim Huniaja." to="/proyek" />
-        {fromMarket.length ? (
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {fromMarket.slice(0, 6).map((l) => (
-              <MarketCard key={l.id} l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
-            ))}
-          </div>
-        ) : (
-          <ul className="mt-6 -mx-4 px-4 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2">
-            {curated.slice(0, 8).map((p) => (
-              <li key={p.id} className="snap-start shrink-0 w-[220px] md:w-auto">
-                <ProjectCard p={p} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="mt-6 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-4 overflow-x-auto snap-x snap-mandatory pt-1 pb-3" aria-label="Proyek baru terverifikasi, geser untuk melihat lainnya">
+          {list.slice(0, 10).map((l) => (
+            <li key={l.id} className="snap-start shrink-0 w-[72vw] max-w-[280px] sm:w-[260px] lg:w-[calc((100%-3rem)/4)] lg:max-w-none">
+              <MarketCard l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
+            </li>
+          ))}
+        </ul>
       </Container>
     </section>
   );
@@ -708,7 +733,7 @@ export default function MarketHome() {
       )}
 
       {/* 5. Proyek baru terverifikasi */}
-      <HomeProjects featured={home ? home.featured_projects : []} favs={favs} />
+      <HomeProjects home={home} favs={favs} />
 
       {/* 6. Lokasi populer: peta titik Jabodetabek */}
       {home && home.locations.length > 0 && (
