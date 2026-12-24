@@ -385,7 +385,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
   const work = Boolean(roleLinks);
 
   const linkClass = ({ isActive }) =>
-    `h-9 px-3 rounded-full inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
+    `h-9 px-2 xl:px-3 rounded-full inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
       isActive ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:text-[#101828] hover:bg-slate-100"
     }`;
 
@@ -433,7 +433,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                     aria-controls={`mega-${m.id}`}
                     onClick={() => clickToggle(m.id)}
                     onPointerEnter={hoverOpen(m.id)}
-                    className={`h-9 pl-3 pr-2.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
+                    className={`h-9 pl-2 pr-2 xl:pl-3 xl:pr-2.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
                       isOpen || active ? "text-[#001DF3]" : "text-slate-700 hover:text-[#101828]"
                     } ${isOpen ? "bg-[#001DF3]/[0.08]" : active ? "bg-[#001DF3]/[0.08]" : "hover:bg-slate-100"}`}
                   >
@@ -447,7 +447,11 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2">
-          {!work && <InstallButton variant="header" />}
+          {!work && (
+            <span className="hidden xl:contents">
+              <InstallButton variant="header" />
+            </span>
+          )}
           {/* Kanan: pengunjung = Favorit, Masuk, Daftar; pembeli = Cari, Favorit, Notifikasi, avatar;
               developer = Notifikasi, Bantuan, avatar; mitra = Notifikasi, Komisi, Bantuan, avatar */}
           {user && user.role === "buyer" && <IconLink to="/cari-properti" icon="search" label="Cari properti" />}
@@ -477,9 +481,9 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
             </div>
           ) : (
             <>
-              <Link to="/login" className={PILL}>
+              <Link to="/login" className={PILL} aria-label="Masuk">
                 <Icon name="person" size={17} className="text-[#001DF3]" />
-                Masuk
+                <span className="hidden xl:inline">Masuk</span>
               </Link>
               <Link to="/login?daftar" className="h-9 pl-4 pr-3.5 rounded-full bg-[#001DF3] text-white text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 shadow-[0_6px_16px_-8px_rgba(0,29,243,0.75)] hover:bg-[#0017C4] transition">
                 Daftar
