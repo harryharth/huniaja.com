@@ -236,7 +236,9 @@ function MegaPanel({ menu, onPick }) {
   );
 }
 
-export default function Header() {
+// onMenu (opsional): halaman seperti Dashboard memberi fungsi ini supaya tombol ☰ di HP membuka drawer
+// halaman itu, sehingga hanya ada satu tombol ☰. Drawer tersebut wajib memuat tautan halaman situs.
+export default function Header({ onMenu, menuOpen = false } = {}) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -447,12 +449,13 @@ export default function Header() {
           </a>
           <HeaderBell />
           <button
-            onClick={() => setOpen((v) => !v)}
+            type="button"
+            onClick={() => (onMenu ? onMenu() : setOpen((v) => !v))}
             className={`relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
-            aria-label={open ? "Tutup menu" : "Buka menu"}
-            aria-expanded={open}
+            aria-label={onMenu ? "Buka menu" : open ? "Tutup menu" : "Buka menu"}
+            aria-expanded={onMenu ? menuOpen : open}
           >
-            <Icon name={open ? "close" : "menu"} size={21} />
+            <Icon name={!onMenu && open ? "close" : "menu"} size={21} />
           </button>
         </div>
       </div>

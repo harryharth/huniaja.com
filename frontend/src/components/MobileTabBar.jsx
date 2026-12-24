@@ -114,33 +114,51 @@ function useMitraLevel(on) {
   return on ? name : "";
 }
 
-// Menu bawah per peran. Item tengah (index 2) diberi lingkaran biru muda supaya menonjol.
+// Menu bawah per peran (master prompt navigasi bagian 8). Item tengah (index 2) diberi lingkaran biru muda.
+// Academy mitra dibuka lewat Dashboard dan drawer, jadi menu=akademi menyalakan Dashboard.
+// Developer: "Penjualan" belum punya halaman sendiri, jadi diarahkan ke Transaksi.
 function tabsFor(user, pathname, menu) {
   const role = user ? user.role : "";
   const onDash = DASH(pathname);
   const dashHome = (p) => p === "/dashboard" && (!menu || menu === "home");
-  const account = { to: user ? "/akun" : loginTo("/akun"), label: "Akun", icon: "person" };
+  const profil = { to: user ? "/akun" : loginTo("/akun"), label: "Profil", icon: "person" };
   if (role === "agent") {
-    const mine = ["akademi", "katalog", "pemasaran", "prospek", "pembeli", "komisi"];
+    const home = ["akademi", "alat"];
+    const mine = [...home, "katalog", "pemasaran", "prospek", "pembeli", "komisi", "keuangan"];
     return [
-      { to: "/dashboard", label: "Ringkasan", icon: "apps", match: dashHome },
-      { to: "/dashboard?menu=akademi&tab=belajar", label: "Belajar", icon: "school", match: (p) => onDash && menu === "akademi" },
-      { to: "/dashboard?menu=katalog", label: "Proyek", icon: "storefront", match: (p) => onDash && (menu === "katalog" || menu === "pemasaran") },
-      { to: "/dashboard?menu=prospek", label: "Prospek", icon: "family_restroom", match: (p) => onDash && ["prospek", "pembeli", "komisi"].includes(menu) },
-      { ...account, match: (p) => onDash && !dashHome(p) && !mine.includes(menu) },
+      { to: "/dashboard", label: "Dashboard", icon: "apps", match: (p) => dashHome(p) || (onDash && home.includes(menu)) },
+      { to: "/dashboard?menu=katalog", label: "Properti", icon: "home_work", match: (p) => onDash && ["katalog", "pemasaran"].includes(menu) },
+      { to: "/dashboard?menu=prospek", label: "Prospek", icon: "family_restroom", match: (p) => onDash && ["prospek", "pembeli"].includes(menu) },
+      { to: "/dashboard?menu=komisi", label: "Komisi", icon: "payments", match: (p) => onDash && ["komisi", "keuangan"].includes(menu) },
+      { ...profil, match: (p) => onDash && !dashHome(p) && !mine.includes(menu) },
     ];
   }
   if (role === "developer") {
-    const mine = ["proyek", "prospek", "transaksi", "cicilan", "keuangan"];
+    const mine = ["proyek", "kontrak", "pks", "prospek", "pembeli", "transaksi", "cicilan", "keuangan", "laporan"];
     return [
-      { to: "/dashboard", label: "Ringkasan", icon: "apps", match: dashHome },
-      { to: "/dashboard?menu=proyek", label: "Proyek", icon: "apartment", match: (p) => onDash && menu === "proyek" },
-      { to: "/dashboard?menu=prospek", label: "Prospek", icon: "family_restroom", match: (p) => onDash && menu === "prospek" },
-      { to: "/dashboard?menu=transaksi", label: "Transaksi", icon: "receipt_check", match: (p) => onDash && ["transaksi", "cicilan", "keuangan"].includes(menu) },
-      { ...account, match: (p) => onDash && !dashHome(p) && !mine.includes(menu) },
+      { to: "/dashboard", label: "Dashboard", icon: "apps", match: dashHome },
+      { to: "/dashboard?menu=proyek", label: "Proyek", icon: "apartment", match: (p) => onDash && ["proyek", "kontrak", "pks"].includes(menu) },
+      { to: "/dashboard?menu=prospek", label: "Prospek", icon: "family_restroom", match: (p) => onDash && ["prospek", "pembeli"].includes(menu) },
+      { to: "/dashboard?menu=transaksi", label: "Penjualan", icon: "trending_up", match: (p) => onDash && ["transaksi", "cicilan", "keuangan", "laporan"].includes(menu) },
+      { ...profil, match: (p) => onDash && !dashHome(p) && !mine.includes(menu) },
     ];
   }
-  // Pembeli dan pengunjung
+  if (!user) {
+    // Pengunjung: Beranda · Cari · Favorit · Developer · Akun
+    return [
+      { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
+      {
+        to: "/cari-properti",
+        label: "Cari",
+        icon: "search",
+        match: (p) => ["/cari-properti", "/beli", "/properti/", "/proyek", "/bandingkan"].some((x) => p === x || p.startsWith(x.endsWith("/") ? x : `${x}/`)),
+      },
+      { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") },
+      { to: "/developer", label: "Developer", icon: "domain", match: (p) => p === "/developer" || p.startsWith("/developer/") },
+      { ...profil, label: "Akun", match: (p) => p === "/login" },
+    ];
+  }
+  // Pembeli: Beranda · Cari · Favorit · Transaksi · Profil
   return [
     { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
     {
@@ -156,7 +174,7 @@ function tabsFor(user, pathname, menu) {
       icon: "receipt_check",
       match: (p) => onDash && TX_MENUS.includes(menu),
     },
-    { ...account, label: user ? "Akun" : "Profil", match: (p) => onDash && menu !== "favorit" && !TX_MENUS.includes(menu) },
+    { ...profil, match: (p) => onDash && menu !== "favorit" && !TX_MENUS.includes(menu) },
   ];
 }
 
@@ -295,7 +313,7 @@ export default function MobileTabBar() {
                 const isActive = i === active;
                 const on = i === onIdx;
                 const middle = roleNav && i === 2;
-                const badge = role === "agent" && label === "Akun" && level;
+                const badge = role === "agent" && label === "Profil" && level;
                 return (
                   <li key={label} className="absolute top-0 bottom-0" style={{ left: g.cx(i) - g.slot / 2, width: g.slot }}>
                     <Link
@@ -303,20 +321,23 @@ export default function MobileTabBar() {
                       onClick={buzz}
                       aria-label={badge ? `${label}, level ${level}` : label}
                       aria-current={isActive ? "page" : undefined}
-                      className="pointer-events-auto absolute inset-x-0 top-0 h-14 flex items-center justify-center rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
+                      className="pointer-events-auto absolute inset-x-0 top-0 h-14 flex flex-col items-center justify-start rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
                     >
-                      {middle && (
-                        <span aria-hidden="true" className={`absolute w-11 h-11 rounded-full bg-[#001DF3]/[0.09] ring-1 ring-[#001DF3]/20 transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-0" : "opacity-100"}`} />
-                      )}
-                      <Icon name={icon} size={24} className={`relative transition-opacity duration-200 motion-reduce:transition-none ${middle ? "text-[#001DF3]" : ""} ${on ? "opacity-0" : "opacity-100"}`} />
-                      {badge && !on && (
-                        <span aria-hidden="true" className="absolute top-1 left-1/2 ml-1.5 max-w-[56px] truncate rounded-full bg-[#00B512] px-1.5 py-px text-[9px] font-bold leading-[13px] text-white shadow-sm">
-                          {level}
-                        </span>
-                      )}
+                      {/* ikon di atas (disembunyikan saat aktif karena ikon pindah ke bola), label selalu tampil di bawah */}
+                      <span className="relative mt-1 w-9 h-9 flex items-center justify-center">
+                        {middle && (
+                          <span aria-hidden="true" className={`absolute inset-0 rounded-full bg-[#001DF3]/[0.09] ring-1 ring-[#001DF3]/20 transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-0" : "opacity-100"}`} />
+                        )}
+                        <Icon name={icon} size={22} className={`relative transition-opacity duration-200 motion-reduce:transition-none ${middle ? "text-[#001DF3]" : ""} ${on ? "opacity-0" : "opacity-100"}`} />
+                        {badge && !on && (
+                          <span aria-hidden="true" className="absolute -top-1 left-1/2 ml-1 max-w-[56px] truncate rounded-full bg-[#00B512] px-1.5 py-px text-[9px] font-bold leading-[13px] text-white shadow-sm">
+                            {level}
+                          </span>
+                        )}
+                      </span>
                       <span
                         aria-hidden="true"
-                        className={`absolute -inset-x-2 bottom-1 text-center whitespace-nowrap text-[11px] font-bold leading-none text-[#001DF3] transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-100" : "opacity-0"}`}
+                        className={`absolute inset-x-0 bottom-1 px-0.5 text-center truncate text-[10.5px] leading-[12px] transition-colors duration-200 motion-reduce:transition-none ${isActive ? "font-bold text-[#001DF3]" : "font-semibold text-[#475467]"}`}
                       >
                         {label}
                       </span>
