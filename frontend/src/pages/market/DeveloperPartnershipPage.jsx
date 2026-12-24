@@ -104,13 +104,11 @@ const STYLE = `
 @keyframes hj-sc-drift{from{transform:translateX(var(--cx,-14px))}to{transform:translateX(34px)}}
 @keyframes hj-sc-breathe{from{opacity:.7;transform:translate(-6px,2px) scale(.94)}to{opacity:1;transform:translate(6px,-2px) scale(1.06)}}
 @keyframes hj-sc-shine{from{background-position:100% 0}to{background-position:0 0}}
-/* siteplan doodle hero (lihat SitePlan): semua animasi cerita 10 dtk tanpa delay supaya selalu sinkron */
-.hj-sp-house,.hj-sp-flag,.hj-sp-check,.hj-sp-trees,.hj-sp-tree{transform-box:fill-box;transform-origin:50% 100%}
+/* siteplan ilustrasi hero (lihat SitePlan): semua animasi cerita 10 dtk tanpa delay supaya selalu sinkron */
+.hj-sp-house,.hj-sp-flag,.hj-sp-check,.hj-sp-trees{transform-box:fill-box;transform-origin:50% 100%}
 .hj-sp-trail,.hj-sp-env{opacity:0}
 .hj-sp-car{transform:translate(300px,143px)}
-.hj-sp-cloud{transform:translate(320px,6px)}.hj-sp-cloud.c2{transform:translate(60px,38px)}
 .hj-sp-card{transition:none}
-.hj-sp-m{animation:hj-sp-float 6s ease-in-out infinite alternate}
 .hj-sp-m .hj-sp-all{animation:hjspAll 10s linear infinite}
 .hj-sp-m .hj-sp-draw{stroke-dasharray:1;stroke-dashoffset:1}
 .hj-sp-m .hj-sp-road{animation:hjspRoad 10s ease-in-out infinite}
@@ -120,7 +118,6 @@ const STYLE = `
 .hj-sp-m .hj-sp-gate{animation:hjspGate 10s ease infinite}
 .hj-sp-m .hj-sp-land{animation:hjspLand 10s ease infinite}
 .hj-sp-m .hj-sp-trees{animation:hjspTrees 10s ease-out infinite}
-.hj-sp-m .hj-sp-tree{animation:hjspSway 3.4s ease-in-out infinite alternate}
 .hj-sp-m .hj-sp-h0{animation:hjspH0 10s ease-out infinite}
 .hj-sp-m .hj-sp-h1{animation:hjspH1 10s ease-out infinite}
 .hj-sp-m .hj-sp-h2{animation:hjspH2 10s ease-out infinite}
@@ -137,8 +134,6 @@ const STYLE = `
 .hj-sp-m .hj-sp-trail{animation:hjspTrail 10s ease infinite}
 .hj-sp-m .hj-sp-env{animation:hjspEnv 10s ease-in-out infinite}
 .hj-sp-m .hj-sp-car{animation:hjspCar 7s linear infinite}
-.hj-sp-m .hj-sp-cloud{animation:hjspCloud 22s linear infinite}
-.hj-sp-m .hj-sp-cloud.c2{animation:hjspCloud2 30s linear -12s infinite}
 .hj-sp-m .hj-sp-cp{animation:hjspCp 10s cubic-bezier(.22,1,.36,1) infinite}
 .hj-sp-m .hj-sp-cm{animation:hjspCm 10s cubic-bezier(.22,1,.36,1) infinite}
 .hj-sp-m:not(.hj-sp-live),.hj-sp-m:not(.hj-sp-live) *{animation-play-state:paused!important}
@@ -161,16 +156,12 @@ const STYLE = `
 @keyframes hjspH8{0%,33.6%{transform:scale(0)}36.1%{transform:scale(1.15)}37.4%{transform:scale(.95)}38.1%,100%{transform:scale(1)}}
 @keyframes hjspFlag{0%,48%{transform:scale(0)}50.5%{transform:scale(1.15)}51.8%{transform:scale(.95)}52.5%,100%{transform:scale(1)}}
 @keyframes hjspCheck{0%,79%{transform:scale(0)}81.5%{transform:scale(1.15)}82.8%{transform:scale(.95)}83.5%,100%{transform:scale(1)}}
-@keyframes hjspSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 @keyframes hjspWave{from{transform:skewY(-7deg) scaleX(.82)}to{transform:skewY(5deg) scaleX(1)}}
 @keyframes hjspTrail{0%,66%{opacity:0}69%,80%{opacity:1}83%,100%{opacity:0}}
 @keyframes hjspEnv{0%,69%{opacity:0;transform:translate(452px,196px)}70%{opacity:1;transform:translate(452px,196px)}71.5%{transform:translate(418.7px,186.6px)}74%{transform:translate(372.8px,183.8px)}76.5%{transform:translate(323.5px,189.5px)}79%{opacity:1;transform:translate(280px,206px)}80%,100%{opacity:0;transform:translate(280px,206px)}}
 @keyframes hjspCar{from{transform:translate(-30px,143px)}to{transform:translate(490px,143px)}}
-@keyframes hjspCloud{from{transform:translate(-60px,6px)}to{transform:translate(480px,6px)}}
-@keyframes hjspCloud2{from{transform:translate(-60px,38px)}to{transform:translate(480px,38px)}}
 @keyframes hjspCp{0%,42%{opacity:0;transform:translateX(-14px)}46%,60%{opacity:1;transform:none}64%,100%{opacity:0;transform:translateX(-14px)}}
 @keyframes hjspCm{0%,64%{opacity:0;transform:translateX(14px)}68%,88%{opacity:1;transform:none}92%,100%{opacity:0;transform:translateX(14px)}}
-@keyframes hj-sp-float{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
 @media (prefers-reduced-motion: reduce){.hj-sp,.hj-sp *{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion: reduce){
 .hj-sc-card,.hj-sc-bld,.hj-sc-info{opacity:1!important;transform:none!important;animation:none!important}
@@ -232,12 +223,16 @@ function GhostBtn({ href, children, where, cta, dark = false, external = false }
 }
 
 /* ---------- SECTION 1: HERO ---------- */
-/* Siteplan doodle (contoh tampilan), gaya sama dengan doodle banner Beranda: garis membulat seperti digambar tangan.
-   Satu cerita 10 dtk yang berulang (seluruh animasi memakai durasi 10 dtk tanpa delay, jadi selalu sinkron):
-   garis kavling dan jalan tergambar -> rumah tumbuh satu per satu -> kartu prospek masuk, rumah diberi bendera
+/* Siteplan ilustrasi (contoh tampilan), gaya sama dengan ilustrasi beranda: line-art rapi navy + isian pastel.
+   Satu cerita 10 dtk yang berulang (semua animasi cerita 10 dtk tanpa delay, jadi selalu sinkron):
+   garis jalan dan kavling tergambar -> rumah tumbuh satu per satu -> kartu prospek masuk, rumah diberi bendera
    "Dipesan" -> kartu mitra masuk, amplop terbang ke satu petak, rumah diberi centang "Terjual" -> pudar, ulang.
-   Pohon bergoyang, awan lewat, mobil berjalan. Hanya transform/opacity/stroke-dashoffset.
+   Detail mikro hanya mobil kecil di jalan dan bendera berkibar. Hanya transform/opacity/stroke-dashoffset.
    Dijeda saat panel tidak terlihat atau tab tidak aktif; prefers-reduced-motion: gambar akhir statis. */
+const SP_INK = "#101828";
+const SP_SKY = "#E8ECFF";
+const SP_SUN = "#FFE8A3";
+const SP_MINT = "#DDF5E1";
 const SP_KINDS = ["h", "h", "h", "t", "h", "h", "h", "t", "h", "h", "e", "h"]; // h rumah, t pohon, e kavling kosong
 const SP_PLOTS = SP_KINDS.map((k, i) => {
   const row = i < 6 ? 0 : 1;
@@ -247,29 +242,24 @@ const SP_PLOTS = SP_KINDS.map((k, i) => {
 });
 const SP_FLAG = 1; // petak dengan rumah "Dipesan"
 const SP_SOLD = 9; // petak dengan rumah "Terjual"
-const spWob = (i, n) => (((i * 7 + n * 3) % 5) - 2) * 0.6;
-const spPlotPath = (p, i) =>
-  `M${p.x + spWob(i, 1)} ${p.y + spWob(i, 2)} L${p.x + 58 + spWob(i, 3)} ${p.y + spWob(i, 4)} L${p.x + 58 + spWob(i, 5)} ${p.y + 94 + spWob(i, 6)} L${p.x + spWob(i, 7)} ${p.y + 94 + spWob(i, 8)} Z`;
 
 function SpHouse() {
   return (
     <>
-      <rect x="-16" y="-9" width="32" height="23" rx="3" fill="#F5F7FF" stroke="#0A1033" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M-21 -7 L0 -25 L21 -7 Z" fill="#001DF3" stroke="#0A1033" strokeWidth="2" strokeLinejoin="round" />
-      <rect x="-4" y="2" width="8" height="12" rx="1.5" fill="#0A1033" />
-      <rect x="7" y="-3" width="6" height="6" rx="1" fill="#FFC928" />
+      <rect x="-15" y="-8" width="30" height="22" rx="3" fill="#FFFFFF" stroke={SP_INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M-20 -6 L0 -23 L20 -6 Z" fill={SP_SKY} stroke={SP_INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M-4 14 V5 a4 4 0 0 1 8 0 V14 Z" fill="#001DF3" stroke={SP_INK} strokeWidth="1.75" strokeLinejoin="round" />
+      <rect x="7" y="-2" width="5" height="5" rx="1.2" fill={SP_SUN} stroke={SP_INK} strokeWidth="1.5" />
     </>
   );
 }
 
-function SpTree({ x, y, r = 11 }) {
+function SpTree({ x, y, r = 10 }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <g className="hj-sp-tree">
-        <path d="M0 10 V2" stroke="#7A5230" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="0" cy={-r + 4} r={r} fill="#00B512" stroke="#0A6B1A" strokeWidth="2" />
-        <circle cx={-r / 3} cy={-r + 1} r={r / 3.2} fill="#5BE06A" opacity="0.8" />
-      </g>
+      <path d="M0 9 V1" stroke={SP_INK} strokeWidth="2" strokeLinecap="round" />
+      <circle cx="0" cy={-r + 3} r={r} fill={SP_MINT} stroke={SP_INK} strokeWidth="2" />
+      <path d={`M${-r / 2.4} ${-r + 1} a${r / 2} ${r / 2} 0 0 1 ${r / 3} ${-r / 3}`} fill="none" stroke="#FFFFFF" strokeWidth="1.75" strokeLinecap="round" />
     </g>
   );
 }
@@ -313,60 +303,62 @@ function SitePlan() {
           </div>
           <DemoBadge dark />
         </div>
-        <svg viewBox="0 0 460 300" className="mt-4 w-full h-auto" role="img" aria-label="Ilustrasi siteplan doodle: kavling, rumah tersedia, dipesan, dan terjual">
+        <svg viewBox="0 0 460 300" className="mt-4 w-full h-auto" role="img" aria-label="Ilustrasi siteplan: kavling dengan rumah tersedia, dipesan, dan terjual">
           <defs>
             <clipPath id="hj-sp-clip">
               <rect x="0" y="0" width="460" height="300" rx="18" />
             </clipPath>
           </defs>
           <g clipPath="url(#hj-sp-clip)">
-            <rect x="0" y="0" width="460" height="300" fill="#0F1A5C" />
+            <rect x="0" y="0" width="460" height="300" fill="#F5F7FF" />
             <g className="hj-sp-all" strokeLinecap="round" strokeLinejoin="round">
               {/* jalan utama */}
-              <path className="hj-sp-draw hj-sp-road" pathLength="1" d="M8 136 C120 133 260 139 452 135" fill="none" stroke="#C7D2FF" strokeOpacity=".6" strokeWidth="2.4" />
-              <path className="hj-sp-draw hj-sp-road" pathLength="1" d="M8 164 C140 167 300 162 452 165" fill="none" stroke="#C7D2FF" strokeOpacity=".6" strokeWidth="2.4" />
-              <path className="hj-sp-dash" d="M30 150 H446" fill="none" stroke="#8EA0FF" strokeWidth="2" strokeDasharray="9 9" />
+              <rect className="hj-sp-dash" x="0" y="136" width="460" height="28" fill={SP_SKY} />
+              <path className="hj-sp-draw hj-sp-road" pathLength="1" d="M10 136 H450" fill="none" stroke={SP_INK} strokeOpacity=".55" strokeWidth="2" />
+              <path className="hj-sp-draw hj-sp-road" pathLength="1" d="M10 164 H450" fill="none" stroke={SP_INK} strokeOpacity=".55" strokeWidth="2" />
+              <path className="hj-sp-dash" d="M34 150 H446" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeDasharray="10 10" />
               {/* gerbang perumahan */}
               <g className="hj-sp-gate">
-                <rect x="10" y="118" width="12" height="12" rx="3" fill="#FFC928" stroke="#0A1033" strokeWidth="2" />
-                <rect x="10" y="170" width="12" height="12" rx="3" fill="#FFC928" stroke="#0A1033" strokeWidth="2" />
-                <path d="M16 131 C18 142 14 158 16 169" fill="none" stroke="#FFC928" strokeWidth="3" />
+                <rect x="10" y="118" width="12" height="12" rx="3" fill={SP_SUN} stroke={SP_INK} strokeWidth="2" />
+                <rect x="10" y="170" width="12" height="12" rx="3" fill={SP_SUN} stroke={SP_INK} strokeWidth="2" />
+                <path d="M16 131 V169" fill="none" stroke={SP_INK} strokeWidth="2" strokeDasharray="3 5" />
               </g>
               {/* kavling */}
               {SP_PLOTS.map((p, i) => (
-                <path key={`pl${i}`} className={`hj-sp-draw ${i < 6 ? "hj-sp-plot1" : "hj-sp-plot2"}`} pathLength="1" d={spPlotPath(p, i)} fill="none" stroke="#C7D2FF" strokeOpacity=".7" strokeWidth="2" />
+                <rect key={`pl${i}`} className={`hj-sp-draw ${i < 6 ? "hj-sp-plot1" : "hj-sp-plot2"}`} pathLength="1" x={p.x} y={p.y} width="58" height="94" rx="8" fill="#FFFFFF" stroke={SP_INK} strokeOpacity=".45" strokeWidth="2" />
               ))}
               {/* isi petak */}
               {SP_PLOTS.map((p, i) => {
                 if (p.k === "t") {
                   return (
                     <g key={`t${i}`} className="hj-sp-trees">
-                      <SpTree x={p.cx - 12} y={p.cy - 14} />
-                      <SpTree x={p.cx + 12} y={p.cy + 16} r={9} />
+                      <SpTree x={p.cx - 11} y={p.cy - 12} />
+                      <SpTree x={p.cx + 11} y={p.cy + 18} r={8} />
                     </g>
                   );
                 }
                 if (p.k === "e") {
                   return (
-                    <path key={`e${i}`} className="hj-sp-land" d={`M${p.x + 12} ${p.y + 30} l10 -8 M${p.x + 26} ${p.y + 52} l12 -9 M${p.x + 14} ${p.y + 72} l10 -7`} fill="none" stroke="#8EA0FF" strokeWidth="2" />
+                    <path key={`e${i}`} className="hj-sp-land" d={`M${p.x + 14} ${p.y + 32} l10 -8 M${p.x + 26} ${p.y + 54} l12 -9 M${p.x + 14} ${p.y + 74} l10 -7`} fill="none" stroke={SP_INK} strokeOpacity=".22" strokeWidth="2" />
                   );
                 }
                 const n = houseNo++;
                 return (
                   <g key={`h${i}`} transform={`translate(${p.cx} ${p.cy})`}>
+                    <ellipse cx="0" cy="16" rx="18" ry="3" fill={SP_INK} opacity=".07" />
                     <g className={`hj-sp-house hj-sp-h${n}`}>
                       <SpHouse />
                     </g>
                     {i === SP_FLAG && (
                       <g className="hj-sp-flag">
-                        <path d="M15 -6 V-36" stroke="#F5F7FF" strokeWidth="2.4" />
-                        <path className="hj-sp-cloth" d="M15 -36 L34 -31 L15 -25 Z" fill="#FFC928" stroke="#0A1033" strokeWidth="1.6" />
+                        <path d="M15 -6 V-36" stroke={SP_INK} strokeWidth="2" />
+                        <path className="hj-sp-cloth" d="M15 -36 L33 -31 L15 -25 Z" fill={SP_SUN} stroke={SP_INK} strokeWidth="1.75" />
                       </g>
                     )}
                     {i === SP_SOLD && (
                       <g className="hj-sp-check">
-                        <circle cx="17" cy="-22" r="10" fill="#001DF3" stroke="#F5F7FF" strokeWidth="2" />
-                        <path d="M12 -22 l4 4 l7 -8" fill="none" stroke="#F5F7FF" strokeWidth="2.6" />
+                        <circle cx="17" cy="-22" r="9.5" fill="#001DF3" stroke="#FFFFFF" strokeWidth="2" />
+                        <path d="M12.5 -22 l3.5 3.5 l6.5 -7.5" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
                       </g>
                     )}
                   </g>
@@ -374,37 +366,34 @@ function SitePlan() {
               })}
               {/* mobil di jalan */}
               <g className="hj-sp-car">
-                <rect x="-13" y="-7" width="26" height="14" rx="5" fill="#FFC928" stroke="#0A1033" strokeWidth="2" />
-                <path d="M-5 -7 V7 M5 -7 V7" stroke="#0A1033" strokeWidth="1.6" strokeOpacity=".55" />
+                <rect x="-13" y="-7" width="26" height="14" rx="5" fill="#FFFFFF" stroke={SP_INK} strokeWidth="2" />
+                <rect x="1" y="-4" width="7" height="8" rx="2" fill={SP_SKY} stroke={SP_INK} strokeWidth="1.5" />
               </g>
               {/* amplop dari mitra ke petak */}
-              <path className="hj-sp-trail" d="M452 196 C420 180 330 176 280 206" fill="none" stroke="#00B512" strokeWidth="2.2" strokeDasharray="4 6" />
+              <path className="hj-sp-trail" d="M452 196 C420 180 330 176 280 206" fill="none" stroke="#00B512" strokeWidth="2" strokeDasharray="4 6" />
               <g className="hj-sp-env">
-                <rect x="-8" y="-6" width="16" height="12" rx="2" fill="#F5F7FF" stroke="#00B512" strokeWidth="2" />
-                <path d="M-8 -6 L0 1 L8 -6" fill="none" stroke="#00B512" strokeWidth="1.8" />
+                <rect x="-8" y="-6" width="16" height="12" rx="2" fill="#FFFFFF" stroke="#00B512" strokeWidth="2" />
+                <path d="M-8 -6 L0 1 L8 -6" fill="none" stroke="#00B512" strokeWidth="1.75" />
               </g>
             </g>
-            {/* awan kecil lewat */}
-            <path className="hj-sp-cloud" d="M0 18c-1-8 8-12 14-8 3-9 16-10 20-1 7-2 11 5 8 9H5c-4 0-5-1-5 0z" fill="#FFFFFF" fillOpacity=".14" stroke="#FFFFFF" strokeOpacity=".35" strokeWidth="1.8" />
-            <path className="hj-sp-cloud c2" d="M0 18c-1-8 8-12 14-8 3-9 16-10 20-1 7-2 11 5 8 9H5c-4 0-5-1-5 0z" fill="#FFFFFF" fillOpacity=".1" stroke="#FFFFFF" strokeOpacity=".28" strokeWidth="1.8" />
           </g>
         </svg>
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-white/70">
           <li className="inline-flex items-center gap-1.5">
-            <svg width="16" height="16" viewBox="-22 -27 44 44" aria-hidden="true" focusable="false"><SpHouse /></svg>
+            <svg width="16" height="16" viewBox="-22 -26 44 44" aria-hidden="true" focusable="false"><SpHouse /></svg>
             Tersedia
           </li>
           <li className="inline-flex items-center gap-1.5">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-              <path d="M3 15 V1.5" stroke="#F5F7FF" strokeWidth="1.8" strokeLinecap="round" />
-              <path d="M3 1.5 L14 4.5 L3 8 Z" fill="#FFC928" stroke="#0A1033" strokeWidth="1" strokeLinejoin="round" />
+              <path d="M3 15 V1.5" stroke="#FFFFFF" strokeWidth="1.75" strokeLinecap="round" />
+              <path d="M3 1.5 L14 4.5 L3 8 Z" fill={SP_SUN} stroke={SP_INK} strokeWidth="1" strokeLinejoin="round" />
             </svg>
             Dipesan
           </li>
           <li className="inline-flex items-center gap-1.5">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-              <circle cx="8" cy="8" r="7" fill="#001DF3" stroke="#F5F7FF" strokeWidth="1.4" />
-              <path d="M4.8 8.2 l2.2 2.2 l4.2 -4.8" fill="none" stroke="#F5F7FF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="8" cy="8" r="7" fill="#001DF3" stroke="#FFFFFF" strokeWidth="1.4" />
+              <path d="M4.8 8.2 l2.2 2.2 l4.2 -4.8" fill="none" stroke="#FFFFFF" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             Terjual
           </li>
@@ -419,7 +408,7 @@ function SitePlan() {
           <p className="text-[11px] text-slate-500">dari halaman proyek</p>
         </div>
       </div>
-      {/* kartu mitra di kanan tengah (tidak lagi di pojok bawah, jauh dari tombol "Chat Tim Huniaja") */}
+      {/* kartu mitra di kanan tengah (tidak di pojok bawah, jauh dari tombol "Chat Tim Huniaja") */}
       <div className="hj-sp-card hj-sp-cm hidden sm:flex absolute -right-5 top-[58%] items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.55)]">
         <span className="w-8 h-8 rounded-lg bg-[#001DF3]/10 text-[#001DF3] inline-flex items-center justify-center">
           <Users className="w-4 h-4" aria-hidden="true" />
