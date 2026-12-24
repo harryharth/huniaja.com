@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
-  ChevronDown, ArrowUpRight, Check, Store, Trees, Warehouse, Hotel, Briefcase, LandPlot, LayoutGrid,
-  Heart, CalendarCheck, LineChart, Link2, Megaphone, ClipboardList, Route, KeyRound,
+  ChevronDown, ArrowUpRight, Check, Heart, CalendarCheck, LineChart, Link2, Megaphone, ClipboardList, Route,
+  KeyRound,
 } from "lucide-react";
 import { PageShell, Container } from "../../components/site/ui";
 import MarketCard, { useFavorites } from "../../components/market/MarketCard";
@@ -13,7 +13,7 @@ import { useSeo, SITE_URL } from "../../lib/seo";
 import { LOGO_BLUE } from "../../mock";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 import HeroPromo from "../../components/market/HeroPromo";
-import AppHomeMobile from "../../components/market/AppHomeMobile";
+import { ProjectCard, useProperties } from "../../components/market/AppHomeMobile";
 import Icon from "../../components/Icon";
 
 /* Beranda marketplace Huniaja, mengikuti gaya patnerku.com (latar titik, judul tebal dengan aksen biru,
@@ -21,13 +21,7 @@ import Icon from "../../components/Icon";
    Semua kartu, angka, lokasi, dan developer diambil dari database (/api/market/home, /api/search, /api/meta).
    Bagian yang datanya kosong tidak ditampilkan. */
 
-const PRICE_STEPS = [300e6, 500e6, 750e6, 1e9, 1.5e9, 2e9, 3e9, 5e9, 10e9];
 
-const CAT_ICON = {
-  rumah: HomeIcon, apartemen: Building2, ruko: Store, tanah: LandPlot, kavling: LandPlot, villa: Trees,
-  gudang: Warehouse, pabrik: Warehouse, kantor: Briefcase, kost: Hotel, kos: Hotel, hotel: Hotel,
-};
-const catIcon = (slug = "") => CAT_ICON[Object.keys(CAT_ICON).find((k) => slug.includes(k))] || LayoutGrid;
 
 const STEPS = [
   { who: "Pembeli", title: "Temukan", desc: "Cari properti berdasarkan lokasi, jenis, harga, luas, dan jumlah kamar. Simpan dan bandingkan yang Anda suka." },
@@ -378,135 +372,179 @@ function CityAtlas({ locations, cityInfo }) {
     </div>
   );
 }
-/* Etalase listing: kartu potret penuh foto dengan panel kaca, digeser dalam carousel. */
-function ShowcaseCard({ l, fav, onFav }) {
-  // Nilai spesifikasi bisa angka atau rentang [min, max]; angka 0 berarti belum diisi.
-  const range = (v, unit = "") => {
-    const arr = (Array.isArray(v) ? v : [v]).map(Number).filter((n) => n > 0);
-    if (!arr.length) return null;
-    const lo = Math.min(...arr);
-    const hi = Math.max(...arr);
-    return `${lo === hi ? lo : `${lo}–${hi}`}${unit}`;
-  };
-  const specs = [
-    { i: "bed", v: range(l.kt), t: "kamar tidur" },
-    { i: "bathtub", v: range(l.km), t: "kamar mandi" },
-    { i: "landscape", v: range(l.lt, " m²"), t: "luas tanah" },
-    { i: "square_foot", v: range(l.lb, " m²"), t: "luas bangunan" },
-  ].filter((s) => s.v);
+/* ---------------- Bagian beranda (urutan standar navigasi global) ----------------
+   1 cari, 2 hero, 3 kategori, 4 rekomendasi, 5 proyek baru, 6 lokasi, 7 developer, 8 panduan, 9 ajakan bergabung.
+   Semua dari data asli; bagian yang datanya kosong tidak ditampilkan. */
+
+const H2 = "text-[20px] md:text-[26px] font-extrabold text-[#101828] tracking-[-0.02em]";
+const SEE_ALL = "shrink-0 text-sm font-semibold text-[#001DF3] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
+
+function SectionHead({ id, title, desc, to, toLabel = "Lihat semua" }) {
   return (
-    <article className="group relative isolate h-full overflow-hidden rounded-[28px] bg-[#060A1F] shadow-[0_30px_60px_-30px_rgba(16,24,40,0.6)]">
-      {l.image && (
-        <img
-          src={fileUrl(l.image)}
-          alt=""
-          loading="lazy"
-          className="absolute inset-0 -z-10 w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.07]"
-        />
-      )}
-      <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#050817] via-[#050817]/30 to-[#050817]/10" aria-hidden="true" />
-
-      <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-2">
-        <span className="flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-semibold text-[#101828]">{l.kind === "project" ? "Proyek baru" : l.condition === "second" ? "Second" : "Dijual, baru"}</span>
-          {l.verified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#050817]/50 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-white">
-              <Ms name="verified" fill className="text-[14px] text-[#4ADE5C]" />
-              Terverifikasi
-            </span>
-          )}
-        </span>
-        {onFav && (
-          <button
-            type="button"
-            onClick={() => onFav(l)}
-            aria-pressed={fav}
-            aria-label={fav ? `Hapus ${l.title} dari favorit` : `Simpan ${l.title} ke favorit`}
-            className="relative z-10 w-10 h-10 shrink-0 rounded-full bg-[#050817]/45 backdrop-blur-md border border-white/20 text-white inline-flex items-center justify-center hover:bg-white hover:text-[#E0245E] transition"
-          >
-            <Ms name="favorite" fill={fav} className={`text-[20px] ${fav ? "text-[#FF4D7A]" : ""}`} />
-          </button>
-        )}
+    <div className="flex items-end justify-between gap-4">
+      <div>
+        <h2 id={id} className={H2}>{title}</h2>
+        {desc && <p className="mt-1 text-[14px] text-slate-500">{desc}</p>}
       </div>
+      {to && <Link to={to} className={SEE_ALL}>{toLabel}</Link>}
+    </div>
+  );
+}
 
-      <div className="absolute inset-x-3 bottom-3 rounded-[22px] border border-white/15 bg-white/[0.08] backdrop-blur-xl p-4 text-white transition-transform duration-500 group-hover:-translate-y-1">
-        <p className="text-[12px] text-white/60">{l.kind === "project" ? "Mulai dari" : "Harga"}</p>
-        <p className="text-[24px] font-bold leading-tight tabular-nums">{l.price_from > 0 ? shortRupiah(l.price_from) : "Hubungi Huniaja"}</p>
-        <h3 className="mt-2 text-[16px] font-semibold leading-snug line-clamp-1">
-          <Link to={l.url} className="after:absolute after:inset-0 focus:outline-none">{l.title}</Link>
-        </h3>
-        <p className="mt-0.5 flex items-center gap-1 text-[12.5px] text-white/60 truncate">
-          <Ms name="location_on" className="text-[15px]" />
-          <span className="truncate">{l.location || l.city}</span>
-        </p>
-        {specs.length > 0 && (
-          <ul className="mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-white/85">
-            {specs.map((s) => (
-              <li key={s.t} className="inline-flex items-center gap-1.5" title={s.t}>
-                <Ms name={s.i} className="text-[17px] text-[#AFC0FF]" />
-                {s.v}
-                <span className="sr-only">{s.t}</span>
+// 1. Pencarian besar
+function HomeSearch() {
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const submit = (e) => {
+    e.preventDefault();
+    const s = q.trim();
+    navigate(s ? `/cari-properti?q=${encodeURIComponent(s)}` : "/cari-properti");
+  };
+  return (
+    <section aria-labelledby="home-title" className="bg-[#F5F7FC] pt-8 lg:pt-14">
+      <Container>
+        <h1 id="home-title" className="max-w-3xl text-[28px] sm:text-[40px] lg:text-[52px] font-extrabold leading-[1.08] tracking-[-0.035em] text-[#101828]">
+          Temukan Properti yang Tepat untuk <span className="text-[#001DF3]">Perjalanan Hidup Anda.</span>
+        </h1>
+        <form
+          onSubmit={submit}
+          role="search"
+          className="mt-5 lg:mt-7 max-w-3xl flex items-center gap-2 rounded-full bg-white pl-5 pr-1.5 py-1.5 border border-slate-200 shadow-[0_18px_40px_rgba(10,18,64,0.12)] focus-within:ring-2 focus-within:ring-[#001DF3]/30"
+        >
+          <Search className="w-5 h-5 text-[#001DF3] shrink-0" aria-hidden="true" />
+          <label className="flex-1 min-w-0">
+            <span className="sr-only">Cari properti</span>
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Cari kota, kawasan, atau nama proyek"
+              className="w-full h-12 bg-transparent border-0 outline-none text-[15px] font-medium text-[#101828] placeholder:text-slate-400"
+            />
+          </label>
+          <button type="submit" className="shrink-0 h-12 rounded-full bg-[#001DF3] text-white text-[15px] font-bold px-6 hover:bg-[#0017C4] transition">
+            Cari
+          </button>
+        </form>
+      </Container>
+    </section>
+  );
+}
+
+// 3. Kategori: jumlah listing dari /api/market/home; kategori yang tidak ada di data tidak ditampilkan
+const HOME_CATS = [
+  { key: "rumah", label: "Rumah", icon: "home", slugs: ["rumah"] },
+  { key: "apartemen", label: "Apartemen", icon: "apartment", slugs: ["apartemen"] },
+  { key: "tanah", label: "Tanah", icon: "landscape", slugs: ["tanah", "kavling"] },
+  { key: "ruko", label: "Ruko", icon: "store", slugs: ["ruko", "rukan"] },
+  { key: "villa", label: "Villa", icon: "villa", slugs: ["villa"] },
+  { key: "komersial", label: "Komersial", icon: "business_center", slugs: ["komersial", "gudang", "kantor"] },
+];
+
+function HomeCategories({ categories }) {
+  const by = Object.fromEntries((categories || []).map((c) => [c.slug, c]));
+  const items = HOME_CATS.map((h) => {
+    const found = h.slugs.filter((s) => by[s]);
+    return found.length ? { ...h, slug: found[0], count: found.reduce((n, s) => n + (by[s].count || 0), 0) } : null;
+  }).filter(Boolean);
+  if (!items.length) return null;
+  return (
+    <section aria-labelledby="home-cat" className="py-10 md:py-14">
+      <Container>
+        <SectionHead id="home-cat" title="Kategori properti" />
+        <ul className="mt-5 grid grid-cols-3 md:grid-cols-6 gap-3">
+          {items.map((c) => (
+            <li key={c.key}>
+              <Link
+                to={`/cari-properti/kategori/${c.slug}`}
+                className="h-full flex flex-col items-center gap-2 rounded-2xl bg-white border border-slate-200 p-3 md:p-4 text-center hover:border-[#001DF3]/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
+              >
+                <span className="w-12 h-12 rounded-2xl bg-[#001DF3]/[0.08] text-[#001DF3] flex items-center justify-center">
+                  <Icon name={c.icon} size={24} />
+                </span>
+                <span className="text-[14px] font-bold text-[#101828]">{c.label}</span>
+                <span className="text-[12px] text-slate-500">{c.count ? `${c.count} listing` : "Belum ada listing"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
+// 5. Proyek baru terverifikasi: proyek unggulan marketplace; bila belum ada, properti terverifikasi dari /api/properties
+function HomeProjects({ featured, favs }) {
+  const { items } = useProperties();
+  const fromMarket = (featured || []).filter((p) => p.verified !== false);
+  const curated = (items || []).filter((p) => p.verified);
+  if (!fromMarket.length && !curated.length) return null;
+  return (
+    <section aria-labelledby="home-proj" className="py-10 md:py-16">
+      <Container>
+        <SectionHead id="home-proj" title="Proyek baru terverifikasi" desc="Dari developer yang sudah diverifikasi tim Huniaja." to="/proyek" />
+        {fromMarket.length ? (
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {fromMarket.slice(0, 6).map((l) => (
+              <MarketCard key={l.id} l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
+            ))}
+          </div>
+        ) : (
+          <ul className="mt-6 -mx-4 px-4 md:mx-0 md:px-0 flex md:grid md:grid-cols-3 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2">
+            {curated.slice(0, 8).map((p) => (
+              <li key={p.id} className="snap-start shrink-0 w-[220px] md:w-auto">
+                <ProjectCard p={p} />
               </li>
             ))}
           </ul>
         )}
-      </div>
-    </article>
+      </Container>
+    </section>
   );
 }
 
-function Showcase({ items, favs }) {
-  const track = React.useRef(null);
-  const [prog, setProg] = useState(0);
-  const onScroll = () => {
-    const el = track.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    setProg(max > 0 ? el.scrollLeft / max : 1);
-  };
-  useEffect(() => { onScroll(); }, [items.length]);
-  const go = (dir) => {
-    const el = track.current;
-    if (!el) return;
-    const card = el.querySelector("li");
-    const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth * 0.8;
-    el.scrollBy({ left: dir * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  };
-  const btn = "w-12 h-12 rounded-full border border-slate-300 bg-white text-[#101828] inline-flex items-center justify-center hover:bg-[#101828] hover:text-white hover:border-[#101828] transition disabled:opacity-30 disabled:pointer-events-none";
+// 8. Panduan: artikel asli dari /api/articles
+function HomeGuides() {
+  const [arts, setArts] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    userApi
+      .get("/articles", { timeout: 15000 })
+      .then(({ data }) => alive && setArts(Array.isArray(data) ? data : []))
+      .catch(() => alive && setArts([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const list = (arts || []).filter((a) => a && a.slug && a.title && a.status !== "draft").slice(0, 3);
+  if (!list.length) return null;
   return (
-    <div className="mt-10">
-      <ul
-        ref={track}
-        onScroll={onScroll}
-        className="flex gap-5 overflow-x-auto snap-x snap-mandatory pt-2 pb-16 -mb-14 -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        aria-label="Listing pilihan"
-      >
-        {items.map((l) => (
-          <li key={l.id} className="snap-start shrink-0 w-[80%] sm:w-[46%] lg:w-[calc((100%-40px)/3)] xl:w-[calc((100%-60px)/4)] aspect-[3/4]">
-            <ShowcaseCard l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
-          </li>
-        ))}
-      </ul>
-      <div className="mt-8 flex items-center gap-6">
-        <Link to="/cari-properti" className="group shrink-0 inline-flex items-center gap-2 text-[15px] font-semibold text-[#101828] hover:text-[#001DF3]">
-          Lihat semua properti
-          <Ms name="arrow_forward" className="text-[20px] transition-transform group-hover:translate-x-1" />
-        </Link>
-        <div className="flex-1 h-[3px] rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
-          <div className="h-full rounded-full bg-[#001DF3] transition-[width] duration-300" style={{ width: `${Math.max(12, prog * 100)}%` }} />
-        </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={() => go(-1)} disabled={prog <= 0.001} className={btn} aria-label="Listing sebelumnya">
-            <Ms name="arrow_back" className="text-[22px]" />
-          </button>
-          <button type="button" onClick={() => go(1)} disabled={prog >= 0.999} className={btn} aria-label="Listing berikutnya">
-            <Ms name="arrow_forward" className="text-[22px]" />
-          </button>
-        </div>
-      </div>
-    </div>
+    <section aria-labelledby="home-guide" className="py-10 md:py-16 bg-[#F8FAFC] border-y border-slate-200/70">
+      <Container>
+        <SectionHead id="home-guide" title="Panduan properti" desc="Tips membeli rumah, KPR, dan legalitas dari tim Huniaja." to="/berita" />
+        <ul className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          {list.map((a) => (
+            <li key={a.id || a.slug}>
+              <Link
+                to={`/berita/${a.slug}`}
+                className="group h-full flex flex-col rounded-[20px] bg-white border border-slate-200 overflow-hidden hover:border-[#001DF3]/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
+              >
+                {a.image && <img src={fileUrl(a.image)} alt="" loading="lazy" className="w-full aspect-[16/9] object-cover bg-slate-100" />}
+                <span className="p-4 block">
+                  {a.category && <span className="block text-[12px] font-semibold text-[#001DF3]">{a.category}</span>}
+                  <span className="mt-1 block text-[16px] font-bold text-[#101828] leading-snug line-clamp-2 group-hover:text-[#001DF3]">{a.title}</span>
+                  {a.excerpt && <span className="mt-1.5 block text-[13.5px] text-slate-500 line-clamp-2">{a.excerpt}</span>}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
   );
 }
+
+
 export default function MarketHome() {
   const [home, setHome] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -561,7 +599,7 @@ export default function MarketHome() {
   });
 
   const categories = (home ? home.categories : []).filter((c) => c.slug !== "lainnya");
-  const picks = home ? (home.featured.length ? home.featured : home.latest) : [];
+  const picks = home ? (home.recommended && home.recommended.length ? home.recommended : home.featured.length ? home.featured : home.latest) : [];
   // Harga termurah dan kawasan per kota, dari listing yang sudah dimuat.
   const cityInfo = {};
   (home ? [...(home.latest || []), ...(home.recommended || []), ...(home.featured || [])] : []).forEach((l) => {
@@ -572,76 +610,50 @@ export default function MarketHome() {
     if (parts.length >= 2) ci.areas.add(parts[parts.length - 2]);
   });
   const activeRole = ROLES.find((r) => r.key === role) || ROLES[0];
-  const strip = home ? [
-    ...home.locations.map((c) => ({ key: `l-${c.slug}`, Icon: MapPin, name: c.name, note: `${c.count} listing`, to: `/cari-properti/lokasi/${c.slug}` })),
-    ...categories.filter((c) => c.count > 0).map((c) => ({ key: `c-${c.slug}`, Icon: catIcon(c.slug), name: c.name, note: `${c.count} listing`, to: `/cari-properti/kategori/${c.slug}` })),
-  ] : [];
 
   return (
     <PageShell>
-      {/* Hero */}
-      <HeroPromo home={home} />
-      {/* HP (di bawah lg): kategori + proyek terbaru gaya aplikasi v5, data dari /api/properties */}
-      <AppHomeMobile />
+      {/* 1. Pencarian besar */}
+      <HomeSearch />
+      {/* 2. Hero (tanpa putar otomatis; kolom cari ada di atas) */}
+      <HeroPromo home={home} search={false} />
+      {/* 3. Kategori */}
+      {home && <HomeCategories categories={home.categories} />}
 
-
-      {/* Lajur lokasi dan jenis properti */}
-      {strip.length > 0 && (
-        <div className="hidden lg:block bg-white border-y border-slate-200/70 overflow-hidden" aria-label="Lokasi dan jenis properti">
-          <div className="hj-marquee flex w-max gap-10 py-4">
-            {[0, 1].map((copy) => (
-              <ul key={copy} className="flex gap-10 shrink-0" aria-hidden={copy === 1 ? "true" : undefined}>
-                {strip.map((s) => (
-                  <li key={`${copy}-${s.key}`}>
-                    <Link to={s.to} tabIndex={copy === 1 ? -1 : undefined} className="inline-flex items-center gap-2 text-[14px] whitespace-nowrap hover:text-[#001DF3]">
-                      <s.Icon className="w-4 h-4 text-[#001DF3]" aria-hidden="true" />
-                      <span className="font-semibold text-[#101828]">{s.name}</span>
-                      <span className="text-slate-500">{s.note}</span>
-                    </Link>
-                  </li>
+      {/* 4. Properti rekomendasi */}
+      {(failed || !home || picks.length > 0) && (
+        <section aria-labelledby="home-rec" className="py-10 md:py-16 bg-[#F8FAFC] border-y border-slate-200/70">
+          <Container>
+            <SectionHead id="home-rec" title="Properti rekomendasi" desc="Listing aktif yang sudah diperiksa tim Huniaja sebelum tayang." to="/cari-properti" />
+            {failed ? (
+              <div className="mt-6 rounded-2xl bg-white border border-slate-200 p-6 text-center">
+                <p className="text-slate-600">Daftar properti belum bisa dimuat. Koneksi ke server sedang lambat.</p>
+                <button type="button" onClick={() => setAttempt((a) => a + 1)} className="mt-4 h-11 px-5 rounded-full bg-[#001DF3] text-white text-[14px] font-semibold inline-flex items-center gap-2 hover:bg-[#0017C4] transition">
+                  <Ms name="refresh" className="text-[20px]" />
+                  Coba lagi
+                </button>
+              </div>
+            ) : !home ? (
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="rounded-[24px] border border-slate-200 bg-white aspect-[4/5] animate-pulse" />
                 ))}
-              </ul>
-            ))}
-          </div>
-        </div>
+              </div>
+            ) : (
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {picks.slice(0, 6).map((l) => (
+                  <MarketCard key={l.id} l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
+                ))}
+              </div>
+            )}
+          </Container>
+        </section>
       )}
 
-      {/* Properti pilihan */}
-      <section className="hidden lg:block pt-16 pb-10 md:pt-24 md:pb-14 bg-[#F8FAFC]">
-        <Container>
-          <Heading
-            Icon={BadgeCheck}
-            eyebrow={home && home.featured.length ? "Properti pilihan" : "Properti terbaru"}
-            title="Listing yang sudah"
-            accent="lolos pemeriksaan."
-            desc="Setiap listing di bawah ini aktif dan sudah diperiksa tim Huniaja sebelum tayang."
-          />
-          {failed ? (
-            <div className="mt-10 rounded-2xl bg-white border border-slate-200 p-6 text-center">
-              <p className="text-slate-600">Daftar properti belum bisa dimuat. Koneksi ke server sedang lambat.</p>
-              <button type="button" onClick={() => setAttempt((a) => a + 1)} className="mt-4 h-11 px-5 rounded-full bg-[#001DF3] text-white text-[14px] font-semibold inline-flex items-center gap-2 hover:bg-[#0017C4] transition">
-                <Ms name="refresh" className="text-[20px]" />
-                Coba lagi
-              </button>
-            </div>
-          ) : !home ? (
-            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="rounded-2xl border border-slate-200 bg-white aspect-[4/5] animate-pulse" />
-              ))}
-            </div>
-          ) : picks.length === 0 ? (
-            <p className="mt-10 rounded-2xl bg-white border border-slate-200 p-6 text-slate-600 text-center">Belum ada listing yang tayang. Listing baru tampil setelah diverifikasi.</p>
-          ) : (
-            <>
-              <Showcase items={picks.slice(0, 10)} favs={favs} />
+      {/* 5. Proyek baru terverifikasi */}
+      <HomeProjects featured={home ? home.featured_projects : []} favs={favs} />
 
-            </>
-          )}
-        </Container>
-      </section>
-
-      {/* Lokasi populer: peta titik Jabodetabek */}
+      {/* 6. Lokasi populer: peta titik Jabodetabek */}
       {home && home.locations.length > 0 && (
         <section className="pt-12 pb-16 md:pt-16 md:pb-24">
           <Container>
@@ -650,6 +662,83 @@ export default function MarketHome() {
           </Container>
         </section>
       )}
+      {/* 7. Developer terverifikasi */}
+      {home && home.developers.length > 0 && (
+        <section className="py-16 md:py-24 bg-[#F8FAFC] border-y border-slate-200/70">
+          <Container>
+            <Heading Icon={Building2} eyebrow="Developer terverifikasi" title="Developer yang" accent="sedang tayang." desc="Developer yang proyeknya aktif di Huniaja." />
+            <ul className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {home.developers.map((d) => (
+                <li key={d.id}>
+                  <Link to={`/cari-properti?developer=${encodeURIComponent(d.id)}`} className="flex items-center gap-3 rounded-2xl bg-white border border-slate-200 p-4 hover:border-[#001DF3]/50">
+                    <span className="w-12 h-12 rounded-xl bg-slate-100 overflow-hidden shrink-0 inline-flex items-center justify-center">
+                      {d.logo ? <img src={fileUrl(d.logo)} alt="" className="w-full h-full object-contain" /> : <Building2 className="w-5 h-5 text-slate-400" aria-hidden="true" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-[#101828] truncate">{d.name}</span>
+                      <span className="block text-[12.5px] text-slate-500">{d.projects} proyek, {d.units_available} unit tersedia</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-10 flex justify-center">
+              <CtaLink to="/proyek">Lihat semua proyek</CtaLink>
+            </div>
+          </Container>
+        </section>
+      )}
+
+      {/* 8. Panduan */}
+      <HomeGuides />
+
+      {/* 9. Ajakan bergabung: mitra, developer, kemitraan */}
+      <section className="py-16 md:py-24">
+        <Container>
+          <div className="hj-dark-panel relative overflow-hidden rounded-[32px] px-5 py-12 md:px-10 md:py-16 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-8 items-center shadow-[0_40px_80px_-40px_rgba(0,29,243,0.55)]">
+            <div className="hj-grid-floor" aria-hidden="true" />
+            <div className="relative">
+              <Heading dark center={false} Icon={Megaphone} eyebrow="Untuk developer dan mitra" title="Pasarkan properti" accent="dengan data yang sama." />
+              <p className="mt-3 text-[15px] text-white/70 leading-relaxed">
+                Developer memegang harga dan stok, mitra memasarkan dengan link referral, dan semua prospek tercatat di satu tempat.
+              </p>
+              <ol className="mt-6 relative space-y-2.5 before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-px before:bg-[#7FE0FF]/40">
+                {JOIN_STEPS.map((s) => (
+                  <li key={s.when} className="relative flex items-center gap-3 pl-6">
+                    <span className="absolute left-0 w-[15px] h-[15px] rounded-full border-2 border-[#7FE0FF] bg-[#0A1033]" aria-hidden="true" />
+                    <span className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-[13.5px] text-white/85 flex gap-4">
+                      <span className="w-[72px] shrink-0 font-semibold text-white">{s.when}</span>
+                      <span>{s.what}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="relative grid gap-3">
+              {[
+                { Icon: Building2, title: "Untuk developer", desc: "Pasang proyek, atur harga dan unit, terima prospek dan booking.", reg: "/login?daftar=developer", more: "/untuk-developer", label: "Daftar sebagai developer" },
+                { Icon: Users, title: "Untuk mitra", desc: "Bagikan listing resmi lewat link referral, pantau komisi.", reg: "/login?daftar=agent", more: "/untuk-agen", label: "Daftar sebagai mitra" },
+              ].map((c) => (
+                <div key={c.title} className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
+                  <div className="flex items-center gap-3">
+                    <span className="w-9 h-9 rounded-lg bg-[#001DF3] text-white inline-flex items-center justify-center">
+                      <c.Icon className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <h3 className="text-[17px] font-bold text-white">{c.title}</h3>
+                  </div>
+                  <p className="mt-2 text-[13.5px] text-white/65 leading-relaxed">{c.desc}</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <CtaPrimary to={c.reg} className="h-11 text-[14px]">{c.label}</CtaPrimary>
+                    <CtaLink to={c.more} dark>Pelajari dulu</CtaLink>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      {/* Informasi tambahan (tetap ada): cara kerja, peran, pelacakan, keamanan, FAQ */}
       {/* Cara kerja */}
       <section className="hj-dots py-16 md:py-24 border-y border-slate-200/70">
         <Container>
@@ -761,43 +850,6 @@ export default function MarketHome() {
         </Container>
       </section>
 
-      {/* Developer & proyek unggulan */}
-      {home && home.developers.length > 0 && (
-        <section className="py-16 md:py-24 bg-[#F8FAFC] border-y border-slate-200/70">
-          <Container>
-            <Heading Icon={Building2} eyebrow="Developer terverifikasi" title="Developer yang" accent="sedang tayang." desc="Developer yang proyeknya aktif di Huniaja." />
-            <ul className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {home.developers.map((d) => (
-                <li key={d.id}>
-                  <Link to={`/cari-properti?developer=${encodeURIComponent(d.id)}`} className="flex items-center gap-3 rounded-2xl bg-white border border-slate-200 p-4 hover:border-[#001DF3]/50">
-                    <span className="w-12 h-12 rounded-xl bg-slate-100 overflow-hidden shrink-0 inline-flex items-center justify-center">
-                      {d.logo ? <img src={fileUrl(d.logo)} alt="" className="w-full h-full object-contain" /> : <Building2 className="w-5 h-5 text-slate-400" aria-hidden="true" />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-[#101828] truncate">{d.name}</span>
-                      <span className="block text-[12.5px] text-slate-500">{d.projects} proyek, {d.units_available} unit tersedia</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {home.featured_projects.length > 0 && (
-              <>
-                <h3 className="mt-12 text-[20px] font-bold text-[#101828]">Proyek unggulan</h3>
-                <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {home.featured_projects.slice(0, 3).map((l) => (
-                    <MarketCard key={l.id} l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
-                  ))}
-                </div>
-              </>
-            )}
-            <div className="mt-10 flex justify-center">
-              <CtaLink to="/proyek">Lihat semua proyek</CtaLink>
-            </div>
-          </Container>
-        </section>
-      )}
-
       {/* Keamanan */}
       <section className="py-16 md:py-24">
         <Container>
@@ -813,52 +865,6 @@ export default function MarketHome() {
               </li>
             ))}
           </ul>
-        </Container>
-      </section>
-
-      {/* Untuk developer & mitra */}
-      <section className="pb-16 md:pb-24">
-        <Container>
-          <div className="hj-dark-panel relative overflow-hidden rounded-[32px] px-5 py-12 md:px-10 md:py-16 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-8 items-center shadow-[0_40px_80px_-40px_rgba(0,29,243,0.55)]">
-            <div className="hj-grid-floor" aria-hidden="true" />
-            <div className="relative">
-              <Heading dark center={false} Icon={Megaphone} eyebrow="Untuk developer dan mitra" title="Pasarkan properti" accent="dengan data yang sama." />
-              <p className="mt-3 text-[15px] text-white/70 leading-relaxed">
-                Developer memegang harga dan stok, mitra memasarkan dengan link referral, dan semua prospek tercatat di satu tempat.
-              </p>
-              <ol className="mt-6 relative space-y-2.5 before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-px before:bg-[#7FE0FF]/40">
-                {JOIN_STEPS.map((s) => (
-                  <li key={s.when} className="relative flex items-center gap-3 pl-6">
-                    <span className="absolute left-0 w-[15px] h-[15px] rounded-full border-2 border-[#7FE0FF] bg-[#0A1033]" aria-hidden="true" />
-                    <span className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-[13.5px] text-white/85 flex gap-4">
-                      <span className="w-[72px] shrink-0 font-semibold text-white">{s.when}</span>
-                      <span>{s.what}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="relative grid gap-3">
-              {[
-                { Icon: Building2, title: "Untuk developer", desc: "Pasang proyek, atur harga dan unit, terima prospek dan booking.", reg: "/login?daftar=developer", more: "/untuk-developer", label: "Daftar sebagai developer" },
-                { Icon: Users, title: "Untuk mitra", desc: "Bagikan listing resmi lewat link referral, pantau komisi.", reg: "/login?daftar=agent", more: "/untuk-agen", label: "Daftar sebagai mitra" },
-              ].map((c) => (
-                <div key={c.title} className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
-                  <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-lg bg-[#001DF3] text-white inline-flex items-center justify-center">
-                      <c.Icon className="w-4 h-4" aria-hidden="true" />
-                    </span>
-                    <h3 className="text-[17px] font-bold text-white">{c.title}</h3>
-                  </div>
-                  <p className="mt-2 text-[13.5px] text-white/65 leading-relaxed">{c.desc}</p>
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <CtaPrimary to={c.reg} className="h-11 text-[14px]">{c.label}</CtaPrimary>
-                    <CtaLink to={c.more} dark>Pelajari dulu</CtaLink>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
         </Container>
       </section>
 
