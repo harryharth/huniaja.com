@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
-import { LOGO_WHITE } from "../mock";
+import { LOGO_WHITE, LOGO_WHITE_W, LOGO_WHITE_H } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useSettings } from "../content/SiteContent";
 import { InstallButton } from "./InstallApp";
@@ -101,7 +101,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 md:px-6 pt-14 pb-12 lg:pt-16 grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-12">
         {/* Merek: logo, satu kalimat, media sosial, lalu tombol */}
         <div className="lg:col-span-4">
-          <img src={LOGO_WHITE} alt="Huniaja" className="h-9 w-auto" />
+          <img src={LOGO_WHITE} alt="Huniaja" width={LOGO_WHITE_W} height={LOGO_WHITE_H} className="h-9 w-auto" />
           <p className="mt-4 text-sm leading-relaxed text-white/70 max-w-[46ch]">{s.footer_about}</p>
           {socials.length > 0 && (
             <div className="mt-5 flex items-center gap-2.5">

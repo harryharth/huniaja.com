@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LOGO_WHITE, promoCards } from "../mock";
+import { LOGO_WHITE, LOGO_WHITE_W, LOGO_WHITE_H, promoCards } from "../mock";
 
 export default function PromoStrip() {
   const [active, setActive] = useState(1);
@@ -16,7 +16,9 @@ export default function PromoStrip() {
               <img
                 src={LOGO_WHITE}
                 alt="Huniaja"
-                className="absolute top-4 md:top-6 left-1/2 -translate-x-1/2 h-5 md:h-6 opacity-90"
+                width={LOGO_WHITE_W}
+                height={LOGO_WHITE_H}
+                className="absolute top-4 md:top-6 left-1/2 -translate-x-1/2 h-5 md:h-6 w-auto opacity-90"
               />
               <h3 className="text-2xl md:text-3xl font-extrabold tracking-tight text-center px-4">
                 {p.accent ? (
