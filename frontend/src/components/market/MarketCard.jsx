@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MapPin, Building2, BadgeCheck, Heart, Scale, ArrowUpRight } from "lucide-react";
+import { MapPin, Building2, BadgeCheck, Heart, Scale, Tag, BedDouble, Bath, LandPlot, Home } from "lucide-react";
 import { userApi, fileUrl, shortRupiah } from "../../lib/market";
 import { monthlyInstallment } from "../../lib/format";
 import { useAuth } from "../../context/AuthContext";
@@ -44,14 +44,36 @@ export function useFavorites() {
   return { ids, toggle };
 }
 
+// Label jenis properti dari slug kategori; nilai yang tidak dikenal ditampilkan apa adanya.
+const CAT_LABEL = {
+  rumah: "Rumah",
+  apartemen: "Apartemen",
+  tanah: "Tanah",
+  kavling: "Kavling",
+  ruko: "Ruko",
+  rukan: "Rukan",
+  villa: "Villa",
+  gudang: "Gudang",
+  kantor: "Kantor",
+  komersial: "Komersial",
+  lainnya: "",
+};
+const catLabel = (c) => {
+  if (!c) return "";
+  const k = String(c).trim().toLowerCase();
+  return k in CAT_LABEL ? CAT_LABEL[k] : String(c).trim();
+};
+
 export default function MarketCard({ l, fav, onFav }) {
   const compare = useCompare();
   const inCompare = compare.includes(l.id);
-  const specs = [
-    range(l.lt, " m²") && { k: "LT", v: range(l.lt, " m²") },
-    range(l.lb, " m²") && { k: "LB", v: range(l.lb, " m²") },
-    range(l.kt) && { k: "KT", v: range(l.kt) },
-    range(l.km) && { k: "KM", v: range(l.km) },
+  // Baris info hanya dari data listing; field kosong tidak ditampilkan.
+  const facts = [
+    catLabel(l.category) && { k: "tipe", Icon: Tag, v: catLabel(l.category), label: "Tipe" },
+    range(l.kt) && { k: "kt", Icon: BedDouble, v: `${range(l.kt)} KT`, label: "Kamar tidur" },
+    range(l.km) && { k: "km", Icon: Bath, v: `${range(l.km)} KM`, label: "Kamar mandi" },
+    range(l.lt, " m²") && { k: "lt", Icon: LandPlot, v: `LT ${range(l.lt, " m²")}`, label: "Luas tanah" },
+    range(l.lb, " m²") && { k: "lb", Icon: Home, v: `LB ${range(l.lb, " m²")}`, label: "Luas bangunan" },
   ].filter(Boolean);
   const price = l.match_price || l.price_from;
   const img = fileUrl(l.image);
@@ -64,28 +86,26 @@ export default function MarketCard({ l, fav, onFav }) {
     : "";
   const badge = rent ? "Disewakan" : l.kind === "project" ? "Proyek baru" : l.condition ? `Dijual, ${l.condition.toLowerCase()}` : "Dijual";
 
-  // Seluruh kartu bisa diklik lewat tautan judul; tombol simpan dan bandingkan berada di atasnya.
+  // Foto di atas, info di bawah. Seluruh kartu bisa diklik lewat tautan judul; tombol simpan dan bandingkan berada di atasnya.
   return (
-    <article className="group relative flex flex-col rounded-[24px] bg-white p-2 ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(6,10,31,0.45)] hover:ring-slate-300 transition-all duration-500">
-      <div className="relative aspect-[4/3] rounded-[18px] bg-slate-100 overflow-hidden">
+    <article className="group relative h-full flex flex-col rounded-[20px] bg-white ring-1 ring-slate-200 overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-28px_rgba(16,24,40,0.4)]">
+      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
         {img ? (
-          <img src={img} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-[900ms] ease-out" />
+          <img src={img} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-slate-400" aria-hidden="true">
             <Building2 className="w-8 h-8" />
           </div>
         )}
-        <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#060A1F]/85 to-transparent" aria-hidden="true" />
-        <span className="absolute left-3 top-3 rounded-full bg-[#060A1F]/55 backdrop-blur-md border border-white/15 px-3 py-1 text-[11.5px] font-medium text-white">
-          {badge}
-        </span>
-        <p className="absolute left-4 bottom-3.5 text-white">
-          {l.kind === "project" && price ? <span className="block text-[11.5px] text-white/70">Mulai dari</span> : null}
-          <span className="block text-[22px] font-bold tabular-nums tracking-[-0.02em] leading-tight">
-            {price ? shortRupiah(price) : l.price_from_label || "Harga hubungi"}
-            {price && rent ? <span className="text-[13px] font-medium text-white/80"> /{l.rent_period === "tahun" ? "tahun" : "bulan"}</span> : null}
-          </span>
-        </p>
+        <div className="absolute left-2.5 top-2.5 right-14 flex flex-wrap items-start gap-1.5">
+          <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11.5px] font-semibold text-[#101828] shadow-sm">{badge}</span>
+          {l.verified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#00B512] px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-sm">
+              <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              Terverifikasi
+            </span>
+          )}
+        </div>
       </div>
 
       {onFav && (
@@ -93,54 +113,62 @@ export default function MarketCard({ l, fav, onFav }) {
           type="button"
           onClick={() => onFav(l)}
           aria-pressed={!!fav}
-          aria-label={fav ? `Hapus ${l.title} dari simpanan` : `Simpan ${l.title}`}
-          className="absolute z-10 right-5 top-5 w-9 h-9 rounded-full bg-[#060A1F]/55 backdrop-blur-md border border-white/15 flex items-center justify-center text-white hover:bg-white hover:text-red-500 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          aria-label={fav ? `Hapus ${l.title} dari favorit` : `Simpan ${l.title} ke favorit`}
+          className="absolute z-10 right-1.5 top-1.5 w-11 h-11 rounded-full flex items-center justify-center focus-visible:outline-none group/fav"
         >
-          <Heart className={`w-4 h-4 ${fav ? "fill-red-500 text-red-500" : ""}`} />
+          <span className="w-9 h-9 rounded-full bg-white/95 shadow-sm flex items-center justify-center text-[#101828] group-hover/fav:text-red-500 group-focus-visible/fav:ring-2 group-focus-visible/fav:ring-[#001DF3] transition">
+            <Heart className={`w-[18px] h-[18px] ${fav ? "fill-red-500 text-red-500" : ""}`} />
+          </span>
         </button>
       )}
 
-      <div className="flex-1 flex flex-col px-3 pt-4 pb-3">
-        <h3 className="text-[16.5px] font-semibold text-[#101828] leading-snug tracking-[-0.01em] line-clamp-1">
-          <Link to={l.url} className="after:absolute after:inset-0 after:rounded-[24px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-[#001DF3]">
+      <div className="flex-1 flex flex-col p-3.5 sm:p-4">
+        <p className="leading-tight">
+          {l.kind === "project" && price ? <span className="block text-[11.5px] text-slate-500">Mulai dari</span> : null}
+          <span className="text-[18px] sm:text-[21px] font-extrabold text-[#001DF3] tabular-nums tracking-[-0.02em]">
+            {price ? shortRupiah(price) : l.price_from_label || "Harga hubungi"}
+          </span>
+          {price && rent ? <span className="text-[12.5px] font-medium text-slate-500"> /{l.rent_period === "tahun" ? "tahun" : "bulan"}</span> : null}
+        </p>
+        {monthlyLabel && (
+          <p className="mt-0.5 text-[12px] text-slate-500" title="Perkiraan cicilan KPR: DP 20%, tenor 15 tahun, bunga 7,5% per tahun. Angka pasti mengikuti bank.">
+            Est. cicilan <span className="font-semibold text-[#101828] tabular-nums">{monthlyLabel}</span>
+          </p>
+        )}
+        <h3 className="mt-2 text-[15px] sm:text-[16px] font-bold text-[#101828] leading-snug line-clamp-1">
+          <Link to={l.url} className="after:absolute after:inset-0 after:rounded-[20px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-[#001DF3]">
             {l.title}
           </Link>
         </h3>
-        <p className="mt-1 text-[13px] text-slate-500 inline-flex items-center gap-1 min-w-0">
+        <p className="mt-0.5 text-[13px] text-slate-500 flex items-center gap-1 min-w-0">
           <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">{l.location || l.city}</span>
         </p>
-        {(specs.length > 0 || monthlyLabel) && (
-          <div className="mt-3 flex items-center gap-x-3 gap-y-2">
-            <dl className="min-w-0 flex flex-wrap gap-1.5">
-              {specs.map((s) => (
-                <div key={s.k} className="inline-flex items-center gap-1 rounded-lg bg-[#F3F5FA] px-2.5 py-1 text-[12px]">
-                  <dt className="font-semibold text-slate-500">{s.k}</dt>
-                  <dd className="text-[#101828] font-medium">{s.v}</dd>
-                </div>
-              ))}
-            </dl>
-            {monthlyLabel && (
-              <p
-                className="ml-auto shrink-0 text-right leading-tight"
-                title="Perkiraan cicilan KPR: DP 20%, tenor 15 tahun, bunga 7,5% per tahun. Angka pasti mengikuti bank."
-              >
-                <span className="block text-[11px] text-slate-500">Est. cicilan mulai</span>
-                <span className="block text-[13px] font-semibold text-[#001DF3] whitespace-nowrap tabular-nums">{monthlyLabel}</span>
-              </p>
-            )}
-          </div>
+        {facts.length > 0 && (
+          <ul className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-3 gap-y-1.5 text-[12.5px] text-[#344054]">
+            {facts.map((f) => (
+              <li key={f.k} className="inline-flex items-center gap-1 whitespace-nowrap" title={f.label}>
+                <f.Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                <span className="sr-only">{f.label}: </span>
+                {f.v}
+              </li>
+            ))}
+          </ul>
         )}
         {l.kind === "project" && typeof l.unit_available === "number" && (
-          <p className={`mt-3 text-[12.5px] font-semibold ${l.unit_available ? "text-[#00800D]" : "text-slate-500"}`}>
+          <p className={`mt-2.5 text-[12.5px] font-semibold ${l.unit_available ? "text-[#00800D]" : "text-slate-500"}`}>
             {l.unit_available ? `${l.unit_available} unit tersedia` : "Unit habis"}
           </p>
         )}
-        <div className="mt-auto pt-4 flex items-center gap-2">
-          <span className="min-w-0 flex-1 inline-flex items-center gap-1.5 text-[12.5px] text-slate-600">
-            <span className="truncate">{l.by}</span>
-            {l.verified && <BadgeCheck className="w-4 h-4 shrink-0 text-[#00B512]" aria-label="Terverifikasi" />}
-          </span>
+        <div className="mt-auto pt-3 flex items-center gap-2">
+          {l.by ? (
+            <span className="min-w-0 flex-1 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600">
+              <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <span className="truncate">{l.by}</span>
+            </span>
+          ) : (
+            <span className="flex-1" />
+          )}
           {l.kind === "project" && (
             <button
               type="button"
@@ -148,19 +176,13 @@ export default function MarketCard({ l, fav, onFav }) {
               aria-pressed={inCompare}
               title={inCompare ? "Batal bandingkan" : "Bandingkan"}
               aria-label={inCompare ? `Batal bandingkan ${l.title}` : `Bandingkan ${l.title}`}
-              className={`relative z-10 w-9 h-9 rounded-full border inline-flex items-center justify-center transition ${
+              className={`relative z-10 w-9 h-9 shrink-0 rounded-full border inline-flex items-center justify-center transition after:absolute after:-inset-1 ${
                 inCompare ? "border-[#001DF3] bg-[#001DF3]/[0.07] text-[#001DF3]" : "border-slate-200 text-slate-600 hover:border-slate-300"
               }`}
             >
               <Scale className="w-4 h-4" />
             </button>
           )}
-          <span
-            className="w-9 h-9 rounded-full bg-[#101828] text-white inline-flex items-center justify-center group-hover:bg-[#001DF3] transition-colors"
-            aria-hidden="true"
-          >
-            <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </span>
         </div>
       </div>
     </article>

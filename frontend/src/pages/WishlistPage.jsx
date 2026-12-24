@@ -12,7 +12,7 @@ import Icon from "../components/Icon";
 export default function WishlistPage() {
   const { user, loading } = useAuth();
   const [items, setItems] = useState(null);
-  useSeo({ title: "Wishlist | Huniaja", path: "/wishlist" });
+  useSeo({ title: "Favorit | Huniaja", path: "/wishlist" });
 
   useEffect(() => {
     if (!user) return undefined;
@@ -30,7 +30,7 @@ export default function WishlistPage() {
   return (
     <PageShell>
       <section className="mx-auto max-w-6xl px-4 md:px-6 pt-6 md:pt-10 pb-12">
-        <h1 className="text-[26px] md:text-[34px] font-bold tracking-tight text-[#101828]">Wishlist</h1>
+        <h1 className="text-[26px] md:text-[34px] font-bold tracking-tight text-[#101828]">Favorit</h1>
         <p className="mt-1 text-[14.5px] text-slate-500">Properti dan proyek yang Anda simpan dengan ikon hati.</p>
         <div className="mt-6">
           {loading ? null : !user ? (
@@ -38,7 +38,7 @@ export default function WishlistPage() {
               <span className="mx-auto w-14 h-14 rounded-2xl bg-[#E9EDFF] text-[#001DF3] flex items-center justify-center">
                 <Icon name="favorite" size={28} />
               </span>
-              <h2 className="mt-4 text-lg font-bold text-[#101828]">Masuk untuk melihat wishlist</h2>
+              <h2 className="mt-4 text-lg font-bold text-[#101828]">Masuk untuk melihat favorit</h2>
               <p className="mt-1 text-sm text-slate-500 max-w-sm mx-auto">
                 Simpan properti yang Anda suka, lalu buka lagi kapan saja dari HP atau komputer.
               </p>

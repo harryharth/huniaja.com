@@ -92,7 +92,7 @@ function accountLinks(user) {
     { to: "/dashboard", Lucide: LayoutDashboard, label: "Dashboard Saya" },
     { to: "/wishlist", icon: "favorite", label: "Properti Favorit" },
     user.role === "buyer" && { to: "/dashboard?menu=jejak", icon: "history", label: "Riwayat Pencarian" },
-    { to: "/dashboard?menu=transaksi", icon: "compare_arrows", label: "Transaksi Saya" },
+    { to: "/dashboard?menu=transaksi", icon: "receipt_check", label: "Transaksi Saya" },
     { to: "/dashboard?menu=profil", Lucide: Settings, label: "Pengaturan Akun" },
     { to: "/faq", icon: "help", label: "Pusat Bantuan" },
   ].filter(Boolean);
@@ -296,7 +296,7 @@ export default function Header() {
   };
 
   const linkClass = (on) =>
-    `h-9 px-2.5 xl:px-3 rounded-full inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
+    `h-9 px-2.5 2xl:px-3 rounded-full inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
       on ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:text-[#101828] hover:bg-slate-100"
     }`;
   const dropBtn = (id, label, on, extra = "") => (
@@ -307,7 +307,7 @@ export default function Header() {
       aria-controls={`hdr-${id}`}
       onClick={() => clickToggle(id)}
       onPointerEnter={hoverOpen(id)}
-      className={`h-9 pl-2.5 xl:pl-3 pr-2 rounded-full inline-flex items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
+      className={`h-9 pl-2.5 2xl:pl-3 pr-2 rounded-full inline-flex items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
         drop === id || on ? "text-[#001DF3] bg-[#001DF3]/[0.08]" : "text-slate-700 hover:text-[#101828] hover:bg-slate-100"
       } ${extra}`}
     >
@@ -325,7 +325,7 @@ export default function Header() {
         </Link>
 
         {/* Desktop: menu utama */}
-        <nav aria-label="Menu utama" className="hidden lg:flex items-center gap-0.5 mx-auto">
+        <nav aria-label="Menu utama" className="hidden lg:flex min-w-0 items-center gap-0.5 mx-auto">
           {MAIN.map((m) =>
             m.id === "lokasi" ? (
               <div key="lokasi">{dropBtn("lokasi", "Lokasi", m.active(pathname))}</div>
