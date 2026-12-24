@@ -77,10 +77,16 @@ function useOnScreenOnce() {
   return [ref, go];
 }
 
+// Persen komisi hanya ditampilkan bila API mengirim angka; tidak pernah ditebak.
+const isPct = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
+
 // Ringkasan level: satu baris medali + nama + komisi, angka progres besar, bar tipis, satu kalimat petunjuk.
 function Summary({ c }) {
   const [ref, go] = useOnScreenOnce();
-  const pct = c.next ? c.next.progress_pct : 100;
+  // Progres = transaksi selesai / target level berikutnya (bukan persen komisi).
+  const target = c.next ? Number(c.next.min_tx) || 0 : 0;
+  const pct = c.next ? (target > 0 ? Math.round((Math.min(Number(c.month_count) || 0, target) / target) * 100) : 0) : 100;
+  const nextShare = c.next && isPct(c.next.share_pct) ? c.next.share_pct : null;
   return (
     <section ref={ref} className={`rounded-[22px] border border-slate-200 bg-white p-4 sm:p-5 shadow-[0_10px_30px_-24px_rgba(16,24,40,0.5)] ${go ? "hj-cl-go" : ""}`} aria-label="Level saya">
       <div className="flex items-center gap-3">
@@ -89,7 +95,7 @@ function Summary({ c }) {
           <p className="text-[12px] text-slate-500">Level saya</p>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[22px] font-extrabold leading-tight text-[#101828]">{c.current.name}</h2>
-            <span className="rounded-full bg-[#0019FF]/[0.08] px-2.5 py-0.5 text-[12px] font-bold text-[#0019FF] tabular-nums">Komisi {c.current.share_pct}%</span>
+            {isPct(c.current.share_pct) && <span className="rounded-full bg-[#0019FF]/[0.08] px-2.5 py-0.5 text-[12px] font-bold text-[#0019FF] tabular-nums">Komisi {c.current.share_pct}%</span>}
           </div>
         </div>
       </div>
@@ -107,6 +113,11 @@ function Summary({ c }) {
       <p className="mt-1.5 text-[12.5px] font-semibold text-[#101828]">
         {c.next ? `${c.month_count}/${c.next.min_tx} transaksi menuju ${c.next.name}` : "Level tertinggi tercapai"}
       </p>
+      {nextShare !== null && (
+        <p className="mt-1 text-[12.5px] text-slate-500">
+          Naik ke {c.next.name}: komisi <b className="font-bold text-[#0019FF] tabular-nums">{nextShare}%</b>
+        </p>
+      )}
       {c.message && <p className="mt-2 text-[14px] text-slate-600 leading-relaxed">{c.message}</p>}
       {c.current.retained && <p className="mt-1.5 text-[12.5px] text-slate-500">Level dipertahankan dari bulan lalu (aturan penurunan bertahap).</p>}
     </section>
@@ -156,7 +167,7 @@ function Path({ levels, selected, onSelect }) {
                   )}
                   <p className={`mt-1.5 text-[15px] font-bold ${dim ? "text-slate-500" : "text-[#101828]"}`}>{l.name}</p>
                   <p className="text-[12px] text-slate-500 leading-snug">{l.range_label ? `${l.range_label.replace(/ selesai per bulan$/, "")} / bulan` : "Segera"}</p>
-                  <p className="mt-0.5 text-[12.5px] font-semibold text-[#0019FF] tabular-nums">Komisi {l.share_pct}%</p>
+                  {isPct(l.share_pct) && <p className="mt-0.5 text-[12.5px] font-semibold text-[#0019FF] tabular-nums">Komisi {l.share_pct}%</p>}
                   <span className="sr-only">{STATUS[l.status] ? STATUS[l.status].label : ""}</span>
                 </button>
               </li>
