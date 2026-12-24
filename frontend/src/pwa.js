@@ -1,12 +1,11 @@
-/* PWA Huniaja: daftar service worker, tombol install, pemberitahuan versi baru, dan jalur darurat.
+/* PWA Huniaja: daftar service worker, tombol install, pembaruan versi diam-diam, dan jalur darurat.
  * Huniaja adalah aplikasi web (PWA) yang dipasang dari browser, bukan aplikasi Play Store / App Store.
  */
 import { useSyncExternalStore } from "react";
 
 const listeners = new Set();
-let state = { canPrompt: false, installed: false, updateReady: false };
+let state = { canPrompt: false, installed: false };
 let deferredPrompt = null;
-let waitingWorker = null;
 
 function set(patch) {
   state = { ...state, ...patch };
@@ -52,7 +51,7 @@ export function useInstall() {
   const s = useSyncExternalStore(subscribe, snapshot, snapshot);
   let mode = null;
   if (!s.installed) mode = s.canPrompt ? "prompt" : isIOS() ? "ios" : "manual";
-  return { mode, updateReady: s.updateReady };
+  return { mode };
 }
 
 export async function promptInstall() {
@@ -65,14 +64,113 @@ export async function promptInstall() {
   return !!choice && choice.outcome === "accepted";
 }
 
-let userAskedUpdate = false;
-export function applyUpdate() {
-  userAskedUpdate = true;
-  if (waitingWorker) {
-    waitingWorker.postMessage({ type: "SKIP_WAITING" });
-    // Cadangan kalau controllerchange tidak datang.
-    setTimeout(() => window.location.reload(), 3000);
-  } else window.location.reload();
+/* Pembaruan diam-diam (tanpa toast "Versi baru tersedia").
+   - Setiap deploy membuat main.<hash>.js baru. Tab yang terbuka membandingkan skrip yang sedang jalan dengan
+     /asset-manifest.json terbaru (dibatasi paling sering sekali per menit).
+   - Kalau ada build baru, halaman TIDAK dimuat ulang paksa. Muat ulang hanya saat aman: setelah pindah rute
+     (navigasi SPA), atau saat tab kembali aktif, dan hanya kalau tidak ada isian yang sedang diketik.
+   - Tiap build baru hanya memicu satu kali muat ulang (anti-loop), dan hanya bila manifest benar-benar beda.
+   - Chunk lama gagal dimuat (404 setelah deploy): muat ulang sekali (dijaga per 30 detik). */
+let newBuild = false;
+let latestMain = null;
+let lastCheck = 0;
+
+const currentMain = () => {
+  const s = document.querySelector('script[src*="/static/js/main."]');
+  return s ? new URL(s.src, window.location.href).pathname : null;
+};
+
+async function checkBuild(minGap = 60 * 1000) {
+  if (newBuild || Date.now() - lastCheck < minGap) return newBuild;
+  lastCheck = Date.now();
+  const mine = currentMain();
+  if (!mine) return false;
+  try {
+    const res = await fetch(`/asset-manifest.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const main = data && data.files && data.files["main.js"];
+    if (main && main.startsWith("/static/js/main.") && main !== mine) {
+      latestMain = main;
+      newBuild = true;
+    }
+  } catch (e) {}
+  return newBuild;
+}
+
+// Ada isian yang sedang diketik atau sudah terisi: jangan muat ulang.
+function busyTyping() {
+  const a = document.activeElement;
+  if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
+  const TEXT = ["text", "email", "tel", "number", "password", "url", "date", "datetime-local", "month", "time"];
+  return Array.from(document.querySelectorAll("input, textarea")).some((el) => {
+    if (el.disabled || el.readOnly) return false;
+    if (el.tagName === "INPUT" && !TEXT.includes((el.type || "text").toLowerCase())) return false;
+    return String(el.value || "").trim() !== "";
+  });
+}
+
+function guardedReload(key, gap) {
+  try {
+    const last = Number(window.sessionStorage.getItem(key) || 0);
+    if (Date.now() - last < gap) return;
+    window.sessionStorage.setItem(key, String(Date.now()));
+  } catch (e) {
+    return;
+  }
+  window.location.reload();
+}
+
+function reloadIfSafe() {
+  if (!newBuild || document.visibilityState !== "visible" || busyTyping()) return;
+  // Anti-loop: tiap build baru hanya dicoba sekali. Kalau setelah muat ulang server masih memberi versi lama
+  // (cache), tidak dicoba lagi sampai build berikutnya.
+  try {
+    if (window.sessionStorage.getItem("hj-update-target") === latestMain) return;
+    window.sessionStorage.setItem("hj-update-target", latestMain);
+  } catch (e) {
+    return;
+  }
+  window.location.reload();
+}
+
+function watchBuild() {
+  // Pindah rute (React Router memakai history.pushState; tombol kembali memicu popstate).
+  let lastPath = window.location.pathname;
+  const onRoute = () => {
+    if (window.location.pathname === lastPath) return;
+    lastPath = window.location.pathname;
+    checkBuild().then(() => setTimeout(reloadIfSafe, 80));
+  };
+  const push = window.history.pushState;
+  window.history.pushState = function pushState(...args) {
+    const r = push.apply(this, args);
+    onRoute();
+    return r;
+  };
+  window.addEventListener("popstate", onRoute);
+  // Tab kembali aktif setelah tersembunyi.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkBuild().then(reloadIfSafe);
+  });
+  setInterval(() => checkBuild(), 30 * 60 * 1000);
+
+  // Chunk build lama tidak ada lagi di server: muat ulang sekali.
+  const chunkFailed = () => guardedReload("hj-chunk-reload", 30 * 1000);
+  window.addEventListener(
+    "error",
+    (e) => {
+      const t = e.target;
+      if (!t || !t.tagName) return;
+      if ((t.tagName === "SCRIPT" && /\/static\/js\//.test(t.src || "")) || (t.tagName === "LINK" && /\/static\/css\//.test(t.href || ""))) chunkFailed();
+    },
+    true
+  );
+  window.addEventListener("unhandledrejection", (e) => {
+    const r = e.reason;
+    const msg = String((r && (r.message || r)) || "");
+    if ((r && r.name === "ChunkLoadError") || /Loading (CSS )?chunk [\w-]+ failed/i.test(msg)) chunkFailed();
+  });
 }
 
 /* Dipanggil saat logout: hapus cache halaman di SW dan data obrolan milik pengguna.
@@ -100,19 +198,8 @@ async function resetServiceWorker() {
 }
 
 function watch(reg) {
-  const markReady = (w) => {
-    waitingWorker = w;
-    set({ updateReady: true });
-  };
-  if (reg.waiting && navigator.serviceWorker.controller) markReady(reg.waiting);
-  reg.addEventListener("updatefound", () => {
-    const w = reg.installing;
-    if (!w) return;
-    w.addEventListener("statechange", () => {
-      // Hanya tampilkan "Muat ulang" kalau sudah ada versi lama yang aktif (bukan kunjungan pertama).
-      if (w.state === "installed" && navigator.serviceWorker.controller) markReady(w);
-    });
-  });
+  // SW versi lama yang masih menunggu (dari aturan lama "tunggu tombol Muat ulang"): aktifkan sekarang.
+  if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
   const check = () => reg.update().catch(() => {});
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") check();
@@ -138,7 +225,9 @@ function swAllowed() {
 }
 
 export function registerServiceWorker() {
-  if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+  if (process.env.NODE_ENV !== "production") return;
+  watchBuild();
+  if (!("serviceWorker" in navigator)) return;
 
   const params = new URLSearchParams(window.location.search);
   if (params.has("sw-reset") || process.env.REACT_APP_DISABLE_SW === "1" || !swAllowed()) {
@@ -153,13 +242,8 @@ export function registerServiceWorker() {
     return;
   }
 
-  let reloading = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // Kunjungan pertama juga memicu controllerchange (clients.claim); itu tidak perlu dimuat ulang.
-    if (reloading || !userAskedUpdate) return;
-    reloading = true;
-    window.location.reload();
-  });
+  // Tidak ada muat ulang di controllerchange: SW baru mengambil alih diam-diam, halaman memakai versinya
+  // saat refresh atau saat aman (lihat watchBuild).
   // Versi build ikut di alamat, jadi setiap deploy baru memicu SW baru (dengan cache bernama versi itu).
   const v = process.env.REACT_APP_VERCEL_GIT_COMMIT_SHA || process.env.REACT_APP_BUILD_ID || "1";
   window.addEventListener("load", () => {
