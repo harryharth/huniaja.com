@@ -1420,6 +1420,12 @@ function FinalCta() {
               Setiap proyek punya potensi. Setiap kemitraan punya peluang. Mari tumbuh bersama Huniaja.
             </p>
             <p className="mt-2 text-[12px] font-bold uppercase tracking-[0.16em] text-white/40">One Ecosystem. Every Property Journey.</p>
+            <p className="mt-6 text-[14px] text-white/60">
+              Investor atau mitra strategis?{" "}
+              <Link to="/investor-partnership" className="font-semibold text-white underline underline-offset-4 hover:text-[#8FA0FF]">
+                Kerja Sama Investor
+              </Link>
+            </p>
           </div>
         </div>
       </Container>
