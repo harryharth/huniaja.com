@@ -7,7 +7,8 @@
 #     menarik cabang itu ke public_html huniaja.com. Tidak perlu password FTP produksi.
 # - Manual (tab Actions > Run workflow) -> pilih staging atau produksi
 #
-# Staging diunggah dengan lftp (FTPS), lihat job staging.
+# Staging diunggah dengan lftp (FTPS), lihat job staging. Berkas static/ dan lainnya diunggah dulu,
+# index.html terakhir, supaya halaman tidak sempat merujuk bundle yang belum selesai diunggah.
 #
 # Pengaturan di GitHub (Settings > Secrets and variables > Actions):
 #   Variables: STAGING_FTP_SERVER, STAGING_FTP_USERNAME
@@ -97,7 +98,7 @@ jobs:
         run: |
           for i in 1 2 3; do
             echo "Percobaan $i"
-            if lftp -c "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate no; set net:timeout 60; set net:max-retries 2; set net:reconnect-interval-base 5; open --env-password -u \"$FTP_USER\" \"$FTP_SERVER\"; mirror -R --parallel=3 --no-perms --verbose=1 build/ ./"; then
+            if lftp -c "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate no; set net:timeout 60; set net:max-retries 2; set net:reconnect-interval-base 5; open --env-password -u \"$FTP_USER\" \"$FTP_SERVER\"; mirror -R --parallel=3 --no-perms --verbose=1 --exclude-glob index.html build/ ./; put build/index.html -o index.html"; then
               echo "Selesai pada percobaan $i"
               exit 0
             fi
