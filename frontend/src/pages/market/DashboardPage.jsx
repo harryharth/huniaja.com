@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
+  LayoutDashboard, FileCheckSoft, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
   History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, Pencil, Mail, Phone,
 } from "lucide-react";
@@ -31,7 +31,7 @@ import Header from "../../components/Header";
 const COMMON_TOP = [
   { id: "akun", label: "Profil saya", Icon: UserRound },
   { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
-  { id: "transaksi", label: "Transaksi", Icon: ArrowLeftRight },
+  { id: "transaksi", label: "Transaksi", Icon: FileCheckSoft },
   { id: "keuangan", label: "Keuangan", Icon: Receipt },
 ];
 const COMMON_BOTTOM = [
@@ -714,7 +714,7 @@ function ProfileHome({ user, go, logout }) {
   const activity = [
     { icon: Heart, label: "Properti favorit", note: countNote(count("/user/favorites"), "tersimpan", "Belum ada yang disimpan"), to: "/wishlist" },
     buyer && { icon: History, label: "Riwayat pencarian", note: countNote(count("/me/search-history"), "pencarian", "Belum ada pencarian"), onClick: () => go("jejak") },
-    { icon: ArrowLeftRight, label: "Transaksi", note: stats ? (stats.total_transactions ? `${stats.active} berjalan, ${stats.completed} selesai` : "Belum ada transaksi") : "", onClick: () => go("transaksi") },
+    { icon: FileCheckSoft, label: "Transaksi", note: stats ? (stats.total_transactions ? `${stats.active} berjalan, ${stats.completed} selesai` : "Belum ada transaksi") : "", onClick: () => go("transaksi") },
     buyer && { icon: KeyRound, label: "Pembelian dan booking", note: "Booking unit dan cicilan DP", onClick: () => go("pembelian") },
     buyer && { icon: ClipboardList, label: "Riwayat pengajuan", note: countNote(count("/user/submissions"), "pengajuan", "Belum ada pengajuan"), onClick: () => go("riwayat") },
     role === "agent" && { icon: Contact, label: "Prospek", note: stats ? `${stats.leads} prospek` : "", onClick: () => go("prospek") },

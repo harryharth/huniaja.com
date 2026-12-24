@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
@@ -379,6 +379,35 @@ function CityAtlas({ locations, cityInfo }) {
 const H2 = "text-[20px] md:text-[26px] font-extrabold text-[#101828] tracking-[-0.02em]";
 const SEE_ALL = "shrink-0 inline-flex items-center min-h-[44px] px-1 text-sm font-semibold text-[#001DF3] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
 
+/* 4. Properti rekomendasi: grid 2 baris (HP 2x2, tablet 3x2, desktop 4x2), muncul berurutan sekali saat terlihat. */
+const REC_GRID = "mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5";
+const recHide = (i) => (i >= 6 ? "hidden lg:block" : i >= 4 ? "hidden md:block" : "");
+const REC_STYLE = `.hj-rec-item{opacity:0;transform:translateY(16px)}.hj-rec.hj-seen .hj-rec-item{animation:hj-rec-up .6s cubic-bezier(.34,1.56,.64,1) calc(var(--i,0) * 70ms) both}@keyframes hj-rec-up{to{opacity:1;transform:none}}@media (prefers-reduced-motion: reduce){.hj-rec-item{opacity:1!important;transform:none!important;animation:none!important}}`;
+function useSeen() {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return undefined;
+    if (!("IntersectionObserver" in window)) {
+      setSeen(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  });
+  return [ref, seen];
+}
+
 function SectionHead({ id, title, desc, to, toLabel = "Lihat semua" }) {
   return (
     <div className="flex items-end justify-between gap-4">
@@ -599,7 +628,13 @@ export default function MarketHome() {
   });
 
   const categories = (home ? home.categories : []).filter((c) => c.slug !== "lainnya");
-  const picks = home ? (home.recommended && home.recommended.length ? home.recommended : home.featured.length ? home.featured : home.latest) : [];
+  // Listing asli dari beranda marketplace: rekomendasi dulu, lalu unggulan dan terbaru, tanpa duplikat (maks. 8).
+  const picks = home
+    ? [...(home.recommended || []), ...(home.featured || []), ...(home.latest || [])]
+        .filter((l, n, a) => l && a.findIndex((x) => x && x.id === l.id) === n)
+        .slice(0, 8)
+    : [];
+  const [recRef, recSeen] = useSeen();
   // Harga termurah dan kawasan per kota, dari listing yang sudah dimuat.
   const cityInfo = {};
   (home ? [...(home.latest || []), ...(home.recommended || []), ...(home.featured || [])] : []).forEach((l) => {
@@ -623,8 +658,9 @@ export default function MarketHome() {
       {/* 4. Properti rekomendasi */}
       {(failed || !home || picks.length > 0) && (
         <section aria-labelledby="home-rec" className="py-10 md:py-16 bg-[#F8FAFC] border-y border-slate-200/70">
+          <style>{REC_STYLE}</style>
           <Container>
-            <SectionHead id="home-rec" title="Properti rekomendasi" desc="Listing aktif yang sudah diperiksa tim Huniaja sebelum tayang." to="/cari-properti" />
+            <SectionHead id="home-rec" title="Properti rekomendasi" desc="Listing aktif yang sudah diperiksa tim Huniaja sebelum tayang." />
             {failed ? (
               <div className="mt-6 rounded-2xl bg-white border border-slate-200 p-6 text-center">
                 <p className="text-slate-600">Daftar properti belum bisa dimuat. Koneksi ke server sedang lambat.</p>
@@ -634,17 +670,38 @@ export default function MarketHome() {
                 </button>
               </div>
             ) : !home ? (
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="rounded-[24px] border border-slate-200 bg-white aspect-[4/5] animate-pulse" />
+              <div className={REC_GRID} aria-busy="true" aria-label="Memuat properti">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                  <div key={i} className={`${recHide(i)} rounded-[20px] ring-1 ring-slate-200 bg-white overflow-hidden`}>
+                    <div className="aspect-[4/3] bg-slate-100 animate-pulse" />
+                    <div className="p-4 space-y-2.5">
+                      <div className="h-5 w-1/2 rounded bg-slate-100 animate-pulse" />
+                      <div className="h-4 w-4/5 rounded bg-slate-100 animate-pulse" />
+                      <div className="h-3.5 w-3/5 rounded bg-slate-100 animate-pulse" />
+                      <div className="h-3.5 w-full rounded bg-slate-100 animate-pulse" />
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : (
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {picks.slice(0, 6).map((l) => (
-                  <MarketCard key={l.id} l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
-                ))}
-              </div>
+              <>
+                <div ref={recRef} className={`hj-rec ${recSeen ? "hj-seen" : ""} ${REC_GRID}`}>
+                  {picks.map((l, i) => (
+                    <div key={l.id} className={`hj-rec-item ${recHide(i)}`} style={{ "--i": i }}>
+                      <MarketCard l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-8 flex justify-center">
+                  <Link
+                    to="/cari-properti"
+                    className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-[#001DF3] text-white text-[15px] font-semibold hover:bg-[#0017C4] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40 focus-visible:ring-offset-2"
+                  >
+                    Lihat semua properti
+                    <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </>
             )}
           </Container>
         </section>
