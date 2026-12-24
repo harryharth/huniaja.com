@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { LOGO_WHITE } from "../mock";
+import { LOGO_WHITE, LOGO_WHITE_W, LOGO_WHITE_H } from "../mock";
 
 /* Layar pembuka aplikasi (onboarding v3): 3 slide, hanya tampil saat aplikasi PWA yang sudah terpasang
    dibuka pertama kali (display-mode: standalone). Tidak tampil di website biasa.
@@ -133,7 +133,7 @@ export default function AppOnboarding() {
 
       {/* atas: logo + lewati */}
       <div className="relative z-10 flex items-center justify-between px-6 pt-[max(18px,env(safe-area-inset-top))] h-[calc(64px+env(safe-area-inset-top))]">
-        <img src={LOGO_WHITE} alt="Huniaja" className="h-[26px] w-auto" />
+        <img src={LOGO_WHITE} alt="Huniaja" width={LOGO_WHITE_W} height={LOGO_WHITE_H} className="h-[26px] w-auto" />
         {!last && (
           <button type="button" onClick={finish} className="rounded-full bg-white/[0.14] px-3.5 py-2 text-[14px] font-semibold text-white/90 hover:bg-white/20">
             Lewati

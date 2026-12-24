@@ -170,8 +170,10 @@ export default function PropertyDetailPage() {
 
         {/* Galeri */}
         <Container className="mt-4">
-          {/* Foto utama dan dua foto samping selalu sama tinggi; foto berikutnya ikut bergeser saat foto utama diganti. */}
-          <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-3 lg:h-[540px]">
+          {/* Foto utama dan dua foto samping selalu sama tinggi; foto berikutnya ikut bergeser saat foto utama diganti.
+            Kolom memakai lebar dan jarak yang sama dengan isi di bawah (1fr | 380px, jarak 32px), jadi foto samping,
+            kartu Harga, dan kartu Tim Huniaja berada di satu garis kiri-kanan. */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-3 lg:gap-x-8 lg:h-[540px]">
             <div className="group relative rounded-[24px] overflow-hidden bg-slate-100 aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-full">
               {gallery.map((g, n) => (
                 <img
@@ -378,7 +380,7 @@ export default function PropertyDetailPage() {
 
           {/* Kartu harga & kontak */}
           <aside className="lg:sticky lg:top-24 space-y-3">
-            <div className="relative rounded-[24px] lg:rounded-[28px] bg-[linear-gradient(120deg,#0A3BFF,#001DF3_55%,#0016C4)] text-white p-6 overflow-hidden">
+            <div className="relative rounded-[24px] bg-[linear-gradient(120deg,#0A3BFF,#001DF3_55%,#0016C4)] text-white p-6 overflow-hidden">
               <div className="absolute right-4 top-4 w-[90px] h-[60px] bg-[radial-gradient(rgba(255,255,255,0.4)_2.4px,transparent_2.6px)] [background-size:16px_16px] pointer-events-none" aria-hidden="true" />
               <p className="relative text-sm text-white/75">Harga</p>
               <p className="relative text-[32px] font-extrabold tracking-[-0.03em] tabular-nums">{formatRupiahShort(priceValue)}</p>
