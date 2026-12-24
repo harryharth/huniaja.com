@@ -388,7 +388,8 @@ export default function Header() {
           <LangSwitcher />
           {user ? (
             <>
-              <Link to="/dashboard" className="h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 hover:bg-[#001DF3] transition">
+              {/* Lebar lg (1024-1279): tombol Dashboard disembunyikan agar header tidak melebar; Dashboard tetap ada di menu avatar */}
+              <Link to="/dashboard" className="hidden xl:inline-flex h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap items-center gap-1.5 hover:bg-[#001DF3] transition">
                 <Icon name="person" size={17} />
                 {dashLabel(user)}
               </Link>
