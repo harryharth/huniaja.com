@@ -30,8 +30,8 @@ const CSS = `
 .hjd-tw,.hjb-tw{transform-box:fill-box;transform-origin:center;animation:hjdTw 3.2s ease-in-out infinite}
 .hjd:not(.hjd-live) *,.hjb:not(.hjb-live) *,[aria-hidden="true"] .hjb *{animation-play-state:paused!important}
 .hjb{position:absolute;inset:0;pointer-events:none;user-select:none;z-index:0}
-.hjb svg{position:absolute;display:block;overflow:visible}
-.hjb-sun{display:none;right:30px;top:156px;width:46px;height:46px}
+.hjb svg{position:absolute;overflow:visible}
+.hjb-sun{display:none;left:300px;top:8px;width:42px;height:42px}
 .hjb-rays{transform-origin:0 0;animation:hjbSpin 36s linear infinite}
 .hjb-leaf{left:12px;bottom:10px;width:30px;height:42px}
 .hjb-leaf g{transform-origin:20px 56px;animation:hjbSway 4.2s ease-in-out infinite alternate}
@@ -41,8 +41,8 @@ const CSS = `
 @media (min-width:1024px){
   .hjb-sun,.hjb-s2,.hjb-s3{display:block}
   .hjb-leaf{left:16px;bottom:12px;width:40px;height:56px}
-  .hjb-s1{right:auto;left:300px;top:20px;width:16px;height:16px}
-  .hjb-s2{right:118px;top:18px;width:12px;height:12px}
+  .hjb-s1{right:206px;top:22px;width:16px;height:16px}
+  .hjb-s2{right:64px;bottom:22px;width:12px;height:12px}
   .hjb-s3{left:548px;bottom:58px;width:14px;height:14px}
 }
 @keyframes hjdTap{0%,38%{transform:rotate(36deg)}50%{transform:rotate(-2deg)}56%{transform:rotate(3deg)}72%,100%{transform:rotate(36deg)}}
@@ -152,7 +152,9 @@ function Build() {
       </g>
       <path className="hjd-hit" d="M166 120l-3 -6M160 126l-6 -2M170 116l1 -6" {...line} strokeWidth="1.75" />
       {/* kilau jendela */}
-      <path className="hjd-tw" d={STAR} transform="translate(160 164) scale(.7)" fill={SUN} stroke={D} strokeWidth="1.6" />
+      <g transform="translate(160 164) scale(.7)">
+        <path className="hjd-tw" d={STAR} fill={SUN} stroke={D} strokeWidth="2" />
+      </g>
     </svg>
   );
 }
@@ -190,7 +192,9 @@ function Renovate() {
       <Worker fx={44} fy={264} />
       <path d="M50 228l10 6M50 236l10 8" {...line} />
       {/* kilau jendela */}
-      <path className="hjd-tw" d={STAR} transform="translate(188 160) scale(.7)" fill={SUN} stroke={D} strokeWidth="1.6" />
+      <g transform="translate(188 160) scale(.7)">
+        <path className="hjd-tw" d={STAR} fill={SUN} stroke={D} strokeWidth="2" />
+      </g>
     </svg>
   );
 }
