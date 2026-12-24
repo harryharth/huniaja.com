@@ -135,7 +135,7 @@ function RequestDetail({ id, user }) {
       {r.is_buyer && open && (
         <div className="mt-6 rounded-2xl bg-slate-50 p-5">
           {!kode ? (
-            <p className="text-sm text-slate-700">Untuk menyetujui, buka tautan langsung dari email permintaan booking yang dikirim ke {r.buyer_email}. Anda tetap bisa menolak dari sini.</p>
+            <p className="text-sm text-slate-700">Untuk menyetujui atau menolak, buka tautan langsung dari email permintaan booking yang dikirim ke {r.buyer_email}.</p>
           ) : (
             <label className="flex items-start gap-3 text-[13.5px] text-slate-700 cursor-pointer">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#001DF3]" />
@@ -150,10 +150,12 @@ function RequestDetail({ id, user }) {
                 {busy === "approve" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Setujui dan booking
               </button>
             )}
-            <button type="button" disabled={!!busy} onClick={() => act("decline", {})}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60">
-              {busy === "decline" ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />} Tolak
-            </button>
+            {kode && (
+              <button type="button" disabled={!!busy} onClick={() => act("decline", { kode })}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60">
+                {busy === "decline" ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />} Tolak
+              </button>
+            )}
           </div>
         </div>
       )}
