@@ -1240,6 +1240,9 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
   cfg.beforeUserDelete = hooks.beforeUserDelete;
   cfg.afterUserDelete = hooks.afterUserDelete;
 
+  // --- inquiry investor (halaman /investor-partnership): simpan ke Pengajuan + email ke tim -------
+  require("./inquiry").register({ route, col, HttpError, readJson, limiter, ipOf, ops: hooks.ops, util: { uuid, nowIso, str } });
+
   // --- test accounts (super admin) ---------------------------------------------
   // For checking the live site without anyone typing a password: accounts are marked
   // test_account, use a @huniaja.test address and a random password nobody knows, and get

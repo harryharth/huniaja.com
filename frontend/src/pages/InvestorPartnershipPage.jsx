@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight,
@@ -46,13 +46,15 @@ import {
 import { PageShell, Container, FaqList } from "../components/site/ui";
 import { useSeo, SITE_URL } from "../lib/seo";
 import { LOGO_WHITE, LOGO_WHITE_W, LOGO_WHITE_H } from "../mock";
+import { BACKEND } from "../lib/market";
 
 /* Halaman Investor Partnership (/investor-partnership), sesuai master prompt owner (2026-12-24).
    Aturan konten: tanpa angka/statistik yang belum terverifikasi, tanpa tanggal atau target roadmap,
    tanpa persentase penggunaan dana, tanpa janji imbal hasil. Status fitur mengikuti kode di repo.
    Istilah: "Mitra" (bukan Agen). Huniaja bukan bank, pemberi pinjaman, atau pemegang dana escrow.
    Visual: ilustrasi arsitektur dibuat dengan kode (tanpa foto stok), gaya mengikuti hero Tentang Kami.
-   Inquiry investor lewat email ke halo@huniaja.com (pilihan owner: backend form belum diaktifkan), tanpa formulir. */
+   Inquiry investor: formulir hanya tampil bila server menjawab GET /api/investor-inquiry (endpoint aktif).
+   Selama endpoint belum ada atau gagal, yang tampil tetap tombol email ke halo@huniaja.com. */
 
 const PDF_URL = "/docs/huniaja-investor-presentation.pdf";
 const IR_EMAIL = "halo@huniaja.com";
@@ -443,7 +445,7 @@ const FAQ = [
   },
   {
     q: "Bagaimana proses diskusi dengan tim Huniaja?",
-    a: "Kirim email ke halo@huniaja.com (tombol tersedia di bagian Investor Inquiry) berisi nama, institusi, tipe investor, dan rencana kolaborasi Anda. Tim Huniaja meninjau setiap email, lalu menghubungi Anda untuk menjadwalkan diskusi.",
+    a: "Hubungi tim Huniaja lewat bagian Investor Inquiry di halaman ini, atau email langsung ke halo@huniaja.com, berisi nama, institusi, tipe investor, dan rencana kolaborasi Anda. Tim Huniaja meninjau setiap inquiry, lalu menghubungi Anda untuk menjadwalkan diskusi.",
   },
   {
     q: "Apakah investor mendapatkan jaminan keuntungan?",
@@ -451,7 +453,7 @@ const FAQ = [
   },
 ];
 
-/* ---------- Investor inquiry lewat email (tanpa formulir; backend belum diaktifkan) ---------- */
+/* ---------- Investor inquiry lewat email (tampil selama formulir server belum aktif) ---------- */
 const INQUIRY_SUBJECT = "Inquiry Investor — Huniaja";
 const INQUIRY_FIELDS = [
   "Nama lengkap:",
@@ -497,8 +499,173 @@ function InquiryEmailCard() {
   );
 }
 
+/* ---------- Formulir inquiry (hanya bila endpoint server aktif) ---------- */
+// null = belum diketahui, belum ada, atau gagal: halaman tetap menampilkan tombol email.
+function useInquiryOptions() {
+  const [opts, setOpts] = useState(null);
+  useEffect(() => {
+    if (!BACKEND) return undefined;
+    let live = true;
+    fetch(`${BACKEND}/api/investor-inquiry`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (live && d && d.enabled === true && Array.isArray(d.investor_types) && d.investor_types.length) setOpts(d);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return opts;
+}
+
+const fieldCls =
+  "mt-1.5 w-full h-12 rounded-xl border border-slate-300 bg-white px-4 text-[15px] text-[#101828] outline-none focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15";
+const labelCls = "block text-[14px] font-semibold text-[#101828]";
+const EMPTY_INQUIRY = { name: "", company: "", email: "", investor_type: "", country: "", whatsapp: "", range: "", plan: "" };
+
+function InquiryForm({ opts }) {
+  const [f, setF] = useState(EMPTY_INQUIRY);
+  const [consent, setConsent] = useState(false);
+  const [hp, setHp] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setSending(true);
+    setError("");
+    try {
+      const r = await fetch(`${BACKEND}/api/investor-inquiry`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...f, consent, _hp: hp }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) setDone(true);
+      else setError(r.status < 500 && d && typeof d.detail === "string" ? d.detail : "Inquiry belum terkirim. Coba lagi, atau kirim lewat email.");
+    } catch {
+      setError("Koneksi gagal. Coba lagi, atau kirim lewat email.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const card = "rounded-[24px] bg-white border border-slate-200 p-6 sm:p-8 shadow-[0_40px_80px_-50px_rgba(16,24,40,0.6)]";
+  if (done) {
+    return (
+      <div className={card} role="status">
+        <IconTile Icon={Check} tone="green" />
+        <p className="mt-5 text-[20px] font-semibold text-[#101828]">Terima kasih, inquiry Anda sudah terkirim.</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
+          Tim Huniaja akan meninjaunya dan menghubungi Anda lewat email atau WhatsApp yang Anda cantumkan.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submit} className={`${card} relative`}>
+      {/* kolom jebakan untuk bot: tidak terlihat dan tidak bisa difokus */}
+      <div aria-hidden="true" className="absolute -left-[9999px] top-0 w-px h-px overflow-hidden">
+        <label>
+          Jangan isi kolom ini
+          <input type="text" name="_hp" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
+        </label>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
+        <label className={labelCls}>
+          Nama lengkap
+          <input className={fieldCls} required minLength={2} maxLength={120} autoComplete="name" value={f.name} onChange={set("name")} />
+        </label>
+        <label className={labelCls}>
+          Nama perusahaan / institusi
+          <input className={fieldCls} required minLength={2} maxLength={160} autoComplete="organization" value={f.company} onChange={set("company")} />
+        </label>
+        <label className={labelCls}>
+          Email
+          <input className={fieldCls} type="email" required maxLength={200} autoComplete="email" value={f.email} onChange={set("email")} />
+        </label>
+        <label className={labelCls}>
+          Nomor WhatsApp
+          <input className={fieldCls} type="tel" required maxLength={30} autoComplete="tel" placeholder="+62…" value={f.whatsapp} onChange={set("whatsapp")} />
+        </label>
+        <label className={labelCls}>
+          Tipe investor / mitra
+          <select className={fieldCls} required value={f.investor_type} onChange={set("investor_type")}>
+            <option value="" disabled>
+              Pilih tipe
+            </option>
+            {opts.investor_types.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={labelCls}>
+          Negara
+          <input className={fieldCls} required minLength={2} maxLength={80} autoComplete="country-name" value={f.country} onChange={set("country")} />
+        </label>
+        {Array.isArray(opts.ranges) && opts.ranges.length > 0 && (
+          <label className={`${labelCls} sm:col-span-2`}>
+            Kisaran minat investasi <span className="font-normal text-slate-500">(opsional)</span>
+            <select className={fieldCls} value={f.range} onChange={set("range")}>
+              <option value="">Tidak diisi</option>
+              {opts.ranges.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className={`${labelCls} sm:col-span-2`}>
+          Rencana kolaborasi
+          <textarea
+            className={`${fieldCls} h-auto min-h-[132px] py-3 leading-relaxed`}
+            required
+            minLength={20}
+            maxLength={3000}
+            rows={5}
+            placeholder="Ceritakan bentuk kolaborasi yang ingin dibicarakan."
+            value={f.plan}
+            onChange={set("plan")}
+          />
+        </label>
+      </div>
+      <label className="mt-5 flex items-start gap-3 text-[14px] leading-snug text-slate-600 min-h-[44px] cursor-pointer">
+        <input type="checkbox" required className="mt-0.5 w-5 h-5 shrink-0 accent-[#001DF3]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <span>
+          Saya setuju data ini dipakai tim Huniaja untuk menindaklanjuti inquiry saya, sesuai{" "}
+          <Link to="/kebijakan-privasi" className="font-semibold text-[#001DF3] hover:underline">
+            Kebijakan Privasi
+          </Link>
+          .
+        </span>
+      </label>
+      {error && (
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[14px] text-red-700">
+          {error}
+        </p>
+      )}
+      <button type="submit" disabled={sending} className={`${btnPrimary} mt-6 w-full disabled:opacity-60 disabled:cursor-wait`}>
+        {sending ? "Mengirim…" : "Kirim inquiry"} {!sending && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
+      </button>
+      <p className="mt-3 text-center text-[13px] text-slate-500">
+        Lebih suka email?{" "}
+        <a href={INQUIRY_MAILTO} className="font-semibold text-[#001DF3] hover:underline">
+          Kirim ke {IR_EMAIL}
+        </a>
+      </p>
+    </form>
+  );
+}
+
 /* ---------- Halaman ---------- */
 export default function InvestorPartnershipPage() {
+  const inquiry = useInquiryOptions();
   useSeo({
     title: "Investor Partnership Huniaja | Membangun Masa Depan Properti yang Lebih Terhubung",
     description:
@@ -948,14 +1115,15 @@ export default function InvestorPartnershipPage() {
               <Kicker>Investor Inquiry</Kicker>
               <Title>Let&apos;s Explore the Opportunity Together.</Title>
               <p className="mt-6 text-[16.5px] leading-relaxed text-slate-600">
-                Ceritakan siapa Anda dan kolaborasi yang ingin dibicarakan melalui email. Tim Huniaja meninjau setiap email dan menghubungi Anda
-                melalui kontak yang Anda cantumkan.
+                {inquiry
+                  ? "Ceritakan siapa Anda dan kolaborasi yang ingin dibicarakan. Tim Huniaja meninjau setiap inquiry dan menghubungi Anda melalui kontak yang Anda cantumkan."
+                  : "Ceritakan siapa Anda dan kolaborasi yang ingin dibicarakan melalui email. Tim Huniaja meninjau setiap email dan menghubungi Anda melalui kontak yang Anda cantumkan."}
               </p>
               <ul className="mt-8 space-y-3">
-                {[
-                  "Email Anda ditinjau langsung oleh tim Huniaja.",
-                  "Mengirim email tidak menimbulkan kewajiban apa pun.",
-                ].map((t) => (
+                {(inquiry
+                  ? ["Inquiry Anda ditinjau langsung oleh tim Huniaja.", "Mengirim inquiry tidak menimbulkan kewajiban apa pun."]
+                  : ["Email Anda ditinjau langsung oleh tim Huniaja.", "Mengirim email tidak menimbulkan kewajiban apa pun."]
+                ).map((t) => (
                   <li key={t} className="flex items-start gap-3 text-[15px] text-[#101828]">
                     <span className="w-6 h-6 rounded-full bg-[#E3F8E6] text-[#00A010] inline-flex items-center justify-center shrink-0" aria-hidden="true">
                       <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -966,7 +1134,7 @@ export default function InvestorPartnershipPage() {
               </ul>
             </div>
             <div className="lg:col-span-7 ip-rv">
-              <InquiryEmailCard />
+              {inquiry ? <InquiryForm opts={inquiry} /> : <InquiryEmailCard />}
             </div>
           </Container>
         </section>
