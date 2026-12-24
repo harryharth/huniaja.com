@@ -47,7 +47,6 @@ function promoSlides(list, listings) {
    (data /api/market/home); slide lain menjelaskan layanan yang memang ada, dengan tautan yang berfungsi.
    Tidak ada promo karangan. Kalimat mengikuti Permendag 33/2025 (Huniaja bukan perantara). */
 
-const SLIDE_MS = 6000;
 
 const ICON = {
   shield: (
@@ -261,7 +260,7 @@ function Slide({ s, active, index, total }) {
 }
 
 
-export default function HeroPromo({ home }) {
+export default function HeroPromo({ home, search = true }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [i, setI] = useState(0);
@@ -376,13 +375,7 @@ export default function HeroPromo({ home }) {
     setStill(!!reduce);
   }, []);
 
-  useEffect(() => {
-    if (still || paused) return undefined;
-    const t = setInterval(() => {
-      if (!document.hidden) setI((x) => (x + 1) % n);
-    }, SLIDE_MS);
-    return () => clearInterval(t);
-  }, [still, paused, n]);
+  // Tanpa putar otomatis (standar navigasi global): slide hanya berganti lewat panah, titik, geser, atau tombol panah keyboard.
 
   const onKey = (e) => {
     if (e.key === "ArrowLeft") {
@@ -415,7 +408,7 @@ export default function HeroPromo({ home }) {
   return (
     <section className="bg-[#F5F7FC] pt-6 lg:pt-14 pb-10 lg:pb-14 [overflow-x:clip]">
       <Container>
-        <h1 className="sr-only">Huniaja, marketplace rumah baru dari developer terverifikasi</h1>
+        {search && <h1 className="sr-only">Huniaja, marketplace rumah baru dari developer terverifikasi</h1>}
         <div
           className="relative"
           role="region"
@@ -446,7 +439,8 @@ export default function HeroPromo({ home }) {
           </button>
         </div>
 
-        {/* Kolom cari, tetap di bawah carousel */}
+        {/* Kolom cari, tetap di bawah carousel (beranda memakai kolom cari besar di atas hero) */}
+        {search && (
         <form
           onSubmit={submit}
           role="search"
@@ -470,6 +464,7 @@ export default function HeroPromo({ home }) {
             Cari
           </button>
         </form>
+        )}
 
         {/* Titik slide */}
         <div className="mt-5 flex justify-center gap-2" role="group" aria-label="Pilih slide">
