@@ -18,7 +18,7 @@ import ProjectManager from "../../components/market/ProjectManager";
 import { MyPurchases, DevFlexiPay } from "../../components/market/FlexiPay";
 import { FinanceSection } from "../../components/market/Finance";
 import { ContractTemplates } from "../../components/market/LegalCenter";
-import { FavoritTab, RiwayatTab } from "../AkunPage";
+import { RiwayatTab } from "../AkunPage";
 import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
@@ -36,7 +36,7 @@ const COMMON_TOP = [
 ];
 const COMMON_BOTTOM = [
   { id: "notifikasi", label: "Notifikasi", Icon: Bell },
-  { id: "bantuan", label: "Bantuan", Icon: LifeBuoy },
+  { id: "bantuan", label: "Pengaduan", Icon: LifeBuoy },
   { id: "profil", label: "Profil & verifikasi", Icon: UserRound },
 ];
 const ROLE_NAV = {
@@ -44,11 +44,11 @@ const ROLE_NAV = {
     { id: "pembelian", label: "Pembelian Saya", Icon: KeyRound },
     { id: "favorit", label: "Favorit", Icon: Heart },
     { id: "bandingkan", label: "Bandingkan", Icon: Scale },
-    { id: "jejak", label: "Riwayat pencarian", Icon: History },
+    { id: "jejak", label: "Properti yang dilihat", Icon: History },
     { id: "riwayat", label: "Riwayat pengajuan", Icon: ClipboardList },
   ],
   agent: [
-    { id: "akademi", label: "Academy & karier", Icon: GraduationCap },
+    { id: "akademi", label: "Mitra Academy", Icon: GraduationCap },
     { id: "katalog", label: "Katalog proyek", Icon: Store },
     { id: "pemasaran", label: "Daftar pemasaran", Icon: Megaphone },
     { id: "prospek", label: "Prospek", Icon: Contact },
@@ -577,15 +577,6 @@ function Report() {
   );
 }
 
-function UserFavorites() {
-  const { data } = useFetch(userApi, "/user/favorites");
-  return (
-    <div>
-      <PageHeader title="Favorit" desc="Properti dan proyek yang Anda simpan." />
-      <Panel><FavoritTab loading={data === null} favorites={data || []} /></Panel>
-    </div>
-  );
-}
 function UserHistory() {
   const { data } = useFetch(userApi, "/user/submissions");
   return (
@@ -621,7 +612,7 @@ function BrowsingHistory() {
   };
   return (
     <div className="space-y-6">
-      <PageHeader title="Riwayat pencarian" desc="Pencarian dan properti yang Anda buka saat masuk ke akun. Hanya Anda yang bisa melihatnya." />
+      <PageHeader title="Properti yang dilihat" desc="Pencarian dan properti yang Anda buka saat masuk ke akun. Hanya Anda yang bisa melihatnya." />
       <Panel
         title="Pencarian terakhir"
         actions={searches.data && searches.data.length > 0 ? <Button size="sm" variant="ghost" icon={Trash2} onClick={() => clear("/me/search-history", searches.reload, "riwayat pencarian")}>Hapus semua</Button> : null}
@@ -740,7 +731,7 @@ function ProfileHome({ user, go, logout }) {
 
   const activity = [
     { icon: Heart, label: "Properti favorit", note: countNote(count("/user/favorites"), "tersimpan", "Belum ada yang disimpan"), to: "/wishlist" },
-    buyer && { icon: History, label: "Riwayat pencarian", note: countNote(count("/me/search-history"), "pencarian", "Belum ada pencarian"), onClick: () => go("jejak") },
+    buyer && { icon: History, label: "Properti yang dilihat", note: countNote(count("/me/search-history"), "pencarian", "Belum ada pencarian"), onClick: () => go("jejak") },
     { icon: FileCheckSoft, label: "Transaksi", note: stats ? (stats.total_transactions ? `${stats.active} berjalan, ${stats.completed} selesai` : "Belum ada transaksi") : "", onClick: () => go("transaksi") },
     buyer && { icon: KeyRound, label: "Pembelian dan booking", note: "Booking unit dan cicilan DP", onClick: () => go("pembelian") },
     buyer && { icon: ClipboardList, label: "Riwayat pengajuan", note: countNote(count("/user/submissions"), "pengajuan", "Belum ada pengajuan"), onClick: () => go("riwayat") },
@@ -854,7 +845,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "notifikasi") body = <NotificationsSection api={userApi} go={goLink} prefs />;
   else if (menu === "bantuan") body = <ComplaintsSection api={userApi} transactions={myTx.data || []} />;
   else if (menu === "profil") body = <Profile user={user} refresh={refresh} />;
-  else if (menu === "favorit") body = <UserFavorites />;
+  else if (menu === "favorit") body = <Navigate to="/wishlist" replace />; // Favorit: satu tujuan (/wishlist, data yang sama)
   else if (menu === "riwayat") body = <UserHistory />;
   else if (menu === "jejak") body = <BrowsingHistory />;
   else if (menu === "akademi") body = <AcademySection key={params.get("tab") || ""} initialTab={params.get("tab") || ""} />;
