@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  Check,
   Building2,
   HeartHandshake,
   Home,
@@ -58,6 +59,10 @@ const STYLE = `
 .tk-cta:hover{transform:translateY(-2px)}
 .tk-cta svg{transition:transform .35s cubic-bezier(.22,1,.36,1)}
 .tk-cta:hover svg{transform:translateX(3px)}
+.tk-pillar{transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s ease}
+.tk-pillar:hover{transform:translateY(-6px);box-shadow:0 30px 60px -32px var(--sh)}
+.tk-js .tk-rv .tk-badge{opacity:0;transform:translate3d(-12px,12px,0) scale(.6);transition:opacity .7s ease .35s,transform .9s cubic-bezier(.34,1.56,.64,1) .35s}
+.tk-js .tk-rv.tk-in .tk-badge{opacity:1;transform:none}
 @keyframes tkRise{to{opacity:1;transform:none}}
 @keyframes tkFade{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
 @keyframes tkZoom{from{transform:scale(1)}to{transform:scale(1.08)}}
@@ -75,50 +80,56 @@ const STYLE = `
   .tk-word,.tk-fade{animation:none;opacity:1;transform:none}
   .tk-zoom,.tk-drift,.tk-glow,.tk-eco-done .tk-ring,.tk-float,.tk-dash{animation:none}
   .tk-pop{animation:none;opacity:1;transform:none}
-  .tk-card,.tk-cta,.tk-cta svg{transition:none}
+  .tk-card,.tk-cta,.tk-cta svg,.tk-pillar{transition:none}
+  .tk-pillar:hover{transform:none}
 }
 `;
 
+// Tiga pilar: judul + 1 kalimat inti + 3 poin + kutipan, panjang teks seimbang (owner, 2026-12-24).
 const PILLARS = [
   {
-    no: "01",
     Icon: Home,
+    Badge: KeyRound,
     label: "Pembeli",
     title: "Untuk Mereka yang Mencari Rumah",
-    body: [
-      "Setiap orang berhak mendapatkan perjalanan pencarian rumah yang lebih mudah, jelas, dan nyaman.",
-      "Melalui Huniaja, pembeli dapat menemukan berbagai pilihan properti, mengenal proyek, membandingkan pilihan, terhubung dengan mitra, dan mengikuti proses pembelian dalam satu ekosistem.",
-    ],
+    lead: "Perjalanan mencari rumah yang lebih mudah, jelas, dan nyaman.",
+    points: ["Temukan berbagai pilihan properti", "Kenali dan bandingkan proyek", "Proses pembelian dalam satu ekosistem"],
     line: "Temukan tempat yang tepat untuk memulai cerita berikutnya.",
     accent: "#001DF3",
+    ink: "#001DF3",
+    soft: "#E8ECFF",
+    shadow: "rgba(0,29,243,.45)",
   },
   {
-    no: "02",
     Icon: Building2,
+    Badge: TrendingUp,
     label: "Developer",
     title: "Untuk Mereka yang Membangun Masa Depan",
-    body: [
-      "Setiap proyek memiliki visi dan potensi.",
-      "Huniaja membantu developer memperkenalkan proyek, memperluas jangkauan pemasaran, terhubung dengan jaringan mitra, serta mengelola perjalanan penjualan secara lebih terintegrasi.",
-    ],
+    lead: "Setiap proyek memiliki visi dan potensi untuk dikenal lebih luas.",
+    points: ["Perkenalkan proyek ke pasar lebih luas", "Terhubung dengan jaringan mitra", "Kelola penjualan secara terintegrasi"],
     line: "Setiap proyek layak mendapatkan kesempatan untuk dikenal lebih luas.",
     accent: "#101828",
+    ink: "#101828",
+    soft: "#EEF0F4",
+    shadow: "rgba(16,24,40,.5)",
   },
   {
-    no: "03",
-    Icon: HeartHandshake,
+    Icon: Users,
+    Badge: Network,
     label: "Mitra",
     title: "Untuk Mereka yang Ingin Bertumbuh",
-    body: [
-      "Kami percaya peluang ekonomi seharusnya dapat dijangkau lebih banyak orang.",
-      "Melalui Huniaja, siapa pun yang memenuhi persyaratan dapat mempelajari industri properti, mengembangkan kemampuan, membangun jaringan, dan memperoleh peluang penghasilan melalui pemasaran serta transaksi properti.",
-      "Tidak harus selalu memulai dengan pengalaman panjang. Ada ruang untuk belajar, berkembang, dan membangun perjalanan sendiri.",
-    ],
+    lead: "Peluang ekonomi seharusnya dapat dijangkau lebih banyak orang.",
+    points: ["Pelajari industri properti dari awal", "Kembangkan kemampuan dan jaringan", "Bangun peluang dari transaksi properti"],
     line: "Bukan sekadar mencari penghasilan. Tetapi membangun kesempatan untuk masa depan.",
-    note: "Huniaja tidak menjanjikan pekerjaan atau penghasilan pasti. Penghasilan mitra bergantung pada aktivitas, kompetensi, transaksi yang berhasil, dan ketentuan program.",
     accent: "#00B512",
+    ink: "#008A0E",
+    soft: "#E3F8E6",
+    shadow: "rgba(0,181,18,.45)",
   },
 ];
+
+const MITRA_NOTE =
+  "Huniaja tidak menjanjikan pekerjaan atau penghasilan pasti. Penghasilan mitra bergantung pada aktivitas, kompetensi, transaksi yang berhasil, dan ketentuan program.";
 
 const UNDERSTANDINGS = [
   { who: "Pembeli", text: "Akhirnya, mencari rumah bisa lebih mudah.", dot: "#8FA2FF" },
@@ -138,37 +149,21 @@ const MISSION = [
 const REALITY = [
   { Icon: Heart, tone: "blue", text: "Bagi banyak orang, memiliki rumah adalah salah satu impian terbesar dalam hidup." },
   { Icon: Route, tone: "blue", text: "Namun menemukan rumah yang tepat bukan selalu perjalanan yang sederhana." },
-  {
-    Icon: Layers,
-    tone: "blue",
-    text: "Informasi tersebar di berbagai tempat. Pilihan begitu banyak. Proses pencarian, perbandingan, hingga menemukan pihak yang tepat sering kali membutuhkan waktu dan tenaga.",
-  },
-  {
-    Icon: Building2,
-    tone: "navy",
-    text: "Di sisi lain, developer memiliki proyek dan visi yang ingin diwujudkan, tetapi membutuhkan cara yang lebih efektif untuk menjangkau calon pembeli.",
-  },
-  {
-    Icon: TrendingUp,
-    tone: "green",
-    text: "Dan di tengah semua itu, ada banyak orang yang ingin berkembang, mendapatkan penghasilan tambahan, serta membangun masa depan yang lebih baik.",
-  },
+  { Icon: Layers, tone: "blue", text: "Informasi tersebar dan pilihan begitu banyak, sehingga mencari dan membandingkan butuh waktu." },
+  { Icon: Building2, tone: "navy", text: "Developer memiliki proyek dan visi, tetapi butuh cara lebih efektif menjangkau calon pembeli." },
+  { Icon: TrendingUp, tone: "green", text: "Banyak orang juga ingin berkembang dan membangun masa depan yang lebih baik." },
 ];
 
 const QUESTIONS = [
   { Icon: Search, tone: "blue", text: "Bagaimana jika mencari rumah menjadi lebih mudah?" },
-  { Icon: Megaphone, tone: "navy", text: "Bagaimana jika developer dapat menjangkau lebih banyak calon pembeli?" },
-  {
-    Icon: GraduationCap,
-    tone: "green",
-    text: "Bagaimana jika seseorang memiliki kesempatan untuk membangun penghasilan melalui industri properti, tanpa harus memulainya sendirian?",
-  },
+  { Icon: Megaphone, tone: "navy", text: "Bagaimana jika developer bisa menjangkau lebih banyak calon pembeli?" },
+  { Icon: GraduationCap, tone: "green", text: "Bagaimana jika siapa pun bisa membangun penghasilan dari properti?" },
 ];
 
 const CLOSING = [
-  { Icon: Home, text: "Satu rumah dapat menjadi awal sebuah keluarga." },
-  { Icon: LandPlot, text: "Satu proyek dapat menjadi awal sebuah kawasan." },
-  { Icon: Sprout, text: "Satu peluang dapat menjadi awal perubahan hidup seseorang." },
+  { Icon: Home, text: "Satu rumah, awal sebuah keluarga." },
+  { Icon: LandPlot, text: "Satu proyek, awal sebuah kawasan." },
+  { Icon: Sprout, text: "Satu peluang, awal perubahan hidup." },
 ];
 
 // Wadah ikon rounded-square berwarna lembut.
@@ -254,7 +249,7 @@ function CtaButtons({ dark = false }) {
       </Link>
       <Link
         to={CTAS.mitra}
-        className="tk-cta h-12 px-6 rounded-full bg-[#00B512] text-white text-[15px] font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#009A10] shadow-[0_14px_30px_-14px_rgba(0,181,18,.8)]"
+        className={`tk-cta h-12 px-6 rounded-full text-[15px] font-semibold inline-flex items-center justify-center gap-2 ${ghost}`}
       >
         Bergabung Menjadi Mitra <ArrowRight className="w-4 h-4" aria-hidden="true" />
       </Link>
@@ -276,18 +271,18 @@ const HERO_SMALL = [
   { Icon: MapPin, x: 88, y: 66, fd: "-3.5s" },
   { Icon: HeartHandshake, x: 50, y: 8, fd: "-5.5s" },
 ];
-function HeroComposition() {
+function HeroComposition({ dark = false }) {
   return (
     <div className="relative w-full max-w-[460px] aspect-square mx-auto" aria-hidden="true">
-      <div className="absolute inset-[12%] rounded-full bg-[#001DF3]/[0.07] blur-2xl" />
-      <div className="absolute inset-[16%] rounded-full border-2 border-dashed border-[#001DF3]/15" />
+      <div className={`absolute inset-[12%] rounded-full blur-2xl ${dark ? "bg-[#001DF3]/30" : "bg-[#001DF3]/[0.07]"}`} />
+      <div className={`absolute inset-[16%] rounded-full border-2 border-dashed ${dark ? "border-white/15" : "border-[#001DF3]/15"}`} />
       <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full" fill="none">
         {HERO_TILES.map(({ x, y, tone }, i) => (
           <path
             key={i}
             className="tk-dash"
             d={`M50 50L${x} ${y}`}
-            stroke={tone === "green" ? "#00B512" : "#001DF3"}
+            stroke={tone === "green" ? "#00B512" : dark ? "#8FA2FF" : "#001DF3"}
             strokeOpacity=".45"
             strokeWidth="1.6"
             strokeLinecap="round"
@@ -464,21 +459,21 @@ export default function TentangKamiPage() {
 
         {/* 2. The Reality */}
         <section className="bg-white border-t border-slate-100 py-20 md:py-32">
-          <Container className="grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-10 lg:gap-20">
-            <div className="tk-rv lg:sticky lg:top-28 self-start">
+          <Container className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
+            <div className="tk-rv lg:sticky lg:top-28">
               <Kicker>Kenyataannya</Kicker>
-              <Title>Rumah Adalah Impian. Namun Menemukannya Tidak Selalu Mudah.</Title>
+              <Title className="max-w-xl">Rumah Adalah Impian. Namun Menemukannya Tidak Selalu Mudah.</Title>
             </div>
-            <div className="space-y-4 text-[16px] md:text-[17px] leading-[1.7] text-slate-600">
+            <div>
               <ul className="space-y-3">
                 {REALITY.map(({ Icon, tone, text }, i) => (
-                  <li key={text} className="tk-rv flex items-start gap-4 rounded-[24px] bg-[#F7F8FB] p-4 md:p-5" style={d(i * 0.06)}>
+                  <li key={text} className="tk-rv flex items-center gap-4 min-h-[92px] rounded-[24px] bg-[#F7F8FB] p-4 md:p-5" style={d(i * 0.06)}>
                     <IconTile Icon={Icon} tone={tone} />
-                    <p className="pt-0.5">{text}</p>
+                    <p className="text-[16px] md:text-[17px] leading-[1.6] text-slate-600">{text}</p>
                   </li>
                 ))}
               </ul>
-              <p className="tk-rv pt-5 text-[20px] md:text-[24px] leading-snug font-semibold tracking-[-0.015em] text-[#101828]">
+              <p className="tk-rv pt-8 text-[20px] md:text-[24px] leading-snug font-semibold tracking-[-0.015em] text-[#101828]">
                 Tiga kebutuhan yang berbeda. <span className="text-[#00B512]">Satu peluang untuk saling terhubung.</span>
               </p>
             </div>
@@ -488,16 +483,15 @@ export default function TentangKamiPage() {
         {/* 3. Our Belief */}
         <section className="bg-[#F2F4F7] py-20 md:py-32">
           <Container>
-            <div className="max-w-4xl">
-            <div className="tk-rv">
+            <div className="tk-rv max-w-3xl">
               <Kicker>Keyakinan kami</Kicker>
               <Title>Kami Percaya, Semuanya Bisa Menjadi Lebih Terhubung.</Title>
             </div>
-            <ul className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <ul className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-5">
               {QUESTIONS.map(({ Icon, tone, text }, i) => (
                 <li
                   key={text}
-                  className="tk-rv tk-card flex flex-col gap-5 rounded-[28px] bg-white border border-slate-200/70 p-6 md:p-7 text-[18px] md:text-[20px] leading-snug font-medium tracking-[-0.015em] text-[#101828]"
+                  className="tk-rv tk-card h-full flex flex-col gap-6 rounded-[28px] bg-white border border-slate-200/70 p-7 md:p-8 text-[19px] md:text-[21px] leading-snug font-medium tracking-[-0.015em] text-[#101828]"
                   style={d(i * 0.12)}
                 >
                   <IconTile Icon={Icon} tone={tone} size="lg" />
@@ -511,11 +505,10 @@ export default function TentangKamiPage() {
                 Tetapi membangun sebuah <span className="text-[#001DF3]">ekosistem</span> yang menyatukan semuanya.
               </p>
             </div>
-            </div>
           </Container>
         </section>
 
-        {/* 4. Three Pillars */}
+        {/* 4. Three Pillars: kartu berwarna lembut per pilar, ikon kecil muncul saat kartu terlihat lalu melayang pelan. */}
         <section className="bg-white py-20 md:py-32">
           <Container>
             <div className="tk-rv max-w-3xl">
@@ -523,35 +516,63 @@ export default function TentangKamiPage() {
               <Title>Mempertemukan Tiga Pilar. Membuka Lebih Banyak Kemungkinan.</Title>
             </div>
             <div className="mt-14 grid grid-cols-1 lg:grid-cols-3 gap-5">
-              {PILLARS.map(({ Icon, label, title, body, line, note, accent }, i) => (
-                <article
-                  key={label}
-                  className="tk-rv tk-card flex flex-col rounded-[28px] border border-slate-200 bg-white p-7 md:p-8"
-                  style={d(i * 0.12)}
-                >
-                  <span
-                    className="w-20 h-20 rounded-[26px] inline-flex items-center justify-center text-white shadow-[0_18px_36px_-20px_rgba(16,24,40,.6)]"
-                    style={{ backgroundColor: accent }}
-                    aria-hidden="true"
-                  >
-                    <Icon className="w-10 h-10" strokeWidth={2} />
-                  </span>
-                  <p className="mt-6 text-[13px] font-semibold tracking-[0.12em] uppercase" style={{ color: accent }}>
-                    {label}
-                  </p>
-                  <h3 className="mt-2 text-[21px] md:text-[23px] font-semibold leading-tight tracking-[-0.02em] text-[#101828]">{title}</h3>
-                  <div className="mt-4 space-y-3 text-[15.5px] leading-relaxed text-slate-600 flex-1">
-                    {body.map((p) => (
-                      <p key={p}>{p}</p>
-                    ))}
-                  </div>
-                  <p className="mt-6 rounded-[20px] bg-[#F7F8FB] px-4 py-3.5 text-[16px] leading-snug font-medium italic text-[#101828]">
-                    &ldquo;{line}&rdquo;
-                  </p>
-                  {note && <p className="mt-4 text-[12.5px] leading-relaxed text-slate-500">{note}</p>}
-                </article>
+              {PILLARS.map(({ Icon, Badge, label, title, lead, points, line, accent, ink, soft, shadow }, i) => (
+                <div key={label} className="tk-rv h-full" style={d(i * 0.12)}>
+                  <article className="tk-pillar h-full flex flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white" style={{ "--sh": shadow }}>
+                    <div className="relative h-[150px] overflow-hidden" style={{ backgroundColor: soft }} aria-hidden="true">
+                      <div className="absolute -right-12 -top-14 w-48 h-48 rounded-full bg-white/50" />
+                      <div className="absolute right-10 bottom-6 w-16 h-16 rounded-full border-2 border-dashed" style={{ borderColor: `${accent}40` }} />
+                      <span
+                        className="absolute left-7 md:left-8 bottom-7 w-20 h-20 rounded-[26px] inline-flex items-center justify-center text-white shadow-[0_18px_36px_-20px_rgba(16,24,40,.6)]"
+                        style={{ backgroundColor: accent }}
+                      >
+                        <Icon className="w-10 h-10" strokeWidth={2} />
+                      </span>
+                      <span className="tk-badge absolute left-[100px] md:left-[104px] bottom-[78px]">
+                        <span
+                          className="tk-float w-11 h-11 rounded-[15px] bg-white inline-flex items-center justify-center shadow-[0_12px_26px_-14px_rgba(16,24,40,.55)]"
+                          style={{ color: ink, "--fd": `${-i * 1.5}s` }}
+                        >
+                          <Badge className="w-5 h-5" strokeWidth={2} />
+                        </span>
+                      </span>
+                    </div>
+                    <div className="flex-1 flex flex-col p-7 md:p-8">
+                      <p className="text-[13px] font-semibold tracking-[0.12em] uppercase" style={{ color: ink }}>
+                        {label}
+                      </p>
+                      <h3 className="mt-2 text-[21px] md:text-[23px] font-semibold leading-tight tracking-[-0.02em] text-[#101828]">{title}</h3>
+                      <p className="mt-3 text-[15.5px] leading-relaxed text-slate-600">{lead}</p>
+                      <ul className="mt-5 space-y-3">
+                        {points.map((pt) => (
+                          <li key={pt} className="flex items-start gap-3 text-[15px] leading-snug text-[#101828]">
+                            <span
+                              className="w-6 h-6 rounded-full inline-flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: soft, color: ink }}
+                              aria-hidden="true"
+                            >
+                              <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                            </span>
+                            <span className="pt-0.5">{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="mt-auto pt-7">
+                        <p
+                          className="flex items-center min-h-[96px] rounded-[20px] px-5 py-4 text-[15.5px] leading-snug font-medium italic text-[#101828]"
+                          style={{ backgroundColor: soft }}
+                        >
+                          &ldquo;{line}&rdquo;
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                </div>
               ))}
             </div>
+            <p className="tk-rv mt-6 max-w-3xl text-[12.5px] leading-relaxed text-slate-500">
+              <span className="font-semibold text-slate-600">Catatan untuk Mitra:</span> {MITRA_NOTE}
+            </p>
           </Container>
         </section>
 
@@ -644,7 +665,7 @@ export default function TentangKamiPage() {
             </div>
             <ol className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               {MISSION.map(({ Icon, tone, text }, i) => (
-                <li key={text} className="tk-rv tk-card rounded-[26px] border border-slate-200 bg-white p-5" style={d(i * 0.08)}>
+                <li key={text} className="tk-rv tk-card h-full flex flex-col rounded-[26px] border border-slate-200 bg-white p-5 md:p-6" style={d(i * 0.08)}>
                   <IconTile Icon={Icon} tone={tone} />
                   <p className="mt-4 text-[16px] leading-relaxed text-[#101828]">{text}</p>
                 </li>
@@ -656,16 +677,16 @@ export default function TentangKamiPage() {
         {/* 7. Vision */}
         <section className="bg-[#F2F4F7] py-20 md:py-32">
           <Container>
-            <div className="max-w-4xl mx-auto text-center">
+            <div className="max-w-3xl mx-auto text-center" style={{ textWrap: "balance" }}>
             <div className="tk-rv">
               <Kicker>Visi kami</Kicker>
               <Title className="mx-auto">Menjadi Ekosistem Properti yang Menghubungkan Lebih Banyak Kehidupan dan Peluang.</Title>
             </div>
-            <p className="tk-rv mt-8 text-[17px] md:text-[18px] leading-relaxed text-slate-600 max-w-2xl mx-auto">
+            <p className="tk-rv mt-8 text-[17px] md:text-[18px] leading-relaxed text-slate-600">
               Kami ingin Huniaja tumbuh menjadi bagian dari perjalanan masyarakat dalam menemukan hunian, mengembangkan bisnis
               properti, dan membangun kesempatan ekonomi.
             </p>
-            <p className="tk-rv mt-8 text-[20px] md:text-[26px] leading-snug font-semibold tracking-[-0.02em] text-[#101828]">
+            <p className="tk-rv mt-8 text-[20px] md:text-[24px] leading-snug font-semibold tracking-[-0.02em] text-[#101828]">
               Bukan hanya tentang properti yang diperjualbelikan.
               <br />
               <span className="text-[#001DF3]">Tetapi tentang manusia, harapan, dan masa depan yang saling terhubung.</span>
@@ -677,7 +698,7 @@ export default function TentangKamiPage() {
         {/* 8. Founder Story */}
         <section className="bg-white py-20 md:py-32">
           <Container>
-            <div className="tk-rv grid grid-cols-1 md:grid-cols-[auto_1fr] gap-10 md:gap-16 items-start max-w-5xl mx-auto">
+            <div className="tk-rv grid grid-cols-1 md:grid-cols-[180px_minmax(0,680px)] gap-10 md:gap-16 items-start">
               <div className="flex md:block items-center gap-5">
                 <div className="tk-founder-img w-[132px] h-[132px] md:w-[180px] md:h-[180px] rounded-[28px] overflow-hidden bg-[#F2F4F7] shrink-0 shadow-[0_24px_50px_-28px_rgba(16,24,40,.6)]">
                   <img
@@ -730,7 +751,7 @@ export default function TentangKamiPage() {
           </Container>
         </section>
 
-        {/* 9. Final Closing */}
+        {/* 9. Final Closing: dua kolom (teks + CTA, visual ekosistem), lalu tiga kartu selebar kontainer. */}
         <section className="relative overflow-hidden bg-[#0A1033] text-white">
           <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
             <div
@@ -742,34 +763,39 @@ export default function TentangKamiPage() {
               style={{ background: "radial-gradient(closest-side, rgba(0,181,18,.18), rgba(0,181,18,0))", animationDelay: "-9s" }}
             />
           </div>
-          <Container className="relative py-24 md:py-36">
-            <div className="tk-rv max-w-4xl">
-              <h2 className="text-[32px] sm:text-[44px] lg:text-[56px] font-semibold leading-[1.06] tracking-[-0.035em]">
-                Lebih dari Sekadar Menemukan Rumah. <span className="text-[#8FA2FF]">Kami Ingin Menghubungkan Masa Depan.</span>
-              </h2>
+          <Container className="relative py-20 md:py-32">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-12 lg:gap-12 items-center">
+              <div>
+                <div className="tk-rv">
+                  <h2 className="text-[32px] sm:text-[44px] lg:text-[52px] font-semibold leading-[1.06] tracking-[-0.035em]">
+                    Lebih dari Sekadar Menemukan Rumah. <span className="text-[#8FA2FF]">Kami Ingin Menghubungkan Masa Depan.</span>
+                  </h2>
+                </div>
+                <p className="tk-rv mt-6 text-[15px] font-semibold tracking-[0.02em] text-white/60" style={d(0.1)}>
+                  Huniaja. One Ecosystem. Every Property Journey.
+                </p>
+                <div className="tk-rv mt-10" style={d(0.2)}>
+                  <CtaButtons dark />
+                </div>
+              </div>
+              <div className="tk-rv hidden lg:block" style={d(0.2)}>
+                <HeroComposition dark />
+              </div>
             </div>
-            <div className="mt-10 max-w-3xl text-[17px] md:text-[19px] leading-relaxed text-white/80">
-              <ul className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {CLOSING.map(({ Icon, text }, i) => (
-                  <li key={text} className="tk-rv flex items-start gap-3.5 rounded-[24px] bg-white/[0.05] ring-1 ring-white/10 p-4" style={d(i * 0.12)}>
-                    <IconTile Icon={Icon} tone="dark" size="sm" />
-                    <p className="pt-1 text-[16px] leading-snug">{text}</p>
-                  </li>
-                ))}
-              </ul>
-              <p className="tk-rv pt-6 text-white" style={d(0.36)}>
-                Dan ketika semuanya terhubung, lebih banyak masa depan dapat dibangun bersama.
-              </p>
-            </div>
-            <p className="tk-rv mt-10 text-[15px] font-semibold tracking-[0.02em] text-white/60" style={d(0.4)}>
-              Huniaja. One Ecosystem. Every Property Journey.
+            <ul className="mt-14 md:mt-20 grid grid-cols-1 md:grid-cols-3 gap-4">
+              {CLOSING.map(({ Icon, text }, i) => (
+                <li key={text} className="tk-rv h-full flex items-center gap-4 rounded-[24px] bg-white/[0.05] ring-1 ring-white/10 p-5 md:p-6" style={d(i * 0.12)}>
+                  <IconTile Icon={Icon} tone="dark" />
+                  <p className="text-[17px] md:text-[18px] leading-snug font-medium text-white">{text}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="tk-rv mt-8 text-[17px] md:text-[19px] leading-relaxed text-white/80" style={d(0.36)}>
+              Dan ketika semuanya terhubung, lebih banyak masa depan dapat dibangun bersama.
             </p>
-            <div className="tk-rv mt-8" style={d(0.5)}>
-              <CtaButtons dark />
-            </div>
           </Container>
         </section>
-      </div>
+        </div>
     </PageShell>
   );
 }
