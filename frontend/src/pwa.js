@@ -70,7 +70,8 @@ export async function promptInstall() {
    - Kalau ada build baru, halaman TIDAK dimuat ulang paksa. Muat ulang hanya saat aman: setelah pindah rute
      (navigasi SPA), atau saat tab kembali aktif, dan hanya kalau tidak ada isian yang sedang diketik.
    - Tiap build baru hanya memicu satu kali muat ulang (anti-loop), dan hanya bila manifest benar-benar beda.
-   - Chunk lama gagal dimuat (404 setelah deploy): muat ulang sekali (dijaga per 30 detik). */
+   - Chunk lama gagal dimuat (404 setelah deploy): muat ulang sekali (dijaga per 30 detik).
+   - Hanya di build produksi; build dev (localhost) tidak memeriksa versi. */
 let newBuild = false;
 let latestMain = null;
 let lastCheck = 0;
