@@ -793,6 +793,12 @@ export default function TentangKamiPage() {
             <p className="tk-rv mt-8 text-[17px] md:text-[19px] leading-relaxed text-white/80" style={d(0.36)}>
               Dan ketika semuanya terhubung, lebih banyak masa depan dapat dibangun bersama.
             </p>
+            <p className="tk-rv mt-6 text-[14px] text-white/60" style={d(0.42)}>
+              Investor atau mitra strategis?{" "}
+              <Link to="/investor-partnership" className="font-semibold text-white underline underline-offset-4 hover:text-[#8FA2FF]">
+                Kerja Sama Investor
+              </Link>
+            </p>
           </Container>
         </section>
         </div>
