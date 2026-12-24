@@ -6,7 +6,7 @@ import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextInput, Tex
 import { userApi, errText, fmtDateTime, rupiah } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
 
-/* Huniaja Mitra Academy di dashboard agen.
+/* Huniaja Mitra Academy di dashboard mitra.
    Tab: Status & profil (Tahap B). Tab lain ditambahkan per tahap. */
 
 export function useAcademyFetch(path) {
@@ -20,6 +20,86 @@ export function useAcademyFetch(path) {
     load();
   }, [load]);
   return { data, error, reload: load, setData };
+}
+
+/* Ilustrasi motion alur kerja mitra: bagikan link -> prospek masuk -> booking -> komisi.
+   Isi diambil dari alur referral yang sudah ada di dashboard. Loop pendek, dijeda saat tidak terlihat,
+   reduced-motion = statis (semua langkah menyala). */
+const FLOW_STEPS = ["Bagikan link", "Prospek masuk", "Booking", "Komisi"];
+const FLOW_CSS = `
+.hj-mf .hj-mf-dot,.hj-mf .hj-mf-node,.hj-mf .hj-mf-ring{animation-play-state:paused}
+.hj-mf.hj-mf-run .hj-mf-dot,.hj-mf.hj-mf-run .hj-mf-node,.hj-mf.hj-mf-run .hj-mf-ring{animation-play-state:running}
+.hj-mf-dot{offset-path:var(--mf-path);animation:hj-mf-move 6s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes hj-mf-move{0%{offset-distance:0%;opacity:0}6%{opacity:1}88%{offset-distance:100%;opacity:1}100%{offset-distance:100%;opacity:0}}
+.hj-mf-node{animation:hj-mf-lit 6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes hj-mf-lit{0%,100%{fill:#E6EAFF;transform:scale(1)}4%{fill:#0019FF;transform:scale(1.12)}12%,80%{fill:#0019FF;transform:scale(1)}92%{fill:#E6EAFF}}
+.hj-mf-node.hj-mf-last{animation-name:hj-mf-lit-g}
+@keyframes hj-mf-lit-g{0%,100%{fill:#E3F8E6;transform:scale(1)}4%{fill:#00B512;transform:scale(1.16)}12%,80%{fill:#00B512;transform:scale(1)}92%{fill:#E3F8E6}}
+.hj-mf-ring{animation:hj-mf-ring 6s ease-out infinite;transform-box:fill-box;transform-origin:center;opacity:0}
+@keyframes hj-mf-ring{0%{opacity:.55;transform:scale(1)}10%{opacity:0;transform:scale(1.9)}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.hj-mf .hj-mf-dot{display:none}.hj-mf .hj-mf-node{animation:none;fill:#0019FF}.hj-mf .hj-mf-node.hj-mf-last{fill:#00B512}.hj-mf .hj-mf-ring{animation:none}}
+`;
+
+function useRunWhenVisible() {
+  const ref = useRef(null);
+  const [run, setRun] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    let vis = false;
+    const sync = () => setRun(vis && !document.hidden);
+    const io = new IntersectionObserver((es) => {
+      vis = es.some((e) => e.isIntersecting);
+      sync();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+  return [ref, run];
+}
+
+// focus: langkah yang ditonjolkan (kartu jenjang). compact: tanpa label, untuk gambar kecil di kartu.
+export function MitraFlow({ focus = -1, compact = false, className = "" }) {
+  const [ref, run] = useRunWhenVisible();
+  const W = 320;
+  const H = compact ? 64 : 92;
+  const y = compact ? 32 : 34;
+  const xs = [36, 118, 202, 284];
+  const path = `M${xs[0]} ${y} C${xs[0] + 40} ${y - 22} ${xs[1] - 40} ${y - 22} ${xs[1]} ${y} S${xs[2] - 40} ${y + 22} ${xs[2]} ${y} S${xs[3] - 40} ${y - 22} ${xs[3]} ${y}`;
+  return (
+    <div ref={ref} className={`hj-mf ${run ? "hj-mf-run" : ""} ${className}`} style={{ "--mf-path": `path("${path}")` }}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img" aria-label={`Alur kerja mitra: ${FLOW_STEPS.join(", lalu ")}`}>
+        <path d={path} fill="none" stroke="#D0D8FF" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 7" />
+        {xs.map((x, i) => {
+          const last = i === xs.length - 1;
+          const delay = `${(i * 6 * 0.88) / (xs.length - 1) / 6 * 6}s`;
+          const big = focus === i;
+          return (
+            <g key={i}>
+              <circle className="hj-mf-ring" cx={x} cy={y} r={big ? 17 : 14} fill={last ? "#00B512" : "#0019FF"} style={{ animationDelay: delay }} />
+              <circle className={`hj-mf-node ${last ? "hj-mf-last" : ""}`} cx={x} cy={y} r={big ? 17 : 14} fill={last ? "#E3F8E6" : "#E6EAFF"} style={{ animationDelay: delay }} />
+              <FlowGlyph i={i} x={x} y={y} />
+              {!compact && <text x={x} y={y + 34} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#344054">{FLOW_STEPS[i]}</text>}
+            </g>
+          );
+        })}
+        <circle className="hj-mf-dot" r="5" fill="#0019FF" stroke="#fff" strokeWidth="2" />
+      </svg>
+    </div>
+  );
+}
+
+// Simbol sederhana di dalam tiap lingkaran: tautan, orang, kunci rumah, koin.
+function FlowGlyph({ i, x, y }) {
+  const s = { fill: "none", stroke: "#fff", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+  if (i === 0) return <g {...s}><path d={`M${x - 5} ${y + 2}l3-3a3 3 0 014 4l-3 3`} /><path d={`M${x + 5} ${y - 2}l-3 3a3 3 0 01-4-4l3-3`} /></g>;
+  if (i === 1) return <g {...s}><circle cx={x} cy={y - 3} r="3" /><path d={`M${x - 6} ${y + 7}a6 6 0 0112 0`} /></g>;
+  if (i === 2) return <g {...s}><path d={`M${x - 6} ${y + 1}l6-6 6 6`} /><path d={`M${x - 4} ${y}v6h8v-6`} /></g>;
+  return <g {...s}><circle cx={x} cy={y} r="6" /><path d={`M${x} ${y - 3}v6`} /></g>;
 }
 
 const ID_TONE = { none: "slate", submitted: "amber", verified: "green", rejected: "red" };
@@ -93,12 +173,12 @@ function ProfileTab({ me, onSaved }) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4 items-start">
       <div className="space-y-4">
-        <Panel title="Profil agen" desc="Data ini dipakai untuk verifikasi dan program affiliate. Nama publik dipakai di leaderboard.">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Panel title="Profil mitra" desc="Data ini dipakai untuk verifikasi dan program mitra. Nama publik dipakai di peringkat.">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 [&_label]:text-[13px]">
             <Field label="Nama lengkap"><TextInput value={p.name} onChange={() => {}} disabled /></Field>
             <Field label="Nomor WhatsApp"><TextInput value={p.phone} onChange={() => {}} disabled /></Field>
             <Field label="Domisili"><TextInput value={f.domicile} onChange={set("domicile")} placeholder="Kota/kabupaten" /></Field>
-            <Field label="Tanggal lahir" hint="Hanya untuk cek usia minimal."><TextInput type="date" value={f.birth_date} onChange={set("birth_date")} /></Field>
+            <Field label="Tanggal lahir" hint="Format tanggal/bulan/tahun, misalnya 17/08/1995. Hanya untuk cek usia minimal."><TextInput type="date" value={f.birth_date} onChange={set("birth_date")} placeholder="tanggal/bulan/tahun" lang="id-ID" /></Field>
             <Field label="Pengalaman jualan">
               <Select value={f.sales_experience} onChange={set("sales_experience")} options={[{ value: "", label: "Pilih…" }, ...((program && program.experience) || []).map((o) => ({ value: o.key, label: o.label }))]} />
             </Field>
@@ -110,7 +190,7 @@ function ProfileTab({ me, onSaved }) {
           </div>
           {!p.terms_current && (
             <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-[14px] font-semibold text-[#101828]">Ketentuan Program Agen Affiliate</p>
+              <p className="text-[14px] font-semibold text-[#101828]">Ketentuan Program Mitra</p>
               {program ? (
                 <ol className="mt-2 list-decimal pl-5 space-y-1.5 text-[13.5px] text-slate-600 leading-relaxed">{program.terms.map((t) => <li key={t}>{t}</li>)}</ol>
               ) : <Loading />}
@@ -120,7 +200,7 @@ function ProfileTab({ me, onSaved }) {
               </label>
             </div>
           )}
-          <div className="mt-5 flex justify-end"><Button loading={busy} onClick={save}>Simpan profil</Button></div>
+          <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-3 z-10 -mx-5 md:-mx-6 mt-4 px-5 md:px-6 py-3 bg-white/95 backdrop-blur border-t border-slate-100 flex justify-end"><Button loading={busy} onClick={save} className="w-full sm:w-auto">Simpan profil</Button></div>
         </Panel>
 
         <Panel title="Verifikasi identitas (KTP)" desc="Foto atau scan KTP disimpan privat dan hanya dibuka tim verifikasi Huniaja. Dibutuhkan sebelum ujian.">
@@ -144,7 +224,7 @@ function ProfileTab({ me, onSaved }) {
 
       <Panel title="Status karier">
         <Badge tone={STAGE_TONE[me.career.stage] || "slate"}>{me.career.label}</Badge>
-        <p className="mt-2 text-[13px] text-slate-500">Kode agen: <span className="font-semibold text-slate-700">{p.agent_code}</span></p>
+        <p className="mt-2 text-[13px] text-slate-500">Kode mitra: <span className="font-semibold text-slate-700">{p.agent_code}</span></p>
         <div className="mt-4"><Checklist career={me.career} /></div>
         {me.career.next_step && <p className="mt-4 rounded-xl bg-[#001DF3]/[0.06] px-3.5 py-2.5 text-[13.5px] text-[#101828]">Langkah berikutnya: <span className="font-semibold">{me.career.next_step}</span></p>}
         <p className="mt-4 flex gap-2 text-[12.5px] text-slate-500 leading-relaxed"><Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />{me.disclaimer}</p>
@@ -221,28 +301,53 @@ function ProgressBar({ value }) {
 }
 
 function CourseList({ onOpen }) {
-  const list = useAcademyFetch("/academy/courses");
-  if (list.error) return <Panel><Empty title="Gagal memuat jenjang" desc={list.error} /></Panel>;
-  if (!list.data) return <Loading />;
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      {list.data.courses.map((c) => (
-        <section key={c.id} className={`rounded-[20px] border p-5 bg-white ${c.unlocked ? "border-slate-200" : "border-slate-200/70 opacity-70"}`}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[#001DF3]">Jenjang {c.level}{c.curriculum === "2026" ? " · Kurikulum 2026" : ""}</span>
-            {c.certificate ? <Badge tone="green">Lulus</Badge> : c.unlocked ? <Badge tone="blue">{c.status === "in_progress" ? "Sedang belajar" : "Terbuka"}</Badge> : <Badge>Terkunci</Badge>}
-          </div>
-          <h3 className="mt-1 text-[18px] font-bold text-[#101828]">{c.name}</h3>
-          <p className="mt-1 text-[13.5px] text-slate-500 leading-relaxed">{c.summary}</p>
-          <p className="mt-2 text-[12.5px] text-slate-400">{c.modules} modul · {c.lessons} pelajaran</p>
-          {c.unlocked && <div className="mt-3"><ProgressBar value={c.percent} /></div>}
-          <div className="mt-4">
-            {c.unlocked ? <Button size="sm" onClick={() => onOpen(c.id)}>{c.certificate ? "Lihat materi" : "Lanjut belajar"}</Button> : <p className="text-[12.5px] text-slate-500">Terbuka setelah lulus jenjang {c.level - 1}.</p>}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
+const list = useAcademyFetch("/academy/courses");
+if (list.error) return <Panel><Empty title="Gagal memuat jenjang" desc={list.error} /></Panel>;
+if (!list.data) return <Loading />;
+const courses = list.data.courses;
+const done = courses.filter((c) => c.certificate).length;
+const pct = courses.length ? Math.round((done / courses.length) * 100) : 0;
+return (
+<div className="space-y-4">
+<section className="rounded-[22px] border border-slate-200 bg-white p-4 sm:p-5">
+<div className="flex items-end justify-between gap-3">
+<div>
+<p className="text-[12px] text-slate-500">Progres belajar</p>
+<p className="leading-none mt-1"><span className="text-[30px] font-extrabold text-[#101828] tabular-nums">{done}</span><span className="text-[17px] font-bold text-slate-400 tabular-nums">/{courses.length}</span><span className="ml-1.5 text-[13px] text-slate-500">jenjang selesai</span></p>
+</div>
+<span className="text-[15px] font-extrabold text-[#00B512] tabular-nums">{pct}%</span>
+</div>
+<div className="mt-2"><ProgressBar value={pct} /></div>
+<p className="mt-4 text-[13px] font-bold text-[#101828]">Alur kerja mitra</p>
+<MitraFlow className="mt-1 max-w-[460px]" />
+</section>
+<div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+{courses.map((c, i) => {
+const state = c.certificate ? "done" : c.unlocked ? (c.percent > 0 || c.status === "in_progress" ? "go" : "start") : "locked";
+return (
+<section key={c.id} className={`rounded-[20px] border bg-white overflow-hidden ${state === "locked" ? "border-slate-200/70" : "border-slate-200"}`}>
+<div className={`px-4 pt-3 pb-1 ${state === "locked" ? "bg-slate-50 grayscale opacity-60" : "bg-[#0019FF]/[0.04]"}`}>
+<MitraFlow compact focus={i % FLOW_STEPS.length} />
+</div>
+<div className="p-4">
+<div className="flex items-center justify-between gap-2">
+<span className="text-[12.5px] font-semibold text-[#0019FF]">Jenjang {c.level}{c.curriculum === "2026" ? " · Kurikulum 2026" : ""}</span>
+{state === "done" ? <Badge tone="green">Selesai ✓</Badge> : state === "locked" ? <Badge>Terkunci</Badge> : <Badge tone="blue">{state === "go" ? "Lanjutkan" : "Mulai"}</Badge>}
+</div>
+<h3 className="mt-1 text-[17px] font-bold text-[#101828]">{c.name}</h3>
+<p className="mt-1 text-[13.5px] text-slate-500 leading-relaxed line-clamp-2">{c.summary}</p>
+<p className="mt-1.5 text-[12.5px] text-slate-400">{c.modules} modul · {c.lessons} pelajaran</p>
+{c.unlocked && <div className="mt-2.5 flex items-center gap-2"><div className="flex-1"><ProgressBar value={c.certificate ? 100 : c.percent} /></div><span className="text-[12px] font-bold text-slate-500 tabular-nums">{c.certificate ? 100 : c.percent}%</span></div>}
+<div className="mt-3">
+{c.unlocked ? <Button size="sm" variant={state === "done" ? "outline" : undefined} onClick={() => onOpen(c.id)}>{state === "done" ? "Lihat materi" : state === "go" ? "Lanjutkan" : "Mulai belajar"}</Button> : <p className="text-[12.5px] text-slate-500">Terbuka setelah lulus jenjang {c.level - 1}.</p>}
+</div>
+</div>
+</section>
+);
+})}
+</div>
+</div>
+);
 }
 
 // Understanding check at the end of a lesson. Not an exam: every wrong answer shows its explanation
@@ -695,15 +800,15 @@ function CommissionTab({ goTo }) {
     <div className="space-y-4">
       {!m.eligible && (
         <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-900">
-          Skema komisi affiliate berlaku setelah Anda lulus jenjang 1 Academy (Starter atau Newbie). Komisi dari transaksi yang selesai sebelum lulus akan ditahan untuk pemeriksaan.
+          Skema komisi mitra berlaku setelah Anda lulus jenjang 1 Academy (Starter atau Newbie). Komisi dari transaksi yang selesai sebelum lulus akan ditahan untuk pemeriksaan.
         </p>
       )}
-      <Panel title={`Level affiliate bulan ini: ${m.level.name} (${m.level.share_pct}%)`} desc={m.note}>
+      <Panel title={`Level mitra bulan ini: ${m.level.name} (${m.level.share_pct}%)`} desc={m.note}>
         <p className="text-[14px] text-slate-700">
           {m.month_count} transaksi selesai dan tervalidasi bulan {m.month}.
           {m.next_level ? ` ${m.next_level.need} transaksi lagi untuk naik ke ${m.next_level.name} (${m.next_level.share_pct}%).` : " Anda di level tertinggi."}
         </p>
-        <Button size="sm" variant="outline" className="mt-3" onClick={() => goTo("karier")}>Lihat perjalanan level saya (My Career Level)</Button>
+        <Button size="sm" variant="outline" className="mt-3" onClick={() => goTo("karier")}>Lihat perjalanan level saya</Button>
         <p className="mt-3 text-[12.5px] text-slate-500">{m.disclaimer}</p>
       </Panel>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -718,7 +823,7 @@ function CommissionTab({ goTo }) {
       {m.totals.held.count > 0 && <p className="text-[13.5px] text-red-700">{m.totals.held.count} komisi sedang ditahan untuk pemeriksaan. Lihat alasannya di daftar di bawah.</p>}
       <Panel title="Rincian komisi">
         {!list.data ? <Loading /> : list.data.length === 0 ? (
-          <Empty title="Belum ada komisi" desc="Komisi muncul saat ada transaksi lewat Anda di proyek yang ikut program affiliate." />
+          <Empty title="Belum ada komisi" desc="Komisi muncul saat ada transaksi lewat Anda di proyek yang ikut program mitra." />
         ) : (
           <ul className="divide-y divide-slate-100">
             {list.data.map((c) => (
@@ -767,14 +872,14 @@ function MarketingTab() {
       notify("Tidak bisa menyalin otomatis. Salin manual dari kotak teks.", "error");
     }
   };
-  const template = (p) => `Halo Kak, saya mitra affiliate Huniaja (bukan karyawan developer). Ada info rumah ${p.name} dari developer terverifikasi. Detail, harga resmi, dan dokumen bisa dicek di sini: ${linkOf(p)}\n\nPembayaran hanya lewat tagihan resmi Huniaja/developer, tidak lewat rekening pribadi saya. Keputusan KPR ada di bank; saya bantu siapkan dokumennya.`;
+  const template = (p) => `Halo Kak, saya mitra Huniaja (bukan karyawan developer). Ada info rumah ${p.name} dari developer terverifikasi. Detail, harga resmi, dan dokumen bisa dicek di sini: ${linkOf(p)}\n\nPembayaran hanya lewat tagihan resmi Huniaja/developer, tidak lewat rekening pribadi saya. Keputusan KPR ada di bank; saya bantu siapkan dokumennya.`;
   return (
     <div className="space-y-4">
-      <Panel title="Tautan referral Anda" desc={`Kode agen ${code || "-"}. Kunjungan, prospek, dan booking dari tautan Anda tercatat atas nama Anda (berlaku 30 hari di perangkat calon pembeli).`}>
+      <Panel title="Tautan referral Anda" desc={`Kode mitra ${code || "-"}. Kunjungan, prospek, dan booking dari tautan Anda tercatat atas nama Anda (berlaku 30 hari di perangkat calon pembeli).`}>
         <p className="text-[13.5px] text-slate-600">Kunjungan dari tautan: <b>{me.data.referral.clicks}</b> · Prospek dari tautan: <b>{me.data.referral.leads}</b></p>
       </Panel>
       {me.data.affiliate_projects.length === 0 ? (
-        <Panel><Empty title="Belum ada proyek program affiliate" desc="Proyek yang ikut skema komisi affiliate akan muncul di sini." /></Panel>
+        <Panel><Empty title="Belum ada proyek program mitra" desc="Proyek yang ikut skema komisi mitra akan muncul di sini." /></Panel>
       ) : (
         me.data.affiliate_projects.map((p) => {
           const url = linkOf(p);
@@ -828,7 +933,7 @@ export function Leaderboard({ fetcher }) {
     return `${r.sales} transaksi`;
   };
   return (
-    <Panel title="Peringkat agen" desc={data ? data.note : ""}>
+    <Panel title="Peringkat mitra" desc={data ? data.note : ""}>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
         <Select value={f.board} onChange={set("board")} options={Object.entries((data && data.boards) || { top10: "Top 10 Agen" }).map(([value, label]) => ({ value, label }))} />
         <input type="month" aria-label="Bulan" value={f.period.length === 7 ? f.period : ""} onChange={(e) => set("period")(e.target.value || thisMonthWib())} className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-[14px]" />
@@ -1070,21 +1175,22 @@ function MissionsTab() {
   );
 }
 
+// Label singkat supaya muat di HP; Level menjadi tab pertama karena jalur karier adalah inti halaman ini.
 const TABS = [
-  { id: "status", label: "Status & profil", Icon: ShieldCheck },
-  { id: "karier", label: "My Career Level", Icon: TrendingUp },
-  { id: "belajar", label: "Belajar", Icon: BookOpen },
-  { id: "misi", label: "Misi", Icon: Target },
-  { id: "sertifikat", label: "Sertifikat & nilai", Icon: Award },
-  { id: "komisi", label: "Komisi & level", Icon: Wallet },
-  { id: "pemasaran", label: "Alat pemasaran", Icon: Share2 },
-  { id: "reward", label: "Reward & peringkat", Icon: Trophy },
-  { id: "mentor", label: "AI Mentor", Icon: MessageCircle },
+{ id: "karier", label: "Level", Icon: TrendingUp },
+{ id: "belajar", label: "Belajar", Icon: BookOpen },
+{ id: "status", label: "Profil", Icon: ShieldCheck },
+{ id: "misi", label: "Misi", Icon: Target },
+{ id: "sertifikat", label: "Sertifikat", Icon: Award },
+{ id: "komisi", label: "Komisi", Icon: Wallet },
+{ id: "pemasaran", label: "Pemasaran", Icon: Share2 },
+{ id: "reward", label: "Peringkat", Icon: Trophy },
+{ id: "mentor", label: "AI Mentor", Icon: MessageCircle },
 ];
 
 export function AcademySection({ initialTab = "" }) {
   const me = useAcademyFetch("/academy/me");
-  const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? initialTab : "status");
+  const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? initialTab : "karier");
   if (me.error) return <Panel><Empty title="Academy belum bisa dibuka" desc={me.error} action={<Button variant="outline" onClick={me.reload}>Coba lagi</Button>} /></Panel>;
   if (!me.data) return <Loading />;
   const goTo = (id) => {
@@ -1093,14 +1199,19 @@ export function AcademySection({ initialTab = "" }) {
   };
   return (
     <div>
-      <PageHeader title="Huniaja Mitra Academy" desc="Belajar dari nol, ikut ujian dan praktik, lalu bangun karier sebagai mitra affiliate Huniaja." />
-      <div role="tablist" aria-label="Bagian Academy" className="mb-5 flex gap-2 overflow-x-auto pb-1">
-        {TABS.map(({ id, label, Icon }) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`h-10 px-4 rounded-full inline-flex items-center gap-2 text-[13.5px] font-semibold whitespace-nowrap border transition ${tab === id ? "bg-[#101828] text-white border-[#101828]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-            <Icon className="w-4 h-4" aria-hidden="true" />{label}
-          </button>
-        ))}
+      <style>{FLOW_CSS}</style>
+      <PageHeader title="Huniaja Mitra Academy" desc="Belajar dari nol, ikut ujian dan praktik, lalu bangun karier sebagai mitra Huniaja." />
+      <div className="relative mb-5 -mx-4 md:mx-0">
+      <div role="tablist" aria-label="Bagian Academy" className="flex gap-1 overflow-x-auto px-4 md:px-0 border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {TABS.map(({ id, label, Icon }) => (
+      <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+      className={`relative h-11 px-3 inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap transition ${tab === id ? "text-[#0019FF]" : "text-slate-500 hover:text-[#101828]"}`}>
+      <Icon className="w-4 h-4" aria-hidden="true" />{label}
+      <span aria-hidden="true" className={`absolute inset-x-2 -bottom-px h-[3px] rounded-full transition-opacity ${tab === id ? "bg-[#0019FF] opacity-100" : "opacity-0"}`} />
+      </button>
+      ))}
+      </div>
+      <span aria-hidden="true" className="pointer-events-none absolute right-0 top-0 bottom-px w-10 bg-gradient-to-l from-[#F5F6FA] to-transparent md:hidden" />
       </div>
       {tab === "status" && <ProfileTab me={me.data} onSaved={me.reload} />}
       {tab === "belajar" && <LearnTab renderAssessments={(p) => <Assessments {...p} />} />}

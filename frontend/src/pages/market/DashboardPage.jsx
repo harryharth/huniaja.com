@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, FileCheckSoft, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
-  Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
+  Contact, Store, Megaphone, Receipt, LogOut, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
   History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
@@ -937,22 +937,32 @@ function Dashboard({ user, refresh, logout }) {
     </div>
   );
   const roleTag = (
-    <span className="ml-1 mt-0.5 rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">{user.role_label || user.role}</span>
+    <span className="ml-1 mt-0.5 rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">{ROLE_UI[user.role] || user.role_label || user.role}</span>
+  );
+  // Satu tombol ☰ (di header) membuka drawer ini; tautan halaman situs ada di bagian bawahnya.
+  const siteLinks = (
+    <div className="mt-3 pt-3 border-t border-slate-200">
+      <p className="px-3.5 mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Halaman situs</p>
+      <div className="grid grid-cols-2 gap-1">
+        {SITE_LINKS.map(([to, label]) => (
+          <Link key={to} to={to} onClick={() => setDrawer(false)} className="h-11 px-3.5 rounded-full flex items-center text-[13.5px] font-semibold text-slate-600 hover:bg-slate-100">
+            {label}
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
-      <Header />
+      <Header onMenu={() => setDrawer(true)} menuOpen={drawer} />
       <aside aria-label="Menu dashboard" className="hidden lg:flex fixed top-[84px] bottom-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(16,24,40,0.4)] flex-col px-3 py-5 z-20">
         <p className="px-3 mb-4 flex items-center gap-2 text-[13px] font-bold text-[#101828]">Dashboard {roleTag}</p>
         <div className="flex-1 overflow-y-auto">{navList}</div>
         {footer}
       </aside>
       <div className="lg:hidden sticky top-16 md:top-[72px] z-30 h-14 bg-white/90 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
-        <button type="button" onClick={() => setDrawer(true)} aria-label="Buka menu dashboard" aria-expanded={drawer} className="h-11 min-w-0 pl-3 pr-4 rounded-full border border-slate-300 bg-white inline-flex items-center gap-2 text-sm font-bold text-[#101828] hover:border-[#001DF3]">
-          <Menu className="w-5 h-5 shrink-0" />
-          <span className="truncate">{(nav.find((n) => n.id === menu) || nav[0]).label}</span>
-        </button>
+        <h1 className="min-w-0 truncate text-[16px] font-bold text-[#101828]">{(nav.find((n) => n.id === menu) || nav[0]).label}</h1>
         <span className="ml-auto shrink-0">{roleTag}</span>
       </div>
       {drawer && (
@@ -963,7 +973,10 @@ function Dashboard({ user, refresh, logout }) {
               <span className="flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />{roleTag}</span>
               <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100"><X className="w-5 h-5" /></button>
             </div>
-            <div className="flex-1 overflow-y-auto">{navList}</div>
+            <div className="flex-1 overflow-y-auto">
+              {navList}
+              {siteLinks}
+            </div>
             {footer}
           </div>
         </div>
@@ -977,6 +990,16 @@ function Dashboard({ user, refresh, logout }) {
     </div>
   );
 }
+
+const SITE_LINKS = [
+  ["/", "Beranda"],
+  ["/cari-properti", "Cari Properti"],
+  ["/proyek", "Proyek Baru"],
+  ["/developer", "Developer"],
+  ["/berita", "Panduan"],
+  ["/tentang-kami", "Tentang Kami"],
+  ["/faq", "Pusat Bantuan"],
+];
 
 export default function DashboardPage() {
   const { user, loading, refresh, logout } = useAuth();
