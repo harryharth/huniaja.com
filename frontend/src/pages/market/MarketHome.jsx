@@ -545,7 +545,7 @@ function HomeProjects({ home, favs }) {
     <section aria-labelledby="home-proj" className="py-10 md:py-16">
       <Container>
         <SectionHead id="home-proj" title="Proyek baru terverifikasi" desc="Dari developer yang sudah diverifikasi tim Huniaja." to="/proyek" />
-        <ul className="mt-6 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-4 overflow-x-auto snap-x snap-mandatory pt-1 pb-3" aria-label="Proyek baru terverifikasi, geser untuk melihat lainnya">
+        <ul className="mt-6 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 pt-1 pb-3" aria-label="Proyek baru terverifikasi, geser untuk melihat lainnya">
           {list.slice(0, 10).map((l) => (
             <li key={l.id} className="snap-start shrink-0 w-[72vw] max-w-[280px] sm:w-[260px] lg:w-[calc((100%-3rem)/4)] lg:max-w-none">
               <MarketCard l={l} fav={favs.ids.has(l.id)} onFav={favs.toggle} />
