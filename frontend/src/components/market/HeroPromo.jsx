@@ -5,7 +5,7 @@ import { shortRupiah, fileUrl } from "../../lib/market";
 import { monthlyInstallment } from "../../lib/format";
 import { WA_URL } from "../ChatWidget";
 import { useContent } from "../../content/SiteContent";
-import HeroDoodles from "./HeroDoodles";
+import HeroDoodles, { BannerDeco } from "./HeroDoodles";
 
 const BLUE = "linear-gradient(120deg,#0A3BFF,#001DF3 55%,#0016C4)";
 const BLUE_DEEP = "linear-gradient(120deg,#001DF3,#0016C4 55%,#000F8F)";
@@ -196,6 +196,9 @@ function Slide({ s, active, index, total }) {
         className="hidden lg:block absolute left-[330px] bottom-6 w-[150px] h-[110px] bg-[radial-gradient(rgba(255,255,255,0.28)_2.4px,transparent_2.6px)] [background-size:16px_16px] pointer-events-none"
         aria-hidden="true"
       />
+
+      {/* Hiasan kecil (matahari, daun, bintang) di lapisan paling bawah slide: tidak menutup teks, foto, atau chip. */}
+      <BannerDeco />
 
       {/* Teks */}
       <div className={`relative z-10 px-5 pt-6 max-w-[66%] sm:px-10 sm:pt-10 sm:max-w-[62%] lg:max-w-none lg:absolute lg:left-14 lg:top-11 lg:p-0 ${s.image ? "lg:w-[calc(100%-580px)] xl:w-[560px]" : "lg:w-[580px]"}`}>

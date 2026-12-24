@@ -1,13 +1,20 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 
-/* Doodle dekoratif di sisi kiri dan kanan banner beranda, hanya di layar sangat lebar.
-   Kiri: rumah sedang dibangun (crane, bata, atap digambar). Kanan: renovasi (rol cat, tangga, palu).
-   Gambar SVG buatan sendiri (tanpa aset luar, tanpa teks). Warna: #001DF3, #101828, #00B512, sedikit kuning.
-   - Tampil hanya bila ruang sisi banner >= 200px (layar >= 1632px; banner 1232px). Di bawah itu disembunyikan.
-   - Panel berhenti 92px sebelum tepi banner, jadi tidak menutupi tombol panah carousel (panah di -76px).
-   - aria-hidden, pointer-events: none, tidak bisa difokus; posisi absolute sehingga tidak menggeser tata letak.
-     Section beranda memakai overflow-x: clip, jadi tidak ada scroll horizontal.
-   - prefers-reduced-motion: semua animasi berhenti (gambar statis). */
+/* Ilustrasi dekoratif beranda, gaya line-art rapi + isian pastel (buatan sendiri, tanpa aset luar, tanpa teks).
+   Garis navy #101828 1,75–2px, isian #E8ECFF / #FFE8A3 / #DDF5E1, aksen #001DF3 dan kuning.
+
+   1) HeroDoodles: satu adegan utuh di tiap sisi banner, hanya di layar sangat lebar.
+      Kiri: rumah dibangun, tukang di perancah memaku atap (gerak utama) + kilau jendela (mikro).
+      Kanan: dinding dicat, rol cat naik turun (gerak utama) + kilau jendela (mikro).
+      - Tampil hanya bila ruang sisi banner >= 200px (layar >= 1632px; banner 1232px). Di bawah itu disembunyikan.
+      - Panel berhenti 92px sebelum tepi banner, jadi tidak menutupi tombol panah carousel (panah di -76px).
+      - aria-hidden, pointer-events: none, posisi absolute sehingga tidak menggeser tata letak.
+        Section beranda memakai overflow-x: clip, jadi tidak ada scroll horizontal.
+   2) BannerDeco: hiasan kecil di dalam kartu banner biru (matahari, daun, bintang berkelip), di semua ukuran layar.
+      Diletakkan di lapisan paling bawah slide (sebelum teks dan foto), jadi tidak pernah menutup teks, tombol, foto, atau chip.
+      Di HP hanya daun + satu bintang.
+   Semua animasi hanya transform/opacity, dijeda saat tidak terlihat atau tab tidak aktif (dan di slide yang tidak aktif).
+   prefers-reduced-motion: semua statis. */
 
 const CSS = `
 .hjd{position:absolute;top:0;bottom:0;display:none;pointer-events:none;user-select:none}
@@ -15,125 +22,220 @@ const CSS = `
 .hjd-l{right:calc(100% + 92px);width:calc((100vw - 1232px) / 2 - 104px);justify-content:flex-end}
 .hjd-r{left:calc(100% + 92px);width:calc((100vw - 1232px) / 2 - 104px);justify-content:flex-start}
 .hjd svg{display:block;width:100%;max-width:240px;height:auto;max-height:100%;overflow:visible}
-.hjd *{transform-box:view-box}
-.hjd-sun{transform-origin:58px 62px;animation:hjdSpin 14s linear infinite}
-.hjd-swing{transform-origin:122px 96px;animation:hjdSwing 3.2s ease-in-out infinite alternate}
-.hjd-roof{stroke-dasharray:1;animation:hjdDraw 4.8s ease-in-out infinite}
-.hjd-brick{animation:hjdPop 4.8s ease-in-out infinite}
-.hjd-brick.b2{animation-delay:.35s}.hjd-brick.b3{animation-delay:.7s}
-.hjd-cloud{animation:hjdDrift 9s ease-in-out infinite alternate}
-.hjd-leaf{transform-origin:46px 380px;animation:hjdSway 3.6s ease-in-out infinite alternate}
-.hjd-paint{transform-origin:0 128px;animation:hjdPaint 4s ease-in-out infinite}
-.hjd-roller{animation:hjdRoll 4s ease-in-out infinite}
-.hjd-hammer{transform-origin:214px 372px;animation:hjdTap 1.1s ease-in-out infinite}
-.hjd-spark{transform-origin:center;transform-box:fill-box;animation:hjdTwinkle 2.4s ease-in-out infinite}
-.hjd-spark.s2{animation-delay:.8s}.hjd-spark.s3{animation-delay:1.6s}
-@keyframes hjdSpin{to{transform:rotate(360deg)}}
-@keyframes hjdSwing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
-@keyframes hjdDraw{0%{stroke-dashoffset:1}45%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
-@keyframes hjdPop{0%,10%{opacity:0;transform:translateY(-10px)}25%,85%{opacity:1;transform:none}100%{opacity:0;transform:none}}
-@keyframes hjdDrift{from{transform:translateX(-8px)}to{transform:translateX(10px)}}
-@keyframes hjdSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
-@keyframes hjdPaint{0%{transform:scaleY(0)}55%,85%{transform:scaleY(1)}100%{transform:scaleY(0)}}
-@keyframes hjdRoll{0%{transform:translateY(0)}55%,85%{transform:translateY(190px)}100%{transform:translateY(0)}}
-@keyframes hjdTap{0%,100%{transform:rotate(-28deg)}45%{transform:rotate(4deg)}55%{transform:rotate(0)}}
-@keyframes hjdTwinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.hjd *{animation:none!important}}
+.hjd *,.hjb *{transform-box:view-box}
+.hjd-tap{transform-origin:190px 128px;transform:rotate(36deg);animation:hjdTap 2.6s cubic-bezier(.45,0,.25,1) infinite}
+.hjd-hit{opacity:0;animation:hjdHit 2.6s ease-out infinite}
+.hjd-roll{animation:hjdRoll 5.2s cubic-bezier(.45,0,.35,1) infinite}
+.hjd-paint{transform-origin:72px 238px;animation:hjdPaint 5.2s cubic-bezier(.45,0,.35,1) infinite}
+.hjd-tw,.hjb-tw{transform-box:fill-box;transform-origin:center;animation:hjdTw 3.2s ease-in-out infinite}
+.hjd:not(.hjd-live) *,.hjb:not(.hjb-live) *,[aria-hidden="true"] .hjb *{animation-play-state:paused!important}
+.hjb{position:absolute;inset:0;pointer-events:none;user-select:none;z-index:0}
+.hjb svg{position:absolute;display:block;overflow:visible}
+.hjb-sun{display:none;right:30px;top:156px;width:46px;height:46px}
+.hjb-rays{transform-origin:0 0;animation:hjbSpin 36s linear infinite}
+.hjb-leaf{left:12px;bottom:10px;width:30px;height:42px}
+.hjb-leaf g{transform-origin:20px 56px;animation:hjbSway 4.2s ease-in-out infinite alternate}
+.hjb-s1{right:138px;top:18px;width:12px;height:12px}
+.hjb-s2,.hjb-s3{display:none}
+.hjb-s2 .hjb-tw{animation-delay:1.1s}.hjb-s3 .hjb-tw{animation-delay:2.1s}
+@media (min-width:1024px){
+  .hjb-sun,.hjb-s2,.hjb-s3{display:block}
+  .hjb-leaf{left:16px;bottom:12px;width:40px;height:56px}
+  .hjb-s1{right:auto;left:300px;top:20px;width:16px;height:16px}
+  .hjb-s2{right:118px;top:18px;width:12px;height:12px}
+  .hjb-s3{left:548px;bottom:58px;width:14px;height:14px}
+}
+@keyframes hjdTap{0%,38%{transform:rotate(36deg)}50%{transform:rotate(-2deg)}56%{transform:rotate(3deg)}72%,100%{transform:rotate(36deg)}}
+@keyframes hjdHit{0%,49%{opacity:0}52%{opacity:1}64%,100%{opacity:0}}
+@keyframes hjdRoll{0%{transform:translateY(0)}55%,78%{transform:translateY(-74px)}100%{transform:translateY(0)}}
+@keyframes hjdPaint{0%{opacity:1;transform:scaleY(0)}55%,80%{opacity:1;transform:scaleY(1)}96%,100%{opacity:0;transform:scaleY(1)}}
+@keyframes hjdTw{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+@keyframes hjbSpin{to{transform:rotate(360deg)}}
+@keyframes hjbSway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.hjd *,.hjb *{animation:none!important}.hjd-tap{transform:none}.hjd-hit{opacity:0}}
 `;
 
 const B = "#001DF3";
 const D = "#101828";
-const G = "#00B512";
-const Y = "#FFC928";
-const line = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" };
+const SKY = "#E8ECFF";
+const SUN = "#FFE8A3";
+const MINT = "#DDF5E1";
+const HAT = "#FFC928";
+const SKIN = "#F4D9C6";
+const line = { fill: "none", stroke: D, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+const STAR = "M0 -8C1 -2.2 2.2 -1 8 0C2.2 1 1 2.2 0 8C-1 2.2 -2.2 1 -8 0C-2.2 -1 -1 -2.2 0 -8Z";
+
+/* Jeda animasi saat elemen tidak terlihat atau tab tidak aktif. */
+function useLive() {
+  const ref = useRef(null);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !("IntersectionObserver" in window)) return undefined;
+    let seen = false;
+    const update = () => setLive(seen && !document.hidden);
+    const io = new IntersectionObserver(([en]) => {
+      seen = en.isIntersecting;
+      update();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+  return [ref, live];
+}
+
+function Ground() {
+  return (
+    <>
+      <ellipse cx="120" cy="268" rx="100" ry="7" fill={D} opacity=".06" />
+      <path d="M18 264H222" {...line} />
+    </>
+  );
+}
+
+function Window({ x, y, w = 24, h = 24 }) {
+  return (
+    <>
+      <rect x={x} y={y} width={w} height={h} rx="5" fill={SKY} stroke={D} strokeWidth="2" />
+      <path d={`M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}`} {...line} strokeWidth="1.75" />
+      <path d={`M${x + 4} ${y + h / 2 - 4}l4 -4`} stroke="#fff" strokeWidth="1.75" strokeLinecap="round" />
+    </>
+  );
+}
+
+/* Tukang kecil: kaki di (fx, fy), tinggi sekitar 46px. Tangan digambar terpisah oleh pemakai. */
+function Worker({ fx, fy }) {
+  return (
+    <>
+      <path d={`M${fx - 3} ${fy}v-14M${fx + 3} ${fy}v-14`} {...line} />
+      <rect x={fx - 8} y={fy - 36} width="16" height="24" rx="7" fill={B} stroke={D} strokeWidth="2" />
+      <circle cx={fx} cy={fy - 44} r="6.5" fill={SKIN} stroke={D} strokeWidth="2" />
+      <path d={`M${fx - 7.5} ${fy - 46}a7.5 7.5 0 0 1 15 0Z`} fill={HAT} stroke={D} strokeWidth="2" strokeLinejoin="round" />
+      <path d={`M${fx - 9} ${fy - 46}h18`} {...line} />
+    </>
+  );
+}
 
 function Build() {
   return (
-    <svg viewBox="0 0 240 400" focusable="false" aria-hidden="true">
-      {/* matahari */}
-      <g className="hjd-sun">
-        <circle cx="58" cy="62" r="15" fill={Y} />
-        <path d="M58 36v-8M58 96v-8M32 62h-8M92 62h-8M40 44l-6-6M82 86l-5-5M76 44l6-6M40 80l-6 6" stroke={Y} strokeWidth="3.2" {...line} />
+    <svg viewBox="0 0 240 300" focusable="false" aria-hidden="true">
+      <circle cx="114" cy="166" r="100" fill={SKY} opacity=".55" />
+      <Ground />
+      {/* semak */}
+      <path d="M20 264c-5-13 5-22 14-16 3-11 19-10 20 2 8-1 11 8 7 14Z" fill={MINT} stroke={D} strokeWidth="2" strokeLinejoin="round" />
+      {/* rumah */}
+      <rect x="138" y="104" width="14" height="28" rx="2" fill="#fff" stroke={D} strokeWidth="2" />
+      <rect x="44" y="150" width="122" height="114" rx="3" fill="#fff" stroke={D} strokeWidth="2" />
+      <path d="M52 250h18M78 250h18M62 236h18M52 222h10" {...line} strokeWidth="1.75" opacity=".22" />
+      <path d="M34 154L105 98L176 154Z" fill={SUN} stroke={D} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M62 140L105 106L148 140" {...line} strokeWidth="1.75" opacity=".25" />
+      <Window x={58} y={172} />
+      <Window x={128} y={172} />
+      <path d="M92 264V226a13 13 0 0 1 26 0V264Z" fill={B} stroke={D} strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="112" cy="246" r="1.8" fill="#fff" />
+      {/* perancah */}
+      <path d="M182 264V158M212 264V158" {...line} />
+      <path d="M182 264L212 214M182 214L212 164" {...line} strokeWidth="1.75" opacity=".3" />
+      <rect x="176" y="208" width="42" height="7" rx="2.5" fill={SUN} stroke={D} strokeWidth="1.75" />
+      <rect x="176" y="158" width="42" height="7" rx="2.5" fill={SUN} stroke={D} strokeWidth="1.75" />
+      {/* tukang memaku atap */}
+      <path d="M201 132l5 12" {...line} />
+      <Worker fx={196} fy={158} />
+      <g className="hjd-tap">
+        <path d="M190 128l-11 11" {...line} />
+        <path d="M179 139l-7 -6" {...line} strokeWidth="2.4" />
+        <rect x="166" y="127" width="11" height="6" rx="1.6" fill={D} transform="rotate(42 171.5 130)" />
       </g>
-      {/* awan */}
-      <path className="hjd-cloud" d="M14 130c-1-9 9-14 16-9 3-10 18-11 22-1 8-2 13 6 9 11-2 3-6 3-9 3H22c-5 0-8-1-8-4z" stroke={D} strokeOpacity=".35" strokeWidth="2.4" {...line} />
-      {/* crane: menara, lengan, kabel berayun membawa bata */}
-      <path d="M196 384V94M212 384V94M196 120l16 26-16 26 16 26-16 26 16 26-16 26 16 26-16 26 16 26-16 26" stroke={D} strokeWidth="3" {...line} />
-      <path d="M86 92c40-1 92-1 140 1M206 94l-16-22M206 94l-20 0M186 74l40 18" stroke={D} strokeWidth="3" {...line} />
-      <rect x="216" y="94" width="16" height="12" rx="2" fill={D} />
-      <g className="hjd-swing">
-        <path d="M122 96v62" stroke={D} strokeWidth="2.2" strokeDasharray="2 5" {...line} />
-        <path d="M122 158c-6 0-7 8-1 9" stroke={D} strokeWidth="2.6" {...line} />
-        <rect x="104" y="166" width="36" height="20" rx="3" fill={B} />
-        <path d="M110 176h24M122 166v10" stroke="#fff" strokeWidth="2" {...line} />
-      </g>
-      {/* rumah yang sedang dibangun */}
-      <path className="hjd-roof" pathLength="1" d="M30 270l66-52 68 54" stroke={B} strokeWidth="4.5" {...line} />
-      <path d="M40 384V268M154 384V270M30 384h146" stroke={D} strokeWidth="3.4" {...line} />
-      <g className="hjd-brick">
-        <rect x="46" y="352" width="30" height="16" rx="2.5" fill={B} fillOpacity=".9" />
-        <rect x="80" y="352" width="30" height="16" rx="2.5" fill={B} fillOpacity=".9" />
-        <rect x="114" y="352" width="34" height="16" rx="2.5" fill={B} fillOpacity=".9" />
-      </g>
-      <g className="hjd-brick b2">
-        <rect x="46" y="332" width="46" height="16" rx="2.5" fill={B} fillOpacity=".55" />
-        <rect x="96" y="332" width="52" height="16" rx="2.5" fill={B} fillOpacity=".55" />
-      </g>
-      <g className="hjd-brick b3">
-        <rect x="62" y="312" width="38" height="16" rx="2.5" fill={B} fillOpacity=".3" />
-        <rect x="104" y="312" width="38" height="16" rx="2.5" fill={B} fillOpacity=".3" />
-      </g>
-      <path d="M86 296h22v16H86z" stroke={D} strokeWidth="2.6" {...line} />
-      {/* tanaman kecil */}
-      <g className="hjd-leaf">
-        <path d="M14 384c0-20 4-34 12-44M14 360c-10-2-14-10-12-18 8 0 13 6 12 18zM20 350c4-10 12-12 18-10-1 9-8 13-18 10z" {...line} stroke={G} strokeWidth="3" fill={G} fillOpacity=".2" />
-      </g>
+      <path className="hjd-hit" d="M166 120l-3 -6M160 126l-6 -2M170 116l1 -6" {...line} strokeWidth="1.75" />
+      {/* kilau jendela */}
+      <path className="hjd-tw" d={STAR} transform="translate(160 164) scale(.7)" fill={SUN} stroke={D} strokeWidth="1.6" />
     </svg>
   );
 }
 
 function Renovate() {
   return (
-    <svg viewBox="0 0 240 400" focusable="false" aria-hidden="true">
-      {/* bintang kecil */}
-      <path className="hjd-spark" d="M196 52l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill={Y} />
-      <path className="hjd-spark s2" d="M34 86l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill={Y} />
-      <path className="hjd-spark s3" d="M218 158l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill={G} />
-      {/* dinding dan jendela */}
-      <path d="M60 120c40-2 82-2 128 1l-1 226c-42 1-84 1-127-1z" stroke={D} strokeWidth="3.2" {...line} />
-      <rect className="hjd-paint" x="64" y="128" width="58" height="214" rx="4" fill={B} fillOpacity=".22" />
-      <path d="M138 168h34v40h-34zM155 168v40M138 188h34" stroke={D} strokeWidth="2.6" {...line} />
-      {/* rol cat turun naik */}
-      <g className="hjd-roller">
-        <rect x="64" y="112" width="58" height="18" rx="9" fill={B} />
-        <path d="M122 121h16c6 0 8 4 8 9v14c0 4-3 6-7 6h-21v26" stroke={D} strokeWidth="3.2" {...line} />
-        <rect x="113" y="174" width="10" height="34" rx="4" fill={D} />
+    <svg viewBox="0 0 240 300" focusable="false" aria-hidden="true">
+      <defs>
+        <clipPath id="hjd-above-ground">
+          <rect x="0" y="0" width="240" height="263" />
+        </clipPath>
+      </defs>
+      <circle cx="126" cy="166" r="100" fill={SKY} opacity=".55" />
+      <Ground />
+      {/* rumah */}
+      <rect x="70" y="146" width="124" height="118" rx="3" fill="#fff" />
+      <rect className="hjd-paint" x="72" y="150" width="26" height="88" fill={MINT} />
+      <rect x="70" y="146" width="124" height="118" rx="3" fill="none" stroke={D} strokeWidth="2" />
+      <path d="M60 150L132 96L204 150Z" fill={SKY} stroke={D} strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="132" cy="128" r="9" fill="#fff" stroke={D} strokeWidth="2" />
+      <path d="M127 126a6 6 0 0 1 4 -4" stroke={B} strokeWidth="1.75" strokeLinecap="round" fill="none" opacity=".6" />
+      <Window x={144} y={168} w={36} h={26} />
+      <path d="M150 264V228a13 13 0 0 1 26 0V264Z" fill={B} stroke={D} strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="170" cy="247" r="1.8" fill="#fff" />
+      {/* tanaman pot */}
+      <path d="M206 264l-3 -16h22l-3 16Z" fill={SUN} stroke={D} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M214 248c-8-6-10-16-6-24 7 4 9 14 6 24ZM214 248c6-8 14-10 20-7-3 7-11 10-20 7Z" fill={MINT} stroke={D} strokeWidth="2" strokeLinejoin="round" />
+      {/* rol cat: gagang melewati tangan tukang, jadi bergerak lurus naik turun */}
+      <g clipPath="url(#hjd-above-ground)">
+        <g className="hjd-roll">
+          <path d="M66 227h-6v110" {...line} />
+          <rect x="64" y="222" width="36" height="10" rx="5" fill={SUN} stroke={D} strokeWidth="2" />
+        </g>
       </g>
-      {/* tangga */}
-      <path d="M16 384l20-170M52 384l18-170M24 350h34M28 316h34M32 282h33M36 248h33" stroke={D} strokeWidth="3" {...line} />
-      {/* ember cat hijau */}
-      <path d="M86 366l4 22h40l4-22z" fill={G} fillOpacity=".85" />
-      <path d="M84 366c8-5 44-5 52 0M90 366c2-16 38-16 40 0" stroke={D} strokeWidth="2.6" {...line} />
-      <path d="M98 362c8 4 18 4 26 0" stroke={B} strokeWidth="3" {...line} />
-      {/* palu mengetuk paku */}
-      <path d="M210 386v-12" stroke={D} strokeWidth="3" {...line} />
-      <g className="hjd-hammer">
-        <path d="M214 372l-44-26" stroke={D} strokeWidth="5" {...line} />
-        <path d="M206 352l18 10-8 14-18-10z" fill={B} />
-      </g>
-      <path d="M150 388h84" stroke={D} strokeWidth="3" {...line} />
+      <Worker fx={44} fy={264} />
+      <path d="M50 228l10 6M50 236l10 8" {...line} />
+      {/* kilau jendela */}
+      <path className="hjd-tw" d={STAR} transform="translate(188 160) scale(.7)" fill={SUN} stroke={D} strokeWidth="1.6" />
     </svg>
   );
 }
 
+/* Hiasan kecil di dalam kartu banner biru. Warna putih transparan dan kuning lembut, terbaca di semua slide biru. */
+export function BannerDeco() {
+  const [ref, live] = useLive();
+  return (
+    <div ref={ref} className={`hjb${live ? " hjb-live" : ""}`} aria-hidden="true">
+      <svg className="hjb-sun" viewBox="-24 -24 48 48" focusable="false">
+        <g className="hjb-rays">
+          <path d="M0 -15v-5M0 15v5M-15 0h-5M15 0h5M-10.6 -10.6l-3.5 -3.5M10.6 10.6l3.5 3.5M10.6 -10.6l3.5 -3.5M-10.6 10.6l-3.5 3.5" stroke={SUN} strokeWidth="2" strokeLinecap="round" opacity=".85" />
+        </g>
+        <circle r="9" fill={SUN} fillOpacity=".95" />
+        <path d="M-4 -3a5 5 0 0 1 4 -3" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      </svg>
+      <svg className="hjb-leaf" viewBox="0 0 40 56" focusable="false">
+        <g>
+          <path d="M20 56C20 42 21 30 26 18" stroke="#fff" strokeOpacity=".7" strokeWidth="1.75" strokeLinecap="round" fill="none" />
+          <path d="M21 38c-10 0-15-7-15-14 9 0 15 6 15 14ZM22 30c2-9 9-13 15-12-1 8-7 12-15 12ZM25 20c-3-7-1-14 4-17 4 6 2 13-4 17Z" fill={MINT} fillOpacity=".28" stroke="#fff" strokeOpacity=".75" strokeWidth="1.75" strokeLinejoin="round" />
+        </g>
+      </svg>
+      <svg className="hjb-s1" viewBox="-9 -9 18 18" focusable="false">
+        <path className="hjb-tw" d={STAR} fill={SUN} />
+      </svg>
+      <svg className="hjb-s2" viewBox="-9 -9 18 18" focusable="false">
+        <path className="hjb-tw" d={STAR} fill="#fff" fillOpacity=".9" />
+      </svg>
+      <svg className="hjb-s3" viewBox="-9 -9 18 18" focusable="false">
+        <path className="hjb-tw" d={STAR} fill={SUN} />
+      </svg>
+    </div>
+  );
+}
+
 export default function HeroDoodles() {
+  const [refL, liveL] = useLive();
+  const [refR, liveR] = useLive();
   return (
     <>
       <style>{CSS}</style>
-      <div className="hjd hjd-l" aria-hidden="true">
+      <div ref={refL} className={`hjd hjd-l${liveL ? " hjd-live" : ""}`} aria-hidden="true">
         <Build />
       </div>
-      <div className="hjd hjd-r" aria-hidden="true">
+      <div ref={refR} className={`hjd hjd-r${liveR ? " hjd-live" : ""}`} aria-hidden="true">
         <Renovate />
       </div>
     </>
