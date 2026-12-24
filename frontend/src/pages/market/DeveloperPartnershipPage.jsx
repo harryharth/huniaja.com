@@ -82,6 +82,35 @@ const STYLE = `
 @media (prefers-reduced-motion: reduce){[data-reveal]{opacity:1;transform:none;transition:none}}
 .hj-dp-card{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
 .hj-dp-card:hover{transform:translateY(-3px);box-shadow:0 28px 60px -40px rgba(16,24,40,.55);border-color:rgba(0,29,243,.25)}
+/* kartu contoh tampilan: entrance sekali, jendela menyala, awan pelan, paralaks hover */
+.hj-sc[data-reveal]{opacity:1;transform:none;transition:none}
+.hj-sc-card{opacity:0;transform:translateY(26px)}
+.hj-sc.hj-in .hj-sc-card{animation:hj-sc-up .8s cubic-bezier(.34,1.56,.64,1) var(--cd,0s) both}
+.hj-sc-bld{transform-box:fill-box;transform-origin:50% 100%;transform:translateY(60px);opacity:0}
+.hj-sc.hj-in .hj-sc-bld{animation:hj-sc-up .9s cubic-bezier(.34,1.56,.64,1) calc(var(--cd,0s) + var(--bd,0s)) both}
+.hj-sc-win{opacity:.22}
+.hj-sc.hj-in .hj-sc-win{animation:hj-sc-lit 7s ease-in-out calc(1.2s + var(--wd,0s)) infinite}
+.hj-sc-cloud{animation:hj-sc-drift var(--cdur,28s) ease-in-out infinite alternate}
+.hj-sc-light{transform-box:fill-box;transform-origin:center;animation:hj-sc-breathe 9s ease-in-out infinite alternate}
+.hj-sc-far,.hj-sc-near{transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.hj-sc-far{transform:translateX(calc(var(--mx,0) * -7px))}
+.hj-sc-near{transform:translateX(calc(var(--mx,0) * 5px))}
+.hj-sc-info{opacity:0;transform:translateY(6px)}
+.hj-sc.hj-in .hj-sc-info{animation:hj-sc-up .5s ease-out calc(var(--cd,0s) + var(--id,0s)) both}
+.hj-sc-price{color:#94A3B8;background:linear-gradient(100deg,#94A3B8 40%,#001DF3 50%,#94A3B8 60%) 100% 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hj-sc.hj-in .hj-sc-price{animation:hj-sc-shine 1.6s ease-in-out calc(var(--cd,0s) + 1.2s) both}
+@keyframes hj-sc-up{to{opacity:1;transform:none}}
+@keyframes hj-sc-lit{0%,100%{opacity:.22}40%,62%{opacity:.95}}
+@keyframes hj-sc-drift{from{transform:translateX(var(--cx,-14px))}to{transform:translateX(34px)}}
+@keyframes hj-sc-breathe{from{opacity:.7;transform:translate(-6px,2px) scale(.94)}to{opacity:1;transform:translate(6px,-2px) scale(1.06)}}
+@keyframes hj-sc-shine{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion: reduce){
+.hj-sc-card,.hj-sc-bld,.hj-sc-info{opacity:1!important;transform:none!important;animation:none!important}
+.hj-sc-win{animation:none!important;opacity:.55}
+.hj-sc-cloud,.hj-sc-light{animation:none!important}
+.hj-sc-far,.hj-sc-near{transform:none!important;transition:none}
+.hj-sc-price{animation:none!important;background:none;-webkit-text-fill-color:#94A3B8}
+}
 `;
 
 /* ---------- potongan kecil ---------- */
@@ -667,13 +696,108 @@ function PartnerNetwork() {
   );
 }
 
-/* ---------- SECTION 9: CONTOH KARTU PROYEK ---------- */
+/* ---------- SECTION 9: CONTOH KARTU PROYEK (ilustrasi bergerak, hanya CSS + SVG) ---------- */
+// Jendela dalam grid: [x, y, lebar, tinggi]
+const winGrid = (x, y, cols, rows, w, h, gx, gy) => {
+  const a = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) a.push([x + c * (w + gx), y + r * (h + gy), w, h]);
+  return a;
+};
+const SHOWCASE = [
+  {
+    type: "Rumah tapak",
+    bg: "linear-gradient(160deg,#4A62FF 0%,#001DF3 72%)",
+    body: "#101828",
+    roof: "#0A1033",
+    blds: [
+      { x: 34, y: 84, w: 86, h: 48, roof: "26,86 77,50 128,86", wins: [[46, 96, 16, 13], [92, 96, 16, 13]], door: [69, 106, 16, 26] },
+      { x: 160, y: 92, w: 74, h: 40, roof: "152,94 197,63 242,94", wins: [[171, 102, 13, 11], [210, 102, 13, 11]], door: [190, 112, 14, 20] },
+    ],
+    tree: [268, 106],
+  },
+  {
+    type: "Townhouse",
+    bg: "linear-gradient(160deg,#2B3A9E 0%,#0A1033 75%)",
+    body: "#001DF3",
+    roof: "#0016C4",
+    blds: [0, 1, 2, 3].map((i) => {
+      const x = 28 + 62 * i;
+      const y = i % 2 ? 64 : 56;
+      return { x, y, w: 58, h: 132 - y, cap: [x - 3, y - 6, 64, 8], wins: winGrid(x + 9, y + 12, 2, 2, 14, 14, 12, 12), door: [x + 22, 114, 14, 18] };
+    }),
+  },
+  {
+    type: "Ruko / komersial",
+    bg: "linear-gradient(160deg,#1FCB33 0%,#00800D 80%)",
+    body: "#101828",
+    roof: "#0A1033",
+    blds: [0, 1, 2].map((i) => {
+      const x = 44 + 74 * i;
+      return { x, y: 40, w: 68, h: 92, cap: [x - 3, 34, 74, 8], wins: winGrid(x + 8, 50, 3, 2, 12, 14, 8, 10), awning: [x - 2, 93, 72, 7], shop: [x + 7, 105, 54, 27] };
+    }),
+  },
+];
+
+function ShowcaseScene({ s }) {
+  let w = 0;
+  return (
+    <svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 w-full h-full" aria-hidden="true">
+      <defs>
+        <radialGradient id={`hj-sc-glow-${s.type.length}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#fff" stopOpacity=".55" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {/* lapisan jauh: cahaya dan awan */}
+      <g className="hj-sc-far">
+        <circle className="hj-sc-light" cx="236" cy="34" r="46" fill={`url(#hj-sc-glow-${s.type.length})`} />
+        <g className="hj-sc-cloud" style={{ "--cdur": "26s" }} fill="#fff" opacity=".22">
+          <ellipse cx="62" cy="36" rx="26" ry="9" />
+          <ellipse cx="78" cy="30" rx="16" ry="10" />
+        </g>
+        <g className="hj-sc-cloud" style={{ "--cdur": "34s", "--cx": "-28px" }} fill="#fff" opacity=".16">
+          <ellipse cx="170" cy="22" rx="22" ry="7" />
+          <ellipse cx="183" cy="17" rx="12" ry="8" />
+        </g>
+      </g>
+      {/* lapisan dekat: bangunan naik bertahap, jendela menyala bergantian */}
+      <g className="hj-sc-near">
+        <rect x="0" y="132" width="300" height="18" fill={s.roof} opacity=".35" />
+        {s.blds.map((b, i) => (
+          <g key={i} className="hj-sc-bld" style={{ "--bd": `${0.2 + i * 0.12}s` }}>
+            {b.roof && <polygon points={b.roof} fill={s.roof} />}
+            {b.cap && <rect x={b.cap[0]} y={b.cap[1]} width={b.cap[2]} height={b.cap[3]} rx="2" fill={s.roof} />}
+            <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="2" fill={s.body} />
+            {b.awning && <rect x={b.awning[0]} y={b.awning[1]} width={b.awning[2]} height={b.awning[3]} rx="2" fill="#fff" opacity=".85" />}
+            {[...b.wins, ...(b.shop ? [b.shop] : [])].map((r, k) => {
+              w += 1;
+              return (
+                <rect key={k} className="hj-sc-win" style={{ "--wd": `${((w * 1.37) % 6.5).toFixed(2)}s` }} x={r[0]} y={r[1]} width={r[2]} height={r[3]} rx="1.5" fill="#fff" />
+              );
+            })}
+            {b.door && <rect x={b.door[0]} y={b.door[1]} width={b.door[2]} height={b.door[3]} rx="1.5" fill="#fff" opacity=".18" />}
+          </g>
+        ))}
+        {s.tree && (
+          <g className="hj-sc-bld" style={{ "--bd": "0.5s" }}>
+            <rect x={s.tree[0] - 2} y={s.tree[1] + 8} width="4" height={132 - s.tree[1] - 8} fill={s.roof} />
+            <circle cx={s.tree[0]} cy={s.tree[1]} r="15" fill="#00B512" />
+          </g>
+        )}
+      </g>
+    </svg>
+  );
+}
+
+// Paralaks ringan, hanya untuk mouse (desktop)
+const scMove = (e) => {
+  if (e.pointerType !== "mouse") return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+};
+const scLeave = (e) => e.currentTarget.style.setProperty("--mx", "0");
+
 function Showcase() {
-  const cards = [
-    { type: "Rumah tapak", bg: "linear-gradient(135deg,#001DF3,#4D63FF)" },
-    { type: "Townhouse", bg: "linear-gradient(135deg,#0A1033,#2B3A9E)" },
-    { type: "Ruko / komersial", bg: "linear-gradient(135deg,#00B512,#0B7A1B)" },
-  ];
   return (
     <section className="py-20 md:py-28">
       <Container>
@@ -683,23 +807,29 @@ function Showcase() {
           title={<>Setiap Proyek Memiliki Cerita. <span className="text-[#001DF3]">Saatnya Lebih Banyak Orang Mengenalnya.</span></>}
           desc="Seperti inilah proyek Anda tampil di marketplace. Kartu di bawah adalah contoh tampilan, bukan proyek partner."
         />
-        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {cards.map((c) => (
-            <article key={c.type} className="hj-dp-card rounded-[22px] bg-white border border-slate-200 overflow-hidden" data-reveal>
-              <div className="relative h-44" style={{ background: c.bg }}>
-                <svg viewBox="0 0 300 140" className="absolute inset-x-0 bottom-0 w-full h-auto opacity-30" aria-hidden="true">
-                  <path d="M0 140V90l40-30 40 30v50zM90 140V70l55-40 55 40v70zM210 140V95l45-32 45 32v45z" fill="#fff" />
-                </svg>
-                <DemoBadge className="absolute left-3 top-3" />
-              </div>
-              <div className="p-5">
-                <p className="text-[12px] font-semibold text-[#001DF3]">{c.type}</p>
-                <h3 className="mt-1 text-[17px] font-bold text-[#101828]">Nama Proyek Anda</h3>
-                <p className="mt-1 text-[13.5px] text-slate-500 inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" aria-hidden="true" />Lokasi proyek</p>
-                <p className="mt-0.5 text-[13.5px] text-slate-500 inline-flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5" aria-hidden="true" />Nama perusahaan Anda</p>
-                <p className="mt-3 text-[13px] text-slate-400">Kisaran harga tampil setelah diverifikasi</p>
-              </div>
-            </article>
+        <div className="hj-sc mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" data-reveal>
+          {SHOWCASE.map((s, n) => (
+            <div key={s.type} className="hj-sc-card" style={{ "--cd": `${n * 0.16}s` }}>
+              <article className="hj-dp-card h-full rounded-[22px] bg-white border border-slate-200 overflow-hidden" onPointerMove={scMove} onPointerLeave={scLeave}>
+                <div className="relative h-44 overflow-hidden" style={{ background: s.bg }}>
+                  <ShowcaseScene s={s} />
+                  <DemoBadge className="absolute left-3 top-3" />
+                </div>
+                <div className="p-5">
+                  <p className="hj-sc-info text-[12px] font-semibold text-[#001DF3]" style={{ "--id": "0.55s" }}>{s.type}</p>
+                  <h3 className="hj-sc-info mt-1 text-[17px] font-bold text-[#101828]" style={{ "--id": "0.67s" }}>Nama Proyek Anda</h3>
+                  <p className="hj-sc-info mt-1 text-[13.5px] text-slate-500 flex items-center gap-1.5" style={{ "--id": "0.79s" }}>
+                    <MapPin className="w-3.5 h-3.5" aria-hidden="true" />Lokasi proyek
+                  </p>
+                  <p className="hj-sc-info mt-0.5 text-[13.5px] text-slate-500 flex items-center gap-1.5" style={{ "--id": "0.91s" }}>
+                    <Building2 className="w-3.5 h-3.5" aria-hidden="true" />Nama perusahaan Anda
+                  </p>
+                  <p className="hj-sc-info mt-3 text-[13px]" style={{ "--id": "1.03s" }}>
+                    <span className="hj-sc-price">Kisaran harga tampil setelah diverifikasi</span>
+                  </p>
+                </div>
+              </article>
+            </div>
           ))}
         </div>
         <div className="mt-8 text-center">
