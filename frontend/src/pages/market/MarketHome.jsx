@@ -499,6 +499,10 @@ const propToCard = (p) => {
   };
 };
 
+// Keputusan owner (sementara): section "Proyek baru terverifikasi" disembunyikan dari Beranda.
+// Komponen tetap ada; ubah ke true untuk menampilkannya lagi. Halaman /proyek, /cari-properti, dan detail tidak terpengaruh.
+export const SHOW_NEW_PROJECTS = false;
+
 function HomeProjects({ home, favs }) {
   const { items } = useProperties();
   const fromMarket = ((home && home.featured_projects) || []).filter((p) => p.verified !== false);
@@ -696,7 +700,7 @@ export default function MarketHome() {
       )}
 
       {/* 5. Proyek baru terverifikasi */}
-      <HomeProjects home={home} favs={favs} />
+      {SHOW_NEW_PROJECTS && <HomeProjects home={home} favs={favs} />}
 
       {/* 6. Lokasi populer: peta titik Jabodetabek */}
       {home && home.locations.length > 0 && (
