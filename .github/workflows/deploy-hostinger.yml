@@ -79,7 +79,15 @@ jobs:
         with:
           name: build
           path: build
-      - name: Upload ke staging.huniaja.com
+      # Koneksi FTPS Hostinger kadang putus di tengah unggahan ("ECONNRESET (data socket)" atau
+      # "control socket timeout"). Unggahan dicoba sampai 3 kali dalam satu job, dengan jeda, sebelum dinyatakan gagal.
+      # Tiap percobaan memakai berkas state baru, jadi Action menganggap server kosong:
+      # semua file diunggah ulang dan tidak ada yang dihapus. Ini menghindari bug FTP-Deploy-Action v4.3.5
+      # yang menghapus folder lewat path absolut ("/folder"), sehingga gagal "550 No such file or directory"
+      # di akun FTP per-website Hostinger. Staging dipakai bersama banyak cabang; file lama yang tertinggal aman.
+      - name: Upload ke staging.huniaja.com (percobaan 1)
+        id: ftp1
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ vars.STAGING_FTP_SERVER }}
@@ -87,13 +95,48 @@ jobs:
           password: ${{ secrets.STAGING_FTP_PASSWORD }}
           protocol: ftps
           security: loose
+          timeout: 120000
           local-dir: ./build/
           server-dir: ./
-          # Tiap deploy staging memakai berkas state baru, jadi Action menganggap server kosong:
-          # semua file diunggah ulang dan tidak ada yang dihapus. Ini menghindari bug FTP-Deploy-Action v4.3.5
-          # yang menghapus folder lewat path absolut ("/folder"), sehingga gagal "550 No such file or directory"
-          # di akun FTP per-website Hostinger. Staging dipakai bersama banyak cabang; file lama yang tertinggal aman.
-          state-name: .ftp-deploy-sync-state-staging-${{ github.run_id }}-${{ github.run_attempt }}.json
+          state-name: .ftp-deploy-sync-state-staging-${{ github.run_id }}-${{ github.run_attempt }}-1.json
+
+      - name: Jeda sebelum percobaan 2
+        if: steps.ftp1.outcome == 'failure'
+        run: sleep 30
+
+      - name: Upload ke staging.huniaja.com (percobaan 2)
+        id: ftp2
+        if: steps.ftp1.outcome == 'failure'
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ vars.STAGING_FTP_SERVER }}
+          username: ${{ vars.STAGING_FTP_USERNAME }}
+          password: ${{ secrets.STAGING_FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
+          timeout: 120000
+          local-dir: ./build/
+          server-dir: ./
+          state-name: .ftp-deploy-sync-state-staging-${{ github.run_id }}-${{ github.run_attempt }}-2.json
+
+      - name: Jeda sebelum percobaan 3
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
+        run: sleep 60
+
+      - name: Upload ke staging.huniaja.com (percobaan 3)
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ vars.STAGING_FTP_SERVER }}
+          username: ${{ vars.STAGING_FTP_USERNAME }}
+          password: ${{ secrets.STAGING_FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
+          timeout: 120000
+          local-dir: ./build/
+          server-dir: ./
+          state-name: .ftp-deploy-sync-state-staging-${{ github.run_id }}-${{ github.run_attempt }}-3.json
 
   produksi:
     needs: build
