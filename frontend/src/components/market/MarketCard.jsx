@@ -115,11 +115,13 @@ export default function MarketCard({ l, fav, onFav }) {
   const monthlyLabel = monthly
     ? `Rp${(Math.round(monthly / 1e5) / 10).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt/bln`
     : "";
-  const badge = rent ? "Disewakan" : l.kind === "project" ? "Proyek baru" : l.condition ? `Dijual, ${l.condition.toLowerCase()}` : "Dijual";
+  // Chip kecil di foto: hanya satu kata supaya rumah tidak tertutup. Status jual terbaca dari harga dan cicilan.
+  const cond = l.condition ? String(l.condition).trim() : "";
+  const chip = rent ? "Disewa" : l.kind === "project" ? "Proyek baru" : cond ? cond.charAt(0).toUpperCase() + cond.slice(1).toLowerCase() : "";
 
   // Foto di atas, info di bawah. Seluruh kartu bisa diklik lewat tautan judul; tombol simpan dan bandingkan berada di atasnya.
   return (
-    <article className="group relative h-full flex flex-col rounded-[20px] bg-white ring-1 ring-slate-200 overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-28px_rgba(16,24,40,0.4)]">
+    <article className="group relative h-full flex flex-col rounded-[18px] bg-white ring-1 ring-slate-200 overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-28px_rgba(16,24,40,0.4)]">
       <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
         {img ? (
           <img src={img} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
@@ -128,15 +130,24 @@ export default function MarketCard({ l, fav, onFav }) {
             <Building2 className="w-8 h-8" />
           </div>
         )}
-        <div className="absolute left-2.5 top-2.5 right-14 flex flex-wrap items-start gap-1.5">
-          <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11.5px] font-semibold text-[#101828] shadow-sm">{badge}</span>
-          {l.verified && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#00B512] px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-sm">
-              <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              Terverifikasi
-            </span>
-          )}
-        </div>
+        {(chip || l.verified) && (
+          <div className="absolute left-2 top-2 right-11 flex items-center gap-1 min-w-0">
+            {chip && (
+              <span className="h-[21px] inline-flex items-center rounded-full bg-white/85 backdrop-blur-sm px-2 text-[11px] font-semibold leading-none text-[#101828] shadow-sm whitespace-nowrap">
+                {chip}
+              </span>
+            )}
+            {l.verified && (
+              <span
+                title="Terverifikasi"
+                className="h-[21px] min-w-[21px] inline-flex items-center justify-center gap-1 rounded-full bg-white/85 backdrop-blur-sm px-[3px] sm:pr-2 text-[11px] font-semibold leading-none text-[#00800D] shadow-sm whitespace-nowrap"
+              >
+                <BadgeCheck className="w-[15px] h-[15px] text-[#00B512] shrink-0" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Terverifikasi</span>
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {onFav && (
@@ -145,41 +156,44 @@ export default function MarketCard({ l, fav, onFav }) {
           onClick={() => onFav(l)}
           aria-pressed={!!fav}
           aria-label={fav ? `Hapus ${l.title} dari favorit` : `Simpan ${l.title} ke favorit`}
-          className="absolute z-10 right-1.5 top-1.5 w-11 h-11 rounded-full flex items-center justify-center focus-visible:outline-none group/fav"
+          className="absolute z-10 right-0.5 top-0.5 w-11 h-11 rounded-full flex items-center justify-center focus-visible:outline-none group/fav"
         >
-          <span className="w-9 h-9 rounded-full bg-white/95 shadow-sm flex items-center justify-center text-[#101828] group-hover/fav:text-red-500 group-focus-visible/fav:ring-2 group-focus-visible/fav:ring-[#001DF3] transition">
-            <Heart className={`w-[18px] h-[18px] ${fav ? "fill-red-500 text-red-500" : ""}`} />
+          <span className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm shadow-sm flex items-center justify-center text-[#101828] group-hover/fav:text-red-500 group-focus-visible/fav:ring-2 group-focus-visible/fav:ring-[#001DF3] transition">
+            <Heart className={`w-4 h-4 ${fav ? "fill-red-500 text-red-500" : ""}`} />
           </span>
         </button>
       )}
 
-      <div className="flex-1 flex flex-col p-3.5 sm:p-4">
-        <p className="leading-tight">
-          {l.kind === "project" && price ? <span className="block text-[11.5px] text-slate-500">Mulai dari</span> : null}
-          <span className="text-[18px] sm:text-[21px] font-extrabold text-[#001DF3] tabular-nums tracking-[-0.02em]">
+      <div className="flex-1 flex flex-col px-2.5 pt-2.5 pb-2.5 sm:px-3.5 sm:pt-3 sm:pb-3.5">
+        <p className="leading-none whitespace-nowrap overflow-hidden text-ellipsis">
+          {l.kind === "project" && price ? <span className="text-[11px] font-medium text-slate-500 mr-1">Mulai</span> : null}
+          <span className="text-[16px] sm:text-[19px] font-extrabold text-[#001DF3] tabular-nums tracking-[-0.02em]">
             {price ? shortRupiah(price) : l.price_from_label || "Harga hubungi"}
           </span>
-          {price && rent ? <span className="text-[12.5px] font-medium text-slate-500"> /{l.rent_period === "tahun" ? "tahun" : "bulan"}</span> : null}
+          {price && rent ? <span className="text-[11.5px] font-medium text-slate-500"> /{l.rent_period === "tahun" ? "tahun" : "bulan"}</span> : null}
         </p>
         {monthlyLabel && (
-          <p className="mt-0.5 text-[12px] text-slate-500" title="Perkiraan cicilan KPR: DP 20%, tenor 15 tahun, bunga 7,5% per tahun. Angka pasti mengikuti bank.">
+          <p className="mt-1 text-[11px] leading-tight text-slate-500 truncate" title="Perkiraan cicilan KPR: DP 20%, tenor 15 tahun, bunga 7,5% per tahun. Angka pasti mengikuti bank.">
             Est. cicilan <span className="font-semibold text-[#101828] tabular-nums">{monthlyLabel}</span>
           </p>
         )}
-        <h3 className="mt-2 text-[15px] sm:text-[16px] font-bold text-[#101828] leading-snug line-clamp-1">
-          <Link to={l.url} className="after:absolute after:inset-0 after:rounded-[20px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-[#001DF3]">
+        <h3 className="mt-1.5 text-[14px] sm:text-[15px] font-bold text-[#101828] leading-tight line-clamp-1">
+          <Link to={l.url} className="after:absolute after:inset-0 after:rounded-[18px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-[#001DF3]">
             {l.title}
           </Link>
         </h3>
-        <p className="mt-0.5 text-[13px] text-slate-500 flex items-center gap-1 min-w-0">
-          <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">{l.location || l.city}</span>
-        </p>
+        {(l.location || l.city) && (
+          <p className="mt-0.5 text-[12px] leading-tight text-slate-500 flex items-center gap-1 min-w-0">
+            <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{l.location || l.city}</span>
+          </p>
+        )}
         {facts.length > 0 && (
-          <ul className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-3 gap-y-1.5 text-[12.5px] text-[#344054]">
+          // Satu baris: spesifikasi yang tidak muat pindah ke baris tersembunyi, jadi tidak ada teks terpotong.
+          <ul className="mt-1.5 h-[16px] overflow-hidden flex flex-wrap items-center gap-x-1.5 text-[11.5px] leading-[16px] text-[#344054]">
             {facts.map((f) => (
-              <li key={f.k} className="inline-flex items-center gap-1 whitespace-nowrap" title={f.label}>
-                <f.Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+              <li key={f.k} className="inline-flex items-center gap-[3px] whitespace-nowrap" title={f.label}>
+                {f.k !== "tipe" && <f.Icon className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />}
                 <span className="sr-only">{f.label}: </span>
                 {f.v}
               </li>
@@ -187,34 +201,36 @@ export default function MarketCard({ l, fav, onFav }) {
           </ul>
         )}
         {l.kind === "project" && typeof l.unit_available === "number" && (
-          <p className={`mt-2.5 text-[12.5px] font-semibold ${l.unit_available ? "text-[#00800D]" : "text-slate-500"}`}>
+          <p className={`mt-1 text-[11.5px] leading-tight font-semibold ${l.unit_available ? "text-[#00800D]" : "text-slate-500"}`}>
             {l.unit_available ? `${l.unit_available} unit tersedia` : "Unit habis"}
           </p>
         )}
-        <div className="mt-auto pt-3 flex items-center gap-2">
-          {l.by ? (
-            <span className="min-w-0 flex-1 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-600">
-              <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-              <span className="truncate">{l.by}</span>
-            </span>
-          ) : (
-            <span className="flex-1" />
-          )}
-          {l.kind === "project" && (
-            <button
-              type="button"
-              onClick={() => toggleCompare(l.id)}
-              aria-pressed={inCompare}
-              title={inCompare ? "Batal bandingkan" : "Bandingkan"}
-              aria-label={inCompare ? `Batal bandingkan ${l.title}` : `Bandingkan ${l.title}`}
-              className={`relative z-10 w-9 h-9 shrink-0 rounded-full border inline-flex items-center justify-center transition after:absolute after:-inset-1 ${
-                inCompare ? "border-[#001DF3] bg-[#001DF3]/[0.07] text-[#001DF3]" : "border-slate-200 text-slate-600 hover:border-slate-300"
-              }`}
-            >
-              <Scale className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+        {(l.by || l.kind === "project") && (
+          <div className={`mt-auto pt-1.5 flex items-center gap-2 ${l.kind === "project" ? "min-h-[32px]" : ""}`}>
+            {l.by ? (
+              <span className="min-w-0 flex-1 inline-flex items-center gap-1 text-[11.5px] text-slate-500">
+                <Building2 className="w-3 h-3 shrink-0 text-slate-400" aria-hidden="true" />
+                <span className="truncate">{l.by}</span>
+              </span>
+            ) : (
+              <span className="flex-1" />
+            )}
+            {l.kind === "project" && (
+              <button
+                type="button"
+                onClick={() => toggleCompare(l.id)}
+                aria-pressed={inCompare}
+                title={inCompare ? "Batal bandingkan" : "Bandingkan"}
+                aria-label={inCompare ? `Batal bandingkan ${l.title}` : `Bandingkan ${l.title}`}
+                className={`relative z-10 w-8 h-8 shrink-0 rounded-full border inline-flex items-center justify-center transition after:absolute after:-inset-1.5 ${
+                  inCompare ? "border-[#001DF3] bg-[#001DF3]/[0.07] text-[#001DF3]" : "border-slate-200 text-slate-600 hover:border-slate-300"
+                }`}
+              >
+                <Scale className="w-[15px] h-[15px]" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
