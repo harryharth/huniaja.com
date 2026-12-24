@@ -1630,7 +1630,11 @@ function register(h) {
   route("POST", "/api/booking-requests/:id/decline", async (ctx) => {
     const { a, r, isBuyer } = await loadRequest(ctx, ctx.params.id);
     if (!isBuyer) throw new HttpError(403, "Hanya pembeli tujuan yang bisa menolak");
+    limiter.hit("brq-decline:" + a.id, 20, 3600 * 1000);
     const b = await readJson(ctx.req);
+    // Sama seperti menyetujui: wajib kode dari email. Akun pembeli belum memverifikasi email, jadi email akun saja
+    // tidak cukup untuk membuktikan dia pembeli tujuan (audit hak akses 24-12-2026, temuan 2).
+    if (!b.kode || !sameHash(codeHash(b.kode), r.token_hash)) throw new HttpError(403, "Kode tidak cocok. Buka tautan langsung dari email permintaan booking.");
     const set = { status: "declined", decided_at: nowIso(), updated_at: nowIso(), decline_note: str(b.note).slice(0, 500) };
     const u = await col("booking_requests").updateOne({ id: r.id, status: "pending" }, { $set: set });
     if (!u.matchedCount) throw new HttpError(409, `Permintaan ini sudah tidak menunggu jawaban (${REQUEST_STATUS[r.status] || r.status})`);

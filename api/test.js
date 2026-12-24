@@ -1284,7 +1284,11 @@ process.env.DOC_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
     ok((await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[1].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).status === 409, "no request for a unit that is not available");
     // Decline and expiry.
     const rq4 = (await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[2].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).body;
-    r = await call("POST", `/api/booking-requests/${rq4.id}/decline`, { note: "Saya tidak kenal agen ini" }, BUY);
+    // Menolak juga wajib kode dari email (sama seperti menyetujui).
+  const kode4 = mail.sent.filter((x) => x.text.includes(rq4.id)).pop().text.match(/kode=([0-9a-f]+)/)[1];
+  ok((await call("POST", `/api/booking-requests/${rq4.id}/decline`, { note: "x" }, BUY)).status === 403, "decline needs the email code");
+  ok((await call("POST", `/api/booking-requests/${rq4.id}/decline`, { note: "x", kode: "0".repeat(48) }, BUY)).status === 403, "decline with a wrong code refused");
+  r = await call("POST", `/api/booking-requests/${rq4.id}/decline`, { note: "Saya tidak kenal agen ini", kode: kode4 }, BUY);
     ok(r.body.status === "declined" && cols.notifications.docs.some((x) => x.user_id === agentUid && /ditolak pembeli/.test(x.title)) && unitOf(pu7[2].id).status === "available", "buyer declines; agent told; unit untouched");
     const rq5 = (await call("POST", "/api/booking-requests", { buyer_consent: true, unit_id: pu7[2].id, type: "cash", buyer_name: "Pembeli Satu", buyer_email: "buyer1@ex.com" }, AGT)).body;
     cols.booking_requests.docs.find((x) => x.id === rq5.id).expires_at = new Date(Date.now() - 1000).toISOString();
