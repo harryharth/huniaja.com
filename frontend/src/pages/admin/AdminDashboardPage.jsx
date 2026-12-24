@@ -74,7 +74,7 @@ const NAV = [
   { id: "finance", label: "Keuangan & Midtrans", Icon: Receipt, group: "marketplace" },
   { id: "flexipay", label: "Cicilan DP (Flexi-Pay)", Icon: CalendarClock, group: "marketplace" },
   { id: "commissions", label: "Komisi", Icon: Wallet, group: "marketplace" },
-  { id: "academy", label: "Agent Academy & Affiliate", Icon: GraduationCap, group: "marketplace" },
+  { id: "academy", label: "Mitra Academy & Affiliate", Icon: GraduationCap, group: "marketplace" },
   { id: "contracts", label: "Template kontrak", Icon: FileText, group: "marketplace" },
   { id: "complaints", label: "Pengaduan", Icon: LifeBuoy, group: "marketplace" },
   { id: "analytics", label: "Analitik", Icon: BarChart3, group: "marketplace" },
