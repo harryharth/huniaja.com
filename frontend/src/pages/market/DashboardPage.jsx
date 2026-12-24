@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import {
   LayoutDashboard, FileCheckSoft, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, Pencil, Mail, Phone,
+  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
@@ -61,11 +61,38 @@ const ROLE_NAV = {
     { id: "cicilan", label: "Cicilan DP", Icon: CalendarClock },
     { id: "pks", label: "Perjanjian kerja sama", Icon: FileSignature },
     { id: "prospek", label: "Prospek", Icon: Contact },
-    { id: "agen", label: "Agen mitra", Icon: Users },
+    { id: "agen", label: "Mitra", Icon: Users },
     { id: "pembeli", label: "Pembeli", Icon: UserRound },
-    { id: "komisi", label: "Komisi agen", Icon: Wallet },
+    { id: "komisi", label: "Komisi mitra", Icon: Wallet },
     { id: "kontrak", label: "Template kontrak", Icon: FileText },
     { id: "laporan", label: "Laporan", Icon: BarChart3 },
+  ],
+};
+
+/* Menu samping dikelompokkan: Profil dan Ringkasan di atas, sisanya dalam grup buka-tutup.
+   Grup yang berisi halaman aktif terbuka otomatis; hanya satu grup terbuka sekaligus.
+   Menu yang belum masuk grup mana pun tetap tampil di atas, jadi tidak ada menu yang hilang. */
+const NAV_TOP = ["akun", "home"];
+const ACCOUNT_GROUP = { id: "g-akun", label: "Akun & bantuan", Icon: LifeBuoy, items: ["notifikasi", "bantuan", "profil"] };
+const NAV_GROUPS = {
+  buyer: [
+    { id: "g-beli", label: "Pembelian", Icon: KeyRound, items: ["transaksi", "pembelian", "keuangan"] },
+    { id: "g-simpan", label: "Tersimpan", Icon: Heart, items: ["favorit", "bandingkan", "jejak", "riwayat"] },
+    ACCOUNT_GROUP,
+  ],
+  agent: [
+    { id: "g-belajar", label: "Belajar & alat", Icon: GraduationCap, items: ["akademi", "alat"] },
+    { id: "g-pasar", label: "Pemasaran", Icon: Megaphone, items: ["katalog", "pemasaran"] },
+    { id: "g-jual", label: "Penjualan", Icon: Contact, items: ["prospek", "pembeli", "transaksi"] },
+    { id: "g-uang", label: "Keuangan", Icon: Wallet, items: ["komisi", "keuangan"] },
+    ACCOUNT_GROUP,
+  ],
+  developer: [
+    { id: "g-jual", label: "Penjualan", Icon: FileCheckSoft, items: ["transaksi", "prospek", "pembeli", "cicilan"] },
+    { id: "g-proyek", label: "Proyek", Icon: Building2, items: ["proyek", "kontrak", "pks"] },
+    { id: "g-mitra", label: "Mitra", Icon: Users, items: ["agen", "komisi"] },
+    { id: "g-uang", label: "Keuangan", Icon: Receipt, items: ["keuangan", "laporan"] },
+    ACCOUNT_GROUP,
   ],
 };
 
@@ -104,7 +131,7 @@ function Overview({ user, go }) {
     <div>
       <PageHeader
         title={`${greet}, ${(user.name || "").split(" ")[0]}`}
-        desc={role === "buyer" ? "Pantau proses pembelian properti Anda di sini." : role === "agent" ? `Kode agen Anda: ${user.agent_code || "-"}` : user.company_name || "Dashboard developer"}
+        desc={role === "buyer" ? "Pantau proses pembelian properti Anda di sini." : role === "agent" ? `Kode mitra Anda: ${user.agent_code || "-"}` : user.company_name || "Dashboard developer"}
         actions={role === "buyer" ? <Link to="/proyek" className="h-11 px-5 rounded-full bg-[#001DF3] text-white text-sm font-bold inline-flex items-center">Cari proyek</Link> : null}
       />
       <PendingBanner user={user} go={go} />
@@ -258,7 +285,7 @@ function Profile({ user, refresh }) {
         </Panel>
       )}
       {role === "agent" && (
-        <Panel title="Data agen" desc={`Kode agen Anda: ${prof.agent_code || "-"}. Rekening dipakai developer untuk membayar komisi.`}>
+        <Panel title="Data mitra" desc={`Kode mitra Anda: ${prof.agent_code || "-"}. Rekening dipakai developer untuk membayar komisi.`}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <Field label="Kantor / agensi"><TextInput value={prof.agency || ""} onChange={setP("agency")} /></Field>
             <Field label="Area kerja"><TextInput value={prof.area || ""} onChange={setP("area")} placeholder="Contoh: Depok, Jakarta Selatan" /></Field>
@@ -345,7 +372,7 @@ function Catalog({ user }) {
   const shown = (data || []).filter((p) => (!city || p.city === city) && (!q || `${p.name} ${p.location} ${p.developer_name}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div>
-      <PageHeader title="Katalog proyek" desc="Proyek dari developer terverifikasi yang terbuka untuk agen. Harga dan stok resmi dari developer." />
+      <PageHeader title="Katalog proyek" desc="Proyek dari developer terverifikasi yang terbuka untuk mitra. Harga dan stok resmi dari developer." />
       <div className="mb-4 flex flex-col sm:flex-row gap-2">
         <TextInput value={q} onChange={setQ} placeholder="Cari nama proyek, lokasi, developer" className="flex-1" />
         <HjSelect icon="location_on" value={city} onChange={(e) => setCity(e.target.value)} aria-label="Filter kota" className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold">
@@ -488,11 +515,11 @@ function Agents() {
   const { data } = useFetch(userApi, "/dev/agents");
   return (
     <div>
-      <PageHeader title="Agen mitra" desc="Agen yang membawa prospek atau transaksi untuk proyek Anda." />
-      {data === null ? <Loading /> : data.length === 0 ? <Panel><Empty title="Belum ada agen" desc="Aktifkan 'Buka untuk dipasarkan agen' di proyek supaya tampil di katalog agen." /></Panel> : (
+      <PageHeader title="Mitra" desc="Mitra yang membawa prospek atau transaksi untuk proyek Anda." />
+      {data === null ? <Loading /> : data.length === 0 ? <Panel><Empty title="Belum ada mitra" desc="Aktifkan 'Buka untuk dipasarkan agen' di proyek supaya tampil di katalog agen." /></Panel> : (
         <div className="overflow-x-auto bg-white rounded-[20px] border border-slate-200/80">
           <table className="w-full min-w-[640px] text-sm">
-            <thead><tr className="text-left text-[12px] text-slate-500 border-b border-slate-100"><th className="p-3">Agen</th><th>Prospek</th><th>Transaksi</th><th>Selesai</th><th className="text-right p-3">Nilai</th></tr></thead>
+            <thead><tr className="text-left text-[12px] text-slate-500 border-b border-slate-100"><th className="p-3">Mitra</th><th>Prospek</th><th>Transaksi</th><th>Selesai</th><th className="text-right p-3">Nilai</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {data.map((a) => (
                 <tr key={a.user_id}>
@@ -520,7 +547,7 @@ function Report() {
         <Stat label="Nilai transaksi" value={rupiah(s.total_value)} note="tidak termasuk yang batal" />
         <Stat label="Nilai terjual (selesai)" value={rupiah(s.completed_value)} />
         <Stat label="Prospek" value={s.leads} note={`konversi ${s.conversion_rate}%`} />
-        <Stat label="Agen terlibat" value={s.agents || 0} />
+        <Stat label="Mitra terlibat" value={s.agents || 0} />
       </div>
       <Panel title="Per proyek">
         {!s.projects || s.projects.length === 0 ? <p className="text-sm text-slate-500">Belum ada proyek.</p> : (
@@ -784,6 +811,7 @@ function Dashboard({ user, refresh, logout }) {
   const [params, setParams] = useSearchParams();
   const { pathname } = useLocation();
   const [drawer, setDrawer] = useState(false);
+  const [openGroup, setOpenGroup] = useState(null); // null = ikuti halaman aktif, "" = semua tertutup
   const unread = useUnread(userApi);
   const nav = [...COMMON_TOP, ...(ROLE_NAV[user.role] || []), ...COMMON_BOTTOM];
   // /akun = halaman Profil; /dashboard = Ringkasan
@@ -795,6 +823,7 @@ function Dashboard({ user, refresh, logout }) {
   const go = useCallback(
     (id, extra = {}) => {
       if (id === "bandingkan") return navigate("/bandingkan");
+      setOpenGroup(null);
       const next = { menu: id };
       if (extra.tx) next.tx = extra.tx;
       if (extra.tab) next.tab = extra.tab;
@@ -844,28 +873,67 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "proyek")
     body = <ProjectManager api={userApi} canCreate={user.status === "active"} pendingNote={<PendingBanner user={user} go={go} />} />;
 
+  // Susun menu: atas (tanpa grup) lalu grup buka-tutup. Grup berisi satu item ditampilkan sebagai item biasa.
+  const byId = Object.fromEntries(nav.map((n) => [n.id, n]));
+  const groups = (NAV_GROUPS[user.role] || [])
+    .map((g) => ({ ...g, items: g.items.map((id) => byId[id]).filter(Boolean) }))
+    .filter((g) => g.items.length > 0);
+  const multi = groups.filter((g) => g.items.length > 1);
+  const inMulti = new Set(multi.flatMap((g) => g.items.map((n) => n.id)));
+  const topItems = [
+    ...NAV_TOP.map((id) => byId[id]).filter(Boolean),
+    ...nav.filter((n) => !NAV_TOP.includes(n.id) && !inMulti.has(n.id)),
+  ];
+  const activeGroup = (multi.find((g) => g.items.some((n) => n.id === menu)) || {}).id || "";
+  const shownGroup = openGroup === null ? activeGroup : openGroup;
+
+  const navItem = ({ id, label, Icon }, inGroup) => {
+    const on = id === menu;
+    return (
+      <button key={id} type="button" onClick={() => go(id)} aria-current={on ? "page" : undefined}
+        className={`w-full ${inGroup ? "h-10 pl-[42px] pr-3 text-[13.5px]" : "h-11 px-3.5 text-sm"} rounded-full flex items-center gap-3 font-semibold transition ${on ? "bg-[#001DF3] text-white shadow-[0_8px_18px_-10px_rgba(0,29,243,0.8)]" : "text-slate-600 hover:bg-[#001DF3]/[0.06] hover:text-[#101828]"}`}>
+        {!inGroup && <Icon className="w-[18px] h-[18px] shrink-0" />}
+        <span className="flex-1 text-left truncate">{label}</span>
+        {id === "notifikasi" && unread > 0 && (
+          <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : "bg-red-600 text-white"}`}>{unread}</span>
+        )}
+      </button>
+    );
+  };
   const navList = (
     <nav className="space-y-0.5">
-      {nav.map(({ id, label, Icon }) => {
-        const on = id === menu;
+      {topItems.map((n) => navItem(n, false))}
+      {multi.length > 0 && <div className="!my-2 mx-3 h-px bg-slate-100" aria-hidden="true" />}
+      {multi.map((g) => {
+        const open = shownGroup === g.id;
+        const hasActive = g.id === activeGroup;
+        const hasUnread = unread > 0 && g.items.some((n) => n.id === "notifikasi");
+        const panelId = `dash-${g.id}`;
         return (
-          <button key={id} type="button" onClick={() => go(id)} aria-current={on ? "page" : undefined}
-            className={`w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition ${on ? "bg-[#001DF3] text-white shadow-[0_8px_18px_-10px_rgba(0,29,243,0.8)]" : "text-slate-600 hover:bg-[#001DF3]/[0.06] hover:text-[#101828]"}`}>
-            <Icon className="w-[18px] h-[18px]" />
-            <span className="flex-1 text-left">{label}</span>
-            {id === "notifikasi" && unread > 0 && (
-              <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[12px] font-bold flex items-center justify-center ${on ? "bg-white text-[#001DF3]" : "bg-red-600 text-white"}`}>{unread}</span>
-            )}
-          </button>
+          <div key={g.id}>
+            <button type="button" onClick={() => setOpenGroup(open ? "" : g.id)} aria-expanded={open} aria-controls={panelId}
+              className={`w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold transition hover:bg-[#001DF3]/[0.06] ${hasActive ? "text-[#001DF3]" : "text-[#101828]"}`}>
+              <g.Icon className={`w-[18px] h-[18px] shrink-0 ${hasActive ? "text-[#001DF3]" : "text-slate-500"}`} />
+              <span className="flex-1 text-left truncate">{g.label}</span>
+              {!open && hasUnread && <span className="w-2 h-2 rounded-full bg-red-600" aria-label={`${unread} notifikasi baru`} />}
+              <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
+            <div id={panelId} inert={!open}
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+              <div className="overflow-hidden">
+                <div className="space-y-0.5 pt-0.5 pb-1">{g.items.map((n) => navItem(n, true))}</div>
+              </div>
+            </div>
+          </div>
         );
       })}
     </nav>
   );
   const footer = (
-    <div className="space-y-1 pt-3 border-t border-slate-200">
+    <div className="space-y-0.5 pt-2 border-t border-slate-200">
       <Link to="/" className="h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"><ExternalLink className="w-[18px] h-[18px]" /> Ke website</Link>
       <button type="button" onClick={doLogout} className="w-full h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"><LogOut className="w-[18px] h-[18px]" /> Keluar</button>
-      <p className="px-3 pt-2 text-[12px] text-slate-400 truncate">{user.email}</p>
+      <p className="px-3 pt-1.5 text-[11px] text-slate-400 truncate">{user.email}</p>
     </div>
   );
   const roleTag = (
@@ -891,7 +959,7 @@ function Dashboard({ user, refresh, logout }) {
         <div className="lg:hidden fixed inset-0 z-[60]">
           <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-[#0A1033]/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
           <div role="dialog" aria-modal="true" aria-label="Menu dashboard" className="absolute inset-y-2 left-2 w-72 max-w-[85%] bg-white rounded-[24px] shadow-2xl flex flex-col px-3 py-4">
-            <div className="flex items-center justify-between px-3 mb-5">
+            <div className="flex items-center justify-between px-3 mb-3">
               <span className="flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />{roleTag}</span>
               <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100"><X className="w-5 h-5" /></button>
             </div>
