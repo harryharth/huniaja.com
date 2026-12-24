@@ -16,6 +16,7 @@ import KprPage from "./pages/KprPage";
 import TitipJualPage from "./pages/TitipJualPage";
 import TentangKamiPage from "./pages/TentangKamiPage";
 import KontakPage from "./pages/KontakPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import SKPage from "./pages/SKPage";
 import KebijakanPrivasiPage from "./pages/KebijakanPrivasiPage";
 import FAQPage from "./pages/FAQPage";
@@ -127,7 +128,7 @@ function AppRoutes() {
       {RETIRED.map((p) => (
         <Route key={p} path={p} element={<Navigate to="/" replace />} />
       ))}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

@@ -13,56 +13,66 @@ import { InstallButton } from "./InstallApp";
 export const NAV_ITEMS = [
   { to: "/", label: "Beranda", end: true },
   { to: "/cari-properti", label: "Cari Properti" },
-  { to: "/untuk-developer", label: "Untuk Developer" },
+  { to: "/developer-partnership", label: "Untuk Developer" },
   { to: "/untuk-agen", label: "Untuk Mitra" },
   { to: "/tentang-kami", label: "Tentang Kami", wide: true },
 ];
 
-/* Menu dropdown. Isinya hanya halaman yang ada di App.js. */
+/* Menu tengah per peran (master prompt navigasi bagian 2). Hanya rute yang sudah ada.
+   Menu untuk fitur yang belum ada (Lokasi, CRM, Competency Passport, dll.) sengaja tidak ditampilkan;
+   daftarnya ada di audit navigasi bagian D. */
+const PUBLIC_LINKS = [
+  { to: "/", label: "Beranda", end: true },
+  { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti"] },
+  { to: "/proyek", label: "Proyek Baru", paths: ["/proyek"] },
+  { to: "/developer", label: "Developer", paths: ["/developer"] },
+  { to: "/berita", label: "Panduan", paths: ["/berita"] },
+];
+
+// Developer dan mitra: menu kerja. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
+const ROLE_LINKS = {
+  developer: [
+    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
+    { to: "/dashboard", label: "Dashboard", menu: "home" },
+    { to: "/dashboard?menu=proyek", label: "Proyek", menu: ["proyek", "kontrak", "pks"] },
+    { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
+    { to: "/dashboard?menu=transaksi", label: "Penjualan", menu: ["transaksi", "cicilan", "keuangan"] },
+    { to: "/dashboard?menu=laporan", label: "Laporan", menu: ["laporan"] },
+  ],
+  agent: [
+    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
+    { to: "/dashboard", label: "Dashboard", menu: "home" },
+    { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti"] },
+    { to: "/dashboard?menu=katalog", label: "Proyek", menu: ["katalog", "pemasaran"] },
+    { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
+    { to: "/dashboard?menu=akademi", label: "Academy", menu: ["akademi", "alat"] },
+  ],
+};
+
+/* Dropdown "Solusi" (pengunjung dan pembeli). Isinya hanya halaman yang ada di App.js. */
 const MEGA = [
-  {
-    id: "cari",
-    label: "Cari Properti",
-    paths: ["/cari-properti", "/beli", "/properti", "/proyek", "/developer", "/bandingkan", "/berita", "/faq", "/kontak"],
-    main: {
-      title: "Cari properti",
-      items: [
-        { to: "/cari-properti", icon: "search", title: "Cari Properti", desc: "Telusuri listing properti" },
-        { to: "/proyek", icon: "apartment", title: "Proyek Baru", desc: "Proyek perumahan dari developer" },
-        { to: "/developer", icon: "domain", title: "Direktori Developer", desc: "Kenali developer dan proyeknya" },
-        { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
-      ],
-    },
-    side: {
-      title: "Bantuan",
-      items: [
-        { to: "/berita", icon: "menu_book", title: "Panduan", desc: "Artikel dan tips membeli rumah" },
-        { to: "/faq", icon: "help", title: "FAQ", desc: "Pertanyaan yang sering diajukan" },
-        { to: "/kontak", icon: "call", title: "Kontak", desc: "Hubungi tim Huniaja" },
-      ],
-    },
-  },
   {
     id: "solusi",
     label: "Solusi",
-    paths: ["/developer-partnership", "/untuk-developer", "/untuk-agen", "/akademi-agen", "/sertifikat", "/pasang-iklan", "/titip-jual", "/kpr"],
+    paths: ["/developer-partnership", "/untuk-developer", "/untuk-agen", "/akademi-agen", "/sertifikat", "/pasang-iklan", "/titip-jual", "/kpr", "/bandingkan", "/tentang-kami", "/faq", "/kontak"],
     main: {
       title: "Solusi",
       items: [
-        { to: "/untuk-developer", icon: "business_center", title: "Untuk Developer", desc: "Pasarkan proyek bersama Huniaja" },
+        { to: "/developer-partnership", icon: "business_center", title: "Untuk Developer", desc: "Pasarkan proyek bersama Huniaja" },
         { to: "/untuk-agen", icon: "handshake", title: "Untuk Mitra", desc: "Gabung jadi mitra penjualan" },
-        { to: "/akademi-agen", icon: "school", title: "Akademi Mitra", desc: "Materi belajar untuk mitra" },
+        { to: "/akademi-agen", icon: "school", title: "Mitra Academy", desc: "Materi belajar untuk mitra" },
         { to: "/pasang-iklan", icon: "campaign", title: "Untuk Pemilik", desc: "Titip jual atau pasang iklan" },
+        { to: "/tentang-kami", icon: "verified", title: "Tentang Huniaja", desc: "Cerita dan misi Huniaja" },
+        { to: "/faq", icon: "help", title: "Pusat Bantuan", desc: "Pertanyaan yang sering diajukan" },
       ],
     },
     side: {
       title: "Untuk pembeli",
       items: [
+        { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
         { to: "/proyek", icon: "savings", title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
         { to: "/kpr", icon: "calculate", title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
-        { to: "/dashboard?menu=pembelian", icon: "shopping_bag", title: "Pembelian Saya", desc: "Booking dan cicilan DP Anda" },
       ],
-      note: "Pembelian Saya perlu masuk dengan akun pembeli.",
     },
     spotlight: true,
   },
@@ -83,17 +93,36 @@ const dashLabel = (user) => DASH_LABEL[user.role] || "Dashboard";
 const ROLE_UI = { buyer: "Pembeli", agent: "Mitra", developer: "Developer", admin: "Admin" };
 const roleLabel = (u) => ROLE_UI[u.role] || u.role_label || "Pengguna";
 
-// Menu akun. Hanya rute yang sudah ada; Riwayat Pencarian hanya ada di dashboard pembeli.
+// Menu profil per peran (master prompt bagian 2). Hanya rute yang sudah ada; satu tujuan per label.
+// Pusat Bantuan selalu ke /faq. Pembelian Saya vs Transaksi Saya ditinjau setelah ada akun uji pembeli.
 function accountLinks(user) {
+  const help = { to: "/faq", icon: "help", label: "Pusat Bantuan" };
+  if (user.role === "developer")
+    return [
+      { to: "/akun", icon: "person", label: "Profil Saya" },
+      { to: "/dashboard", Lucide: LayoutDashboard, label: "Dashboard Developer" },
+      { to: "/dashboard?menu=profil", icon: "verified_user", label: "Profil Perusahaan & Verifikasi" },
+      help,
+    ];
+  if (user.role === "agent")
+    return [
+      { to: "/dashboard?menu=akademi&tab=status", icon: "badge", label: "Profil Mitra" },
+      { to: "/dashboard", Lucide: LayoutDashboard, label: "Dashboard Mitra" },
+      { to: "/dashboard?menu=akademi&tab=karier", icon: "workspace_premium", label: "Career Level" },
+      { to: "/dashboard?menu=akademi&tab=pemasaran", icon: "ios_share", label: "Referral Link" },
+      { to: "/dashboard?menu=profil", Lucide: Settings, label: "Pengaturan Akun" },
+      help,
+    ];
   return [
     { to: "/akun", icon: "person", label: "Profil Saya" },
-    { to: "/dashboard", Lucide: LayoutDashboard, label: "Dashboard Saya" },
+    { to: "/dashboard", Lucide: LayoutDashboard, label: "Dashboard Pembeli" },
     { to: "/wishlist", icon: "favorite", label: "Properti Favorit" },
-    user.role === "buyer" && { to: "/dashboard?menu=jejak", icon: "history", label: "Riwayat Pencarian" },
+    { to: "/dashboard?menu=jejak", icon: "history", label: "Properti yang Dilihat" },
+    { to: "/dashboard?menu=pembelian", icon: "shopping_bag", label: "Pembelian Saya" },
     { to: "/dashboard?menu=transaksi", icon: "receipt_check", label: "Transaksi Saya" },
     { to: "/dashboard?menu=profil", Lucide: Settings, label: "Pengaturan Akun" },
-    { to: "/faq", icon: "help", label: "Pusat Bantuan" },
-  ].filter(Boolean);
+    help,
+  ];
 }
 
 export function Avatar({ user, size = 36 }) {
@@ -147,6 +176,18 @@ const IconBox = ({ icon, small }) => (
   <span className={`${small ? "w-7 h-7 rounded-lg" : "w-9 h-9 rounded-xl"} shrink-0 bg-[#001DF3]/[0.08] text-[#001DF3] flex items-center justify-center`}>
     <Icon name={icon} size={small ? 18 : 21} />
   </span>
+);
+
+// Tombol ikon bulat di header (target sentuh 44px lewat ::after)
+const IconLink = ({ to, icon, label }) => (
+  <Link
+    to={to}
+    aria-label={label}
+    title={label}
+    className={`relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
+  >
+    <Icon name={icon} size={19} />
+  </Link>
 );
 
 const Heading = ({ children }) => (
@@ -335,8 +376,16 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
   };
   const closeMega = () => setMega(null);
 
+  // Menu tengah: menu kerja untuk developer/mitra, menu publik untuk pengunjung dan pembeli
+  const dashMenu = pathname === "/dashboard" || pathname === "/akun" ? new URLSearchParams(search).get("menu") || (pathname === "/akun" ? "akun" : "home") : null;
+  const isOn = (l) =>
+    l.menu ? dashMenu !== null && (l.menu === "home" ? dashMenu === "home" : l.menu.includes(dashMenu)) : l.end ? pathname === l.to : inPaths(pathname, l.paths || [l.to]);
+  const roleLinks = user ? ROLE_LINKS[user.role] : null;
+  const centerLinks = roleLinks || PUBLIC_LINKS;
+  const work = Boolean(roleLinks);
+
   const linkClass = ({ isActive }) =>
-    `h-9 px-3 rounded-full inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
+    `h-9 px-2 xl:px-3 rounded-full inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
       isActive ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:text-[#101828] hover:bg-slate-100"
     }`;
 
@@ -348,77 +397,93 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
         </Link>
 
         <nav ref={navRef} aria-label="Menu utama" className="hidden lg:flex items-center gap-1 mx-auto">
-          <NavLink to="/" end className={linkClass} onPointerEnter={(e) => e.pointerType === "mouse" && closeMega()}>
-            Beranda
-          </NavLink>
-          {MEGA.map((m) => {
-            const isOpen = mega === m.id;
-            const active = inPaths(pathname, m.paths);
-            return (
-              <div
-                key={m.id}
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget)) setMega((cur) => (cur === m.id ? null : cur));
-                }}
-              >
-                <button
-                  type="button"
-                  id={`mega-btn-${m.id}`}
-                  aria-expanded={isOpen}
-                  aria-controls={`mega-${m.id}`}
-                  onClick={() => clickToggle(m.id)}
-                  onPointerEnter={hoverOpen(m.id)}
-                  className={`h-9 pl-3 pr-2.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
-                    isOpen || active ? "text-[#001DF3]" : "text-slate-700 hover:text-[#101828]"
-                  } ${isOpen ? "bg-[#001DF3]/[0.08]" : active ? "bg-[#001DF3]/[0.08]" : "hover:bg-slate-100"}`}
+          {centerLinks.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              aria-current={isOn(l) ? "page" : undefined}
+              className={linkClass({ isActive: isOn(l) })}
+              onPointerEnter={(e) => e.pointerType === "mouse" && closeMega()}
+            >
+              {l.short ? (
+                <>
+                  <span className="xl:hidden">{l.short}</span>
+                  <span className="hidden xl:inline">{l.label}</span>
+                </>
+              ) : (
+                l.label
+              )}
+            </Link>
+          ))}
+          {!work &&
+            MEGA.map((m) => {
+              const isOpen = mega === m.id;
+              const active = inPaths(pathname, m.paths);
+              return (
+                <div
+                  key={m.id}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setMega((cur) => (cur === m.id ? null : cur));
+                  }}
                 >
-                  {m.label}
-                  <Icon name="expand_more" size={18} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                </button>
-                {isOpen && <MegaPanel menu={m} onPick={closeMega} />}
-              </div>
-            );
-          })}
-          <NavLink to="/tentang-kami" className={linkClass} onPointerEnter={(e) => e.pointerType === "mouse" && closeMega()}>
-            Tentang Kami
-          </NavLink>
+                  <button
+                    type="button"
+                    id={`mega-btn-${m.id}`}
+                    aria-expanded={isOpen}
+                    aria-controls={`mega-${m.id}`}
+                    onClick={() => clickToggle(m.id)}
+                    onPointerEnter={hoverOpen(m.id)}
+                    className={`h-9 pl-2 pr-2 xl:pl-3 xl:pr-2.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
+                      isOpen || active ? "text-[#001DF3]" : "text-slate-700 hover:text-[#101828]"
+                    } ${isOpen ? "bg-[#001DF3]/[0.08]" : active ? "bg-[#001DF3]/[0.08]" : "hover:bg-slate-100"}`}
+                  >
+                    {m.label}
+                    <Icon name="expand_more" size={18} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  {isOpen && <MegaPanel menu={m} onPick={closeMega} />}
+                </div>
+              );
+            })}
         </nav>
 
         <div className="hidden lg:flex items-center gap-2">
-          <InstallButton variant="header" />
+          {!work && (
+            <span className="hidden xl:contents">
+              <InstallButton variant="header" />
+            </span>
+          )}
+          {/* Kanan: pengunjung = Favorit, Masuk, Daftar; pembeli = Cari, Favorit, Notifikasi, avatar;
+              developer = Notifikasi, Bantuan, avatar; mitra = Notifikasi, Komisi, Bantuan, avatar */}
+          {user && user.role === "buyer" && <IconLink to="/cari-properti" icon="search" label="Cari properti" />}
+          {(!user || user.role === "buyer") && <IconLink to="/wishlist" icon="favorite" label="Favorit" />}
           {user && <HeaderBell />}
+          {user && user.role === "agent" && <IconLink to="/dashboard?menu=komisi" icon="payments" label="Komisi" />}
+          {work && <IconLink to="/faq" icon="help" label="Pusat Bantuan" />}
           <LangSwitcher />
           {user ? (
-            <>
-              {/* Lebar lg (1024-1279): tombol Dashboard disembunyikan agar header tidak melebar; Dashboard tetap ada di menu avatar */}
-              <Link to="/dashboard" className="hidden xl:inline-flex h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap items-center gap-1.5 hover:bg-[#001DF3] transition">
-                <Icon name="person" size={17} />
-                {dashLabel(user)}
-              </Link>
-              <div ref={akunRef} className="relative">
-                <button
-                  type="button"
-                  id="hdr-btn-akun"
-                  aria-expanded={akun}
-                  aria-controls="hdr-akun"
-                  aria-label={`Menu akun ${user.name || ""}`.trim()}
-                  onClick={() => setAkun((v) => !v)}
-                  className={`relative block rounded-full ring-2 ring-white hover:ring-[#001DF3]/30 transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
-                >
-                  <Avatar user={user} size={36} />
-                </button>
-                {akun && (
-                  <div id="hdr-akun" className="absolute right-0 top-full mt-3 w-72 rounded-[20px] border border-slate-200 bg-white p-3 shadow-[0_24px_60px_-28px_rgba(16,24,40,0.45)]">
-                    <AccountMenu user={user} onPick={() => setAkun(false)} onLogout={doLogout} />
-                  </div>
-                )}
-              </div>
-            </>
+            <div ref={akunRef} className="relative">
+              <button
+                type="button"
+                id="hdr-btn-akun"
+                aria-expanded={akun}
+                aria-controls="hdr-akun"
+                aria-label={`Menu akun ${user.name || ""}`.trim()}
+                onClick={() => setAkun((v) => !v)}
+                className={`relative block rounded-full ring-2 ring-white hover:ring-[#001DF3]/30 transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
+              >
+                <Avatar user={user} size={36} />
+              </button>
+              {akun && (
+                <div id="hdr-akun" className="absolute right-0 top-full mt-3 w-72 rounded-[20px] border border-slate-200 bg-white p-3 shadow-[0_24px_60px_-28px_rgba(16,24,40,0.45)]">
+                  <AccountMenu user={user} onPick={() => setAkun(false)} onLogout={doLogout} />
+                </div>
+              )}
+            </div>
           ) : (
             <>
-              <Link to="/login" className={PILL}>
+              <Link to="/login" className={PILL} aria-label="Masuk">
                 <Icon name="person" size={17} className="text-[#001DF3]" />
-                Masuk
+                <span className="hidden xl:inline">Masuk</span>
               </Link>
               <Link to="/login?daftar" className="h-9 pl-4 pr-3.5 rounded-full bg-[#001DF3] text-white text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 shadow-[0_6px_16px_-8px_rgba(0,29,243,0.75)] hover:bg-[#0017C4] transition">
                 Daftar
@@ -472,6 +537,11 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
               </div>
             )}
             <MobileLink to="/" end>Beranda</MobileLink>
+            {PUBLIC_LINKS.slice(1).map((l) => (
+              <MobileLink key={l.to} to={l.to}>
+                {l.label}
+              </MobileLink>
+            ))}
             {MEGA.map((m) => {
               const isOpen = acc === m.id;
               const subs = [...m.main.items, ...m.side.items];
@@ -525,7 +595,6 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 </div>
               );
             })}
-            <MobileLink to="/tentang-kami">Tentang Kami</MobileLink>
             <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
               <InstallButton variant="menu" />
               <Link

@@ -19,7 +19,7 @@ const COLS = [
   {
     title: "Kerja Sama",
     links: [
-      { to: "/untuk-developer", label: "Untuk Developer" },
+      { to: "/developer-partnership", label: "Untuk Developer" },
       { to: "/untuk-agen", label: "Untuk Mitra" },
       { to: "/pasang-iklan", label: "Pasang Iklan oleh Pemilik" },
     ],
@@ -28,7 +28,7 @@ const COLS = [
     title: "Perusahaan",
     links: [
       { to: "/tentang-kami", label: "Tentang Kami" },
-      { to: "/berita", label: "Panduan & Artikel" },
+      { to: "/berita", label: "Panduan" },
       { to: "/karir", label: "Karir" },
     ],
   },
