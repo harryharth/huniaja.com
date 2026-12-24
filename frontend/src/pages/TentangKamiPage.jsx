@@ -190,17 +190,28 @@ export default function TentangKamiPage() {
     );
     root.querySelectorAll(".tk-rv").forEach((el) => io.observe(el));
 
-    // Progres 0..1 sebuah bagian terhadap layar (mulai saat tepi atasnya melewati `start` x tinggi layar).
-    const progress = (el, start, span) => {
-      const r = el.getBoundingClientRect();
-      return Math.min(1, Math.max(0, (window.innerHeight * start - r.top) / (r.height * span)));
-    };
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+    // Elemen garis yang sedang tampil (versi desktop atau HP).
+    const shown = (sel) => [...root.querySelectorAll(sel)].find((el) => el.offsetParent !== null);
     let raf = 0;
     const update = () => {
       raf = 0;
+      const vh = window.innerHeight;
       root.style.setProperty("--tk-y", `${Math.min(window.scrollY, 900)}px`);
-      if (turnRef.current) turnRef.current.style.setProperty("--tp", progress(turnRef.current, 0.85, 0.75).toFixed(3));
-      if (stepsRef.current) stepsRef.current.style.setProperty("--prog", progress(stepsRef.current, 0.7, 0.75).toFixed(3));
+      // Titik balik: garis berubah dari kusut ke lurus saat garisnya bergerak dari 90% ke 45% tinggi layar.
+      const line = shown(".tk-turn-line");
+      if (turnRef.current && line) {
+        const r = line.getBoundingClientRect();
+        turnRef.current.style.setProperty("--tp", clamp01((vh * 0.9 - r.top) / (vh * 0.45)).toFixed(3));
+      }
+      // Cara kerja: garis horizontal terisi saat barisnya bergerak dari 85% ke 40% layar;
+      // garis vertikal (HP) terisi mengikuti batas 60% tinggi layar.
+      const track = shown(".tk-track");
+      if (stepsRef.current && track) {
+        const r = track.getBoundingClientRect();
+        const p = r.height > r.width ? (vh * 0.6 - r.top) / r.height : (vh * 0.85 - r.top) / (vh * 0.45);
+        stepsRef.current.style.setProperty("--prog", clamp01(p).toFixed(3));
+      }
     };
     const onScroll = () => {
       if (!raf) raf = window.requestAnimationFrame(update);
@@ -358,11 +369,11 @@ export default function TentangKamiPage() {
                 Masalah terbesar dalam membeli rumah bukan kurangnya pilihan, tetapi kurangnya kejelasan.
               </p>
             </div>
-            <div className="mt-10 md:mt-14" aria-hidden="true">
+            <div className="tk-turn-line mt-10 md:mt-14" aria-hidden="true">
               <svg viewBox="0 0 800 120" className="w-full h-auto overflow-visible">
                 <path
                   className="tk-mess"
-                  d="M20 60C80 10 120 110 180 60S260 0 300 70S380 120 420 50S520 10 560 80S660 110 700 40S760 60 780 60"
+                  d="M80 60C120 10 150 110 200 60S280 0 320 70S390 120 430 50S520 10 560 80S640 110 680 40S710 60 720 60"
                   fill="none"
                   stroke="#FFFFFF"
                   strokeOpacity="0.35"
@@ -370,8 +381,9 @@ export default function TentangKamiPage() {
                   strokeDasharray="6 8"
                   strokeLinecap="round"
                 />
-                <path className="tk-clean" pathLength="1" d="M20 60H780" fill="none" stroke="#00B512" strokeWidth="4" strokeLinecap="round" />
-                {[20, 210, 400, 590, 780].map((x, i) => (
+                <path className="tk-clean" pathLength="1" d="M80 60H720" fill="none" stroke="#00B512" strokeWidth="4" strokeLinecap="round" />
+                {/* titik tepat di tengah tiap kolom label (10%, 30%, 50%, 70%, 90%) */}
+                {[80, 240, 400, 560, 720].map((x, i) => (
                   <g key={x} className="tk-cp" style={{ "--at": 0.08 + i * 0.2 }}>
                     <circle cx={x} cy="60" r="13" fill="#0A1033" stroke="#00B512" strokeWidth="3" />
                     <circle cx={x} cy="60" r="5" fill={i === 4 ? "#00B512" : "#FFFFFF"} />
@@ -445,10 +457,10 @@ export default function TentangKamiPage() {
               <H2>Lima langkah, satu akun.</H2>
             </div>
             <div className="relative mt-10">
-              <div className="hidden lg:block absolute left-[10%] right-[10%] top-[22px] h-[3px] rounded-full bg-slate-200" aria-hidden="true">
+              <div className="tk-track hidden lg:block absolute left-[10%] right-[10%] top-[22px] h-[3px] rounded-full bg-slate-200" aria-hidden="true">
                 <div className="tk-fill-x absolute inset-0 rounded-full bg-[#001DF3]" />
               </div>
-              <div className="lg:hidden absolute left-[21px] top-2 bottom-2 w-[3px] rounded-full bg-slate-200" aria-hidden="true">
+              <div className="tk-track lg:hidden absolute left-[21px] top-2 bottom-2 w-[3px] rounded-full bg-slate-200" aria-hidden="true">
                 <div className="tk-fill-y absolute inset-0 rounded-full bg-[#001DF3]" />
               </div>
               <ol className="relative grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-4">
@@ -503,7 +515,7 @@ export default function TentangKamiPage() {
             <div className="tk-rv text-center">
               <Kicker>Di balik Huniaja</Kicker>
             </div>
-            <div className="tk-rv mt-6 flex flex-col sm:flex-row items-center sm:items-center gap-5 rounded-[28px] border border-slate-200 bg-[#F5F7FC] p-6 md:p-8 text-center sm:text-left" style={d(0.1)}>
+            <div className="tk-rv mt-6 mx-auto max-w-xl flex flex-col sm:flex-row items-center sm:items-center gap-5 rounded-[28px] border border-slate-200 bg-[#F5F7FC] p-6 md:p-8 text-center sm:text-left" style={d(0.1)}>
               <img
                 src={FOUNDER.photo}
                 srcSet={`${FOUNDER.photo} 1x, ${FOUNDER.photo2x} 2x`}
