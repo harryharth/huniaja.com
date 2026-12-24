@@ -51,8 +51,9 @@ const flex = (key, displayName) => {
 /* Ikon dasar yang tidak ada di set Flex gratis (panah, chevron, centang, silang, plus, menu, dll.):
    tetap lucide, dengan garis bulat yang ditipiskan agar serasi dengan Flex. */
 const soft = (L, displayName) => {
-  const C = forwardRef(function SoftIcon({ strokeWidth = 1.75, ...rest }, ref) {
-    return <L ref={ref} strokeWidth={strokeWidth} aria-hidden={rest["aria-label"] ? undefined : "true"} {...rest} />;
+  // fill={undefined} dari pemanggil tidak boleh menghapus fill="none" bawaan lucide (ikon jadi blok hitam).
+  const C = forwardRef(function SoftIcon({ strokeWidth = 1.75, fill, ...rest }, ref) {
+    return <L ref={ref} strokeWidth={strokeWidth} fill={fill || "none"} aria-hidden={rest["aria-label"] ? undefined : "true"} {...rest} />;
   });
   C.displayName = displayName;
   return C;
