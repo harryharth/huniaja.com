@@ -108,8 +108,8 @@ function accountLinks(user) {
     return [
       { to: "/dashboard?menu=akademi&tab=status", icon: "badge", label: "Profil Mitra" },
       { to: "/dashboard", Lucide: LayoutDashboard, label: "Dashboard Mitra" },
-      { to: "/dashboard?menu=akademi&tab=karier", icon: "workspace_premium", label: "Career Level" },
-      { to: "/dashboard?menu=akademi&tab=pemasaran", icon: "ios_share", label: "Referral Link" },
+      { to: "/dashboard?menu=akademi&tab=karier", icon: "workspace_premium", label: "Level Saya" },
+      { to: "/dashboard?menu=akademi&tab=pemasaran", icon: "ios_share", label: "Link Referral" },
       { to: "/dashboard?menu=profil", Lucide: Settings, label: "Pengaturan Akun" },
       help,
     ];
