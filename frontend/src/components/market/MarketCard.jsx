@@ -44,6 +44,37 @@ export function useFavorites() {
   return { ids, toggle };
 }
 
+// Data /api/properties -> bentuk listing MarketCard (field kosong tetap kosong, tidak ditebak).
+const specSpan = (v) => {
+  const n = String(v == null ? "" : v).match(/\d+(?:[.,]\d+)?/g);
+  if (!n) return null;
+  const a = n.map((x) => Number(x.replace(",", ".")));
+  return [a[0], a[a.length - 1]];
+};
+export const propertyToCard = (p) => {
+  const s = p.specs || {};
+  return {
+    id: p.id,
+    kind: "listing",
+    title: p.title,
+    url: `/properti/${encodeURIComponent(p.id)}`,
+    location: p.location,
+    city: p.city,
+    category: p.type,
+    condition: p.condition,
+    offer_type: "sale",
+    price_from: Number(p.price_value) || 0,
+    price_from_label: p.price || "",
+    image: p.image,
+    by: p.developer,
+    verified: p.verified,
+    kt: specSpan(s.kt),
+    km: specSpan(s.km),
+    lt: specSpan(s.lt),
+    lb: specSpan(s.lb),
+  };
+};
+
 // Label jenis properti dari slug kategori; nilai yang tidak dikenal ditampilkan apa adanya.
 const CAT_LABEL = {
   rumah: "Rumah",
