@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, ArrowLeftRight, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, Menu, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock,
+  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, Pencil, Mail, Phone,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
@@ -29,6 +29,7 @@ import Header from "../../components/Header";
    bar menu di bawah header (HP), dan menu bawah situs tetap tampil. */
 
 const COMMON_TOP = [
+  { id: "akun", label: "Profil saya", Icon: UserRound },
   { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
   { id: "transaksi", label: "Transaksi", Icon: ArrowLeftRight },
   { id: "keuangan", label: "Keuangan", Icon: Receipt },
@@ -645,14 +646,148 @@ function BrowsingHistory() {
   );
 }
 
+/* ------------------------------ Profil saya (/akun) ------------------------------ */
+// Halaman Profil di dalam kerangka global: identitas, ringkasan akun, aktivitas, pengaturan.
+// Semua angka dari API; aktivitas hanya untuk fitur yang memang ada di peran akun.
+const ROLE_UI = { buyer: "Pembeli", agent: "Mitra", developer: "Developer", admin: "Admin" };
+
+function ProfileAvatar({ user }) {
+  const [broken, setBroken] = useState(false);
+  const initials = (user.name || user.email || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0].toUpperCase())
+    .join("");
+  if (user.picture && !broken)
+    return <img src={user.picture} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover bg-slate-100 shrink-0" />;
+  return <span aria-hidden="true" className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-[#001DF3] text-white text-2xl font-extrabold flex items-center justify-center shrink-0">{initials}</span>;
+}
+
+// Jumlah aktivitas; null = sedang dimuat, undefined = gagal dimuat (tidak ditampilkan angkanya)
+function useCounts(paths) {
+  const key = paths.join("|");
+  const [counts, setCounts] = useState({});
+  useEffect(() => {
+    let alive = true;
+    paths.forEach((p) => {
+      userApi
+        .get(p)
+        .then(({ data }) => alive && setCounts((c) => ({ ...c, [p]: Array.isArray(data) ? data.length : undefined })))
+        .catch(() => alive && setCounts((c) => ({ ...c, [p]: undefined })));
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return (p) => (p in counts ? counts[p] : null);
+}
+
+function ProfileRow({ icon: Icon, label, note, onClick, to, danger }) {
+  const cls = `w-full min-h-[56px] px-4 md:px-5 py-3 flex items-center gap-3 text-left hover:bg-[#F2F4F7] focus-visible:outline-none focus-visible:bg-[#F2F4F7] transition ${danger ? "text-red-600" : "text-[#101828]"}`;
+  const inner = (
+    <>
+      <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${danger ? "bg-red-50" : "bg-[#001DF3]/[0.08] text-[#001DF3]"}`}>
+        <Icon className="w-[18px] h-[18px]" />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[14.5px] font-semibold">{label}</span>
+        {note && <span className="block text-[12.5px] text-slate-500 truncate">{note}</span>}
+      </span>
+      {!danger && <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />}
+    </>
+  );
+  return <li>{to ? <Link to={to} className={cls}>{inner}</Link> : <button type="button" onClick={onClick} className={cls}>{inner}</button>}</li>;
+}
+
+const countNote = (n, unit, empty) => (n === null ? "Memuat..." : n === undefined ? "" : n === 0 ? empty : `${n} ${unit}`);
+
+function ProfileHome({ user, go, logout }) {
+  const { data: s } = useFetch(userApi, "/me/stats");
+  const role = user.role;
+  const buyer = role === "buyer";
+  const count = useCounts(buyer ? ["/user/favorites", "/me/search-history", "/user/submissions"] : ["/user/favorites"]);
+  const st = USER_STATUS[user.status] || USER_STATUS.active;
+  const stats = s && !Array.isArray(s) ? s : null;
+
+  const activity = [
+    { icon: Heart, label: "Properti favorit", note: countNote(count("/user/favorites"), "tersimpan", "Belum ada yang disimpan"), to: "/wishlist" },
+    buyer && { icon: History, label: "Riwayat pencarian", note: countNote(count("/me/search-history"), "pencarian", "Belum ada pencarian"), onClick: () => go("jejak") },
+    { icon: ArrowLeftRight, label: "Transaksi", note: stats ? (stats.total_transactions ? `${stats.active} berjalan, ${stats.completed} selesai` : "Belum ada transaksi") : "", onClick: () => go("transaksi") },
+    buyer && { icon: KeyRound, label: "Pembelian dan booking", note: "Booking unit dan cicilan DP", onClick: () => go("pembelian") },
+    buyer && { icon: ClipboardList, label: "Riwayat pengajuan", note: countNote(count("/user/submissions"), "pengajuan", "Belum ada pengajuan"), onClick: () => go("riwayat") },
+    role === "agent" && { icon: Contact, label: "Prospek", note: stats ? `${stats.leads} prospek` : "", onClick: () => go("prospek") },
+    role === "agent" && { icon: Wallet, label: "Komisi", note: stats && stats.commission ? `disetujui ${rupiah(stats.commission.approved)}` : "", onClick: () => go("komisi") },
+    role === "developer" && { icon: Building2, label: "Proyek dan unit", onClick: () => go("proyek") },
+    role === "developer" && { icon: Contact, label: "Prospek", note: stats ? `${stats.leads} prospek` : "", onClick: () => go("prospek") },
+  ].filter(Boolean);
+
+  return (
+    <div className="space-y-5 max-w-3xl">
+      <h1 className="sr-only">Profil saya</h1>
+      <section aria-label="Identitas akun" className="bg-white rounded-[24px] border border-slate-200/80 p-5 md:p-6 shadow-[0_8px_24px_-18px_rgba(16,24,40,0.35)]">
+        <div className="flex items-start gap-4">
+          <ProfileAvatar user={user} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[20px] md:text-[24px] font-extrabold text-[#101828] tracking-[-0.02em] truncate">{user.name || "Pengguna Huniaja"}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] text-slate-600 min-w-0"><Mail className="w-4 h-4 shrink-0 text-slate-400" /><span className="truncate">{user.email}</span></p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] text-slate-600"><Phone className="w-4 h-4 shrink-0 text-slate-400" />{user.phone || <span className="text-slate-400">Nomor HP belum diisi</span>}</p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <span className="rounded-full bg-[#001DF3]/[0.08] px-2.5 py-1 text-[12px] font-bold text-[#001DF3]">{ROLE_UI[role] || user.role_label || role}</span>
+              <Badge tone={st.tone}>{st.label}</Badge>
+            </div>
+          </div>
+          <Button size="sm" variant="outline" icon={Pencil} onClick={() => go("profil")} className="shrink-0 hidden sm:inline-flex">Edit profil</Button>
+        </div>
+        <Button size="sm" variant="outline" icon={Pencil} onClick={() => go("profil")} className="mt-4 w-full sm:hidden">Edit profil</Button>
+      </section>
+      <PendingBanner user={user} go={go} />
+
+      <section aria-labelledby="ringkasan-akun">
+        <h2 id="ringkasan-akun" className="mb-2.5 text-[15px] font-bold text-[#101828]">Ringkasan akun</h2>
+        {s === null ? <Loading /> : !stats ? (
+          <Panel><Empty title="Ringkasan belum bisa dimuat" desc="Muat ulang halaman sebentar lagi." /></Panel>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <Stat label="Transaksi berjalan" value={stats.active} onClick={() => go("transaksi")} />
+            <Stat label="Transaksi selesai" value={stats.completed} onClick={() => go("transaksi")} />
+            {buyer ? <Stat label="Notifikasi baru" value={stats.unread_notifications} onClick={() => go("notifikasi")} /> : <Stat label="Prospek" value={stats.leads} onClick={() => go("prospek")} />}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="aktivitas-saya">
+        <h2 id="aktivitas-saya" className="mb-2.5 text-[15px] font-bold text-[#101828]">Aktivitas saya</h2>
+        <ul className="bg-white rounded-[24px] border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
+          {activity.map((a) => <ProfileRow key={a.label} {...a} />)}
+        </ul>
+      </section>
+
+      <section aria-labelledby="pengaturan-akun">
+        <h2 id="pengaturan-akun" className="mb-2.5 text-[15px] font-bold text-[#101828]">Pengaturan</h2>
+        <ul className="bg-white rounded-[24px] border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
+          <ProfileRow icon={UserRound} label="Edit profil" note={role === "buyer" ? "Nama dan nomor HP" : "Data akun, perusahaan/mitra, dan dokumen verifikasi"} onClick={() => go("profil")} />
+          <ProfileRow icon={ShieldCheck} label="Keamanan" note="Keluar dari semua perangkat" onClick={() => go("profil")} />
+          <ProfileRow icon={Bell} label="Notifikasi" note="Pesan dan pengaturan notifikasi" onClick={() => go("notifikasi")} />
+          <ProfileRow icon={FileText} label="Privasi" note="Kebijakan privasi Huniaja" to="/kebijakan-privasi" />
+          <ProfileRow icon={LogOut} label="Keluar" onClick={logout} danger />
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 /* ------------------------------ kerangka ------------------------------ */
 function Dashboard({ user, refresh, logout }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
   const [drawer, setDrawer] = useState(false);
   const unread = useUnread(userApi);
   const nav = [...COMMON_TOP, ...(ROLE_NAV[user.role] || []), ...COMMON_BOTTOM];
-  const menu = nav.some((n) => n.id === params.get("menu")) ? params.get("menu") : "home";
+  // /akun = halaman Profil; /dashboard = Ringkasan
+  const menu = nav.some((n) => n.id === params.get("menu")) ? params.get("menu") : pathname === "/akun" ? "akun" : "home";
   const txId = params.get("tx") || "";
   const devProjects = useFetch(userApi, user.role === "developer" ? "/dev/projects" : user.role === "agent" ? "/agent/catalog" : "/projects");
   const myTx = useFetch(userApi, "/tx");
@@ -682,7 +817,8 @@ function Dashboard({ user, refresh, logout }) {
   };
 
   let body;
-  if (menu === "home") body = <Overview user={user} go={go} />;
+  if (menu === "akun") body = <ProfileHome user={user} go={go} logout={doLogout} />;
+  else if (menu === "home") body = <Overview user={user} go={go} />;
   else if (menu === "transaksi")
     body = <TransactionsSection api={userApi} txId={txId} tab={params.get("tab") || ""} openTx={(id) => go("transaksi", { tx: id })} />;
   else if (menu === "keuangan") body = <FinanceSection api={userApi} role={user.role} openTx={(id) => go("transaksi", { tx: id, tab: "bayar" })} />;
