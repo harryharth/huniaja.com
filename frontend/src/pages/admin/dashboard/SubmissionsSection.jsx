@@ -9,6 +9,7 @@ export const TYPE_LABEL = {
   titip: "Pasang iklan",
   karir: "Lamaran kerja",
   brosur: "Minta brosur",
+  investor: "Inquiry investor",
 };
 
 export const STATUS = [
