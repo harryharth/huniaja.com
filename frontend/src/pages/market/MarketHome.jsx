@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Search, MapPin, ShieldCheck, FileLock2, History, Tag, Wallet, BadgeCheck, Building2, Users, Home as HomeIcon,
   ChevronDown, ArrowUpRight, Check, Heart, CalendarCheck, LineChart, Link2, Megaphone, ClipboardList, Route,
@@ -420,46 +420,6 @@ function SectionHead({ id, title, desc, to, toLabel = "Lihat semua" }) {
   );
 }
 
-// 1. Pencarian besar
-function HomeSearch() {
-  const navigate = useNavigate();
-  const [q, setQ] = useState("");
-  const submit = (e) => {
-    e.preventDefault();
-    const s = q.trim();
-    navigate(s ? `/cari-properti?q=${encodeURIComponent(s)}` : "/cari-properti");
-  };
-  return (
-    <section aria-labelledby="home-title" className="bg-[#F5F7FC] pt-8 lg:pt-14">
-      <Container>
-        <h1 id="home-title" className="max-w-3xl text-[28px] sm:text-[40px] lg:text-[52px] font-extrabold leading-[1.08] tracking-[-0.035em] text-[#101828]">
-          Temukan Properti yang Tepat untuk <span className="text-[#001DF3]">Perjalanan Hidup Anda.</span>
-        </h1>
-        <form
-          onSubmit={submit}
-          role="search"
-          className="mt-5 lg:mt-7 max-w-3xl flex items-center gap-2 rounded-full bg-white pl-5 pr-1.5 py-1.5 border border-slate-200 shadow-[0_18px_40px_rgba(10,18,64,0.12)] focus-within:ring-2 focus-within:ring-[#001DF3]/30"
-        >
-          <Search className="w-5 h-5 text-[#001DF3] shrink-0" aria-hidden="true" />
-          <label className="flex-1 min-w-0">
-            <span className="sr-only">Cari properti</span>
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari kota, kawasan, atau nama proyek"
-              className="w-full h-12 bg-transparent border-0 outline-none text-[15px] font-medium text-[#101828] placeholder:text-slate-400"
-            />
-          </label>
-          <button type="submit" className="shrink-0 h-12 rounded-full bg-[#001DF3] text-white text-[15px] font-bold px-6 hover:bg-[#0017C4] transition">
-            Cari
-          </button>
-        </form>
-      </Container>
-    </section>
-  );
-}
-
 // 3. Kategori: jumlah listing dari /api/market/home; kategori yang tidak ada di data tidak ditampilkan
 const HOME_CATS = [
   { key: "rumah", label: "Rumah", icon: "home", slugs: ["rumah"] },
@@ -677,10 +637,8 @@ export default function MarketHome() {
 
   return (
     <PageShell>
-      {/* 1. Pencarian besar */}
-      <HomeSearch />
-      {/* 2. Hero (tanpa putar otomatis; kolom cari ada di atas) */}
-      <HeroPromo home={home} search={false} />
+      {/* 1-2. Hero banner dengan kolom cari menempel di bawahnya (juga memuat h1 halaman) */}
+      <HeroPromo home={home} />
       {/* 3. Kategori */}
       {home && <HomeCategories categories={home.categories} />}
 
