@@ -344,7 +344,7 @@ function SitePlan() {
             <path d="M46 150 H446" fill="none" stroke="#FFFFFF" strokeOpacity=".5" strokeWidth="2" strokeDasharray="9 11" />
             {/* kavling: isian rumput mint transparan, garis tipis putih lembut */}
             {SP_PLOTS.map((p, i) => (
-              <path key={`pl${i}`} d={spPlotPath(p, i)} fill={SP_MINT} fillOpacity=".14" stroke="#FFFFFF" strokeOpacity=".5" strokeWidth="1.25" />
+              <path key={`pl${i}`} d={spPlotPath(p, i)} fill="#7FE0A0" fillOpacity=".2" stroke="#FFFFFF" strokeOpacity=".5" strokeWidth="1.25" />
             ))}
             {/* gerbang perumahan di ujung jalan */}
             <g>
