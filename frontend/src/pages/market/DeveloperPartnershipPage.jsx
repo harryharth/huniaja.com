@@ -104,64 +104,39 @@ const STYLE = `
 @keyframes hj-sc-drift{from{transform:translateX(var(--cx,-14px))}to{transform:translateX(34px)}}
 @keyframes hj-sc-breathe{from{opacity:.7;transform:translate(-6px,2px) scale(.94)}to{opacity:1;transform:translate(6px,-2px) scale(1.06)}}
 @keyframes hj-sc-shine{from{background-position:100% 0}to{background-position:0 0}}
-/* siteplan ilustrasi hero (lihat SitePlan): semua animasi cerita 10 dtk tanpa delay supaya selalu sinkron */
-.hj-sp-house,.hj-sp-flag,.hj-sp-check,.hj-sp-trees{transform-box:fill-box;transform-origin:50% 100%}
+/* siteplan ilustrasi hero (lihat SitePlan): peta selalu berisi; semua animasi cerita 10 dtk tanpa delay supaya selalu sinkron */
+.hj-sp-pop{transform-box:fill-box;transform-origin:50% 100%}
 .hj-sp-trail,.hj-sp-env{opacity:0}
-.hj-sp-car{transform:translate(300px,143px)}
+.hj-sp-car{transform:translate(300px,144px)}
 .hj-sp-card{transition:none}
-.hj-sp-m .hj-sp-all{animation:hjspAll 10s linear infinite}
-.hj-sp-m .hj-sp-draw{stroke-dasharray:1;stroke-dashoffset:1}
-.hj-sp-m .hj-sp-road{animation:hjspRoad 10s ease-in-out infinite}
-.hj-sp-m .hj-sp-plot1{animation:hjspPlot1 10s ease-in-out infinite}
-.hj-sp-m .hj-sp-plot2{animation:hjspPlot2 10s ease-in-out infinite}
-.hj-sp-m .hj-sp-dash{animation:hjspDash 10s ease infinite}
-.hj-sp-m .hj-sp-gate{animation:hjspGate 10s ease infinite}
-.hj-sp-m .hj-sp-land{animation:hjspLand 10s ease infinite}
-.hj-sp-m .hj-sp-trees{animation:hjspTrees 10s ease-out infinite}
-.hj-sp-m .hj-sp-h0{animation:hjspH0 10s ease-out infinite}
-.hj-sp-m .hj-sp-h1{animation:hjspH1 10s ease-out infinite}
-.hj-sp-m .hj-sp-h2{animation:hjspH2 10s ease-out infinite}
-.hj-sp-m .hj-sp-h3{animation:hjspH3 10s ease-out infinite}
-.hj-sp-m .hj-sp-h4{animation:hjspH4 10s ease-out infinite}
-.hj-sp-m .hj-sp-h5{animation:hjspH5 10s ease-out infinite}
-.hj-sp-m .hj-sp-h6{animation:hjspH6 10s ease-out infinite}
-.hj-sp-m .hj-sp-h7{animation:hjspH7 10s ease-out infinite}
-.hj-sp-m .hj-sp-h8{animation:hjspH8 10s ease-out infinite}
-.hj-sp-m .hj-sp-flag{animation:hjspFlag 10s ease-out infinite}
+.hj-sp-m .hj-sp-g0{animation:hjspG0 10s cubic-bezier(.33,1,.68,1) infinite}
+.hj-sp-m .hj-sp-g1{animation:hjspG1 10s cubic-bezier(.33,1,.68,1) infinite}
+.hj-sp-m .hj-sp-g2{animation:hjspG2 10s cubic-bezier(.33,1,.68,1) infinite}
+.hj-sp-m .hj-sp-g3{animation:hjspG3 10s cubic-bezier(.33,1,.68,1) infinite}
+.hj-sp-m .hj-sp-g4{animation:hjspG4 10s cubic-bezier(.33,1,.68,1) infinite}
+.hj-sp-m .hj-sp-flag{animation:hjspFlag 10s cubic-bezier(.33,1,.68,1) infinite}
 .hj-sp-cloth{transform-box:fill-box;transform-origin:0 50%}
-.hj-sp-m .hj-sp-cloth{animation:hjspWave .9s ease-in-out infinite alternate}
-.hj-sp-m .hj-sp-check{animation:hjspCheck 10s ease-out infinite}
-.hj-sp-m .hj-sp-trail{animation:hjspTrail 10s ease infinite}
+.hj-sp-m .hj-sp-cloth{animation:hjspWave 1.4s ease-in-out infinite alternate}
+.hj-sp-m .hj-sp-check{animation:hjspCheck 10s cubic-bezier(.33,1,.68,1) infinite}
+.hj-sp-m .hj-sp-trail{animation:hjspTrail 10s ease-in-out infinite}
 .hj-sp-m .hj-sp-env{animation:hjspEnv 10s ease-in-out infinite}
-.hj-sp-m .hj-sp-car{animation:hjspCar 7s linear infinite}
+.hj-sp-m .hj-sp-car{animation:hjspCar 9s linear infinite}
 .hj-sp-m .hj-sp-cp{animation:hjspCp 10s cubic-bezier(.22,1,.36,1) infinite}
 .hj-sp-m .hj-sp-cm{animation:hjspCm 10s cubic-bezier(.22,1,.36,1) infinite}
 .hj-sp-m:not(.hj-sp-live),.hj-sp-m:not(.hj-sp-live) *{animation-play-state:paused!important}
-@keyframes hjspAll{0%{opacity:0}2%,93%{opacity:1}98%,100%{opacity:0}}
-@keyframes hjspRoad{0%{stroke-dashoffset:1}9%,100%{stroke-dashoffset:0}}
-@keyframes hjspPlot1{0%,3%{stroke-dashoffset:1}13%,100%{stroke-dashoffset:0}}
-@keyframes hjspPlot2{0%,6%{stroke-dashoffset:1}16%,100%{stroke-dashoffset:0}}
-@keyframes hjspDash{0%,6%{opacity:0}10%,100%{opacity:1}}
-@keyframes hjspGate{0%,8%{opacity:0}13%,100%{opacity:1}}
-@keyframes hjspLand{0%,15%{opacity:0}18%,100%{opacity:1}}
-@keyframes hjspTrees{0%,12%{transform:scale(0)}14.5%{transform:scale(1.15)}15.8%{transform:scale(.95)}16.5%,100%{transform:scale(1)}}
-@keyframes hjspH0{0%,16%{transform:scale(0)}18.5%{transform:scale(1.15)}19.8%{transform:scale(.95)}20.5%,100%{transform:scale(1)}}
-@keyframes hjspH1{0%,18.2%{transform:scale(0)}20.7%{transform:scale(1.15)}22%{transform:scale(.95)}22.7%,100%{transform:scale(1)}}
-@keyframes hjspH2{0%,20.4%{transform:scale(0)}22.9%{transform:scale(1.15)}24.2%{transform:scale(.95)}24.9%,100%{transform:scale(1)}}
-@keyframes hjspH3{0%,22.6%{transform:scale(0)}25.1%{transform:scale(1.15)}26.4%{transform:scale(.95)}27.1%,100%{transform:scale(1)}}
-@keyframes hjspH4{0%,24.8%{transform:scale(0)}27.3%{transform:scale(1.15)}28.6%{transform:scale(.95)}29.3%,100%{transform:scale(1)}}
-@keyframes hjspH5{0%,27%{transform:scale(0)}29.5%{transform:scale(1.15)}30.8%{transform:scale(.95)}31.5%,100%{transform:scale(1)}}
-@keyframes hjspH6{0%,29.2%{transform:scale(0)}31.7%{transform:scale(1.15)}33%{transform:scale(.95)}33.7%,100%{transform:scale(1)}}
-@keyframes hjspH7{0%,31.4%{transform:scale(0)}33.9%{transform:scale(1.15)}35.2%{transform:scale(.95)}35.9%,100%{transform:scale(1)}}
-@keyframes hjspH8{0%,33.6%{transform:scale(0)}36.1%{transform:scale(1.15)}37.4%{transform:scale(.95)}38.1%,100%{transform:scale(1)}}
-@keyframes hjspFlag{0%,48%{transform:scale(0)}50.5%{transform:scale(1.15)}51.8%{transform:scale(.95)}52.5%,100%{transform:scale(1)}}
-@keyframes hjspCheck{0%,79%{transform:scale(0)}81.5%{transform:scale(1.15)}82.8%{transform:scale(.95)}83.5%,100%{transform:scale(1)}}
-@keyframes hjspWave{from{transform:skewY(-7deg) scaleX(.82)}to{transform:skewY(5deg) scaleX(1)}}
-@keyframes hjspTrail{0%,66%{opacity:0}69%,80%{opacity:1}83%,100%{opacity:0}}
-@keyframes hjspEnv{0%,69%{opacity:0;transform:translate(452px,196px)}70%{opacity:1;transform:translate(452px,196px)}71.5%{transform:translate(418.7px,186.6px)}74%{transform:translate(372.8px,183.8px)}76.5%{transform:translate(323.5px,189.5px)}79%{opacity:1;transform:translate(280px,206px)}80%,100%{opacity:0;transform:translate(280px,206px)}}
-@keyframes hjspCar{from{transform:translate(-30px,143px)}to{transform:translate(490px,143px)}}
-@keyframes hjspCp{0%,42%{opacity:0;transform:translateX(-14px)}46%,60%{opacity:1;transform:none}64%,100%{opacity:0;transform:translateX(-14px)}}
-@keyframes hjspCm{0%,64%{opacity:0;transform:translateX(14px)}68%,88%{opacity:1;transform:none}92%,100%{opacity:0;transform:translateX(14px)}}
+@keyframes hjspG0{0%,3%{opacity:1;transform:scale(0)}5.6%{transform:scale(1.06)}7.2%,89%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}
+@keyframes hjspG1{0%,7%{opacity:1;transform:scale(0)}9.6%{transform:scale(1.06)}11.2%,89%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}
+@keyframes hjspG2{0%,11%{opacity:1;transform:scale(0)}13.6%{transform:scale(1.06)}15.2%,89%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}
+@keyframes hjspG3{0%,15%{opacity:1;transform:scale(0)}17.6%{transform:scale(1.06)}19.2%,89%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}
+@keyframes hjspG4{0%,19%{opacity:1;transform:scale(0)}21.6%{transform:scale(1.06)}23.2%,89%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}
+@keyframes hjspFlag{0%,34%{opacity:1;transform:scale(0)}36.6%{transform:scale(1.06)}38.2%,89%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}
+@keyframes hjspCheck{0%,72%{opacity:1;transform:scale(0)}74.6%{transform:scale(1.06)}76.2%,89%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(1)}}
+@keyframes hjspWave{from{transform:skewY(-5deg) scaleX(.88)}to{transform:skewY(4deg) scaleX(1)}}
+@keyframes hjspTrail{0%,59%{opacity:0}62%,72%{opacity:1}76%,100%{opacity:0}}
+@keyframes hjspEnv{0%,61%{opacity:0;transform:translate(452px,196px)}62.5%{opacity:1;transform:translate(452px,196px)}64.5%{transform:translate(418.9px,186.3px)}67%{transform:translate(373.5px,182.9px)}69.5%{transform:translate(325.5px,187.8px)}71.5%{opacity:1;transform:translate(286px,200px)}73%,100%{opacity:0;transform:translate(286px,200px)}}
+@keyframes hjspCar{from{transform:translate(-30px,144px)}to{transform:translate(490px,144px)}}
+@keyframes hjspCp{0%,27%{opacity:0;transform:translateX(-12px)}31%,55%{opacity:1;transform:none}59%,100%{opacity:0;transform:translateX(-12px)}}
+@keyframes hjspCm{0%,58%{opacity:0;transform:translateX(12px)}62%,85%{opacity:1;transform:none}89%,100%{opacity:0;transform:translateX(12px)}}
 @media (prefers-reduced-motion: reduce){.hj-sp,.hj-sp *{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion: reduce){
 .hj-sc-card,.hj-sc-bld,.hj-sc-info{opacity:1!important;transform:none!important;animation:none!important}
@@ -223,43 +198,86 @@ function GhostBtn({ href, children, where, cta, dark = false, external = false }
 }
 
 /* ---------- SECTION 1: HERO ---------- */
-/* Siteplan ilustrasi (contoh tampilan), gaya sama dengan ilustrasi beranda: line-art rapi navy + isian pastel.
-   Satu cerita 10 dtk yang berulang (semua animasi cerita 10 dtk tanpa delay, jadi selalu sinkron):
-   garis jalan dan kavling tergambar -> rumah tumbuh satu per satu -> kartu prospek masuk, rumah diberi bendera
-   "Dipesan" -> kartu mitra masuk, amplop terbang ke satu petak, rumah diberi centang "Terjual" -> pudar, ulang.
-   Detail mikro hanya mobil kecil di jalan dan bendera berkibar. Hanya transform/opacity/stroke-dashoffset.
+/* Siteplan ilustrasi (contoh tampilan), gaya sama dengan ilustrasi beranda: line-art rapi + isian pastel lembut.
+   Peta selalu berisi: kavling, jalan, gerbang, pohon, semak, dan 4 rumah yang sudah jadi tampil sejak awal putaran.
+   Satu cerita 10 dtk (semua animasi cerita 10 dtk tanpa delay, jadi selalu sinkron):
+   5 rumah baru tumbuh satu per satu -> kartu prospek masuk, satu rumah diberi bendera "Dipesan" -> kartu mitra masuk,
+   amplop terbang ke satu petak, rumah itu diberi centang "Terjual" -> rumah baru memudar (transisi silang) lalu ulang.
+   Detail mikro hanya mobil kecil di jalan dan bendera berkibar. Hanya transform/opacity.
    Dijeda saat panel tidak terlihat atau tab tidak aktif; prefers-reduced-motion: gambar akhir statis. */
 const SP_INK = "#101828";
-const SP_SKY = "#E8ECFF";
+const SP_ROOF = "#C9D3FF";
 const SP_SUN = "#FFE8A3";
 const SP_MINT = "#DDF5E1";
-const SP_KINDS = ["h", "h", "h", "t", "h", "h", "h", "t", "h", "h", "e", "h"]; // h rumah, t pohon, e kavling kosong
+const SP_LEAF = "#8FD9A0";
+// P rumah yang sudah jadi, G rumah yang tumbuh, t pohon, f semak dan bunga
+const SP_KINDS = ["P", "G", "P", "t", "G", "P", "G", "t", "P", "G", "f", "G"];
 const SP_PLOTS = SP_KINDS.map((k, i) => {
   const row = i < 6 ? 0 : 1;
   const x = 44 + 66 * (i % 6);
   const y = row ? 182 : 24;
   return { k, x, y, cx: x + 29, cy: row ? 231 : 73 };
 });
-const SP_FLAG = 1; // petak dengan rumah "Dipesan"
+const SP_FLAG = 2; // petak dengan rumah "Dipesan"
 const SP_SOLD = 9; // petak dengan rumah "Terjual"
+const spJit = (i, n) => (((i * 5 + n * 7) % 7) - 3) * 0.28;
+const spPlotPath = (p, i) => {
+  const r = 9;
+  const x0 = p.x + spJit(i, 1);
+  const y0 = p.y + spJit(i, 2);
+  const x1 = p.x + 58 + spJit(i, 3);
+  const y1 = p.y + 94 + spJit(i, 4);
+  return `M${x0 + r} ${y0} H${x1 - r} Q${x1} ${y0} ${x1} ${y0 + r} V${y1 - r} Q${x1} ${y1} ${x1 - r} ${y1} H${x0 + r} Q${x0} ${y1} ${x0} ${y1 - r} V${y0 + r} Q${x0} ${y0} ${x0 + r} ${y0} Z`;
+};
 
 function SpHouse() {
   return (
     <>
-      <rect x="-15" y="-8" width="30" height="22" rx="3" fill="#FFFFFF" stroke={SP_INK} strokeWidth="2" strokeLinejoin="round" />
-      <path d="M-20 -6 L0 -23 L20 -6 Z" fill={SP_SKY} stroke={SP_INK} strokeWidth="2" strokeLinejoin="round" />
-      <path d="M-4 14 V5 a4 4 0 0 1 8 0 V14 Z" fill="#001DF3" stroke={SP_INK} strokeWidth="1.75" strokeLinejoin="round" />
-      <rect x="7" y="-2" width="5" height="5" rx="1.2" fill={SP_SUN} stroke={SP_INK} strokeWidth="1.5" />
+      <ellipse cx="0" cy="15" rx="23" ry="4" fill="#000000" opacity=".22" />
+      <rect x="-17" y="-6" width="34" height="20" rx="3" fill="#FFFFFF" stroke={SP_INK} strokeWidth="1.75" />
+      <path d="M-23 -4 L0 -21 L23 -4 Z" fill={SP_ROOF} stroke={SP_INK} strokeWidth="1.75" strokeLinejoin="round" />
+      <circle cx="-10" cy="4" r="6" fill={SP_SUN} opacity=".35" />
+      <circle cx="11" cy="4" r="6" fill={SP_SUN} opacity=".35" />
+      <rect x="-13" y="1" width="6" height="6" rx="1.5" fill={SP_SUN} stroke={SP_INK} strokeWidth="1.25" />
+      <rect x="8" y="1" width="6" height="6" rx="1.5" fill={SP_SUN} stroke={SP_INK} strokeWidth="1.25" />
+      <path d="M-3 14 V8 a3 3 0 0 1 6 0 V14 Z" fill="#001DF3" stroke={SP_INK} strokeWidth="1.25" strokeLinejoin="round" />
     </>
   );
 }
 
-function SpTree({ x, y, r = 10 }) {
+function SpTree({ x, y, kind = 0, s = 1 }) {
+  const tone = kind === 1 ? SP_LEAF : SP_MINT;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="10" rx="10" ry="2.6" fill="#000000" opacity=".2" />
+      <path d="M0 10 V2" stroke="#C9A27E" strokeWidth="2.4" strokeLinecap="round" />
+      {kind === 0 && (
+        <>
+          <circle cx="0" cy="-7" r="10" fill={tone} stroke={SP_INK} strokeWidth="1.5" />
+          <path d="M-5 -10 a5 5 0 0 1 4 -3.5" fill="none" stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="1.5" strokeLinecap="round" />
+        </>
+      )}
+      {kind === 1 && (
+        <path d="M0 -20 C3 -14 9 -6 9 -1 C9 3 5 4 0 4 C-5 4 -9 3 -9 -1 C-9 -6 -3 -14 0 -20 Z" fill={tone} stroke={SP_INK} strokeWidth="1.5" strokeLinejoin="round" />
+      )}
+      {kind === 2 && (
+        <>
+          <circle cx="-5" cy="-4" r="7" fill={SP_LEAF} stroke={SP_INK} strokeWidth="1.5" />
+          <circle cx="4" cy="-9" r="8" fill={SP_MINT} stroke={SP_INK} strokeWidth="1.5" />
+        </>
+      )}
+    </g>
+  );
+}
+
+function SpBush({ x, y }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <path d="M0 9 V1" stroke={SP_INK} strokeWidth="2" strokeLinecap="round" />
-      <circle cx="0" cy={-r + 3} r={r} fill={SP_MINT} stroke={SP_INK} strokeWidth="2" />
-      <path d={`M${-r / 2.4} ${-r + 1} a${r / 2} ${r / 2} 0 0 1 ${r / 3} ${-r / 3}`} fill="none" stroke="#FFFFFF" strokeWidth="1.75" strokeLinecap="round" />
+      <ellipse cx="0" cy="5" rx="12" ry="2.4" fill="#000000" opacity=".18" />
+      <path d="M-12 5 C-14 -2 -8 -6 -4 -3 C-3 -8 4 -9 6 -4 C11 -5 14 1 11 5 Z" fill={SP_LEAF} stroke={SP_INK} strokeWidth="1.5" strokeLinejoin="round" />
+      <circle cx="-5" cy="-1" r="1.6" fill={SP_SUN} />
+      <circle cx="2" cy="-4" r="1.6" fill="#FFFFFF" />
+      <circle cx="7" cy="0" r="1.6" fill={SP_SUN} />
     </g>
   );
 }
@@ -287,7 +305,7 @@ function SitePlan() {
     };
   }, []);
 
-  let houseNo = 0;
+  let grow = 0;
   return (
     <div ref={ref} className={`relative hj-sp${motion ? " hj-sp-m" : ""}${live ? " hj-sp-live" : ""}`}>
       <div className="relative rounded-[28px] bg-white/[0.06] border border-white/10 p-4 sm:p-5 backdrop-blur-sm shadow-[0_40px_90px_-40px_rgba(0,0,0,0.8)]">
@@ -308,79 +326,96 @@ function SitePlan() {
             <clipPath id="hj-sp-clip">
               <rect x="0" y="0" width="460" height="300" rx="18" />
             </clipPath>
+            <linearGradient id="hj-sp-bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#2A3A9E" />
+              <stop offset="1" stopColor="#121D5E" />
+            </linearGradient>
+            <radialGradient id="hj-sp-light" cx="0.5" cy="0" r="0.75">
+              <stop offset="0" stopColor="#FFFFFF" stopOpacity=".16" />
+              <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+            </radialGradient>
           </defs>
-          <g clipPath="url(#hj-sp-clip)">
-            <rect x="0" y="0" width="460" height="300" fill="#F5F7FF" />
-            <g className="hj-sp-all" strokeLinecap="round" strokeLinejoin="round">
-              {/* jalan utama */}
-              <rect className="hj-sp-dash" x="0" y="136" width="460" height="28" fill={SP_SKY} />
-              <path className="hj-sp-draw hj-sp-road" pathLength="1" d="M10 136 H450" fill="none" stroke={SP_INK} strokeOpacity=".55" strokeWidth="2" />
-              <path className="hj-sp-draw hj-sp-road" pathLength="1" d="M10 164 H450" fill="none" stroke={SP_INK} strokeOpacity=".55" strokeWidth="2" />
-              <path className="hj-sp-dash" d="M34 150 H446" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeDasharray="10 10" />
-              {/* gerbang perumahan */}
-              <g className="hj-sp-gate">
-                <rect x="10" y="118" width="12" height="12" rx="3" fill={SP_SUN} stroke={SP_INK} strokeWidth="2" />
-                <rect x="10" y="170" width="12" height="12" rx="3" fill={SP_SUN} stroke={SP_INK} strokeWidth="2" />
-                <path d="M16 131 V169" fill="none" stroke={SP_INK} strokeWidth="2" strokeDasharray="3 5" />
-              </g>
-              {/* kavling */}
-              {SP_PLOTS.map((p, i) => (
-                <rect key={`pl${i}`} className={`hj-sp-draw ${i < 6 ? "hj-sp-plot1" : "hj-sp-plot2"}`} pathLength="1" x={p.x} y={p.y} width="58" height="94" rx="8" fill="#FFFFFF" stroke={SP_INK} strokeOpacity=".45" strokeWidth="2" />
-              ))}
-              {/* isi petak */}
-              {SP_PLOTS.map((p, i) => {
-                if (p.k === "t") {
-                  return (
-                    <g key={`t${i}`} className="hj-sp-trees">
-                      <SpTree x={p.cx - 11} y={p.cy - 12} />
-                      <SpTree x={p.cx + 11} y={p.cy + 18} r={8} />
-                    </g>
-                  );
-                }
-                if (p.k === "e") {
-                  return (
-                    <path key={`e${i}`} className="hj-sp-land" d={`M${p.x + 14} ${p.y + 32} l10 -8 M${p.x + 26} ${p.y + 54} l12 -9 M${p.x + 14} ${p.y + 74} l10 -7`} fill="none" stroke={SP_INK} strokeOpacity=".22" strokeWidth="2" />
-                  );
-                }
-                const n = houseNo++;
+          <g clipPath="url(#hj-sp-clip)" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="0" y="0" width="460" height="300" fill="url(#hj-sp-bg)" />
+            <rect x="0" y="0" width="460" height="300" fill="url(#hj-sp-light)" />
+            {/* jalan utama */}
+            <rect x="0" y="137" width="460" height="26" fill="#B8C4E0" fillOpacity=".24" />
+            <path d="M10 137 H452 M10 163 H452" fill="none" stroke="#FFFFFF" strokeOpacity=".4" strokeWidth="1.25" />
+            <path d="M46 150 H446" fill="none" stroke="#FFFFFF" strokeOpacity=".5" strokeWidth="2" strokeDasharray="9 11" />
+            {/* kavling: isian rumput mint transparan, garis tipis putih lembut */}
+            {SP_PLOTS.map((p, i) => (
+              <path key={`pl${i}`} d={spPlotPath(p, i)} fill={SP_MINT} fillOpacity=".14" stroke="#FFFFFF" strokeOpacity=".5" strokeWidth="1.25" />
+            ))}
+            {/* gerbang perumahan di ujung jalan */}
+            <g>
+              <circle cx="20" cy="121" r="6" fill={SP_LEAF} stroke={SP_INK} strokeWidth="1.25" />
+              <circle cx="20" cy="179" r="6" fill={SP_LEAF} stroke={SP_INK} strokeWidth="1.25" />
+              <rect x="25" y="129" width="12" height="42" rx="3" fill={SP_SUN} stroke={SP_INK} strokeWidth="1.5" />
+              <path d="M31 135 V165" fill="none" stroke={SP_INK} strokeWidth="1.25" strokeDasharray="2 4" />
+              <rect x="23" y="123" width="16" height="12" rx="3" fill="#FFFFFF" stroke={SP_INK} strokeWidth="1.5" />
+              <rect x="23" y="165" width="16" height="12" rx="3" fill="#FFFFFF" stroke={SP_INK} strokeWidth="1.5" />
+              <circle cx="31" cy="129" r="2.4" fill="#001DF3" />
+              <circle cx="31" cy="171" r="2.4" fill="#001DF3" />
+            </g>
+            {/* isi petak */}
+            {SP_PLOTS.map((p, i) => {
+              if (p.k === "t") {
                 return (
-                  <g key={`h${i}`} transform={`translate(${p.cx} ${p.cy})`}>
-                    <ellipse cx="0" cy="16" rx="18" ry="3" fill={SP_INK} opacity=".07" />
-                    <g className={`hj-sp-house hj-sp-h${n}`}>
-                      <SpHouse />
-                    </g>
-                    {i === SP_FLAG && (
-                      <g className="hj-sp-flag">
-                        <path d="M15 -6 V-36" stroke={SP_INK} strokeWidth="2" />
-                        <path className="hj-sp-cloth" d="M15 -36 L33 -31 L15 -25 Z" fill={SP_SUN} stroke={SP_INK} strokeWidth="1.75" />
-                      </g>
-                    )}
-                    {i === SP_SOLD && (
-                      <g className="hj-sp-check">
-                        <circle cx="17" cy="-22" r="9.5" fill="#001DF3" stroke="#FFFFFF" strokeWidth="2" />
-                        <path d="M12.5 -22 l3.5 3.5 l6.5 -7.5" fill="none" stroke="#FFFFFF" strokeWidth="2.4" />
-                      </g>
-                    )}
+                  <g key={`t${i}`}>
+                    <SpTree x={p.cx - 10} y={p.cy - 18} kind={i === 3 ? 0 : 2} />
+                    <SpTree x={p.cx + 11} y={p.cy + 6} kind={1} s={0.95} />
+                    <SpBush x={p.cx - 8} y={p.cy + 30} />
                   </g>
                 );
-              })}
-              {/* mobil di jalan */}
-              <g className="hj-sp-car">
-                <rect x="-13" y="-7" width="26" height="14" rx="5" fill="#FFFFFF" stroke={SP_INK} strokeWidth="2" />
-                <rect x="1" y="-4" width="7" height="8" rx="2" fill={SP_SKY} stroke={SP_INK} strokeWidth="1.5" />
-              </g>
-              {/* amplop dari mitra ke petak */}
-              <path className="hj-sp-trail" d="M452 196 C420 180 330 176 280 206" fill="none" stroke="#00B512" strokeWidth="2" strokeDasharray="4 6" />
-              <g className="hj-sp-env">
-                <rect x="-8" y="-6" width="16" height="12" rx="2" fill="#FFFFFF" stroke="#00B512" strokeWidth="2" />
-                <path d="M-8 -6 L0 1 L8 -6" fill="none" stroke="#00B512" strokeWidth="1.75" />
-              </g>
+              }
+              if (p.k === "f") {
+                return (
+                  <g key={`f${i}`}>
+                    <SpBush x={p.cx - 6} y={p.cy - 22} />
+                    <SpBush x={p.cx + 8} y={p.cy + 4} />
+                    <SpTree x={p.cx - 8} y={p.cy + 28} kind={0} s={0.8} />
+                  </g>
+                );
+              }
+              const n = p.k === "G" ? grow++ : -1;
+              return (
+                <g key={`h${i}`} transform={`translate(${p.cx} ${p.cy})`}>
+                  {i % 3 === 0 && <SpBush x={-14} y={36} />}
+                  <g className={n >= 0 ? `hj-sp-pop hj-sp-g${n}` : undefined}>
+                    <SpHouse />
+                  </g>
+                  {i === SP_FLAG && (
+                    <g className="hj-sp-pop hj-sp-flag">
+                      <path d="M17 -4 V-34" stroke="#FFFFFF" strokeWidth="1.75" />
+                      <path className="hj-sp-cloth" d="M17 -34 L34 -29.5 L17 -25 Z" fill={SP_SUN} stroke={SP_INK} strokeWidth="1.5" />
+                    </g>
+                  )}
+                  {i === SP_SOLD && (
+                    <g className="hj-sp-pop hj-sp-check">
+                      <circle cx="18" cy="-20" r="9" fill="#001DF3" stroke="#FFFFFF" strokeWidth="1.75" />
+                      <path d="M13.8 -20 l3.2 3.2 l6 -7" fill="none" stroke="#FFFFFF" strokeWidth="2.2" />
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+            {/* mobil di jalan */}
+            <g className="hj-sp-car">
+              <ellipse cx="0" cy="8" rx="13" ry="2.4" fill="#000000" opacity=".22" />
+              <rect x="-13" y="-6" width="26" height="13" rx="5" fill="#FFFFFF" stroke={SP_INK} strokeWidth="1.5" />
+              <rect x="2" y="-3.5" width="7" height="7" rx="2" fill={SP_ROOF} stroke={SP_INK} strokeWidth="1.25" />
+            </g>
+            {/* amplop dari mitra ke petak */}
+            <path className="hj-sp-trail" d="M452 196 C420 180 330 176 286 200" fill="none" stroke="#7BE38A" strokeOpacity=".8" strokeWidth="1.75" strokeDasharray="3 6" />
+            <g className="hj-sp-env">
+              <rect x="-8" y="-6" width="16" height="12" rx="2" fill="#FFFFFF" stroke="#00B512" strokeWidth="1.75" />
+              <path d="M-8 -6 L0 1 L8 -6" fill="none" stroke="#00B512" strokeWidth="1.5" />
             </g>
           </g>
         </svg>
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-white/70">
           <li className="inline-flex items-center gap-1.5">
-            <svg width="16" height="16" viewBox="-22 -26 44 44" aria-hidden="true" focusable="false"><SpHouse /></svg>
+            <svg width="18" height="16" viewBox="-25 -23 50 42" aria-hidden="true" focusable="false"><SpHouse /></svg>
             Tersedia
           </li>
           <li className="inline-flex items-center gap-1.5">
