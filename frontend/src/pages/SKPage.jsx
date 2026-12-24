@@ -6,6 +6,21 @@ import { useContent } from "../content/SiteContent";
 // Isi diatur dari dashboard (Konten halaman > Syarat & Ketentuan); ikon mengikuti urutan bagian
 const ICONS = [FileText, Briefcase, Home, Tag, UserCheck, Wallet, Copyright, AlertTriangle, Scale, RefreshCw];
 
+// Atribusi wajib lisensi CC BY 4.0 untuk ikon antarmuka (dipindah dari footer)
+const ICON_CREDIT = (
+  <>
+    Ikon antarmuka:{" "}
+    <a href="https://www.streamlinehq.com" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-[#001DF3]">
+      Streamline (streamlinehq.com)
+    </a>
+    , lisensi{" "}
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-[#001DF3]">
+      CC BY 4.0
+    </a>
+    .
+  </>
+);
+
 export default function SKPage() {
   const c = useContent("terms");
   return (
@@ -14,6 +29,7 @@ export default function SKPage() {
       desc={c.desc}
       sections={toSections(c.sections, ICONS)}
       ctaMessage="Halo Huniaja, saya ingin bertanya tentang Syarat & Ketentuan."
+      footnote={ICON_CREDIT}
     />
   );
 }

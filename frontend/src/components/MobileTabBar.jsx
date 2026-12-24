@@ -7,11 +7,13 @@ import Icon from "./Icon";
 /* Menu bawah HP/tablet (bagian dari kerangka global): bar putih dengan lekukan U; menu aktif menjadi
    bola biru di dalam lekukan. Pindah menu: bola terangkat, melompat melengkung ke menu baru, lalu
    mendarat dengan pegas; lekukan lama menutup dan lekukan baru terbuka dengan sedikit overshoot.
+   Ikon saja (tanpa teks) untuk semua peran; nama menu tetap ada di aria-label dan title.
    Tampil juga di Profil dan Dashboard. Disembunyikan saat keyboard HP atau jendela modal terbuka.
    Notifikasi ada di header (lonceng). */
 
-const H = 96; // tinggi area menu (bar + ruang bola di atasnya)
+const H = 88; // tinggi area menu (bar + ruang bola di atasnya)
 const TOP = 40; // garis atas bar
+const BAR = H - TOP; // tinggi bar putih (48px)
 const R = 24; // sudut atas bar
 const BALL = 46;
 const REST = TOP + 10; // pusat bola saat duduk di lekukan
@@ -196,7 +198,7 @@ export default function MobileTabBar() {
   const anim = useRef({ raf: 0, cur: -1, x: 0, W: 0 });
   const [W, setW] = useState(0);
   const [ballIdx, setBallIdx] = useState(active); // ikon di dalam bola
-  const [onIdx, setOnIdx] = useState(active); // menu yang ikonnya disembunyikan dan labelnya tampil
+  const [onIdx, setOnIdx] = useState(active); // menu yang ikonnya disembunyikan (karena sedang di dalam bola)
 
   // ukur lebar bar
   useLayoutEffect(() => {
@@ -276,8 +278,14 @@ export default function MobileTabBar() {
 
   return (
     <>
-      {/* ruang kosong agar isi halaman tidak tertutup menu (warna mengikuti footer / latar dashboard) */}
-      <div className={`lg:hidden h-[calc(3.5rem+env(safe-area-inset-bottom))] ${DASH(pathname) ? "bg-[#F5F6FA]" : "bg-[#0A1033]"}`} aria-hidden="true" />
+      {/* Ruang kosong agar seluruh isi halaman (termasuk baris paling bawah footer) tidak tertutup menu:
+          tinggi bar + bagian bola yang menonjol di atas bar + jarak napas + safe-area iPhone.
+          Warna mengikuti footer / latar dashboard. */}
+      <div
+        className={`lg:hidden ${DASH(pathname) ? "bg-[#F5F6FA]" : "bg-[#0A1033]"}`}
+        style={{ height: `calc(${BAR + 28}px + env(safe-area-inset-bottom))` }}
+        aria-hidden="true"
+      />
       <nav
         aria-label="Menu bawah"
         inert={hidden}
@@ -297,7 +305,7 @@ export default function MobileTabBar() {
             <path ref={pathRef} fill="#fff" />
           </svg>
 
-          {/* bola biru menu aktif */}
+          {/* bola biru menu aktif (penanda menu yang sedang dibuka) */}
           <div
             ref={ballRef}
             aria-hidden="true"
@@ -320,26 +328,21 @@ export default function MobileTabBar() {
                       to={to}
                       onClick={buzz}
                       aria-label={badge ? `${label}, level ${level}` : label}
+                      title={label}
                       aria-current={isActive ? "page" : undefined}
-                      className="pointer-events-auto absolute inset-x-0 top-0 h-14 flex flex-col items-center justify-start rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
+                      className="pointer-events-auto absolute inset-x-0 top-0 bottom-0 min-h-[44px] flex items-center justify-center rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
                     >
-                      {/* ikon di atas (disembunyikan saat aktif karena ikon pindah ke bola), label selalu tampil di bawah */}
-                      <span className="relative mt-1 w-9 h-9 flex items-center justify-center">
+                      {/* ikon saja; disembunyikan saat aktif karena ikon pindah ke bola biru */}
+                      <span className="relative w-10 h-10 flex items-center justify-center">
                         {middle && (
                           <span aria-hidden="true" className={`absolute inset-0 rounded-full bg-[#001DF3]/[0.09] ring-1 ring-[#001DF3]/20 transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-0" : "opacity-100"}`} />
                         )}
-                        <Icon name={icon} size={22} className={`relative transition-opacity duration-200 motion-reduce:transition-none ${middle ? "text-[#001DF3]" : ""} ${on ? "opacity-0" : "opacity-100"}`} />
+                        <Icon name={icon} size={23} className={`relative transition-opacity duration-200 motion-reduce:transition-none ${middle ? "text-[#001DF3]" : ""} ${on ? "opacity-0" : "opacity-100"}`} />
                         {badge && !on && (
-                          <span aria-hidden="true" className="absolute -top-1 left-1/2 ml-1 max-w-[56px] truncate rounded-full bg-[#00B512] px-1.5 py-px text-[9px] font-bold leading-[13px] text-white shadow-sm">
+                          <span aria-hidden="true" className="absolute -top-1.5 left-1/2 ml-1 max-w-[56px] truncate rounded-full bg-[#00B512] px-1.5 py-px text-[9px] font-bold leading-[13px] text-white shadow-sm">
                             {level}
                           </span>
                         )}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className={`absolute inset-x-0 bottom-1 px-0.5 text-center truncate text-[10.5px] leading-[12px] transition-colors duration-200 motion-reduce:transition-none ${isActive ? "font-bold text-[#001DF3]" : "font-semibold text-[#475467]"}`}
-                      >
-                        {label}
                       </span>
                     </Link>
                   </li>
