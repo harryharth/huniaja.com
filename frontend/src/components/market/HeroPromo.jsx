@@ -5,6 +5,7 @@ import { shortRupiah, fileUrl } from "../../lib/market";
 import { monthlyInstallment } from "../../lib/format";
 import { WA_URL } from "../ChatWidget";
 import { useContent } from "../../content/SiteContent";
+import HeroDoodles from "./HeroDoodles";
 
 const BLUE = "linear-gradient(120deg,#0A3BFF,#001DF3 55%,#0016C4)";
 const BLUE_DEEP = "linear-gradient(120deg,#001DF3,#0016C4 55%,#000F8F)";
@@ -431,6 +432,8 @@ export default function HeroPromo({ home }) {
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
+          {/* Doodle dekoratif di ruang kosong kiri-kanan banner (hanya layar >= 1632px). */}
+          <HeroDoodles />
           <div className="grid" aria-live={paused || still ? "polite" : "off"}>
             {slides.map((s, idx) => (
               <Slide key={s.key} s={s} index={idx} total={n} active={idx === i} />
