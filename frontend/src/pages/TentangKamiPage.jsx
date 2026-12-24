@@ -30,6 +30,8 @@ import { LOGO_WHITE, LOGO_WHITE_W, LOGO_WHITE_H } from "../mock";
    Label pilar memakai Pembeli / Developer / Mitra (bukan Agen/Partner).
    Motion: reveal saat digulir (IntersectionObserver), hero bertahap + zoom pelan, pilar mendekat ke logo Huniaja
    mengikuti guliran, founder reveal, penutup sinematik. Hanya transform/opacity/stroke-dashoffset.
+   Revisi visual (owner, 2026-12-24): ikon rounded (set HjIcons/Streamline Flex) dalam wadah rounded-square lembut
+   di Kenyataannya, Bagaimana jika, pilar, misi, dan penutup; hero memakai komposisi ikon terhubung.
    prefers-reduced-motion -> statis. Perangkat lemah / hemat data -> kelas tk-lite (tanpa zoom, drift, dan cahaya bergerak). */
 
 const STYLE = `
