@@ -114,13 +114,16 @@
         </div>
         <div id="root"></div>
         <script>
-            /* Tutup layar pembuka begitu React sudah menggambar isi #root (minimal 600 ms sejak halaman dibuka,
-               750 ms di aplikasi terpasang, paling lama 8 detik). */
+            /* Tutup layar pembuka begitu React sudah menggambar isi #root, paling lama 8 detik (pengaman bila ada error).
+               Keputusan owner: animasi logo (senyum lalu mata, ~1,6 dtk) selalu tuntas, jadi minimal 1650 ms sejak halaman
+               dibuka. Bila React lebih lambat, splash tutup saat React siap tanpa jeda tambahan.
+               prefers-reduced-motion: tanpa animasi, jadi tetap minimal lama (600 ms, 750 ms di aplikasi terpasang). */
             (function () {
                 var s = document.getElementById("hj-splash"), r = document.getElementById("root");
                 if (!s || !r) return;
                 var standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
-                var MIN = standalone ? 750 : 600, done = false, mo = null, cap;
+                var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                var MIN = reduce ? (standalone ? 750 : 600) : 1650, done = false, mo = null, cap;
                 var now = function () { return window.performance && performance.now ? performance.now() : MIN; };
                 function hide() {
                     if (done) return;
