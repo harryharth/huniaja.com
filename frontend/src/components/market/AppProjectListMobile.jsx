@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useProperties, ProjectCard, citySlug } from "./AppHomeMobile";
+import { useProperties, citySlug } from "./AppHomeMobile";
+import MarketCard, { useFavorites, propertyToCard } from "./MarketCard";
 import Icon from "../Icon";
 
 /* Halaman cari/daftar proyek versi HP (isi aplikasi v5, di bawah lg):
-   judul "Proyek di <kota>" + jumlah, kolom cari, chip filter, grid 2 kolom kartu foto potret.
+   judul "Proyek di <kota>" + jumlah, kolom cari, chip filter, grid 2 kolom MarketCard (sama dengan beranda dan desktop).
    Data dari /api/properties; kota dari alamat (/cari-properti/lokasi/:city atau ?city=), kata kunci dari ?q=. */
 
 const CHIPS = [
@@ -23,6 +24,7 @@ const maxKt = (p) => {
 export default function AppProjectListMobile({ city = "", q = "" }) {
   const navigate = useNavigate();
   const { items, failed } = useProperties();
+  const favs = useFavorites();
   const [chip, setChip] = useState("all");
   const [text, setText] = useState(q);
   useEffect(() => setText(q), [q]);
@@ -119,7 +121,15 @@ export default function AppProjectListMobile({ city = "", q = "" }) {
       ) : !items ? (
         <ul className="mt-3 grid grid-cols-2 gap-3" aria-busy="true">
           {[0, 1, 2, 3].map((k) => (
-            <li key={k} className="rounded-[18px] bg-[#F1F4FF] aspect-[3/4.4] animate-pulse" />
+            <li key={k} className="rounded-[20px] ring-1 ring-slate-200 bg-white overflow-hidden">
+              <div className="aspect-[4/3] bg-slate-100 animate-pulse" />
+              <div className="p-3.5 space-y-2.5">
+                <div className="h-5 w-1/2 rounded bg-slate-100 animate-pulse" />
+                <div className="h-4 w-4/5 rounded bg-slate-100 animate-pulse" />
+                <div className="h-3.5 w-3/5 rounded bg-slate-100 animate-pulse" />
+                <div className="h-3.5 w-full rounded bg-slate-100 animate-pulse" />
+              </div>
+            </li>
           ))}
         </ul>
       ) : list.length === 0 ? (
@@ -134,7 +144,7 @@ export default function AppProjectListMobile({ city = "", q = "" }) {
         <ul className="mt-3 grid grid-cols-2 gap-3">
           {list.map((p) => (
             <li key={p.id}>
-              <ProjectCard p={p} />
+              <MarketCard l={propertyToCard(p)} fav={favs.ids.has(p.id)} onFav={favs.toggle} />
             </li>
           ))}
         </ul>
