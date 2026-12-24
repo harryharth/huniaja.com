@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { userApi } from "../lib/market";
 import Icon from "./Icon";
 
 /* Menu bawah HP/tablet (bagian dari kerangka global): bar putih dengan lekukan U; menu aktif menjadi
@@ -91,13 +92,56 @@ const DASH = (p) => p === "/dashboard" || p === "/akun";
 const TX_MENUS = ["transaksi", "pembelian", "keuangan"];
 const loginTo = (next) => `/login?next=${encodeURIComponent(next)}`;
 
-export default function MobileTabBar() {
-  const { pathname, search } = useLocation();
-  const { user } = useAuth();
-  const hidden = useShouldHide();
-  const menu = DASH(pathname) ? new URLSearchParams(search).get("menu") || "" : "";
+// Level mitra (Newbie, Bronze, ...) dari /affiliate/me; dimuat sekali per sesi halaman, tidak ditebak.
+let levelCache = null;
+function useMitraLevel(on) {
+  const [name, setName] = useState(levelCache || "");
+  useEffect(() => {
+    if (!on || levelCache) return undefined;
+    let live = true;
+    userApi
+      .get("/affiliate/me")
+      .then(({ data }) => {
+        const n = data && data.level && data.level.name;
+        if (n) levelCache = n;
+        if (live && n) setName(n);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [on]);
+  return on ? name : "";
+}
 
-  const tabs = [
+// Menu bawah per peran. Item tengah (index 2) diberi lingkaran biru muda supaya menonjol.
+function tabsFor(user, pathname, menu) {
+  const role = user ? user.role : "";
+  const onDash = DASH(pathname);
+  const dashHome = (p) => p === "/dashboard" && (!menu || menu === "home");
+  const account = { to: user ? "/akun" : loginTo("/akun"), label: "Akun", icon: "person" };
+  if (role === "agent") {
+    const mine = ["akademi", "katalog", "pemasaran", "prospek", "pembeli", "komisi"];
+    return [
+      { to: "/dashboard", label: "Ringkasan", icon: "apps", match: dashHome },
+      { to: "/dashboard?menu=akademi&tab=belajar", label: "Belajar", icon: "school", match: (p) => onDash && menu === "akademi" },
+      { to: "/dashboard?menu=katalog", label: "Proyek", icon: "storefront", match: (p) => onDash && (menu === "katalog" || menu === "pemasaran") },
+      { to: "/dashboard?menu=prospek", label: "Prospek", icon: "family_restroom", match: (p) => onDash && ["prospek", "pembeli", "komisi"].includes(menu) },
+      { ...account, match: (p) => onDash && !dashHome(p) && !mine.includes(menu) },
+    ];
+  }
+  if (role === "developer") {
+    const mine = ["proyek", "prospek", "transaksi", "cicilan", "keuangan"];
+    return [
+      { to: "/dashboard", label: "Ringkasan", icon: "apps", match: dashHome },
+      { to: "/dashboard?menu=proyek", label: "Proyek", icon: "apartment", match: (p) => onDash && menu === "proyek" },
+      { to: "/dashboard?menu=prospek", label: "Prospek", icon: "family_restroom", match: (p) => onDash && menu === "prospek" },
+      { to: "/dashboard?menu=transaksi", label: "Transaksi", icon: "receipt_check", match: (p) => onDash && ["transaksi", "cicilan", "keuangan"].includes(menu) },
+      { ...account, match: (p) => onDash && !dashHome(p) && !mine.includes(menu) },
+    ];
+  }
+  // Pembeli dan pengunjung
+  return [
     { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
     {
       to: "/cari-properti",
@@ -105,21 +149,28 @@ export default function MobileTabBar() {
       icon: "search",
       match: (p) => ["/cari-properti", "/beli", "/properti/", "/proyek", "/bandingkan"].some((x) => p === x || p.startsWith(x.endsWith("/") ? x : `${x}/`)),
     },
-    { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") || (DASH(p) && menu === "favorit") },
+    { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") || (onDash && menu === "favorit") },
     {
       to: user ? "/dashboard?menu=transaksi" : loginTo("/dashboard?menu=transaksi"),
       label: "Transaksi",
       icon: "receipt_check",
-      match: (p) => DASH(p) && TX_MENUS.includes(menu),
+      match: (p) => onDash && TX_MENUS.includes(menu),
     },
-    {
-      to: user ? "/akun" : loginTo("/akun"),
-      label: "Profil",
-      icon: "person",
-      match: (p) => DASH(p) && menu !== "favorit" && !TX_MENUS.includes(menu),
-    },
+    { ...account, label: user ? "Akun" : "Profil", match: (p) => onDash && menu !== "favorit" && !TX_MENUS.includes(menu) },
   ];
+}
+
+export default function MobileTabBar() {
+  const { pathname, search } = useLocation();
+  const { user } = useAuth();
+  const hidden = useShouldHide();
+  const menu = DASH(pathname) ? new URLSearchParams(search).get("menu") || "" : "";
+  const role = user ? user.role : "";
+  const level = useMitraLevel(role === "agent");
+
+  const tabs = tabsFor(user, pathname, menu);
   const active = tabs.findIndex((t) => t.match(pathname));
+  const roleNav = role === "agent" || role === "developer";
 
   const wrapRef = useRef(null);
   const pathRef = useRef(null);
@@ -243,16 +294,26 @@ export default function MobileTabBar() {
               tabs.map(({ to, label, icon }, i) => {
                 const isActive = i === active;
                 const on = i === onIdx;
+                const middle = roleNav && i === 2;
+                const badge = role === "agent" && label === "Akun" && level;
                 return (
                   <li key={label} className="absolute top-0 bottom-0" style={{ left: g.cx(i) - g.slot / 2, width: g.slot }}>
                     <Link
                       to={to}
                       onClick={buzz}
-                      aria-label={label}
+                      aria-label={badge ? `${label}, level ${level}` : label}
                       aria-current={isActive ? "page" : undefined}
                       className="pointer-events-auto absolute inset-x-0 top-0 h-14 flex items-center justify-center rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
                     >
-                      <Icon name={icon} size={24} className={`transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-0" : "opacity-100"}`} />
+                      {middle && (
+                        <span aria-hidden="true" className={`absolute w-11 h-11 rounded-full bg-[#001DF3]/[0.09] ring-1 ring-[#001DF3]/20 transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-0" : "opacity-100"}`} />
+                      )}
+                      <Icon name={icon} size={24} className={`relative transition-opacity duration-200 motion-reduce:transition-none ${middle ? "text-[#001DF3]" : ""} ${on ? "opacity-0" : "opacity-100"}`} />
+                      {badge && !on && (
+                        <span aria-hidden="true" className="absolute top-1 left-1/2 ml-1.5 max-w-[56px] truncate rounded-full bg-[#00B512] px-1.5 py-px text-[9px] font-bold leading-[13px] text-white shadow-sm">
+                          {level}
+                        </span>
+                      )}
                       <span
                         aria-hidden="true"
                         className={`absolute -inset-x-2 bottom-1 text-center whitespace-nowrap text-[11px] font-bold leading-none text-[#001DF3] transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-100" : "opacity-0"}`}
