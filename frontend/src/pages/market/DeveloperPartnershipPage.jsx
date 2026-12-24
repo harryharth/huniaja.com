@@ -104,19 +104,19 @@ const STYLE = `
 @keyframes hj-sc-drift{from{transform:translateX(var(--cx,-14px))}to{transform:translateX(34px)}}
 @keyframes hj-sc-breathe{from{opacity:.7;transform:translate(-6px,2px) scale(.94)}to{opacity:1;transform:translate(6px,-2px) scale(1.06)}}
 @keyframes hj-sc-shine{from{background-position:100% 0}to{background-position:0 0}}
-/* siteplan hero bergerak (lihat SitePlan): kotak minimalis, isi status naik dari bawah, cincin cahaya tipis, kilau sesekali */
+/* siteplan hero bergerak (lihat SitePlan): peta perumahan top-down, kamera pelan mendekat lalu kembali, status atap berubah */
+.hj-sp-cam{transform-box:view-box;transform-origin:0 0;transform:translate(0px,0px) scale(.6571)}
+.hj-sp-m .hj-sp-cam{animation:hj-sp-cam 12s linear infinite;animation-play-state:paused}
+.hj-sp-live .hj-sp-cam{animation-play-state:running}
+.hj-sp-still .hj-sp-cam{transform:translate(-575px,-245px) scale(1.5333)}
 .hj-sp-fill{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform 1s cubic-bezier(.65,0,.35,1)}
 .hj-sp-fill.hj-sp-in{transform:none;transition-duration:.9s;transition-timing-function:cubic-bezier(.22,1,.36,1)}
 .hj-sp-ring{transform-box:fill-box;transform-origin:center;opacity:0;animation:hj-sp-ring 1.2s cubic-bezier(.22,1,.36,1) both}
-.hj-sp-shine{opacity:0;animation:hj-sp-shine 9.6s cubic-bezier(.45,0,.55,1) infinite;animation-play-state:paused}
-.hj-sp-live .hj-sp-shine{animation-play-state:running}
-.hj-sp-dot{animation:hj-sp-run 2.6s cubic-bezier(.65,0,.35,1) both}
 .hj-sp-card{transition:opacity .7s ease,transform .8s cubic-bezier(.22,1,.36,1)}
 .hj-sp-m .hj-sp-card{opacity:0;transform:translate(var(--sx,0),var(--sy,0))}
 .hj-sp-m .hj-sp-card.hj-sp-on{opacity:1;transform:none}
-@keyframes hj-sp-ring{0%{opacity:0;transform:scale(.97)}30%{opacity:.75}100%{opacity:0;transform:scale(1.1)}}
-@keyframes hj-sp-shine{0%,58%{opacity:0;transform:translateX(0)}62%{opacity:1}80%{opacity:1;transform:translateX(760px)}82%,100%{opacity:0;transform:translateX(760px)}}
-@keyframes hj-sp-run{0%{transform:translateX(0);opacity:0}15%,85%{opacity:1}100%{transform:translateX(412px);opacity:0}}
+@keyframes hj-sp-cam{0%,16%{transform:translate(0px,0px) scale(.6571);animation-timing-function:cubic-bezier(.65,0,.35,1)}40%,76%{transform:translate(-575px,-245px) scale(1.5333);animation-timing-function:cubic-bezier(.65,0,.35,1)}96%,100%{transform:translate(0px,0px) scale(.6571)}}
+@keyframes hj-sp-ring{0%{opacity:0;transform:scale(.97)}30%{opacity:.8}100%{opacity:0;transform:scale(1.12)}}
 @media (prefers-reduced-motion: reduce){.hj-sp,.hj-sp *{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion: reduce){
 .hj-sc-card,.hj-sc-bld,.hj-sc-info{opacity:1!important;transform:none!important;animation:none!important}
@@ -178,40 +178,80 @@ function GhostBtn({ href, children, where, cta, dark = false, external = false }
 }
 
 /* ---------- SECTION 1: HERO ---------- */
-const LOTS = (() => {
-  // Siteplan ilustrasi: 3 baris kavling; status hanya contoh.
-  const st = ["a", "a", "b", "a", "s", "a", "a", "b", "a", "a", "s", "s", "a", "b", "a", "a", "a", "a", "s", "a", "b", "a", "a", "a"];
-  return st.map((s, i) => ({ s, x: 34 + (i % 8) * 50, y: i < 8 ? 40 : i < 16 ? 150 : 210 }));
-})();
-const LOT_FILL = { a: "rgba(255,255,255,0.14)", b: "#F5B942", s: "#00B512" };
+/* Siteplan bergerak (contoh tampilan): peta perumahan dilihat lurus dari atas, ilustrasi vektor flat tanpa garis luar,
+   palet monokrom biru-navy Huniaja + aksen status. Gaya terinspirasi klip explainer top-down; semua bentuk digambar sendiri.
+   Cerita kamera berulang 12 dtk (posisi awal = akhir, jadi tidak patah):
+   tampilan kawasan (mobil berjalan) -> kamera pelan mendekat ke satu blok kavling -> atap unit berubah
+   (Tersedia -> Dipesan -> Terjual) dengan isi lembut + kartu "Prospek baru masuk" lalu "Mitra membagikan proyek"
+   -> kamera pelan kembali ke tampilan kawasan.
+   Kamera = transform translate/scale pada satu grup (CSS animation, GPU). Mobil = SVG animateMotion di sepanjang jalan.
+   Jeda saat panel tidak terlihat atau tab tidak aktif (kamera, mobil, dan jam cerita berhenti; dilanjutkan dari awal).
+   prefers-reduced-motion: gambar statis tampilan dekat dengan status contoh. */
+const LOT_FILL = { a: "#5D75F2", b: "#F5B942", s: "#00B512" };
 
-/* Siteplan bergerak (contoh tampilan), gaya kotak minimalis di atas panel navy.
-   Palet: Tersedia = kaca putih transparan (isi 14%, garis 20%); Dipesan = amber lembut #F5B942;
-   Terjual = hijau Huniaja #00B512. Biru hanya aksen kecil (titik share, ikon kartu).
-   Satu cerita berulang 9,6 dtk dengan langkah 1,2 dtk:
-   prospek masuk -> satu unit terisi amber dari bawah (Dipesan); unit lain terisi hijau (Terjual);
-   mitra membagikan proyek (titik berjalan halus di jalan tengah) -> unit lain jadi Dipesan; lalu isi turun pelan ke kondisi awal.
-   Saat unit berubah ada cincin cahaya tipis; sesekali kilau tipis menyapu grid. Panel tidak pernah kosong.
-   Hanya transform/opacity. Jeda saat panel tidak terlihat (IntersectionObserver) atau tab tidak aktif;
-   prefers-reduced-motion: statis. */
-const LOT_BASE = LOTS.map((l) => l.s);
-const SP_GROUPS = [[1, 7, 19], [12, 2, 22], [5, 13, 16]]; // [tersedia->dipesan, dipesan->terjual, tersedia->dipesan]
-const SP_TICK = 1200;
-const setLot = (arr, i, v) => arr.map((x, k) => (k === i ? v : x));
+const SP_W = 700; // ukuran dunia peta; panel 460x270 = 700x411 x 0,657
+const SP_H = 411;
+const SP_UNITS = (() => {
+  const u = [];
+  const add = (x, y, w, h) => u.push({ x, y, w, h });
+  for (let c = 0; c < 11; c += 1) add(160 + c * 45, 44, 38, 40); // 0-10 baris luar atas
+  for (let r = 0; r < 3; r += 1) for (let c = 0; c < 2; c += 1) add(16 + c * 44, 136 + r * 52, 34, 40); // 11-16 kiri luar
+  for (let c = 0; c < 5; c += 1) add(150 + c * 45, 138, 38, 40); // 17-21 dalam kiri atas
+  for (let c = 0; c < 5; c += 1) add(150 + c * 45, 318, 38, 40); // 22-26 dalam kiri bawah
+  for (let r = 0; r < 4; r += 1) for (let c = 0; c < 5; c += 1) add(418 + c * 45, 138 + r * 58, 38, 46); // 27-46 blok yang didekati kamera
+  return u;
+})();
+const SP_BASE = (() => {
+  const s = SP_UNITS.map(() => "a");
+  [3, 8, 14, 20, 30, 40, 44].forEach((i) => { s[i] = "b"; });
+  [1, 5, 12, 19, 24, 28, 37, 43].forEach((i) => { s[i] = "s"; });
+  return s;
+})();
+// Unit yang berubah saat kamera dekat: A tersedia->dipesan, B dipesan->terjual, C tersedia->dipesan.
+const SP_A = 33;
+const SP_B = 40;
+const SP_C = 35;
+const SP_STAGES = [{}, { [SP_A]: "b" }, { [SP_A]: "b", [SP_B]: "s" }, { [SP_A]: "b", [SP_B]: "s", [SP_C]: "b" }];
+const SP_RING = [-1, SP_A, SP_B, SP_C];
+const SP_LOOP = 12000;
+const spStage = (t) => (t < 5200 ? 0 : t < 6400 ? 1 : t < 8600 ? 2 : t < 10200 ? 3 : 0);
+const spCard = (t) => (t >= 5000 && t < 7400 ? "p" : t >= 7600 && t < 9800 ? "m" : null);
+
+const SP_RING_ROAD = "M170 110H610Q660 110 660 160V330Q660 380 610 380H170Q120 380 120 330V160Q120 110 170 110Z";
+const SP_LOOP_ROAD = "M390 110H610Q660 110 660 160V330Q660 380 610 380H390Z"; // searah jarum jam, naik lewat jalan tengah
+const SP_ROADS = [SP_RING_ROAD, "M390 110V380", "M-10 330H120"];
+// [jalur, durasi, mulai, lajur, warna]
+const SP_CARS = [
+  [SP_RING_ROAD, 16, 0, -1, "#FFFFFF"],
+  [SP_RING_ROAD, 16, -8, -1, "#C9D3FF"],
+  [SP_LOOP_ROAD, 12.5, -2, 1, "#FFE08A"],
+  [SP_LOOP_ROAD, 12.5, -8.25, 1, "#FFFFFF"],
+];
+// posisi mobil saat gambar statis (reduced motion): [x, y, sudut]
+const SP_CARS_STILL = [[300, 106, 0], [660, 230, 90], [520, 384, 180], [386, 250, -90]];
+const SP_TREES = [
+  [30, 40, 8], [62, 52, 7], [92, 38, 6], [118, 64, 7], [684, 60, 7], [686, 120, 6], [682, 190, 8], [686, 262, 6], [683, 330, 7],
+  [30, 372, 8], [64, 392, 6], [98, 370, 7], [160, 402, 5], [250, 403, 6], [340, 401, 5], [460, 403, 6], [560, 402, 5], [640, 401, 6],
+  [210, 205, 7], [318, 205, 6], [205, 292, 6], [322, 290, 7], [228, 248, 5], [300, 248, 5],
+];
 
 function SitePlan() {
   const ref = useRef(null);
-  const [motion, setMotion] = useState(false);
+  const svgRef = useRef(null);
+  const [mode, setMode] = useState("init"); // init | still | motion
   const [live, setLive] = useState(false);
-  const [st, setSt] = useState(LOT_BASE);
-  const [ring, setRing] = useState({ i: -1, k: 0 });
+  const [run, setRun] = useState(0);
+  const [stage, setStage] = useState(0);
   const [card, setCard] = useState(null);
-  const [dot, setDot] = useState(0);
 
   useEffect(() => {
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || !("IntersectionObserver" in window) || !ref.current) return undefined;
-    setMotion(true);
+    if (reduce || !("IntersectionObserver" in window) || !ref.current) {
+      setMode("still");
+      setStage(3);
+      return undefined;
+    }
+    setMode("motion");
     let seen = false;
     const update = () => setLive(seen && !document.hidden);
     const io = new IntersectionObserver(([en]) => {
@@ -227,45 +267,39 @@ function SitePlan() {
   }, []);
 
   useEffect(() => {
-    if (!live) return undefined;
-    let tick = 0;
-    let cycle = 0;
-    const mark = (i) => setRing((r) => ({ i, k: r.k + 1 }));
-    const step = () => {
-      const g = SP_GROUPS[cycle % SP_GROUPS.length];
-      if (tick === 0) {
-        setCard("p");
-        setSt((a) => setLot(a, g[0], "b"));
-        mark(g[0]);
-      } else if (tick === 1) {
-        setSt((a) => setLot(a, g[1], "s"));
-        mark(g[1]);
-      } else if (tick === 2 || tick === 5) {
-        setCard(null);
-      } else if (tick === 3) {
-        setCard("m");
-        setDot((d) => d + 1);
-      } else if (tick === 4) {
-        setSt((a) => setLot(a, g[2], "b"));
-        mark(g[2]);
-      } else if (tick === 7) {
-        setSt(LOT_BASE);
-      }
-      tick = (tick + 1) % 8;
-      if (tick === 0) cycle += 1;
+    const svg = svgRef.current;
+    if (mode !== "motion") return undefined;
+    if (!live) {
+      if (svg && svg.pauseAnimations) svg.pauseAnimations();
+      return undefined;
+    }
+    if (svg && svg.unpauseAnimations) svg.unpauseAnimations();
+    // Mulai cerita dari awal agar kamera (CSS) dan perubahan status (JS) selalu sejalan.
+    setRun((r) => r + 1);
+    const t0 = performance.now();
+    const tick = () => {
+      const t = (performance.now() - t0) % SP_LOOP;
+      setStage(spStage(t));
+      setCard(spCard(t));
     };
-    step();
-    const id = setInterval(step, SP_TICK);
+    tick();
+    const id = setInterval(tick, 150);
     return () => clearInterval(id);
-  }, [live]);
+  }, [live, mode]);
 
+  const st = SP_UNITS.map((_, i) => SP_STAGES[stage][i] || SP_BASE[i]);
+  const ringAt = SP_RING[stage];
   const count = { a: 0, b: 0, s: 0 };
   for (const x of st) count[x] += 1;
-  const showP = !motion || card === "p";
-  const showM = !motion || card === "m";
+  const moving = mode === "motion";
+  const showP = !moving || card === "p";
+  const showM = !moving || card === "m";
 
   return (
-    <div ref={ref} className={`relative hj-sp${motion ? " hj-sp-m" : ""}${live ? " hj-sp-live" : ""}`}>
+    <div
+      ref={ref}
+      className={`relative hj-sp${moving ? " hj-sp-m" : ""}${mode === "still" ? " hj-sp-still" : ""}${live ? " hj-sp-live" : ""}`}
+    >
       <div className="relative rounded-[28px] bg-white/[0.06] border border-white/10 p-4 sm:p-5 backdrop-blur-sm shadow-[0_40px_90px_-40px_rgba(0,0,0,0.8)]">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -279,59 +313,102 @@ function SitePlan() {
           </div>
           <DemoBadge dark />
         </div>
-        <svg viewBox="0 0 460 270" className="mt-4 w-full h-auto overflow-hidden" role="img" aria-label="Ilustrasi siteplan dengan status unit tersedia, dipesan, dan terjual">
+        <svg
+          ref={svgRef}
+          viewBox="0 0 460 270"
+          className="mt-4 w-full h-auto rounded-[18px] overflow-hidden bg-[#13227A]"
+          role="img"
+          aria-label="Ilustrasi peta perumahan dari atas dengan status unit tersedia, dipesan, dan terjual"
+        >
           <defs>
-            <linearGradient id="hj-sp-bg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#14216B" />
-              <stop offset="1" stopColor="#0C1650" />
-            </linearGradient>
-            <linearGradient id="hj-sp-sheen" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
-              <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.22" />
-              <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-            </linearGradient>
-            <clipPath id="hj-sp-units">
-              {LOTS.map((l, i) => (
-                <rect key={i} x={l.x} y={l.y} width="42" height={i < 8 ? 56 : 48} rx="8" />
-              ))}
+            <clipPath id="hj-sp-clip">
+              <rect x="0" y="0" width="460" height="270" rx="18" />
             </clipPath>
           </defs>
-          <rect x="0" y="0" width="460" height="270" rx="18" fill="url(#hj-sp-bg)" />
-          <rect x="14" y="108" width="432" height="26" rx="8" fill="#FFFFFF" fillOpacity="0.05" />
-          <rect x="14" y="250" width="432" height="10" rx="5" fill="#FFFFFF" fillOpacity="0.05" />
-          <line x1="24" y1="121" x2="436" y2="121" stroke="#FFFFFF" strokeOpacity="0.18" strokeDasharray="8 10" strokeWidth="1.5" strokeLinecap="round" />
-          {motion && dot > 0 && (
-            <g key={dot} className="hj-sp-dot">
-              <circle cx="24" cy="121" r="9" fill="#8FA2FF" opacity="0.22" />
-              <circle cx="24" cy="121" r="4" fill="#C9D3FF" />
-            </g>
-          )}
-          {LOTS.map((l, i) => {
-            const h = i < 8 ? 56 : 48;
-            const s = st[i];
-            return (
-              <g key={i}>
-                <rect x={l.x} y={l.y} width="42" height={h} rx="8" fill="#FFFFFF" fillOpacity="0.14" stroke="#FFFFFF" strokeOpacity="0.2" strokeWidth="1" />
-                <rect className={`hj-sp-fill${s !== "a" ? " hj-sp-in" : ""}`} x={l.x} y={l.y} width="42" height={h} rx="8" fill={LOT_FILL.b} />
-                <rect className={`hj-sp-fill${s === "s" ? " hj-sp-in" : ""}`} x={l.x} y={l.y} width="42" height={h} rx="8" fill={LOT_FILL.s} />
-                {motion && ring.i === i && (
-                  <rect key={ring.k} className="hj-sp-ring" x={l.x - 3} y={l.y - 3} width="48" height={h + 6} rx="10" fill="none" stroke={LOT_FILL[s]} strokeWidth="2" />
-                )}
+          <g clipPath="url(#hj-sp-clip)">
+            <g key={run} className="hj-sp-cam">
+              <rect x="-40" y="-40" width={SP_W + 80} height={SP_H + 80} fill="#13227A" />
+              {/* taman dan kolam bulat */}
+              <circle cx="264" cy="248" r="58" fill="#182B90" />
+              <circle cx="264" cy="248" r="42" fill="#1E36B8" />
+              <circle cx="264" cy="248" r="27" fill="#3653E6" />
+              <circle cx="256" cy="240" r="8" fill="#5D75F2" opacity="0.55" />
+              {/* jalan: trotoar terang, aspal gelap, marka putus-putus */}
+              <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+                {SP_ROADS.map((d) => (
+                  <path key={`t${d}`} d={d} stroke="#24389F" strokeWidth="32" />
+                ))}
+                {SP_ROADS.map((d) => (
+                  <path key={`r${d}`} d={d} stroke="#0A1447" strokeWidth="24" />
+                ))}
+                {SP_ROADS.map((d) => (
+                  <path key={`m${d}`} d={d} stroke="#8FA2FF" strokeOpacity="0.55" strokeWidth="1.4" strokeDasharray="7 9" />
+                ))}
               </g>
-            );
-          })}
-          {motion && (
-            <g clipPath="url(#hj-sp-units)">
-              <g transform="skewX(-18)">
-                <rect className="hj-sp-shine" x="-140" y="0" width="110" height="270" fill="url(#hj-sp-sheen)" />
-              </g>
+              {/* gerbang perumahan */}
+              <rect x="90" y="310" width="8" height="8" rx="2" fill="#8FA2FF" />
+              <rect x="90" y="342" width="8" height="8" rx="2" fill="#8FA2FF" />
+              <rect x="93" y="318" width="2" height="24" fill="#8FA2FF" opacity="0.6" />
+              {/* kavling dan atap rumah */}
+              {SP_UNITS.map((u, i) => {
+                const s = st[i];
+                return (
+                  <g key={i}>
+                    <rect x={u.x - 3} y={u.y - 3} width={u.w + 6} height={u.h + 6} rx="5" fill="#182B90" />
+                    <rect x={u.x} y={u.y} width={u.w} height={u.h} rx="4" fill={LOT_FILL.a} />
+                    <rect x={u.x} y={u.y} width={u.w} height={u.h / 2} rx="4" fill="#7389FF" />
+                    <rect className={`hj-sp-fill${s !== "a" ? " hj-sp-in" : ""}`} x={u.x} y={u.y} width={u.w} height={u.h} rx="4" fill={LOT_FILL.b} />
+                    <rect className={`hj-sp-fill${s === "s" ? " hj-sp-in" : ""}`} x={u.x} y={u.y} width={u.w} height={u.h} rx="4" fill={LOT_FILL.s} />
+                    <rect x={u.x} y={u.y + u.h / 2} width={u.w} height={u.h / 2} rx="4" fill="#000" opacity="0.1" />
+                    <rect x={u.x + 3} y={u.y + u.h / 2 - 0.75} width={u.w - 6} height="1.5" rx="0.75" fill="#FFFFFF" opacity="0.35" />
+                    {ringAt === i && (
+                      <rect
+                        key={`${run}-${stage}`}
+                        className="hj-sp-ring"
+                        x={u.x - 5}
+                        y={u.y - 5}
+                        width={u.w + 10}
+                        height={u.h + 10}
+                        rx="8"
+                        fill="none"
+                        stroke={LOT_FILL[s]}
+                        strokeWidth="2.5"
+                      />
+                    )}
+                  </g>
+                );
+              })}
+              {/* pohon */}
+              {SP_TREES.map(([x, y, r]) => (
+                <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill="#0B1758" />
+              ))}
+              {/* mobil */}
+              {moving
+                ? SP_CARS.map(([path, dur, begin, lane, color]) => (
+                    <g key={`${path.length}-${begin}`}>
+                      <rect x="-8" y={lane < 0 ? -10 : 2} width="16" height="8" rx="3" fill={color} />
+                      <animateMotion dur={`${dur}s`} begin={`${begin}s`} repeatCount="indefinite" rotate="auto" path={path} />
+                    </g>
+                  ))
+                : SP_CARS_STILL.map(([x, y, a], i) => (
+                    <rect
+                      key={i}
+                      x="-8"
+                      y="-4"
+                      width="16"
+                      height="8"
+                      rx="3"
+                      fill={i === 2 ? "#FFE08A" : "#FFFFFF"}
+                      transform={`translate(${x} ${y}) rotate(${a})`}
+                    />
+                  ))}
             </g>
-          )}
+          </g>
         </svg>
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-white/70">
           {[["a", "Tersedia"], ["b", "Dipesan"], ["s", "Terjual"]].map(([k, l]) => (
             <li key={k} className="inline-flex items-center gap-1.5">
-              <span className={`w-3 h-3 rounded-[4px] ${k === "a" ? "bg-white/[0.14] border border-white/25" : ""}`} style={k === "a" ? undefined : { background: LOT_FILL[k] }} aria-hidden="true" />
+              <span className="w-3 h-3 rounded-[4px]" style={{ background: LOT_FILL[k] }} aria-hidden="true" />
               {l}
               <span className="inline-block min-w-[2ch] tabular-nums text-white/45">{count[k]}</span>
             </li>
@@ -368,7 +445,6 @@ function SitePlan() {
     </div>
   );
 }
-
 function Hero() {
   return (
     <section className="relative overflow-hidden bg-[#0A1033] text-white">
