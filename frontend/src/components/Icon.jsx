@@ -28,6 +28,7 @@ const BY_NAME = {
   check_circle: I.CheckCircle2,
   close: I.X,
   compare_arrows: I.ArrowLeftRight,
+  receipt_check: I.FileCheckSoft,
   description: I.FileText,
   domain: I.Hotel,
   download: I.Download,

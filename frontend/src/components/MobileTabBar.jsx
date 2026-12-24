@@ -109,7 +109,7 @@ export default function MobileTabBar() {
     {
       to: user ? "/dashboard?menu=transaksi" : loginTo("/dashboard?menu=transaksi"),
       label: "Transaksi",
-      icon: "compare_arrows",
+      icon: "receipt_check",
       match: (p) => DASH(p) && TX_MENUS.includes(menu),
     },
     {

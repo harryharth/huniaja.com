@@ -92,7 +92,7 @@ function accountLinks(user) {
     { to: "/dashboard", Lucide: LayoutDashboard, label: "Dashboard Saya" },
     { to: "/wishlist", icon: "favorite", label: "Properti Favorit" },
     user.role === "buyer" && { to: "/dashboard?menu=jejak", icon: "history", label: "Riwayat Pencarian" },
-    { to: "/dashboard?menu=transaksi", icon: "compare_arrows", label: "Transaksi Saya" },
+    { to: "/dashboard?menu=transaksi", icon: "receipt_check", label: "Transaksi Saya" },
     { to: "/dashboard?menu=profil", Lucide: Settings, label: "Pengaturan Akun" },
     { to: "/faq", icon: "help", label: "Pusat Bantuan" },
   ].filter(Boolean);

@@ -5,7 +5,7 @@ import {
   ArrowDown as LArrowDown, ArrowLeft as LArrowLeft, ArrowLeftRight as LArrowLeftRight, ArrowRight as LArrowRight,
   ArrowUp as LArrowUp, ArrowUpDown as LArrowUpDown, ArrowUpRight as LArrowUpRight, Bath as LBath, BedDouble as LBedDouble,
   Check as LCheck, CheckCheck as LCheckCheck, ChevronDown as LChevronDown, ChevronLeft as LChevronLeft,
-  ChevronRight as LChevronRight, ChevronUp as LChevronUp, Circle as LCircle, Cookie as LCookie, Copyright as LCopyright,
+  ChevronRight as LChevronRight, ChevronUp as LChevronUp, FileCheck2 as LFileCheck2, Circle as LCircle, Cookie as LCookie, Copyright as LCopyright,
   Eye as LEye, Flame as LFlame, GripVertical as LGripVertical, KeyRound as LKeyRound, Loader2 as LLoader2, Menu as LMenu,
   Minus as LMinus, MoreHorizontal as LMoreHorizontal, Play as LPlay, PlayCircle as LPlayCircle, Plus as LPlus,
   PlusSquare as LPlusSquare, Quote as LQuote, Send as LSend, Star as LStar, TrendingDown as LTrendingDown, Wind as LWind,
@@ -213,6 +213,8 @@ export const HeartSolid = flex("heart-solid", "HeartSolid");
 export const ArrowDown = soft(LArrowDown, "ArrowDown");
 export const ArrowLeft = soft(LArrowLeft, "ArrowLeft");
 export const ArrowLeftRight = soft(LArrowLeftRight, "ArrowLeftRight");
+// Ikon Transaksi (dokumen bercentang). Set Flex gratis tidak punya file-check, jadi lucide bergaris bulat.
+export const FileCheckSoft = soft(LFileCheck2, "FileCheckSoft");
 export const ArrowRight = soft(LArrowRight, "ArrowRight");
 export const ArrowUp = soft(LArrowUp, "ArrowUp");
 export const ArrowUpDown = soft(LArrowUpDown, "ArrowUpDown");
