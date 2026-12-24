@@ -164,7 +164,7 @@ export default function MarketCard({ l, fav, onFav }) {
         </button>
       )}
 
-      <div className="flex-1 flex flex-col px-3 pt-2.5 pb-3 sm:px-3.5 sm:pt-3 sm:pb-3.5">
+      <div className="flex-1 flex flex-col px-2.5 pt-2.5 pb-2.5 sm:px-3.5 sm:pt-3 sm:pb-3.5">
         <p className="leading-none whitespace-nowrap overflow-hidden text-ellipsis">
           {l.kind === "project" && price ? <span className="text-[11px] font-medium text-slate-500 mr-1">Mulai</span> : null}
           <span className="text-[16px] sm:text-[19px] font-extrabold text-[#001DF3] tabular-nums tracking-[-0.02em]">
@@ -190,10 +190,10 @@ export default function MarketCard({ l, fav, onFav }) {
         )}
         {facts.length > 0 && (
           // Satu baris: spesifikasi yang tidak muat pindah ke baris tersembunyi, jadi tidak ada teks terpotong.
-          <ul className="mt-1.5 h-[16px] overflow-hidden flex flex-wrap items-center gap-x-2 text-[11.5px] leading-[16px] text-[#344054]">
+          <ul className="mt-1.5 h-[16px] overflow-hidden flex flex-wrap items-center gap-x-1.5 text-[11.5px] leading-[16px] text-[#344054]">
             {facts.map((f) => (
               <li key={f.k} className="inline-flex items-center gap-[3px] whitespace-nowrap" title={f.label}>
-                <f.Icon className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                {f.k !== "tipe" && <f.Icon className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />}
                 <span className="sr-only">{f.label}: </span>
                 {f.v}
               </li>
@@ -206,7 +206,7 @@ export default function MarketCard({ l, fav, onFav }) {
           </p>
         )}
         {(l.by || l.kind === "project") && (
-          <div className="mt-auto pt-1.5 flex items-center gap-2 min-h-[32px]">
+          <div className={`mt-auto pt-1.5 flex items-center gap-2 ${l.kind === "project" ? "min-h-[32px]" : ""}`}>
             {l.by ? (
               <span className="min-w-0 flex-1 inline-flex items-center gap-1 text-[11.5px] text-slate-500">
                 <Building2 className="w-3 h-3 shrink-0 text-slate-400" aria-hidden="true" />
