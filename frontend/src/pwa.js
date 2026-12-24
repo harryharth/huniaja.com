@@ -103,7 +103,7 @@ async function checkBuild(minGap = 60 * 1000) {
 function busyTyping() {
   const a = document.activeElement;
   if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
-  const TEXT = ["text", "email", "tel", "number", "password", "url", "date", "datetime-local", "month", "time"];
+  const TEXT = ["text", "search", "email", "tel", "number", "password", "url", "date", "datetime-local", "month", "time"];
   return Array.from(document.querySelectorAll("input, textarea")).some((el) => {
     if (el.disabled || el.readOnly) return false;
     if (el.tagName === "INPUT" && !TEXT.includes((el.type || "text").toLowerCase())) return false;
