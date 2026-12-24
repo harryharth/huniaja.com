@@ -156,7 +156,7 @@ export default function Footer() {
         </nav>
       </div>
 
-      {/* Bilah bawah */}
+      {/* Bilah bawah (kredit ikon Streamline CC BY 4.0 ada di bagian bawah halaman Syarat & Ketentuan) */}
       <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 flex flex-col md:flex-row md:items-start md:justify-between gap-3 text-xs text-white/60">
           <div className="space-y-1.5">
@@ -173,13 +173,6 @@ export default function Footer() {
               >
                 Haotian Group (haotian.co.id)
               </a>
-            </p>
-            <p>
-              Ikon antarmuka oleh{" "}
-              <a href="https://www.streamlinehq.com" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white">
-                Streamline
-              </a>{" "}
-              (CC BY 4.0)
             </p>
             {s.footer_note && <p className="text-white/45">{s.footer_note}</p>}
           </div>
