@@ -572,6 +572,13 @@ function register(h) {
       automation: { timer: cfg.automation !== false, last: lastAuto[0] || null },
       // Booleans only: whether each integration has its settings. Values are never shown.
       integrations: [
+        {
+          key: "proxy_ip",
+          label: "Alamat IP pengunjung (batas laju)",
+          configured: parseInt(process.env.TRUST_PROXY_HOPS || "", 10) > 0,
+          // Rantai IP permintaan ini (IP Anda sendiri), untuk menentukan TRUST_PROXY_HOPS = jumlah proxy Hostinger.
+          detail: `X-Forwarded-For: ${String(ctx.req.headers["x-forwarded-for"] || "-")} · koneksi: ${(ctx.req.socket && ctx.req.socket.remoteAddress) || "-"} · TRUST_PROXY_HOPS: ${process.env.TRUST_PROXY_HOPS || "belum diisi"}`,
+        },
         { key: "midtrans", label: "Midtrans (pembayaran)", configured: !!(cfg.midtrans && cfg.midtrans.serverKey), detail: cfg.midtrans && cfg.midtrans.serverKey ? (cfg.midtrans.env === "production" ? "produksi" : "sandbox") : "kunci belum diisi" },
         { key: "email", label: "Email notifikasi (Resend)", configured: emailReady(), detail: emailReady() ? `${deliveries.sent} terkirim, ${deliveries.failed} gagal` : "EMAIL_API_KEY dan EMAIL_FROM belum diisi" },
         { key: "encryption", label: "Enkripsi file dokumen", ...encryptionStatus() },
