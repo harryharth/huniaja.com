@@ -991,8 +991,6 @@ function Dashboard({ user, refresh, logout }) {
   );
 }
 
-// Label peran di UI: "Mitra", bukan label backend ("Agen").
-const ROLE_UI = { buyer: "Pembeli", agent: "Mitra", developer: "Developer", admin: "Admin" };
 const SITE_LINKS = [
   ["/", "Beranda"],
   ["/cari-properti", "Cari Properti"],
