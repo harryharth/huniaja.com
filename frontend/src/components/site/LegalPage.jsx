@@ -33,8 +33,9 @@ export function toSections(list, icons) {
 }
 
 /* Tata letak halaman legal, mengikuti gaya halaman FAQ:
-   hero navy, menu samping (dokumen + daftar isi), isi di kanan. */
-export default function LegalPage({ title, desc, sections, ctaMessage }) {
+   hero navy, menu samping (dokumen + daftar isi), isi di kanan.
+   footnote (opsional): baris kecil paling bawah halaman, setelah CTA dan sebelum footer. */
+export default function LegalPage({ title, desc, sections, ctaMessage, footnote }) {
   const { pathname } = useLocation();
   const [active, setActive] = useState(sections[0]?.id);
   const ids = sections.map((s) => s.id).join("|");
@@ -140,6 +141,11 @@ export default function LegalPage({ title, desc, sections, ctaMessage }) {
         message={ctaMessage}
         secondary={{ label: "Lihat FAQ", to: "/faq" }}
       />
+      {footnote && (
+        <div className="bg-white border-t border-slate-200">
+          <Container className="py-6 text-center text-xs text-slate-500">{footnote}</Container>
+        </div>
+      )}
     </PageShell>
   );
 }
