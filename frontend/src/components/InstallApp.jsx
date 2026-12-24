@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon";
-import { useInstall, promptInstall, applyUpdate } from "../pwa";
+import { useInstall, promptInstall } from "../pwa";
 
 const LABEL = "Install Aplikasi Huniaja";
 // Teks pendek untuk tombol di header dan menu HP
@@ -97,26 +97,5 @@ export function InstallButton({ variant = "header", className = "" }) {
       {/* Portal ke body: header memakai backdrop-blur, yang membuat posisi fixed di dalamnya ikut terkurung. */}
       {guide && createPortal(<GuideDialog ios={mode === "ios"} onClose={() => setGuide(false)} />, document.body)}
     </>
-  );
-}
-
-/* Pemberitahuan versi baru: muncul setelah deploy baru, pengguna memilih kapan memuat ulang. */
-export function UpdateToast() {
-  const { updateReady } = useInstall();
-  const [hidden, setHidden] = useState(false);
-  if (!updateReady || hidden) return null;
-  return (
-    <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(7rem+env(safe-area-inset-bottom))] lg:bottom-6 z-[2147483000] w-[calc(100%-24px)] max-w-md">
-      <div className="flex items-center gap-3 rounded-2xl bg-[#101828] text-white px-4 py-3 shadow-[0_20px_50px_-20px_rgba(16,24,40,0.6)]">
-        <Icon name="refresh" size={22} className="text-[#00B512]" />
-        <span className="text-[14px] font-semibold flex-1">Versi baru Huniaja tersedia.</span>
-        <button onClick={applyUpdate} className="h-9 px-4 rounded-full bg-[#00B512] text-white text-sm font-bold hover:bg-[#009E0F]">
-          Muat ulang
-        </button>
-        <button onClick={() => setHidden(true)} aria-label="Nanti saja" className="w-8 h-8 rounded-full text-white/70 hover:text-white flex items-center justify-center">
-          <Icon name="close" size={19} />
-        </button>
-      </div>
-    </div>
   );
 }
