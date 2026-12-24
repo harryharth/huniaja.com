@@ -8,7 +8,8 @@
  *   disimpan; saat offline yang tampil offline.html statis.
  * - Aset build bertanda hash (/static/...): cache-first. Gambar di folder public: cache lalu diperbarui.
  * - Nama cache memakai versi build (?v= dari pendaftaran). Cache versi lama dihapus saat activate.
- * - Versi baru menunggu sampai pengguna menekan "Muat ulang" (SKIP_WAITING).
+ * - Versi baru langsung aktif (skipWaiting saat install + clients.claim saat activate), tanpa pemberitahuan.
+ *   Halaman yang sedang terbuka tidak dimuat ulang paksa; lihat src/pwa.js untuk kapan muat ulang dianggap aman.
  * - CLEAR_USER_CACHE (dikirim saat logout) menghapus cache halaman.
  */
 const BUILD = (new URL(self.location.href).searchParams.get("v") || "dev").replace(/[^a-z0-9]/gi, "").slice(0, 12) || "dev";
@@ -26,7 +27,8 @@ const HASHED = /^\/static\/(js|css|media)\//;
 const PUBLIC_FILE = /\.(png|jpe?g|webp|svg|ico|gif)$/i;
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)));
+  // Pembaruan diam-diam: versi baru tidak menunggu tombol "Muat ulang".
+  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
