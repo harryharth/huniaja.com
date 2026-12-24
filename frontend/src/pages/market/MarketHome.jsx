@@ -477,22 +477,26 @@ function HomeCategories({ categories }) {
     return found.length ? { ...h, slug: found[0], count: found.reduce((n, s) => n + (by[s].count || 0), 0) } : null;
   }).filter((c) => c && c.count > 0); // kategori tanpa listing disembunyikan (keputusan owner)
   if (!items.length) return null;
+  // Satu atau dua kategori: kartu lebar dalam satu baris, bukan kotak kecil sendirian di grid.
+  const few = items.length < 3;
   return (
     <section aria-labelledby="home-cat" className="py-10 md:py-14">
       <Container>
         <SectionHead id="home-cat" title="Kategori properti" />
-        <ul className="mt-5 grid grid-cols-3 md:grid-cols-6 gap-3">
+        <ul className={few ? "mt-5 flex flex-wrap gap-3" : "mt-5 grid grid-cols-3 md:grid-cols-6 gap-3"}>
           {items.map((c) => (
-            <li key={c.key}>
+            <li key={c.key} className={few ? "w-full sm:w-auto sm:min-w-[280px]" : undefined}>
               <Link
                 to={`/cari-properti/kategori/${c.slug}`}
-                className="h-full flex flex-col items-center gap-2 rounded-2xl bg-white border border-slate-200 p-3 md:p-4 text-center hover:border-[#001DF3]/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
+                className={`h-full flex rounded-2xl bg-white border border-slate-200 p-3 md:p-4 text-center hover:border-[#001DF3]/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40 ${few ? "items-center gap-4 px-4 py-3.5" : "flex-col items-center gap-2"}`}
               >
                 <span className="w-12 h-12 rounded-2xl bg-[#001DF3]/[0.08] text-[#001DF3] flex items-center justify-center">
                   <Icon name={c.icon} size={24} />
                 </span>
-                <span className="text-[14px] font-bold text-[#101828]">{c.label}</span>
-                <span className="text-[12px] text-slate-500">{c.count} listing</span>
+                <span className={few ? "flex flex-col text-left" : "contents"}>
+                  <span className="text-[14px] font-bold text-[#101828]">{c.label}</span>
+                  <span className="text-[12px] text-slate-500">{c.count} listing</span>
+                </span>
               </Link>
             </li>
           ))}
