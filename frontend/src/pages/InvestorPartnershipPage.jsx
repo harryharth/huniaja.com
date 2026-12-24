@@ -456,6 +456,7 @@ const INQUIRY_SUBJECT = "Inquiry Investor — Huniaja";
 const INQUIRY_FIELDS = [
   "Nama lengkap:",
   "Nama perusahaan / institusi:",
+  "Email:",
   "Tipe investor / mitra (Angel Investor, Venture Capital, Strategic Investor, Corporate Partner, Technology Partner, atau lainnya):",
   "Negara:",
   "Nomor WhatsApp:",
@@ -469,7 +470,8 @@ const INQUIRY_TIPS = [
   { Icon: Users, text: "Nama Anda dan perusahaan atau institusi yang Anda wakili." },
   { Icon: Target, text: "Tipe investor atau mitra: angel, venture capital, strategis, korporasi, atau teknologi." },
   { Icon: Handshake, text: "Rencana atau bentuk kolaborasi yang ingin dibicarakan." },
-  { Icon: Globe, text: "Negara dan nomor WhatsApp yang bisa dihubungi." },
+  { Icon: Mail, text: "Alamat email dan nomor WhatsApp yang bisa dihubungi." },
+  { Icon: Globe, text: "Negara asal Anda atau institusi Anda." },
 ];
 
 function InquiryEmailCard() {
@@ -952,7 +954,6 @@ export default function InvestorPartnershipPage() {
               <ul className="mt-8 space-y-3">
                 {[
                   "Email Anda ditinjau langsung oleh tim Huniaja.",
-                  "Informasi Anda hanya dipakai untuk menindaklanjuti inquiry.",
                   "Mengirim email tidak menimbulkan kewajiban apa pun.",
                 ].map((t) => (
                   <li key={t} className="flex items-start gap-3 text-[15px] text-[#101828]">
