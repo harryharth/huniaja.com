@@ -13,8 +13,6 @@ import { useSeo, SITE_URL } from "../../lib/seo";
 import { LOGO_BLUE } from "../../mock";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 import HeroPromo from "../../components/market/HeroPromo";
-import EcosystemHero from "../../components/market/EcosystemHero";
-import EcosystemGrid from "../../components/market/EcosystemGrid";
 import { useProperties } from "../../components/market/AppHomeMobile";
 import Icon from "../../components/Icon";
 
@@ -118,7 +116,7 @@ const ROLES = [
     title: "Pasarkan proyek resmi,", accent: "komisi tercatat rapi.",
     desc: "Ambil proyek dari katalog dengan harga langsung dari developer, bagikan link referral, dan kelola prospek sampai booking.",
     chips: ["Katalog harga resmi", "Link referral", "Prospek dan booking", "Komisi"],
-    cta: { to: "/mitra", label: "Pelajari program mitra" }, alt: { to: "/login?daftar=agent", label: "Daftar sebagai mitra" },
+    cta: { to: "/untuk-agen", label: "Pelajari program mitra" }, alt: { to: "/login?daftar=agent", label: "Daftar sebagai mitra" },
     menu: [
       { Icon: ClipboardList, t: "Katalog proyek", d: "Harga dan stok dari developer" },
       { Icon: Megaphone, t: "Daftar pemasaran", d: "Materi promosi dan brosur" },
@@ -546,12 +544,12 @@ function HomeGuides() {
   return (
     <section aria-labelledby="home-guide" className="py-10 md:py-16 bg-[#F8FAFC] border-y border-slate-200/70">
       <Container>
-        <SectionHead id="home-guide" title="Panduan properti" desc="Tips membeli rumah, KPR, dan legalitas dari tim Huniaja." to="/insight" />
+        <SectionHead id="home-guide" title="Panduan properti" desc="Tips membeli rumah, KPR, dan legalitas dari tim Huniaja." to="/berita" />
         <ul className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
           {list.map((a) => (
             <li key={a.id || a.slug}>
               <Link
-                to={`/insight/${a.slug}`}
+                to={`/berita/${a.slug}`}
                 className="group h-full flex flex-col rounded-[20px] bg-white border border-slate-200 overflow-hidden hover:border-[#001DF3]/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
               >
                 {a.image && <img src={fileUrl(a.image)} alt="" loading="lazy" className="w-full aspect-[16/9] object-cover bg-slate-100" />}
@@ -644,10 +642,8 @@ export default function MarketHome() {
 
   return (
     <PageShell>
-      {/* 1. Hero Property Ecosystem (P1-7): judul EN, subjudul ID, 2 tombol, kolom cari, h1 halaman */}
-      <EcosystemHero />
-      {/* 2. One ecosystem. Multiple journeys.: 8 pilar dari registri */}
-      <EcosystemGrid />
+      {/* 1-2. Hero banner dengan kolom cari menempel di bawahnya (juga memuat h1 halaman) */}
+      <HeroPromo home={home} />
       {/* 3. Kategori */}
       {home && <HomeCategories categories={home.categories} />}
 
@@ -702,9 +698,6 @@ export default function MarketHome() {
           </Container>
         </section>
       )}
-
-      {/* 4b. Banner promo (KPR, titip jual, developer, Mitra): tetap ada, tanpa h1 dan kolom cari (sudah di hero) */}
-      <HeroPromo home={home} compact />
 
       {/* 5. Proyek baru terverifikasi */}
       {SHOW_NEW_PROJECTS && <HomeProjects home={home} favs={favs} />}
@@ -773,7 +766,7 @@ export default function MarketHome() {
             <div className="relative grid gap-3">
               {[
                 { Icon: Building2, title: "Untuk developer", desc: "Pasang proyek, atur harga dan unit, terima prospek dan booking.", reg: "/login?daftar=developer", more: "/untuk-developer", label: "Daftar sebagai developer" },
-                { Icon: Users, title: "Untuk mitra", desc: "Bagikan listing resmi lewat link referral, pantau komisi.", reg: "/login?daftar=agent", more: "/mitra", label: "Daftar sebagai mitra" },
+                { Icon: Users, title: "Untuk mitra", desc: "Bagikan listing resmi lewat link referral, pantau komisi.", reg: "/login?daftar=agent", more: "/untuk-agen", label: "Daftar sebagai mitra" },
               ].map((c) => (
                 <div key={c.title} className="rounded-2xl border border-white/10 bg-white/[0.06] p-5">
                   <div className="flex items-center gap-3">

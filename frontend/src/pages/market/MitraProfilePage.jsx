@@ -167,7 +167,7 @@ export default function MitraProfilePage() {
                 <p className="text-[18px] font-extrabold text-[#0A1240] tracking-[-0.02em]">Ingin jadi Mitra Referral Huniaja?</p>
                 <p className="mt-1 text-sm text-slate-600">Belajar gratis di Huniaja Academy, lalu bagikan listing ke kenalan Anda.</p>
               </div>
-              <Link to="/mitra" className="h-11 px-5 rounded-full bg-[#001DF3] text-white text-[14px] font-extrabold inline-flex items-center justify-center hover:bg-[#0016C4] shrink-0">
+              <Link to="/untuk-agen" className="h-11 px-5 rounded-full bg-[#001DF3] text-white text-[14px] font-extrabold inline-flex items-center justify-center hover:bg-[#0016C4] shrink-0">
                 Pelajari program mitra
               </Link>
             </div>
