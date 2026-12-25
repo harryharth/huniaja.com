@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Container } from "../site/ui";
+import { useLang } from "../../lib/i18n";
+import { L } from "../../pages/ecosystem/EcosystemShared";
 
 /* Hero beranda Property Ecosystem (P1-7, keputusan K3/K4).
    - Judul EN sesuai master prompt, subjudul Indonesia, 2 tombol: Explore Properties dan Explore the Ecosystem.
@@ -8,6 +10,7 @@ import { Container } from "../site/ui";
      Bukti lisensi: D:\BRAND FOKUS\HUNIAJA.COM\05 Foto\hero ekosistem\ATRIBUSI DAN LISENSI.md.
      Foto hanya ilustrasi suasana, BUKAN proyek yang dijual di Huniaja: jangan beri klaim proyek di atasnya.
    - Kolom cari tetap ada (dipindah dari banner promo).
+   - P1-9: judul dan tombol tetap EN (K4); subjudul, kolom cari, dan kredit ikut pemilih bahasa. */
 const IMG_DESKTOP = "/images/hero-ekosistem-1280.jpg";
 const IMG_MOBILE = "/images/hero-ekosistem-828.jpg";
 

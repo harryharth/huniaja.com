@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Container } from "../site/ui";
 import { PILLARS, pillarHref, t } from "../../lib/pillars";
 import { PillarIcon, StatusBadge, L } from "../../pages/ecosystem/EcosystemShared";
+import { useLang } from "../../lib/i18n";
 
 /* Grid "One ecosystem. Multiple journeys." di beranda (P1-7): 8 pilar dari registri lib/pillars.js,
    status apa adanya, tanpa nomor. Kartu membuka fitur pilarnya langsung; pilar "Segera hadir" tanpa link. */
