@@ -2,11 +2,11 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Container } from "../site/ui";
-import { PILLARS, pillarPath, t } from "../../lib/pillars";
+import { PILLARS, pillarHref, t } from "../../lib/pillars";
 import { PillarIcon, StatusBadge } from "../../pages/ecosystem/EcosystemShared";
 
 /* Grid "One ecosystem. Multiple journeys." di beranda (P1-7): 8 pilar dari registri lib/pillars.js,
-   status apa adanya, tiap kartu membuka halaman pilarnya. */
+   status apa adanya, tanpa nomor. Kartu membuka fitur pilarnya langsung; pilar "Segera hadir" tanpa link. */
 export default function EcosystemGrid() {
   return (
     <section aria-labelledby="home-eco" className="py-12 md:py-20 bg-white">
@@ -26,24 +26,34 @@ export default function EcosystemGrid() {
         </div>
 
         <ul className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-          {PILLARS.map((p) => (
-            <li key={p.slug}>
-              <Link
-                to={pillarPath(p)}
-                className="group h-full flex flex-col rounded-[20px] border border-slate-200 bg-white p-4 md:p-5 hover:border-[#001DF3]/40 hover:shadow-[0_14px_30px_-18px_rgba(0,29,243,0.45)] transition"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] flex items-center justify-center">
-                    <PillarIcon name={p.icon} className="w-5 h-5 md:w-6 md:h-6" />
-                  </span>
-                  <span className="text-[12px] font-bold text-slate-400 tabular-nums">{p.no}</span>
-                </div>
+          {PILLARS.map((p) => {
+            const href = pillarHref(p);
+            const body = (
+              <>
+                <span className="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] flex items-center justify-center">
+                  <PillarIcon name={p.icon} className="w-5 h-5 md:w-6 md:h-6" />
+                </span>
                 <h3 className="mt-3 text-[14.5px] md:text-[16px] font-extrabold text-[#0A1240] leading-snug">{t(p.name, "id")}</h3>
                 <p className="hidden md:block mt-1.5 text-[13.5px] text-slate-600 leading-relaxed flex-1">{t(p.summary, "id")}</p>
                 {p.status !== "available" && <StatusBadge status={p.status} className="mt-3 self-start" />}
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            const card = "h-full flex flex-col rounded-[20px] border border-slate-200 bg-white p-4 md:p-5";
+            return (
+              <li key={p.slug}>
+                {href ? (
+                  <Link
+                    to={href}
+                    className={`group ${card} hover:border-[#001DF3]/40 hover:shadow-[0_14px_30px_-18px_rgba(0,29,243,0.45)] transition`}
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className={card}>{body}</div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </section>

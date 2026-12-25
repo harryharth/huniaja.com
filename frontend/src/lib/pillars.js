@@ -21,6 +21,7 @@ export const PILLARS = [
   {
     no: "01",
     slug: "marketplace",
+    href: "/cari-properti",
     icon: "Building2",
     status: "available",
     name: { id: "Property Marketplace", en: "Property Marketplace" },
@@ -39,6 +40,7 @@ export const PILLARS = [
   {
     no: "02",
     slug: "intelligence",
+    href: null,
     icon: "LineChart",
     status: "soon",
     name: { id: "Intelligence & Valuation", en: "Intelligence & Valuation" },
@@ -56,6 +58,7 @@ export const PILLARS = [
   {
     no: "03",
     slug: "mitra",
+    href: "/mitra",
     icon: "Users",
     status: "available",
     name: { id: "Mitra Ecosystem", en: "Mitra Ecosystem" },
@@ -76,6 +79,7 @@ export const PILLARS = [
   {
     no: "04",
     slug: "developer",
+    href: "/developer-partnership",
     icon: "HardHat",
     status: "available",
     name: { id: "Developer Ecosystem", en: "Developer Ecosystem" },
@@ -92,6 +96,7 @@ export const PILLARS = [
   {
     no: "05",
     slug: "transaksi",
+    href: "/permintaan-booking",
     icon: "ArrowLeftRight",
     status: "early",
     name: { id: "Transaction & Financial", en: "Transaction & Financial" },
@@ -108,6 +113,7 @@ export const PILLARS = [
   {
     no: "06",
     slug: "pembiayaan",
+    href: "/kpr",
     icon: "Landmark",
     status: "early",
     name: { id: "Mortgage & Financing", en: "Mortgage & Financing" },
@@ -124,6 +130,7 @@ export const PILLARS = [
   {
     no: "07",
     slug: "pengelolaan",
+    href: null,
     icon: "KeyRound",
     status: "soon",
     name: { id: "Property Management", en: "Property Management" },
@@ -140,6 +147,7 @@ export const PILLARS = [
   {
     no: "08",
     slug: "investasi",
+    href: null,
     icon: "Briefcase",
     status: "soon",
     name: { id: "Business & Investment", en: "Business & Investment" },
@@ -158,5 +166,8 @@ export const PILLARS = [
 
 export const pillarBySlug = (slug) => PILLARS.find((p) => p.slug === slug) || null;
 export const pillarPath = (p) => `/ekosistem/${p.slug}`;
+// Revisi owner 25-12: klik pilar langsung ke fitur aslinya. null = "Segera hadir" (tampil tanpa link).
+// /ekosistem/:pilar hanya mengalihkan ke sini (atau ke /ekosistem).
+export const pillarHref = (p) => p.href || null;
 // Teks sesuai bahasa: t(p.name, "en"). Bahasa lain jatuh ke Indonesia.
 export const t = (v, lang = "id") => (v && typeof v === "object" ? v[lang] || v.id : v || "");

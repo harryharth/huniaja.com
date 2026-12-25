@@ -6,10 +6,13 @@ import { WA_URL } from "../../components/ChatWidget";
 import { useLang } from "../../lib/i18n";
 import { useSeo } from "../../lib/seo";
 import { META_DEFAULT } from "../../lib/brand";
-import { PILLARS, pillarPath, t } from "../../lib/pillars";
+import { trackCustom } from "../../lib/pixel";
+import { PILLARS, pillarHref, t } from "../../lib/pillars";
 import { BLUE, DOTS, Pill, PillarIcon, StatusBadge, L } from "./EcosystemShared";
 
-/* Halaman /ekosistem (P1-6): 8 pilar Huniaja Property Ecosystem dari registri lib/pillars.js.
+/* Halaman /ekosistem (P1-6, revisi owner 25-12): 8 pilar Huniaja Property Ecosystem dari registri lib/pillars.js.
+   Kartu pilar yang sudah ada fiturnya langsung membuka fiturnya; pilar "Segera hadir" tanpa link, dengan ajakan
+   "Kabari saya" lewat WhatsApp. Catatan izin tiap pilar tampil di kartunya (halaman /ekosistem/:pilar dialihkan).
    Isi jujur: status tiap pilar apa adanya ("Tersedia", "Tahap awal", "Segera hadir"); tidak ada angka rekaan. */
 export default function EcosystemPage() {
   const { lang } = useLang() || { lang: "id" };
@@ -67,30 +70,55 @@ export default function EcosystemPage() {
             {L(lang, "Pilih pilar", "Choose a pillar")}
           </h2>
           <ul className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PILLARS.map((p) => (
-              <li key={p.slug}>
-                <Link
-                  to={pillarPath(p)}
-                  className="group h-full flex flex-col rounded-[20px] bg-white p-5 shadow-[0_10px_26px_rgba(10,18,64,0.06)] ring-1 ring-transparent hover:ring-[#001DF3]/25 transition"
-                >
+            {PILLARS.map((p) => {
+              const href = pillarHref(p);
+              const body = (
+                <>
                   <div className="flex items-start justify-between gap-3">
                     <span className="w-11 h-11 rounded-xl bg-[#001DF3]/[0.08] text-[#001DF3] flex items-center justify-center">
                       <PillarIcon name={p.icon} />
                     </span>
                     <StatusBadge status={p.status} lang={lang} />
                   </div>
-                  <p className="mt-4 text-[12.5px] font-bold text-slate-500 tabular-nums">
-                    {L(lang, "Pilar", "Pillar")} {p.no}
-                  </p>
-                  <h3 className="mt-0.5 text-[17px] font-extrabold text-[#0A1240] leading-snug">{t(p.name, lang)}</h3>
-                  <p className="mt-1.5 text-[14px] text-slate-600 leading-relaxed flex-1">{t(p.summary, lang)}</p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-bold text-[#001DF3]">
-                    {L(lang, "Lihat pilar", "View pillar")}
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                  </span>
-                </Link>
-              </li>
-            ))}
+                  <h3 className="mt-4 text-[17px] font-extrabold text-[#0A1240] leading-snug">{t(p.name, lang)}</h3>
+                  <p className="mt-1.5 text-[14px] text-slate-600 leading-relaxed">{t(p.summary, lang)}</p>
+                  {p.license && (
+                    <p className="mt-3 flex gap-2 rounded-xl bg-[#F5F7FC] p-3 text-[12.5px] text-slate-600 leading-relaxed">
+                      <Info className="w-4 h-4 shrink-0 text-[#001DF3] mt-0.5" aria-hidden="true" />
+                      <span>{t(p.license, lang)}</span>
+                    </p>
+                  )}
+                  <span className="flex-1" />
+                </>
+              );
+              const card = "h-full flex flex-col rounded-[20px] bg-white p-5 shadow-[0_10px_26px_rgba(10,18,64,0.06)] ring-1 ring-transparent";
+              return (
+                <li key={p.slug}>
+                  {href ? (
+                    <Link to={href} className={`group ${card} hover:ring-[#001DF3]/25 transition`}>
+                      {body}
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-bold text-[#001DF3]">
+                        {L(lang, "Buka fitur", "Open feature")}
+                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  ) : (
+                    <div className={card}>
+                      {body}
+                      <a
+                        href={WA_URL(`Halo Huniaja, kabari saya saat pilar ${t(p.name, "id")} tersedia.`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackCustom("PillarInterest", { pillar: p.slug })}
+                        className="mt-4 inline-flex items-center gap-1.5 self-start text-[14px] font-bold text-slate-600 hover:text-[#001DF3]"
+                      >
+                        <MessageCircle className="w-4 h-4" aria-hidden="true" /> {L(lang, "Kabari saya saat tersedia", "Notify me when available")}
+                      </a>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
           <div className="mt-8 flex gap-3 rounded-[20px] bg-white p-5 text-[14px] text-slate-600 leading-relaxed shadow-[0_10px_26px_rgba(10,18,64,0.06)]">
@@ -98,8 +126,8 @@ export default function EcosystemPage() {
             <p>
               {L(
                 lang,
-                "Huniaja dikelola oleh Haotian Group. Huniaja bukan bank, tidak menyimpan dana pembeli, dan tidak memberi pinjaman. Layanan yang butuh izin dijalankan bersama mitra berizin; catatan izin tiap pilar ada di halaman pilarnya.",
-                "Huniaja is run by Haotian Group. Huniaja is not a bank, does not hold buyers' funds and does not lend. Services that need a licence run with licensed partners; each pillar page shows its licensing note."
+                "Huniaja dikelola oleh Haotian Group. Huniaja bukan bank, tidak menyimpan dana pembeli, dan tidak memberi pinjaman. Layanan yang butuh izin dijalankan bersama mitra berizin; catatan izin tiap pilar ada di kartunya di atas.",
+                "Huniaja is run by Haotian Group. Huniaja is not a bank, does not hold buyers' funds and does not lend. Services that need a licence run with licensed partners; each pillar card above shows its licensing note."
               )}
             </p>
           </div>
