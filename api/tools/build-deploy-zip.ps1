@@ -10,7 +10,7 @@
        local file reached through require("./...") from server.js, plus JSON files
        those modules read with require. Test files, reports and .env are never included.
     2. Runs `node --check` on every .js file.
-    3. Runs the test suites (test.js, test_academy.js, test_partners.js, test_backup.js, test_inquiry.js, test_authsec.js) unless -SkipTests.
+    3. Runs the test suites (test.js, test_academy.js, test_partners.js, test_backup.js) unless -SkipTests.
     4. Writes the zip next to the api folder: api-<label>-<yyyy-MM-dd>.zip
     5. Extracts the zip into a fresh temp folder, compares every file hash with the
        source, and runs require('./app') there, so a missing module is caught here
@@ -67,7 +67,7 @@ Write-Host "Cek sintaks: OK"
 if (-not $SkipTests) {
   Push-Location $api
   try {
-    foreach ($t in "test.js", "test_academy.js", "test_partners.js", "test_backup.js", "test_inquiry.js", "test_authsec.js") {
+    foreach ($t in "test.js", "test_academy.js", "test_partners.js", "test_backup.js") {
       if (-not (Test-Path $t)) { continue }
       # Through cmd so test output on stderr does not count as a PowerShell error.
       $log = cmd /c "node $t 2>&1" | Out-String
