@@ -13,6 +13,8 @@ import { useSeo, SITE_URL } from "../../lib/seo";
 import { LOGO_BLUE } from "../../mock";
 import { Heading, CtaPrimary, CtaLink } from "../../components/market/Brand";
 import HeroPromo from "../../components/market/HeroPromo";
+import EcosystemHero from "../../components/market/EcosystemHero";
+import EcosystemGrid from "../../components/market/EcosystemGrid";
 import { useProperties } from "../../components/market/AppHomeMobile";
 import Icon from "../../components/Icon";
 
@@ -642,8 +644,10 @@ export default function MarketHome() {
 
   return (
     <PageShell>
-      {/* 1-2. Hero banner dengan kolom cari menempel di bawahnya (juga memuat h1 halaman) */}
-      <HeroPromo home={home} />
+      {/* 1. Hero Property Ecosystem (P1-7): judul EN, subjudul ID, 2 tombol, kolom cari, h1 halaman */}
+      <EcosystemHero />
+      {/* 2. One ecosystem. Multiple journeys.: 8 pilar dari registri */}
+      <EcosystemGrid />
       {/* 3. Kategori */}
       {home && <HomeCategories categories={home.categories} />}
 
@@ -698,6 +702,9 @@ export default function MarketHome() {
           </Container>
         </section>
       )}
+
+      {/* 4b. Banner promo (KPR, titip jual, developer, Mitra): tetap ada, tanpa h1 dan kolom cari (sudah di hero) */}
+      <HeroPromo home={home} compact />
 
       {/* 5. Proyek baru terverifikasi */}
       {SHOW_NEW_PROJECTS && <HomeProjects home={home} favs={favs} />}
