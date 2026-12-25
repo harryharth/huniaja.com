@@ -32,7 +32,7 @@ import PropertyDetailPage from "./pages/PropertyDetailPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import LoginPage from "./pages/LoginPage";
-import { LupaPasswordPage, ResetPasswordPage } from "./pages/PasswordPages";
+import { LupaPasswordPage, ResetPasswordPage, VerifikasiEmailPage } from "./pages/PasswordPages";
 import AuthCallback from "./pages/AuthCallback";
 import PromoPage from "./pages/PromoPage";
 import MitraProfilePage from "./pages/market/MitraProfilePage";
@@ -115,6 +115,7 @@ function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/lupa-password" element={<LupaPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/verifikasi-email" element={<VerifikasiEmailPage />} />
       <Route path="/akun" element={<DashboardPage />} />
       <Route path="/dashboard" element={<DashboardPage />} />
       <Route path="/developer" element={<DeveloperDirectoryPage />} />
