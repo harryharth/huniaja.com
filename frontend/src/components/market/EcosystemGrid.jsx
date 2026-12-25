@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Container } from "../site/ui";
 import { PILLARS, pillarHref, t } from "../../lib/pillars";
-import { PillarIcon, StatusBadge } from "../../pages/ecosystem/EcosystemShared";
+import { PillarIcon, StatusBadge, L } from "../../pages/ecosystem/EcosystemShared";
 
 /* Grid "One ecosystem. Multiple journeys." di beranda (P1-7): 8 pilar dari registri lib/pillars.js,
    status apa adanya, tanpa nomor. Kartu membuka fitur pilarnya langsung; pilar "Segera hadir" tanpa link. */
 export default function EcosystemGrid() {
+  const { lang } = useLang() || { lang: "id" };
   return (
     <section aria-labelledby="home-eco" className="py-12 md:py-20 bg-white">
       <Container>
@@ -17,11 +18,15 @@ export default function EcosystemGrid() {
               One ecosystem. <span className="text-[#001DF3]">Multiple journeys.</span>
             </h2>
             <p className="mt-3 text-[15px] text-slate-600 leading-relaxed">
-              Delapan pilar Huniaja untuk setiap perjalanan properti. Sebagian sudah bisa dipakai, sebagian masih tahap awal atau segera hadir.
+              {L(
+                lang,
+                "Delapan pilar Huniaja untuk setiap perjalanan properti. Sebagian sudah bisa dipakai, sebagian masih tahap awal atau segera hadir.",
+                "Eight Huniaja pillars for every property journey. Some are live today, others are in early access or coming soon."
+              )}
             </p>
           </div>
           <Link to="/ekosistem" className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#001DF3] hover:underline shrink-0">
-            Lihat semua pilar <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            {L(lang, "Lihat semua pilar", "See all pillars")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
 
@@ -33,9 +38,9 @@ export default function EcosystemGrid() {
                 <span className="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] flex items-center justify-center">
                   <PillarIcon name={p.icon} className="w-5 h-5 md:w-6 md:h-6" />
                 </span>
-                <h3 className="mt-3 text-[14.5px] md:text-[16px] font-extrabold text-[#0A1240] leading-snug">{t(p.name, "id")}</h3>
-                <p className="hidden md:block mt-1.5 text-[13.5px] text-slate-600 leading-relaxed flex-1">{t(p.summary, "id")}</p>
-                {p.status !== "available" && <StatusBadge status={p.status} className="mt-3 self-start" />}
+                <h3 className="mt-3 text-[14.5px] md:text-[16px] font-extrabold text-[#0A1240] leading-snug">{t(p.name, lang)}</h3>
+                <p className="hidden md:block mt-1.5 text-[13.5px] text-slate-600 leading-relaxed flex-1">{t(p.summary, lang)}</p>
+                {p.status !== "available" && <StatusBadge status={p.status} lang={lang} className="mt-3 self-start" />}
               </>
             );
             const card = "h-full flex flex-col rounded-[20px] border border-slate-200 bg-white p-4 md:p-5";

@@ -7,13 +7,14 @@ import { Container } from "../site/ui";
    - Foto: "Aerial Photography of Buildings", Tom Fisk / Pexels (Pexels License, bebas komersial).
      Bukti lisensi: D:\BRAND FOKUS\HUNIAJA.COM\05 Foto\hero ekosistem\ATRIBUSI DAN LISENSI.md.
      Foto hanya ilustrasi suasana, BUKAN proyek yang dijual di Huniaja: jangan beri klaim proyek di atasnya.
-   - Kolom cari tetap ada (dipindah dari banner promo). */
+   - Kolom cari tetap ada (dipindah dari banner promo).
 const IMG_DESKTOP = "/images/hero-ekosistem-1280.jpg";
 const IMG_MOBILE = "/images/hero-ekosistem-828.jpg";
 
 export default function EcosystemHero() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const { lang } = useLang() || { lang: "id" };
   const submit = (e) => {
     e.preventDefault();
     const s = q.trim();
@@ -50,8 +51,11 @@ export default function EcosystemHero() {
             <span className="text-[#9DB2FF]">Connected in One Ecosystem.</span>
           </h1>
           <p className="mt-4 text-[15.5px] lg:text-[17px] text-white/85 leading-relaxed max-w-[600px]">
-            Cari rumah langsung dari developer, gabung sebagai Mitra, simulasikan KPR, dan pantau prosesnya sampai serah terima,
-            semuanya terhubung di Huniaja.
+            {L(
+              lang,
+              "Cari rumah langsung dari developer, gabung sebagai Mitra, simulasikan KPR, dan pantau prosesnya sampai serah terima, semuanya terhubung di Huniaja.",
+              "Find homes directly from developers, join as a Mitra, simulate your mortgage and track every step to handover, all connected in Huniaja."
+            )}
           </p>
           <div className="mt-7 flex flex-col sm:flex-row gap-3">
             <Link
@@ -79,23 +83,23 @@ export default function EcosystemHero() {
             <path d="M20 20l-3.5-3.5" />
           </svg>
           <label className="flex-1 min-w-0 px-1.5">
-            <span className="sr-only">Cari lokasi atau nama proyek</span>
+            <span className="sr-only">{L(lang, "Cari lokasi atau nama proyek", "Search a location or project name")}</span>
             <input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari kota, kawasan, atau nama proyek"
+              placeholder={L(lang, "Cari kota, kawasan, atau nama proyek", "Search a city, area or project name")}
               className="w-full bg-transparent border-0 outline-none text-[14px] font-medium text-[#0A1240] placeholder:text-[#8A90A8]"
             />
           </label>
           <button type="submit" className="shrink-0 rounded-full bg-[#001DF3] text-white text-[14px] font-bold px-5 sm:px-6 py-[13px] hover:bg-[#0016C4] transition">
-            Cari
+            {L(lang, "Cari", "Search")}
           </button>
         </form>
       </Container>
 
       <p className="absolute right-3 bottom-2 text-[10.5px] text-white/60">
-        Foto ilustrasi:{" "}
+        {L(lang, "Foto ilustrasi:", "Illustrative photo:")}{" "}
         <a href="https://www.pexels.com/photo/aerial-photography-of-buildings-1685162/" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
           Tom Fisk / Pexels
         </a>
