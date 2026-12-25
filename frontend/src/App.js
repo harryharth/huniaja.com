@@ -1,6 +1,6 @@
 import React from "react";
 import "./App.css";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 
 import { FloatingWhatsApp } from "./components/AgentHome";
 import { Toaster } from "./components/ui/toaster";
@@ -75,6 +75,19 @@ const RETIRED = [
   "/layanan/*",
 ];
 
+/* Pengalihan dari alamat lama: membawa ?query dan #bagian, supaya tautan lama (mis. /akademi-agen#daftar)
+   tetap membuka bagian yang sama. Server (public/.htaccess) juga mengirim 301 untuk alamat yang sama. */
+function KeepRedirect({ to }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
+function ArticleRedirect() {
+  const { slug } = useParams();
+  const { search, hash } = useLocation();
+  return <Navigate to={`/insight/${encodeURIComponent(slug || "")}${search}${hash}`} replace />;
+}
+
 function AppRoutes() {
   const location = useLocation();
   // Emergent auth callback fragment
@@ -88,9 +101,12 @@ function AppRoutes() {
               <Route path="/developer-partnership" element={<DeveloperPartnershipPage />} />
               <Route path="/investor-partnership" element={<InvestorPartnershipPage />} />
               <Route path="/untuk-developer" element={<Navigate to="/developer-partnership" replace />} />
-              <Route path="/untuk-agen" element={<AgentCareerPage />} />
-              <Route path="/agen" element={<Navigate to="/untuk-agen" replace />} />
-              <Route path="/akademi-agen" element={<AkademiAgenPage />} />
+              <Route path="/mitra" element={<AgentCareerPage />} />
+              <Route path="/mitra-academy" element={<AkademiAgenPage />} />
+              {/* Alamat lama (P1-5, keputusan K2): tetap bekerja dan mengarah ke alamat baru, ?.. dan #.. ikut terbawa. */}
+              <Route path="/untuk-agen" element={<KeepRedirect to="/mitra" />} />
+              <Route path="/agen" element={<KeepRedirect to="/mitra" />} />
+              <Route path="/akademi-agen" element={<KeepRedirect to="/mitra-academy" />} />
               <Route path="/sertifikat" element={<SertifikatPage />} />
               <Route path="/sertifikat/:code" element={<SertifikatPage />} />
       <Route path="/cari-properti" element={<SearchPage />} />
@@ -102,8 +118,11 @@ function AppRoutes() {
       <Route path="/titip-jual" element={<TitipJualPage />} />
       <Route path="/kpr" element={<KprPage />} />
       <Route path="/konsultasi" element={<Navigate to="/kontak" replace />} />
-      <Route path="/berita" element={<BeritaPage />} />
-      <Route path="/berita/:slug" element={<BeritaDetailPage />} />
+      <Route path="/insight" element={<BeritaPage />} />
+      <Route path="/insight/:slug" element={<BeritaDetailPage />} />
+      {/* Alamat lama (P1-5, keputusan K1) */}
+      <Route path="/berita" element={<KeepRedirect to="/insight" />} />
+      <Route path="/berita/:slug" element={<ArticleRedirect />} />
       <Route path="/tentang-kami" element={<TentangKamiPage />} />
       <Route path="/kontak" element={<KontakPage />} />
       <Route path="/karir" element={<KarirPage />} />
