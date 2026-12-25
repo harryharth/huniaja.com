@@ -9,6 +9,7 @@ import LangSwitcher from "./LangSwitcher";
 import HeaderBell from "./HeaderBell";
 import { InstallButton } from "./InstallApp";
 import { PILLARS, PILLAR_STATUS, pillarPath } from "../lib/pillars";
+import { ROLE_LINKS, ROLE_UI, DASH_LABEL } from "../lib/roles";
 
 // Daftar halaman utama (datar). Header memakai MEGA di bawah; daftar ini tetap diekspor untuk pemakai lain.
 export const NAV_ITEMS = [
@@ -30,26 +31,6 @@ const PUBLIC_LINKS = [
   { to: "/insight", label: "Insight", paths: ["/insight"] },
   { to: "/tentang-kami", label: "Tentang Kami", paths: ["/tentang-kami"] },
 ];
-
-// Developer dan mitra: menu kerja. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
-const ROLE_LINKS = {
-  developer: [
-    { to: "/", label: "Beranda", short: "Beranda", end: true },
-    { to: "/dashboard", label: "Dashboard", menu: "home" },
-    { to: "/dashboard?menu=proyek", label: "Proyek", menu: ["proyek", "kontrak", "pks"] },
-    { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
-    { to: "/dashboard?menu=transaksi", label: "Penjualan", menu: ["transaksi", "cicilan", "keuangan"] },
-    { to: "/dashboard?menu=laporan", label: "Laporan", menu: ["laporan"] },
-  ],
-  agent: [
-    { to: "/", label: "Beranda", short: "Beranda", end: true },
-    { to: "/dashboard", label: "Dashboard", menu: "home" },
-    { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti"] },
-    { to: "/dashboard?menu=katalog", label: "Proyek", menu: ["katalog", "pemasaran"] },
-    { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
-    { to: "/dashboard?menu=akademi", label: "Academy", menu: ["akademi", "alat"] },
-  ],
-};
 
 /* Mega menu "Ekosistem": 8 pilar dari registri lib/pillars.js. Sejak P1-6 tiap pilar membuka
    halamannya sendiri (/ekosistem/:pilar); "Semua 8 Pilar" di kolom samping membuka /ekosistem. */
@@ -110,11 +91,9 @@ const PILL =
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
 
-const DASH_LABEL = { buyer: "Dashboard Pembeli", agent: "Dashboard Mitra", developer: "Dashboard Developer" };
 const dashLabel = (user) => DASH_LABEL[user.role] || "Dashboard";
 
-// Peran: label UI memakai "Mitra" (bukan "Agen")
-const ROLE_UI = { buyer: "Pembeli", agent: "Mitra", developer: "Developer", admin: "Admin" };
+// Peran: label UI dari lib/roles.js ("Mitra", bukan "Agen")
 const roleLabel = (u) => ROLE_UI[u.role] || u.role_label || "Pengguna";
 
 // Menu profil per peran (master prompt bagian 2). Hanya rute yang sudah ada; satu tujuan per label.

@@ -280,7 +280,7 @@ export function SystemHealthSection() {
 }
 
 /* ------------------------------ Pusat komunikasi ------------------------------ */
-const CHANNEL_LABEL = { all: "Semua pihak", buyer_agent: "Pembeli & agen", buyer_developer: "Pembeli & developer", agent_developer: "Agen & developer", support: "Bantuan admin" };
+const CHANNEL_LABEL = { all: "Semua pihak", buyer_agent: "Pembeli & mitra", buyer_developer: "Pembeli & developer", agent_developer: "Mitra & developer", support: "Bantuan admin" };
 export function CommunicationsSection() {
   const { data, error, reload } = useFetch(adminApi, "/admin/communications");
   return (
