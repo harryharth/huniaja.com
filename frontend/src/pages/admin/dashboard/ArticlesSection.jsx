@@ -174,7 +174,7 @@ function ArticleForm({ initial, onCancel, onSaved, taken }) {
       </div>
       <div className="sticky bottom-0 z-10 mt-4 -mx-4 md:mx-0 px-4 md:px-5 py-3 bg-white/95 backdrop-blur border-t md:border border-slate-200/80 md:rounded-[20px] md:shadow-[0_12px_30px_-20px_rgba(16,24,40,0.45)] flex items-center justify-end gap-2">
         {!isNew && a.status === "published" && (
-          <a href={`/berita/${a.slug}`} target="_blank" rel="noopener noreferrer" className="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#001DF3] hover:underline">
+          <a href={`/insight/${a.slug}`} target="_blank" rel="noopener noreferrer" className="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#001DF3] hover:underline">
             Lihat di website <ExternalLink className="w-3.5 h-3.5" />
           </a>
         )}
