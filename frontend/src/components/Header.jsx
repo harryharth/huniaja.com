@@ -8,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import LangSwitcher from "./LangSwitcher";
 import HeaderBell from "./HeaderBell";
 import { InstallButton } from "./InstallApp";
+import { PILLARS, PILLAR_STATUS } from "../lib/pillars";
 
 // Daftar halaman utama (datar). Header memakai MEGA di bawah; daftar ini tetap diekspor untuk pemakai lain.
 export const NAV_ITEMS = [
@@ -18,15 +19,16 @@ export const NAV_ITEMS = [
   { to: "/tentang-kami", label: "Tentang Kami", wide: true },
 ];
 
-/* Menu tengah per peran (master prompt navigasi bagian 2). Hanya rute yang sudah ada.
-   Menu untuk fitur yang belum ada (Lokasi, CRM, Competency Passport, dll.) sengaja tidak ditampilkan;
-   daftarnya ada di audit navigasi bagian D. */
+/* Menu tengah (P1-5, Property Ecosystem): Beranda, Cari Properti, Ekosistem (mega menu 8 pilar), Developer, Mitra,
+   Insight, Tentang Kami. Hanya rute yang sudah ada. Entri { mega } adalah tempat tombol mega menu di urutan menu. */
 const PUBLIC_LINKS = [
   { to: "/", label: "Beranda", end: true },
-  { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti"] },
-  { to: "/proyek", label: "Proyek Baru", paths: ["/proyek"] },
-  { to: "/developer", label: "Developer", paths: ["/developer"] },
-  { to: "/berita", label: "Panduan", paths: ["/berita"] },
+  { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti", "/proyek"] },
+  { mega: "ekosistem" },
+  { to: "/developer-partnership", label: "Developer", paths: ["/developer-partnership", "/developer"] },
+  { to: "/mitra", label: "Mitra", paths: ["/mitra", "/mitra-academy", "/sertifikat"] },
+  { to: "/insight", label: "Insight", paths: ["/insight"] },
+  { to: "/tentang-kami", label: "Tentang Kami", paths: ["/tentang-kami"] },
 ];
 
 // Developer dan mitra: menu kerja. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
@@ -49,29 +51,50 @@ const ROLE_LINKS = {
   ],
 };
 
-/* Dropdown "Solusi" (pengunjung dan pembeli). Isinya hanya halaman yang ada di App.js. */
+/* Mega menu "Ekosistem" (P1-5): 8 pilar dari registri lib/pillars.js. Sampai halaman /ekosistem ada (P1-6),
+   tiap pilar membuka fitur utamanya; pilar yang belum punya fitur ("Segera hadir") ke halaman Kontak. */
+const PILLAR_ICON = {
+  marketplace: "storefront",
+  intelligence: "travel_explore",
+  mitra: "handshake",
+  developer: "apartment",
+  transaksi: "receipt_long",
+  pembiayaan: "account_balance",
+  pengelolaan: "key",
+  investasi: "trending_up",
+};
+const PILLAR_DESC = {
+  marketplace: "Cari properti dan proyek baru",
+  intelligence: "Insight, panduan, dan data pasar",
+  mitra: "Gabung Mitra dan Mitra Academy",
+  developer: "Tayangkan dan kelola proyek",
+  transaksi: "Booking dan pantau prosesnya",
+  pembiayaan: "Simulasi dan pengajuan KPR ke bank",
+  pengelolaan: "Pengelolaan properti",
+  investasi: "Kemitraan untuk investor",
+};
 const MEGA = [
   {
-    id: "solusi",
-    label: "Solusi",
-    paths: ["/developer-partnership", "/untuk-developer", "/untuk-agen", "/akademi-agen", "/sertifikat", "/pasang-iklan", "/titip-jual", "/kpr", "/bandingkan", "/tentang-kami", "/faq", "/kontak"],
+    id: "ekosistem",
+    label: "Ekosistem",
+    paths: ["/ekosistem", "/kpr", "/bandingkan", "/pasang-iklan", "/titip-jual", "/investor-partnership", "/permintaan-booking"],
     main: {
-      title: "Solusi",
-      items: [
-        { to: "/developer-partnership", icon: "business_center", title: "Untuk Developer", desc: "Pasarkan proyek bersama Huniaja" },
-        { to: "/untuk-agen", icon: "handshake", title: "Untuk Mitra", desc: "Gabung jadi mitra penjualan" },
-        { to: "/akademi-agen", icon: "school", title: "Mitra Academy", desc: "Materi belajar untuk mitra" },
-        { to: "/pasang-iklan", icon: "campaign", title: "Untuk Pemilik", desc: "Titip jual atau pasang iklan" },
-        { to: "/tentang-kami", icon: "verified", title: "Tentang Huniaja", desc: "Cerita dan misi Huniaja" },
-        { to: "/faq", icon: "help", title: "Pusat Bantuan", desc: "Pertanyaan yang sering diajukan" },
-      ],
+      title: "8 pilar Huniaja Property Ecosystem",
+      items: PILLARS.map((p) => ({
+        to: (p.features[0] && p.features[0].to) || "/kontak",
+        icon: PILLAR_ICON[p.slug] || "apps",
+        title: `${p.no} ${p.name.id}`,
+        desc: p.status === "available" ? PILLAR_DESC[p.slug] : `${PILLAR_STATUS[p.status].id} · ${PILLAR_DESC[p.slug]}`,
+        badge: p.status === "available" ? null : PILLAR_STATUS[p.status].id,
+      })),
     },
     side: {
-      title: "Untuk pembeli",
+      title: "Untuk pembeli & pemilik",
       items: [
         { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
         { to: "/proyek", icon: "savings", title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
         { to: "/kpr", icon: "calculate", title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
+        { to: "/pasang-iklan", icon: "campaign", title: "Pasarkan Properti", desc: "Titip jual atau pasang iklan" },
       ],
     },
     spotlight: true,
@@ -389,6 +412,94 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
       isActive ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:text-[#101828] hover:bg-slate-100"
     }`;
 
+  // Tombol mega menu desktop dan akordeon HP, dipanggil di tempat entri { mega } pada PUBLIC_LINKS.
+  const megaButton = (m) => {
+      const isOpen = mega === m.id;
+      const active = inPaths(pathname, m.paths);
+      return (
+        <div
+          key={m.id}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setMega((cur) => (cur === m.id ? null : cur));
+          }}
+        >
+          <button
+            type="button"
+            id={`mega-btn-${m.id}`}
+            aria-expanded={isOpen}
+            aria-controls={`mega-${m.id}`}
+            onClick={() => clickToggle(m.id)}
+            onPointerEnter={hoverOpen(m.id)}
+            className={`h-9 pl-2 pr-2 xl:pl-3 xl:pr-2.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
+              isOpen || active ? "text-[#001DF3]" : "text-slate-700 hover:text-[#101828]"
+            } ${isOpen ? "bg-[#001DF3]/[0.08]" : active ? "bg-[#001DF3]/[0.08]" : "hover:bg-slate-100"}`}
+          >
+            {m.label}
+            <Icon name="expand_more" size={18} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          </button>
+          {isOpen && <MegaPanel menu={m} onPick={closeMega} />}
+        </div>
+      );
+  };
+  const megaAccordion = (m) => {
+      const isOpen = acc === m.id;
+      const subs = [...m.main.items, ...m.side.items];
+      return (
+        <div key={m.id}>
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={`acc-${m.id}`}
+            onClick={() => setAcc(isOpen ? null : m.id)}
+            className={`w-full flex items-center justify-between h-12 px-4 rounded-2xl text-[15px] font-semibold transition ${
+              inPaths(pathname, m.paths) ? "text-[#001DF3]" : "text-[#101828]"
+            } hover:bg-slate-50`}
+          >
+            {m.label}
+            <Icon name="expand_more" size={20} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          </button>
+          {isOpen && (
+            <div id={`acc-${m.id}`} className="pb-2 pl-2">
+              {subs.map((it) => (
+                <NavLink
+                  key={it.to + it.title}
+                  to={it.to}
+                  end
+                  onClick={() => setOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 h-11 px-3 rounded-2xl text-[14px] font-semibold transition ${
+                      isActive && !it.to.includes("?") ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:bg-slate-50"
+                    }`
+                  }
+                >
+                  <IconBox icon={it.icon} small />
+                  {it.title}
+                  {it.badge && (
+                    <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                      {it.badge}
+                    </span>
+                  )}
+                </NavLink>
+              ))}
+              {m.spotlight && (
+                <Link
+                  to="/proyek"
+                  onClick={() => setOpen(false)}
+                  className="mt-1 mx-1 flex items-start gap-3 rounded-2xl bg-[#001DF3]/[0.05] p-3"
+                >
+                  <IconBox icon="calendar_month" small />
+                  <span className="text-[12.5px] leading-relaxed text-slate-600">
+                    <b className="block text-[13.5px] text-[#101828]">Cicilan DP langsung ke developer</b>
+                    Tersedia di proyek yang developernya membukanya. Huniaja bukan pemberi pinjaman.
+                  </span>
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      );
+  };
+
   return (
     <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/70" onPointerLeave={closeSoon} onPointerEnter={cancelClose}>
       <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-[72px] flex items-center gap-3 lg:gap-4 xl:gap-6">
@@ -397,7 +508,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
         </Link>
 
         <nav ref={navRef} aria-label="Menu utama" className="hidden lg:flex items-center gap-1 mx-auto">
-          {centerLinks.map((l) => (
+          {centerLinks.map((l) => l.mega ? (work ? null : megaButton(MEGA.find((m) => m.id === l.mega))) : (
             <Link
               key={l.to}
               to={l.to}
@@ -415,35 +526,6 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
               )}
             </Link>
           ))}
-          {!work &&
-            MEGA.map((m) => {
-              const isOpen = mega === m.id;
-              const active = inPaths(pathname, m.paths);
-              return (
-                <div
-                  key={m.id}
-                  onBlur={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget)) setMega((cur) => (cur === m.id ? null : cur));
-                  }}
-                >
-                  <button
-                    type="button"
-                    id={`mega-btn-${m.id}`}
-                    aria-expanded={isOpen}
-                    aria-controls={`mega-${m.id}`}
-                    onClick={() => clickToggle(m.id)}
-                    onPointerEnter={hoverOpen(m.id)}
-                    className={`h-9 pl-2 pr-2 xl:pl-3 xl:pr-2.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition ${FOCUS} ${
-                      isOpen || active ? "text-[#001DF3]" : "text-slate-700 hover:text-[#101828]"
-                    } ${isOpen ? "bg-[#001DF3]/[0.08]" : active ? "bg-[#001DF3]/[0.08]" : "hover:bg-slate-100"}`}
-                  >
-                    {m.label}
-                    <Icon name="expand_more" size={18} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {isOpen && <MegaPanel menu={m} onPick={closeMega} />}
-                </div>
-              );
-            })}
         </nav>
 
         <div className="hidden lg:flex items-center gap-2">
@@ -537,64 +619,15 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
               </div>
             )}
             <MobileLink to="/" end>Beranda</MobileLink>
-            {PUBLIC_LINKS.slice(1).map((l) => (
-              <MobileLink key={l.to} to={l.to}>
-                {l.label}
-              </MobileLink>
-            ))}
-            {MEGA.map((m) => {
-              const isOpen = acc === m.id;
-              const subs = [...m.main.items, ...m.side.items];
-              return (
-                <div key={m.id}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={`acc-${m.id}`}
-                    onClick={() => setAcc(isOpen ? null : m.id)}
-                    className={`w-full flex items-center justify-between h-12 px-4 rounded-2xl text-[15px] font-semibold transition ${
-                      inPaths(pathname, m.paths) ? "text-[#001DF3]" : "text-[#101828]"
-                    } hover:bg-slate-50`}
-                  >
-                    {m.label}
-                    <Icon name="expand_more" size={20} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {isOpen && (
-                    <div id={`acc-${m.id}`} className="pb-2 pl-2">
-                      {subs.map((it) => (
-                        <NavLink
-                          key={it.to + it.title}
-                          to={it.to}
-                          end
-                          onClick={() => setOpen(false)}
-                          className={({ isActive }) =>
-                            `flex items-center gap-3 h-11 px-3 rounded-2xl text-[14px] font-semibold transition ${
-                              isActive && !it.to.includes("?") ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:bg-slate-50"
-                            }`
-                          }
-                        >
-                          <IconBox icon={it.icon} small />
-                          {it.title}
-                        </NavLink>
-                      ))}
-                      {m.spotlight && (
-                        <Link
-                          to="/proyek"
-                          onClick={() => setOpen(false)}
-                          className="mt-1 mx-1 flex items-start gap-3 rounded-2xl bg-[#001DF3]/[0.05] p-3"
-                        >
-                          <IconBox icon="calendar_month" small />
-                          <span className="text-[12.5px] leading-relaxed text-slate-600">
-                            <b className="block text-[13.5px] text-[#101828]">Cicilan DP langsung ke developer</b>
-                            Tersedia di proyek yang developernya membukanya. Huniaja bukan pemberi pinjaman.
-                          </span>
-                        </Link>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {PUBLIC_LINKS.slice(1).map((l) =>
+              l.mega ? (
+                megaAccordion(MEGA.find((m) => m.id === l.mega))
+              ) : (
+                <MobileLink key={l.to} to={l.to}>
+                  {l.label}
+                </MobileLink>
+              )
+            )}
             <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
               <InstallButton variant="menu" />
               <Link

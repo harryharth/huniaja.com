@@ -191,7 +191,7 @@ const ECO_NODES = [
 
 const CTAS = {
   properti: "/cari-properti",
-  mitra: "/akademi-agen#daftar",
+  mitra: "/mitra-academy#daftar",
   developer: "/developer-partnership",
 };
 

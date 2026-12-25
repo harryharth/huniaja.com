@@ -4,8 +4,8 @@
    Aturan isi (audit 25-12-2026 §4 dan §9):
    - status "available" hanya bila fiturnya nyata dan bisa dipakai hari ini;
      "early" = sebagian / sandbox; "soon" = belum ada (tampil "Segera hadir", tanpa tombol palsu).
-   - features[].to hanya rute yang benar-benar ada di App.js. Rute akan diganti di P1-5
-     (/untuk-agen -> /mitra, /akademi-agen -> /mitra-academy, /berita -> /insight); rute lama tetap mengarah.
+   - features[].to hanya rute yang benar-benar ada di App.js. Sejak P1-5 memakai /mitra, /mitra-academy dan
+     /insight; alamat lama (/untuk-agen, /akademi-agen, /berita) hanya mengarah ke sana.
    - license: catatan izin yang WAJIB tampil di halaman pilar. Huniaja belum punya KBLI 68200;
      komisi transaksi dan layanan keuangan = "butuh izin / mitra berizin". Tidak ada escrow, wallet, pinjaman,
      atau produk investasi.
@@ -47,7 +47,7 @@ export const PILLARS = [
       en: "Price data, market trends and property value estimates.",
     },
     // Yang sudah ada hanya artikel/panduan; data dan estimasi nilai belum ada.
-    features: [{ to: "/berita", label: { id: "Insight & panduan", en: "Insights & guides" } }],
+    features: [{ to: "/insight", label: { id: "Insight & panduan", en: "Insights & guides" } }],
     license: {
       id: "Estimasi nilai nantinya berupa perkiraan, bukan penilaian resmi KJPP.",
       en: "Value estimates will be indicative only, not an official KJPP appraisal.",
@@ -64,8 +64,8 @@ export const PILLARS = [
       en: "Learn, get certified and market properties as a Huniaja Mitra.",
     },
     features: [
-      { to: "/untuk-agen", label: { id: "Jadi Mitra", en: "Become a Mitra" } },
-      { to: "/akademi-agen", label: { id: "Mitra Academy", en: "Mitra Academy" } },
+      { to: "/mitra", label: { id: "Jadi Mitra", en: "Become a Mitra" } },
+      { to: "/mitra-academy", label: { id: "Mitra Academy", en: "Mitra Academy" } },
       { to: "/sertifikat", label: { id: "Cek sertifikat", en: "Verify certificate" } },
     ],
     license: {

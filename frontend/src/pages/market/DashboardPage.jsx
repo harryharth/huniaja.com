@@ -1033,7 +1033,7 @@ const SITE_LINKS = [
   ["/cari-properti", "Cari Properti"],
   ["/proyek", "Proyek Baru"],
   ["/developer", "Developer"],
-  ["/berita", "Panduan"],
+  ["/insight", "Insight"],
   ["/tentang-kami", "Tentang Kami"],
   ["/faq", "Pusat Bantuan"],
 ];

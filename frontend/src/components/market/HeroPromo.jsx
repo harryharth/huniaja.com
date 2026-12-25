@@ -358,7 +358,7 @@ export default function HeroPromo({ home }) {
       pill: "Mitra Affiliate Huniaja",
       title: ["Rekomendasikan pembeli,", "belajar di Academy."],
       desc: "Gabung Mitra Affiliate Huniaja dan ikuti materi Akademi Huniaja untuk memahami properti dan KPR.",
-      cta: { label: "Lihat Mitra Affiliate", to: "/untuk-agen" },
+      cta: { label: "Lihat Mitra Affiliate", to: "/mitra" },
       photo: PHOTO.mitra,
       chips: [
         { icon: "cap", tone: "#19C24A", label: "Materi Akademi" },

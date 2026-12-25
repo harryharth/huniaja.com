@@ -170,7 +170,7 @@ function relatedArticles(text, tags = [], n = 2) {
     .filter((x) => x.s > 0)
     .sort((x, y) => y.s - x.s)
     .slice(0, n)
-    .map(({ a }) => ({ label: a.title, to: `/berita/${a.slug}` }));
+    .map(({ a }) => ({ label: a.title, to: `/insight/${a.slug}` }));
 }
 
 /* ------------------------------ penilaian suhu ------------------------------ */
