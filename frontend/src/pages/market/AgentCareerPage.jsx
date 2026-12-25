@@ -21,8 +21,8 @@ import "./AgentCareerPage.css";
    maupun di bundle JS: agen melihatnya di dashboard (MY CAREER LEVEL), datanya dari API yang butuh login.
    Tidak ada statistik, nama pemenang, atau nominal fiktif; pratinjau leaderboard diberi label "Ilustrasi". */
 
-const PATH = "/mitra";
-const JOIN = "/mitra-academy#daftar";
+const PATH = "/untuk-agen";
+const JOIN = "/akademi-agen#daftar";
 
 const FALLBACK_COURSES = [
   { level: 1, name: "Newbie: Property Fundamentals", summary: "Dasar dunia properti dan peran Mitra Affiliate (referral)." },
@@ -355,7 +355,7 @@ function Stages({ courses, passScore }) {
               ))}
             </ul>
           </div>
-          <div className="mt-8 flex justify-center"><CtaLink to="/mitra-academy">Pelajari Kurikulum Academy</CtaLink></div>
+          <div className="mt-8 flex justify-center"><CtaLink to="/akademi-agen">Pelajari Kurikulum Academy</CtaLink></div>
         </Reveal>
       </Container>
     </section>
@@ -720,7 +720,7 @@ export default function AgentCareerPage() {
   const primary = isAgent
     ? { to: "/dashboard?menu=akademi", label: "Lanjutkan Perjalananmu", final: "Buka Academy saya" }
     : { to: JOIN, label: "Mulai Perjalananmu", final: "Daftar Jadi Mitra Affiliate" };
-  const learn = isAgent ? { to: "/dashboard?menu=akademi", label: "Mulai Belajar" } : { to: "/mitra-academy", label: "Mulai Belajar" };
+  const learn = isAgent ? { to: "/dashboard?menu=akademi", label: "Mulai Belajar" } : { to: "/akademi-agen", label: "Mulai Belajar" };
 
   useSeo({
     title: "Huniaja Mitra Academy & Affiliate Career Program | Jadi Mitra Affiliate Huniaja dari Nol",
@@ -751,7 +751,7 @@ export default function AgentCareerPage() {
       <Pillars />
       <Stages courses={courses} passScore={passScore} />
       <Exams passScore={passScore} />
-      <CommissionTeaser className="bg-white" maxPct={program && program.commission_max_pct} note={program && program.commission_note} joinTo={primary.to} learnTo="/mitra-academy" />
+      <CommissionTeaser className="bg-white" maxPct={program && program.commission_max_pct} note={program && program.commission_note} joinTo={primary.to} learnTo="/akademi-agen" />
       <HowItWorks />
       <Recognition />
       <Tools />
@@ -762,7 +762,7 @@ export default function AgentCareerPage() {
           <Reveal><Heading Icon={Info} eyebrow="Pertanyaan umum" title="Yang sering ditanyakan" accent="calon Mitra Affiliate." /></Reveal>
           <Reveal className="mt-10"><FaqList items={faq} /></Reveal>
           <p className="mt-6 text-center text-[13.5px] text-slate-500">
-            Ketentuan lengkap ada di <Link to="/mitra-academy#ketentuan-program" className="text-[#001DF3] underline">ketentuan program</Link>, <Link to="/syarat-ketentuan" className="text-[#001DF3] underline">Syarat & Ketentuan</Link>, dan <Link to="/kebijakan-privasi" className="text-[#001DF3] underline">Kebijakan Privasi</Link>. Sudah punya akun? <Link to="/login" className="text-[#001DF3] font-semibold">Masuk</Link>.
+            Ketentuan lengkap ada di <Link to="/akademi-agen#ketentuan-program" className="text-[#001DF3] underline">ketentuan program</Link>, <Link to="/syarat-ketentuan" className="text-[#001DF3] underline">Syarat & Ketentuan</Link>, dan <Link to="/kebijakan-privasi" className="text-[#001DF3] underline">Kebijakan Privasi</Link>. Sudah punya akun? <Link to="/login" className="text-[#001DF3] font-semibold">Masuk</Link>.
           </p>
           </div>
         </Container>

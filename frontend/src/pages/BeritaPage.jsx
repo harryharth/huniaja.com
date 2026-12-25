@@ -108,7 +108,7 @@ export default function BeritaPage() {
 
           {featured && (
             <Link
-              to={`/insight/${featured.slug}`}
+              to={`/berita/${featured.slug}`}
               className="mt-8 group grid grid-cols-1 lg:grid-cols-2 rounded-2xl overflow-hidden bg-[#001DF3]"
             >
               <div className="aspect-[16/10] lg:aspect-auto overflow-hidden">
@@ -135,7 +135,7 @@ export default function BeritaPage() {
           ) : (
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {rest.slice(0, shown).map((a) => (
-                <Link key={a.slug} to={`/insight/${a.slug}`} className="group rounded-2xl border border-slate-200 overflow-hidden hover:shadow-lg transition flex flex-col">
+                <Link key={a.slug} to={`/berita/${a.slug}`} className="group rounded-2xl border border-slate-200 overflow-hidden hover:shadow-lg transition flex flex-col">
                   <div className="aspect-[16/10] overflow-hidden bg-slate-100">
                     <img src={a.image} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                   </div>

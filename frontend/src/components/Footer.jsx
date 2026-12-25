@@ -20,8 +20,7 @@ const COLS = [
     title: "Kerja Sama",
     links: [
       { to: "/developer-partnership", label: "Kerja Sama Developer" },
-      { to: "/mitra", label: "Bergabung sebagai Mitra" },
-      { to: "/mitra-academy", label: "Mitra Academy" },
+      { to: "/untuk-agen", label: "Bergabung sebagai Mitra" },
       { to: "/investor-partnership", label: "Kerja Sama Investor" },
       { to: "/investor-partnership#kemitraan", label: "Kemitraan Strategis" },
       { to: "/pasang-iklan", label: "Pasang Iklan oleh Pemilik" },
@@ -31,7 +30,7 @@ const COLS = [
     title: "Perusahaan",
     links: [
       { to: "/tentang-kami", label: "Tentang Kami" },
-      { to: "/insight", label: "Insight" },
+      { to: "/berita", label: "Panduan" },
       { to: "/karir", label: "Karir" },
     ],
   },

@@ -94,7 +94,7 @@ function ProjectForm({ api, admin, initial, onSaved, onCancel }) {
           {f.offer_type === "rent" && (
             <Field label="Harga sewa per"><Select value={f.rent_period || "bulan"} onChange={set("rent_period")} options={[{ value: "bulan", label: "Bulan" }, { value: "tahun", label: "Tahun" }]} /></Field>
           )}
-          <Field label="Kategori properti" hint="Wajib, dipakai untuk pencarian"><Select value={f.category || ""} onChange={set("category")} options={[{ value: "", label: "Pilih kategori" }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} /></Field>
+          <Field label="Kategori marketplace" hint="Wajib, dipakai untuk pencarian"><Select value={f.category || ""} onChange={set("category")} options={[{ value: "", label: "Pilih kategori" }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} /></Field>
           <Field label="Jenis properti (label)"><Select value={f.property_type} onChange={set("property_type")} options={["Rumah", "Apartemen", "Ruko", "Tanah / kavling", "Townhouse"]} /></Field>
           <Field label="Lokasi singkat" hint="Contoh: Limo, Depok"><TextInput value={f.location} onChange={set("location")} /></Field>
           <Field label="Provinsi"><Select value={f.province || ""} onChange={set("province")} options={[{ value: "", label: "Pilih provinsi" }, ...PROVINCES]} /></Field>

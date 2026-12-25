@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  FileCheckSoft, Bell, UserRound, Heart, ClipboardList, Building2, Wallet, Contact, LogOut, X, ExternalLink, Copy, AlertTriangle,
-  Upload, FileText, Loader2, ShieldCheck, History, Search, Trash2, KeyRound, ChevronRight, ChevronDown, Pencil, Mail, Phone,
-  CheckCircle2,
+  LayoutDashboard, FileCheckSoft, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
+  Contact, Store, Megaphone, Receipt, LogOut, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
+  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone, CheckCircle2,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
@@ -22,12 +22,79 @@ import { RiwayatTab } from "../AkunPage";
 import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
-import { navFor, NAV_TOP, NAV_GROUPS, ROLE_UI } from "../../lib/roles";
 import Header from "../../components/Header";
 
 /* Dashboard pembeli, mitra, dan developer. Menu mengikuti peran akun; menu tersimpan di alamat (?menu=...).
    Berada di dalam kerangka global: header situs di atas, menu dashboard sebagai sidebar (desktop) atau
    bar menu di bawah header (HP), dan menu bawah situs tetap tampil. */
+
+const COMMON_TOP = [
+  { id: "akun", label: "Profil saya", Icon: UserRound },
+  { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
+  { id: "transaksi", label: "Transaksi", Icon: FileCheckSoft },
+  { id: "keuangan", label: "Keuangan", Icon: Receipt },
+];
+const COMMON_BOTTOM = [
+  { id: "notifikasi", label: "Notifikasi", Icon: Bell },
+  { id: "bantuan", label: "Pengaduan", Icon: LifeBuoy },
+  { id: "profil", label: "Profil & verifikasi", Icon: UserRound },
+];
+const ROLE_NAV = {
+  buyer: [
+    { id: "pembelian", label: "Pembelian Saya", Icon: KeyRound },
+    { id: "favorit", label: "Favorit", Icon: Heart },
+    { id: "bandingkan", label: "Bandingkan", Icon: Scale },
+    { id: "jejak", label: "Properti yang dilihat", Icon: History },
+    { id: "riwayat", label: "Riwayat pengajuan", Icon: ClipboardList },
+  ],
+  agent: [
+    { id: "akademi", label: "Mitra Academy", Icon: GraduationCap },
+    { id: "katalog", label: "Katalog proyek", Icon: Store },
+    { id: "pemasaran", label: "Daftar pemasaran", Icon: Megaphone },
+    { id: "prospek", label: "Prospek", Icon: Contact },
+    { id: "alat", label: "Alat kerja", Icon: Briefcase },
+    { id: "pembeli", label: "Pembeli", Icon: Users },
+    { id: "komisi", label: "Komisi", Icon: Wallet },
+  ],
+  developer: [
+    { id: "proyek", label: "Proyek & unit", Icon: Building2 },
+    { id: "cicilan", label: "Cicilan DP", Icon: CalendarClock },
+    { id: "pks", label: "Perjanjian kerja sama", Icon: FileSignature },
+    { id: "prospek", label: "Prospek", Icon: Contact },
+    { id: "agen", label: "Mitra", Icon: Users },
+    { id: "pembeli", label: "Pembeli", Icon: UserRound },
+    { id: "komisi", label: "Komisi mitra", Icon: Wallet },
+    { id: "kontrak", label: "Template kontrak", Icon: FileText },
+    { id: "laporan", label: "Laporan", Icon: BarChart3 },
+  ],
+};
+
+/* Menu samping dikelompokkan: Profil dan Ringkasan di atas, sisanya dalam grup buka-tutup.
+   Grup yang berisi halaman aktif terbuka otomatis; hanya satu grup terbuka sekaligus.
+   Menu yang belum masuk grup mana pun tetap tampil di atas, jadi tidak ada menu yang hilang. */
+const NAV_TOP = ["akun", "home"];
+const ACCOUNT_GROUP = { id: "g-akun", label: "Akun & bantuan", Icon: LifeBuoy, items: ["notifikasi", "bantuan", "profil"] };
+const NAV_GROUPS = {
+  buyer: [
+    { id: "g-beli", label: "Pembelian", Icon: KeyRound, items: ["transaksi", "pembelian", "keuangan"] },
+    { id: "g-simpan", label: "Tersimpan", Icon: Heart, items: ["favorit", "bandingkan", "jejak", "riwayat"] },
+    ACCOUNT_GROUP,
+  ],
+  agent: [
+    { id: "g-belajar", label: "Belajar & alat", Icon: GraduationCap, items: ["akademi", "alat"] },
+    { id: "g-pasar", label: "Pemasaran", Icon: Megaphone, items: ["katalog", "pemasaran"] },
+    { id: "g-jual", label: "Penjualan", Icon: Contact, items: ["prospek", "pembeli", "transaksi"] },
+    { id: "g-uang", label: "Keuangan", Icon: Wallet, items: ["komisi", "keuangan"] },
+    ACCOUNT_GROUP,
+  ],
+  developer: [
+    { id: "g-jual", label: "Penjualan", Icon: FileCheckSoft, items: ["transaksi", "prospek", "pembeli", "cicilan"] },
+    { id: "g-proyek", label: "Proyek", Icon: Building2, items: ["proyek", "kontrak", "pks"] },
+    { id: "g-mitra", label: "Mitra", Icon: Users, items: ["agen", "komisi"] },
+    { id: "g-uang", label: "Keuangan", Icon: Receipt, items: ["keuangan", "laporan"] },
+    ACCOUNT_GROUP,
+  ],
+};
 
 function PendingBanner({ user, go }) {
   if (user.role === "buyer" || user.status === "active") return null;
@@ -600,6 +667,7 @@ function BrowsingHistory() {
 /* ------------------------------ Profil saya (/akun) ------------------------------ */
 // Halaman Profil di dalam kerangka global: identitas, ringkasan akun, aktivitas, pengaturan.
 // Semua angka dari API; aktivitas hanya untuk fitur yang memang ada di peran akun.
+const ROLE_UI = { buyer: "Pembeli", agent: "Mitra", developer: "Developer", admin: "Admin" };
 
 function ProfileAvatar({ user }) {
   const [broken, setBroken] = useState(false);
@@ -782,7 +850,7 @@ function Dashboard({ user, refresh, logout }) {
   const [drawer, setDrawer] = useState(false);
   const [openGroup, setOpenGroup] = useState(null); // null = ikuti halaman aktif, "" = semua tertutup
   const unread = useUnread(userApi);
-  const nav = navFor(user.role);
+  const nav = [...COMMON_TOP, ...(ROLE_NAV[user.role] || []), ...COMMON_BOTTOM];
   // /akun = halaman Profil; /dashboard = Ringkasan
   const menu = nav.some((n) => n.id === params.get("menu")) ? params.get("menu") : pathname === "/akun" ? "akun" : "home";
   const txId = params.get("tx") || "";
@@ -965,7 +1033,7 @@ const SITE_LINKS = [
   ["/cari-properti", "Cari Properti"],
   ["/proyek", "Proyek Baru"],
   ["/developer", "Developer"],
-  ["/insight", "Insight"],
+  ["/berita", "Panduan"],
   ["/tentang-kami", "Tentang Kami"],
   ["/faq", "Pusat Bantuan"],
 ];

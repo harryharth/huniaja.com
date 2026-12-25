@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Huniaja | Property Ecosystem",
+  "name": "Huniaja",
   "short_name": "Huniaja",
-  "description": "Ekosistem properti Huniaja: cari rumah langsung dari developer, simulasi KPR, gabung sebagai Mitra, dan pantau prosesnya sampai serah terima kunci.",
+  "description": "Cari rumah baru langsung dari developer, simulasi KPR, dan pantau prosesnya sampai serah terima kunci.",
   "lang": "id",
   "dir": "ltr",
   "start_url": "/?source=pwa",

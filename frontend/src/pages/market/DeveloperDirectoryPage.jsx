@@ -225,7 +225,7 @@ export default function DeveloperDirectoryPage() {
                 ))}
               </div>
               <p className="mt-8 text-[12.5px] text-slate-500 max-w-[720px]">
-                Di Huniaja, listing ditayangkan oleh developer dan dicek tim Huniaja sebelum tayang. Harga dan ketersediaan unit mengikuti developer.
+                Huniaja adalah marketplace: listing ditayangkan oleh developer dan dicek tim Huniaja sebelum tayang. Harga dan ketersediaan unit mengikuti developer.
               </p>
             </Container>
           </>

@@ -11,7 +11,7 @@ import { CtaPrimary, CtaLink } from "./Brand";
 export const COMMISSION_NOTE =
   "Bagi hasil referral merupakan bagian dari komisi Huniaja sesuai level mitra dan ketentuan program. Bukan persentase dari harga properti. Penghasilan tidak dijamin dan hanya dari transaksi sah yang selesai. Program ini bukan sertifikasi atau lisensi broker properti.";
 
-export default function CommissionTeaser({ maxPct, note, joinTo, learnTo = "/mitra-academy", id = "komisi", className = "" }) {
+export default function CommissionTeaser({ maxPct, note, joinTo, learnTo = "/akademi-agen", id = "komisi", className = "" }) {
   const pct = Number(maxPct) > 0 ? Math.round(Number(maxPct)) : 45;
   return (
     <section id={id} className={`py-16 md:py-24 scroll-mt-20 ${className}`}>

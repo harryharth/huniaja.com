@@ -5,7 +5,6 @@ import { Clock, ArrowLeft, Link2, Check, MessageCircle, ChevronRight, ListOrdere
 import { PageShell, Container } from "../components/site/ui";
 import { getArticleBySlug, getRelatedArticles } from "../data/articles";
 import { openLeadBot } from "../components/LeadBot";
-import { useSeo, SITE_URL } from "../lib/seo";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const TEAM = { name: "Tim Huniaja", initial: "H", role: "Tim Konten Huniaja" };
@@ -172,28 +171,6 @@ export default function BeritaDetailPage() {
     return () => io.disconnect();
   }, [headings]);
 
-  // Judul dan deskripsi halaman untuk Google dan pratinjau tautan (P1-3).
-  useSeo(
-    article
-      ? {
-          title: `${article.title} | Huniaja`,
-          description: String(article.excerpt || article.title).slice(0, 160),
-          path: `/insight/${encodeURIComponent(slug)}`,
-          image: article.image || undefined,
-          jsonLd: {
-            "@context": "https://schema.org",
-            "@type": "Article",
-            headline: article.title,
-            description: article.excerpt || undefined,
-            image: article.image || undefined,
-            author: { "@type": "Organization", name: "Huniaja" },
-            publisher: { "@type": "Organization", name: "Huniaja", url: SITE_URL },
-            mainEntityOfPage: `${SITE_URL}/berita/${encodeURIComponent(slug)}`,
-          },
-        }
-      : {}
-  );
-
   if (loading) {
     return (
       <PageShell>
@@ -201,7 +178,7 @@ export default function BeritaDetailPage() {
       </PageShell>
     );
   }
-  if (!article) return <Navigate to="/insight" replace />;
+  if (!article) return <Navigate to="/berita" replace />;
 
   const related = getRelatedArticles(slug, article.category, 3);
   const idOf = Object.fromEntries(headings.map((h) => [h.i, h.id]));
@@ -241,7 +218,7 @@ export default function BeritaDetailPage() {
       <section className="bg-[#001DF3]">
         <Container className="pt-8 pb-12 md:pt-10 md:pb-16">
           <nav aria-label="Lokasi halaman" className="flex items-center gap-1.5 text-sm text-white/70">
-            <Link to="/insight" className="inline-flex items-center gap-1.5 hover:text-white transition" data-testid="berita-detail-back">
+            <Link to="/berita" className="inline-flex items-center gap-1.5 hover:text-white transition" data-testid="berita-detail-back">
               <ArrowLeft className="w-4 h-4" /> Panduan
             </Link>
             {article.category && (
@@ -385,7 +362,7 @@ export default function BeritaDetailPage() {
           <Container className="py-12 md:py-16">
             <div className="flex items-end justify-between gap-4">
               <h2 className="text-2xl md:text-[28px] font-extrabold text-[#101828] tracking-tight">Baca juga</h2>
-              <Link to="/insight" className="text-sm font-semibold text-[#001DF3] hover:underline">
+              <Link to="/berita" className="text-sm font-semibold text-[#001DF3] hover:underline">
                 Semua panduan
               </Link>
             </div>
@@ -393,7 +370,7 @@ export default function BeritaDetailPage() {
               {related.map((a) => (
                 <Link
                   key={a.slug}
-                  to={`/insight/${a.slug}`}
+                  to={`/berita/${a.slug}`}
                   data-testid={`berita-related-${a.id}`}
                   className="group rounded-2xl border border-slate-200 bg-white overflow-hidden hover:shadow-lg transition flex flex-col"
                 >

@@ -125,12 +125,12 @@ export default function AkademiAgenPage() {
   useSeo({
     title: "Huniaja Mitra Academy | Belajar Properti dari Nol, Jadi Mitra Affiliate Huniaja",
     description: "Program pendidikan dan kemitraan affiliate properti Huniaja. Gratis, terbuka untuk pemula, dengan ujian dan sertifikat yang bisa diverifikasi.",
-    path: "/mitra-academy",
+    path: "/akademi-agen",
   });
   useEffect(() => {
     userApi.get("/academy/program").then(({ data }) => setProgram(data)).catch((e) => setLoadErr(errText(e, "Info program belum bisa dimuat.")));
   }, []);
-  // Tautan dari halaman agen (/mitra) membawa #daftar, #komisi, atau #ketentuan-program:
+  // Tautan dari halaman agen (/untuk-agen) membawa #daftar, #komisi, atau #ketentuan-program:
   // gulir ke bagian itu setelah isi program termuat.
   const { hash } = useLocation();
   useEffect(() => {
@@ -202,7 +202,7 @@ export default function AkademiAgenPage() {
         maxPct={program && program.commission_max_pct}
         note={program && program.commission_note}
         joinTo={user && user.role === "agent" ? "/dashboard?menu=akademi&tab=karier" : "#daftar"}
-        learnTo="/mitra#program"
+        learnTo="/untuk-agen#program"
       />
 
       <section id="ketentuan-program" className="py-16 md:py-20 bg-white border-t border-slate-200/70">
