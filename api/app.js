@@ -448,6 +448,11 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
 
   const limiter = cfg.limiter || makeLimiter();
 
+  // Keamanan login (authsec.js): diisi sesudah modul terdaftar di bawah; rute memakainya saat permintaan datang.
+  // cfg.flags.loginSecurity === false hanya dipakai tes lama yang ditulis sebelum fitur ini.
+  const authApi = {};
+  const emailReady = () => !!(cfg.email && cfg.email.apiKey && cfg.email.from);
+
   // Permanent activity log. There is no API to edit or delete it, and every entry is
   // chained to the one before it (seq + prev_hash + hash, SHA-256), so a changed, removed
   // or inserted entry is detected by verifyAuditChain(). Writes are serialized so the
@@ -553,6 +558,8 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
       user_id: u.user_id, email: u.email, name: u.name || "", picture: u.picture || "", phone: u.phone || "",
       role: normRole(u.role), role_label: ROLE_LABEL[normRole(u.role)], status: u.status || "active",
       status_reason: u.status_reason || "", created_at: u.created_at || "",
+      // Akun lama tidak punya kolom ini: tampil "belum terverifikasi", tetapi tidak dikunci.
+      email_verified: u.email_verified === true || !!u.test_account,
     };
   }
 
@@ -617,15 +624,24 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
       throw new HttpError(401, "Email atau password salah");
     }
     limiter.clear(kEmail);
+    // Langkah kedua: kode 6 digit ke email admin bila perangkat ini belum diingat (authsec.js).
+    const step = await authApi.adminLoginStep(ctx, user, b);
+    if (step) return step;
+    return { token: await issueAdminSession(ctx, user) };
+  });
+
+  async function issueAdminSession(ctx, user) {
+    const email = user.email;
     const token = hex(32);
     await col("admin_sessions").insertOne({
       token, email, created_at: nowIso(),
       expires_at: new Date(Date.now() + ADMIN_SESSION_HOURS * 3600 * 1000),
     });
     ctx.actor = { kind: "admin", id: "admin:" + email, email, role: user.role || "super_admin" };
-    await audit(ctx, "admin.login", "admin_user", email);
-    return { token };
-  });
+    // second_step: code | device | email_off | off (lihat authsec.js)
+    await audit(ctx, "admin.login", "admin_user", email, null, { second_step: ctx.loginCode || "" });
+    return token;
+  }
 
   route("POST", "/api/admin/logout", async (ctx) => {
     const token = await requireAdmin(ctx);
@@ -657,6 +673,8 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
     // Sign out every other session of this admin.
     const token = ctx.req.headers.authorization.slice(7);
     await col("admin_sessions").deleteMany({ email: ctx.adminEmail, token: { $ne: token } });
+    // Perangkat yang diingat untuk kode login ikut dilupakan.
+    await authApi.forgetDevices(ctx.adminEmail);
     await audit(ctx, "admin.password_changed", "admin_user", ctx.adminEmail);
     return { ok: true };
   });
@@ -973,6 +991,10 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
     if (["rejected", "suspended"].includes(status) && !reason) throw new HttpError(400, "Tulis alasannya");
     const before = await col("users").findOne({ user_id: ctx.params.id }, { projection: { _id: 0, password_hash: 0 } });
     if (!before) throw new HttpError(404, "User tidak ditemukan");
+    // Mitra/developer baru disetujui hanya bila emailnya sudah diverifikasi (tidak berlaku selama email belum aktif).
+    if (status === "active" && (before.status || "active") !== "active" && ["agent", "developer"].includes(normRole(before.role))) {
+      authApi.ownerGate(before, "akun ini");
+    }
     const set = { status, status_reason: reason, verified_at: status === "active" ? nowIso() : "", verified_by: ctx.adminEmail };
     await col("users").updateOne({ user_id: ctx.params.id }, { $set: set });
     if (status === "suspended") await col("user_sessions").deleteMany({ user_id: ctx.params.id });
@@ -1134,7 +1156,7 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
     const user = {
       user_id: `user_${hex(6)}`, email, name, phone, picture: "", role,
       status: role === "buyer" ? "active" : "pending", status_reason: "",
-      password_hash: await hashPassword(pw), auth_type: "password",
+      password_hash: await hashPassword(pw), auth_type: "password", email_verified: false,
       consent: { privacy: true, terms: true, at: nowIso(), ip: ipOf(ctx.req) },
       created_at: nowIso(),
     };
@@ -1148,8 +1170,10 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
     ctx.actor = { kind: "user", id: user.user_id, email, role };
     await audit(ctx, "user.registered", "users", user.user_id, null, user);
     if (cfg.onRegistered) await cfg.onRegistered(user);
+    // Link verifikasi email (24 jam). Gagal kirim tidak menggagalkan pendaftaran; bisa dikirim ulang dari Profil.
+    const verify_email = await authApi.onRegistered(user);
     const token = await startUserSession(user);
-    return { setCookie: sessionCookie(token, USER_SESSION_DAYS * 86400), body: { ok: true, user: publicUser(user) } };
+    return { setCookie: sessionCookie(token, USER_SESSION_DAYS * 86400), body: { ok: true, user: publicUser(user), verify_email } };
   });
 
   // Google sign-in went through Emergent's auth service, which is not available here.
@@ -1234,6 +1258,7 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
       ? async () => (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name)
       : null,
     util: { uuid, hex, nowIso, str, int, bool, strList, NO_ID, clean, iregex, formatPrice },
+    auth: authApi,
   });
   cfg.onRegistered = hooks.onRegistered;
   cfg.onUserVerified = hooks.onUserVerified;
@@ -1242,6 +1267,16 @@ function createApp({ db, client, hashPassword, checkPassword, config }) {
 
   // --- inquiry investor (halaman /investor-partnership): simpan ke Pengajuan + email ke tim -------
   require("./inquiry").register({ route, col, HttpError, readJson, limiter, ipOf, ops: hooks.ops, util: { uuid, nowIso, str } });
+
+  // --- keamanan login: verifikasi email, lupa password, kode login admin -------------------------
+  Object.assign(authApi, require("./authsec").register({
+    route, col, HttpError, readJson, limiter, ipOf, currentUser, requireAdmin, audit, hashPassword, issueAdminSession,
+    ops: hooks.ops, siteUrl: cfg.publicSiteUrl || "https://www.huniaja.com",
+    emailReady: () => emailReady() && !(cfg.flags && cfg.flags.loginSecurity === false),
+    util: { uuid, nowIso, str },
+  }));
+  // Kesehatan sistem (ops.js) menampilkan status ini.
+  cfg.loginSecurityStatus = () => authApi.securityStatus();
 
   // --- test accounts (super admin) ---------------------------------------------
   // For checking the live site without anyone typing a password: accounts are marked

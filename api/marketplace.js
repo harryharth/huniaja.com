@@ -838,6 +838,11 @@ function register(h) {
     if (v === "verified") {
       const missing = (await publishCheck({ ...p, category: p.category || "" })).filter((c) => !c.ok);
       if (missing.length) throw new HttpError(422, `Belum memenuhi syarat tayang: ${missing.map((c) => c.label.toLowerCase()).join(", ")}`);
+      // Proyek baru tayang bila email developernya sudah diverifikasi (tidak berlaku selama email belum aktif).
+      if (p.verification !== "verified" && h.auth && h.auth.ownerGate) {
+        const dev = await col("users").findOne({ user_id: p.developer_id }, NO_ID);
+        if (dev) h.auth.ownerGate(dev, "proyek ini");
+      }
     }
     const set = { verification: v, verification_reason: reason, verified_by: ctx.adminEmail, verified_at: nowIso() };
     await col("projects").updateOne({ id: p.id }, { $set: set });
@@ -1290,6 +1295,8 @@ function register(h) {
     if (a.role === "agent" && !agentDirectBooking()) {
       throw new HttpError(409, "Agen tidak membooking atas nama pembeli (Permendag 33/2025). Kirim permintaan booking; pembeli menyetujuinya sendiri lewat akunnya.");
     }
+    // Booking hanya untuk akun yang emailnya sudah diverifikasi (tidak berlaku selama email belum aktif).
+    if (h.auth && h.auth.emailGate) h.auth.emailGate(a.user, "membooking unit");
     limiter.hit("tx:" + a.id, 20, 3600 * 1000);
     await expireStale();
     const b = await readJson(ctx.req);
@@ -1608,6 +1615,11 @@ function register(h) {
     if (r.status !== "pending") throw new HttpError(409, `Permintaan ini sudah tidak bisa disetujui (${REQUEST_STATUS[r.status] || r.status})`);
     if (!b.kode || !sameHash(codeHash(b.kode), r.token_hash)) throw new HttpError(403, "Kode persetujuan tidak cocok. Buka tautan langsung dari email Anda.");
     if (b.accept_terms !== true) throw new HttpError(400, "Baca dan setujui syarat booking dulu");
+    // Kode ini hanya dikirim ke email pembeli, yang sama dengan email akunnya: itu sekaligus bukti email,
+    // jadi akun yang belum terverifikasi ditandai terverifikasi di sini (syarat booking terpenuhi).
+    if (a.user && a.user.email_verified !== true) {
+      await col("users").updateOne({ user_id: a.id }, { $set: { email_verified: true, email_verified_at: nowIso() } });
+    }
     const claim = await col("booking_requests").updateOne({ id: r.id, status: "pending" }, { $set: { status: "approving", updated_at: nowIso() } });
     if (!claim.matchedCount) throw new HttpError(409, "Permintaan ini baru saja diproses");
     await expireStale();

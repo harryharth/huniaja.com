@@ -381,3 +381,21 @@ Realtime: notifikasi dan chat tetap memakai polling 8-30 detik. Push (WebSocket/
 | GET | `/api/admin/listing-reports` | admin | `?status=open/reviewing/resolved/dismissed`; `{items, counts, reasons, statuses}` |
 | PATCH | `/api/admin/listing-reports/:id` | admin | `{status: reviewing/resolved/dismissed, resolution}`; menutup wajib tindak lanjut; laporan tertutup tidak bisa diubah (409). Pelapor berakun diberi notifikasi |
 | GET | `/api/admin/duplicates` | admin | Kelompok kemungkinan listing ganda: nama+kota sama, atau titik peta (4 desimal)+kategori sama. Hanya membaca |
+
+## Keamanan login (25-12-2026, `authsec.js`)
+
+Semua email lewat Resend (`EMAIL_API_KEY` + `EMAIL_FROM`). Token dan kode disimpan hanya sebagai hash SHA-256 (koleksi `auth_tokens`, `admin_login_challenges`, `admin_devices`; tidak ikut cadangan).
+
+| Metode | Path | Akses | Isi |
+|---|---|---|---|
+| POST | `/api/auth/email/send-verification` | pengguna | kirim ulang link verifikasi (24 jam), maks 3 per jam; link lama tidak berlaku |
+| POST | `/api/auth/email/verify` | publik | `{ token }` → `email_verified: true`; sekali pakai |
+| POST | `/api/auth/password/forgot` | publik | `{ email }` → selalu `{ ok, message }` yang sama; link 60 menit, maks 3 per email per jam (diam-diam) |
+| POST | `/api/auth/password/reset` | publik | `{ token, password }` → password baru, semua sesi keluar, email ikut terverifikasi |
+| POST | `/api/admin/login` | publik | password benar + perangkat belum diingat → `{ code_required, challenge_id, email_hint, expires_in }` (kode 6 digit ke email admin, 10 menit) |
+| POST | `/api/admin/login/verify` | publik | `{ challenge_id, code, remember }` → `{ token, device_token? }`; 5 kali salah = kode hangus; `device_token` diingat 30 hari |
+| GET | `/api/admin/login-security` | admin | status + `warnings` untuk banner admin |
+
+- `register` membalas `verify_email: sent|failed|disabled`; `publicUser` punya `email_verified` (akun lama: `false`, tidak dikunci).
+- Syarat email terverifikasi (hanya bila email aktif): `POST /api/tx` (booking), admin menyetujui mitra/developer (`PATCH /api/admin/users/:id/verify` ke `active`), dan proyek tayang (`PATCH /api/admin/projects/:id/verify` ke `verified`). Menyetujui permintaan booking dengan kode dari email ikut menandai email terverifikasi.
+- Login admin: `device_token` dikirim di body `/api/admin/login`. Email belum aktif → kode dilewati (ada peringatan). Email aktif tetapi gagal kirim → 503 dengan petunjuk. Darurat: `ADMIN_LOGIN_CODE=off`. Ganti password admin menghapus perangkat yang diingat.
