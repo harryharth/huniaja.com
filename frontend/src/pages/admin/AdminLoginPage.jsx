@@ -198,7 +198,7 @@ export default function AdminLoginPage() {
                     <KeyRound className="w-4 h-4 text-[#001DF3]" /> Kode masuk dikirim
                   </span>
                   <span className="block mt-1">
-                    Masukkan 6 angka yang kami kirim ke {challenge.email_hint ? <b className="text-slate-900 break-all">{challenge.email_hint}</b> : "email admin Anda"}. Berlaku 10 menit.
+                    Masukkan 6 angka yang kami kirim ke {challenge.email_hint ? <b className="text-slate-900 break-words">{challenge.email_hint}</b> : "email admin Anda"}. Berlaku 10 menit.
                   </span>
                 </div>
                 <label htmlFor="admin-code" className="sr-only">Kode masuk 6 angka</label>
