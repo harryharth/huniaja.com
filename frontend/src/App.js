@@ -45,6 +45,8 @@ import AkademiAgenPage from "./pages/market/AkademiAgenPage";
 import SertifikatPage from "./pages/market/SertifikatPage";
 import BookingRequestPage from "./pages/market/BookingRequestPage";
 import DeveloperDirectoryPage from "./pages/market/DeveloperDirectoryPage";
+import EcosystemPage from "./pages/ecosystem/EcosystemPage";
+import PillarPage from "./pages/ecosystem/PillarPage";
 
 function App() {
   return (
@@ -117,6 +119,8 @@ function AppRoutes() {
       <Route path="/pasang-iklan" element={<TitipJualPage />} />
       <Route path="/titip-jual" element={<TitipJualPage />} />
       <Route path="/kpr" element={<KprPage />} />
+      <Route path="/ekosistem" element={<EcosystemPage />} />
+      <Route path="/ekosistem/:pilar" element={<PillarPage />} />
       <Route path="/konsultasi" element={<Navigate to="/kontak" replace />} />
       <Route path="/insight" element={<BeritaPage />} />
       <Route path="/insight/:slug" element={<BeritaDetailPage />} />
