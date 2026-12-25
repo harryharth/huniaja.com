@@ -13,6 +13,11 @@ export const BRAND = {
   // Tagline kampanye lama, masih dipakai di materi pemasaran.
   campaignTag: "#BeliRumahJadiMudah",
   siteUrl: "https://www.huniaja.com",
+  // Yang ditampilkan sebagai pengelola di situs (footer, tentang kami).
+  operator: "Haotian Group",
+  operatorLine: "dikelola oleh Haotian Group",
+  // Badan hukum: HANYA untuk konteks hukum (S&K, kebijakan privasi). Jangan ditampilkan sebagai operator
+  // atau pemegang izin properti/perantara: KBLI 68200 belum ada.
   legalName: "PT Woodoo Kreatif Digital",
   email: "halo@huniaja.com",
 };
