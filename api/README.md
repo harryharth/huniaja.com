@@ -1,3 +1,18 @@
+# ⚠️ SALINAN LAMA: JANGAN DIPAKAI untuk build atau deploy
+
+**Folder `api/` di GitHub ini tertinggal dari server yang sedang live dan tidak lagi diperbarui.**
+Keputusan owner (25-12-2026): kode server Huniaja (api.huniaja.com) **tidak disimpan di GitHub**.
+
+- Sumber resmi disimpan di luar GitHub, di folder kerja Pilar 6 dan cadangan owner ("08 Kode Server").
+- Paket yang dipasang ke hPanel: zip `api-...` yang dibangun dari sumber resmi lengkap dengan semua tes. Paket terbaru `api-gabungan1-2026-12-25` (SHA-256 `530F5D41…EFAC22B`) berisi Flexi-Pay, CS, dashboard pemilik, login Google, verifikasi email, kode login admin dan inquiry investor. Folder ini tidak berisi semua itu.
+- Jangan membuat zip deploy dari folder ini. Zip dari sini akan menghapus fitur yang sudah live.
+- Jangan mengubah kode di folder ini. Ajukan perubahan API ke Pilar 6, yang menerapkannya di sumber resmi.
+- Folder ini tidak dihapus supaya riwayat tetap ada.
+
+Teks di bawah adalah README lama, disimpan apa adanya sebagai riwayat.
+
+---
+
 # Huniaja API (Node.js)
 
 Backend untuk website Huniaja. Berjalan di Hostinger (Web Apps, paket Business)
