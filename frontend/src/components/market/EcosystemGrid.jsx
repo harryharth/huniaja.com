@@ -1,0 +1,51 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { Container } from "../site/ui";
+import { PILLARS, pillarPath, t } from "../../lib/pillars";
+import { PillarIcon, StatusBadge } from "../../pages/ecosystem/EcosystemShared";
+
+/* Grid "One ecosystem. Multiple journeys." di beranda (P1-7): 8 pilar dari registri lib/pillars.js,
+   status apa adanya, tiap kartu membuka halaman pilarnya. */
+export default function EcosystemGrid() {
+  return (
+    <section aria-labelledby="home-eco" className="py-12 md:py-20 bg-white">
+      <Container>
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div className="max-w-[640px]">
+            <h2 id="home-eco" className="text-[28px] md:text-[40px] font-extrabold text-[#0A1240] leading-[1.08] tracking-[-0.035em]">
+              One ecosystem. <span className="text-[#001DF3]">Multiple journeys.</span>
+            </h2>
+            <p className="mt-3 text-[15px] text-slate-600 leading-relaxed">
+              Delapan pilar Huniaja untuk setiap perjalanan properti. Sebagian sudah bisa dipakai, sebagian masih tahap awal atau segera hadir.
+            </p>
+          </div>
+          <Link to="/ekosistem" className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#001DF3] hover:underline shrink-0">
+            Lihat semua pilar <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <ul className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          {PILLARS.map((p) => (
+            <li key={p.slug}>
+              <Link
+                to={pillarPath(p)}
+                className="group h-full flex flex-col rounded-[20px] border border-slate-200 bg-white p-4 md:p-5 hover:border-[#001DF3]/40 hover:shadow-[0_14px_30px_-18px_rgba(0,29,243,0.45)] transition"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-[#001DF3]/[0.07] text-[#001DF3] flex items-center justify-center">
+                    <PillarIcon name={p.icon} className="w-5 h-5 md:w-6 md:h-6" />
+                  </span>
+                  <span className="text-[12px] font-bold text-slate-400 tabular-nums">{p.no}</span>
+                </div>
+                <h3 className="mt-3 text-[14.5px] md:text-[16px] font-extrabold text-[#0A1240] leading-snug">{t(p.name, "id")}</h3>
+                <p className="hidden md:block mt-1.5 text-[13.5px] text-slate-600 leading-relaxed flex-1">{t(p.summary, "id")}</p>
+                {p.status !== "available" && <StatusBadge status={p.status} className="mt-3 self-start" />}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
