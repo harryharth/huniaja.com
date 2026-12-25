@@ -31,6 +31,7 @@ import { useAuth } from "../context/AuthContext";
 import ReportListing from "../components/market/ReportListing";
 import SurveyRequest from "../components/market/SurveyRequest";
 import { userApi } from "../lib/market";
+import { useSeo } from "../lib/seo";
 import { priceValueOf, formatRupiahShort, formatRupiah, monthlyInstallment } from "../lib/format";
 
 const USER_API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -83,6 +84,20 @@ export default function PropertyDetailPage() {
   useEffect(() => {
     if (user && liveId) userApi.post("/me/viewed", { item_id: liveId }).catch(() => {});
   }, [user, liveId]);
+
+  // Judul dan deskripsi halaman untuk Google dan pratinjau tautan (P1-3).
+  useSeo(
+    item
+      ? {
+          title: `${item.title}${item.city ? `, ${item.city}` : ""} | Huniaja`,
+          description: `${item.type || "Properti"} dijual di ${item.location || item.city || "Indonesia"}${
+            priceValueOf(item) ? `, harga ${formatRupiahShort(priceValueOf(item))}` : ""
+          }. Lihat foto, spesifikasi, simulasi KPR, dan jadwalkan survei lewat Huniaja.`.slice(0, 160),
+          path: `/properti/${item.id}`,
+          image: item.image || undefined,
+        }
+      : {}
+  );
 
   if (notFound) return <Navigate to="/cari-properti" replace />;
   if (!item) return null;
