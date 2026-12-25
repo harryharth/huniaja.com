@@ -5,7 +5,7 @@ import { ArrowLeft, Mail, Lock, Eye, EyeOff, MailCheck, ShieldCheck } from "luci
 import { LOGO_BLUE } from "../mock";
 
 /* Lupa password (/lupa-password), atur ulang password (/reset-password?token=...), dan
-   verifikasi email (/verifikasi-email?token=...). API (api/authsec.js):
+   verifikasi email (/verifikasi-email?token=...). API: forgot/reset dari paket keamanan1 (produksi), verify dari authsec:
    - POST /api/auth/password/forgot {email}: selalu 200 dengan pesan yang sama; pesan ditampilkan apa adanya.
    - POST /api/auth/password/reset {token, password}: 200 lalu ke halaman masuk; 400 {detail}.
    - POST /api/auth/email/verify {token}: 200 {email}; 400 {detail} bila tautan kedaluwarsa/terpakai.
@@ -81,7 +81,7 @@ export function LupaPasswordPage() {
           </span>
           <h1 className="mt-5 text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">Periksa email Anda</h1>
           <p className="mt-3 text-sm text-slate-600 leading-relaxed">{sent}</p>
-          <p className="mt-3 text-[13px] text-slate-500 leading-relaxed">Tautan berlaku 60 menit dan hanya bisa dipakai sekali. Tidak ada email? Periksa folder spam, atau coba lagi beberapa menit kemudian.</p>
+          <p className="mt-3 text-[13px] text-slate-500 leading-relaxed">Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Tidak ada email? Periksa folder spam, atau coba lagi beberapa menit kemudian.</p>
           <Link to="/login" className={`${primaryBtn} mt-6 inline-flex items-center justify-center`}>Kembali ke Masuk</Link>
         </div>
       ) : (
