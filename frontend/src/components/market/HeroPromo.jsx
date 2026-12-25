@@ -419,7 +419,7 @@ export default function HeroPromo({ home }) {
   return (
     <section className="bg-[#F5F7FC] pt-6 lg:pt-14 pb-10 lg:pb-14 [overflow-x:clip]">
       <Container>
-        <h1 className="sr-only">Huniaja Property Ecosystem: Everything About Property. Connected in One Ecosystem.</h1>
+        <h1 className="sr-only">Huniaja, marketplace rumah baru dari developer terverifikasi</h1>
         <div
           className="relative"
           role="region"
