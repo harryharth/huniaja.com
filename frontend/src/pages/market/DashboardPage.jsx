@@ -745,7 +745,7 @@ function EmailVerifyBanner({ user }) {
         <div className="min-w-0 flex-1">
           <h2 id="verifikasi-email" className="text-[15px] font-bold text-[#101828]">Verifikasi email Anda</h2>
           <p className="mt-1 text-[13.5px] text-slate-600 leading-relaxed">
-            Pastikan <span className="font-semibold text-[#101828] break-all">{user.email}</span> benar milik Anda.
+            Pastikan <span className="font-semibold text-[#101828] break-words">{user.email}</span> benar milik Anda.
             {user.role === "buyer" ? " Email terverifikasi dibutuhkan untuk membooking unit." : " Email terverifikasi dibutuhkan sebelum akun disetujui tim Huniaja dan sebelum booking."}
             {" "}Melihat-lihat properti tetap bisa seperti biasa.
           </p>
@@ -793,6 +793,7 @@ function ProfileHome({ user, go, logout }) {
             <div className="mt-2.5 flex flex-wrap gap-2">
               <span className="rounded-full bg-[#001DF3]/[0.08] px-2.5 py-1 text-[12px] font-bold text-[#001DF3]">{ROLE_UI[role] || user.role_label || role}</span>
               <Badge tone={st.tone}>{st.label}</Badge>
+              {user.email_verified === false && <span className="rounded-full bg-[#F2F4F7] px-2.5 py-1 text-[12px] font-bold text-[#101828]">Email belum diverifikasi</span>}
             </div>
           </div>
           <Button size="sm" variant="outline" icon={Pencil} onClick={() => go("profil")} className="shrink-0 hidden sm:inline-flex">Edit profil</Button>
