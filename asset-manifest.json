@@ -1,11 +1,11 @@
 {
   "files": {
     "main.css": "/static/css/main.9eb6076b.css",
-    "main.js": "/static/js/main.d0b3f88c.js",
+    "main.js": "/static/js/main.9ffec349.js",
     "index.html": "/index.html"
   },
   "entrypoints": [
     "static/css/main.9eb6076b.css",
-    "static/js/main.d0b3f88c.js"
+    "static/js/main.9ffec349.js"
   ]
 }
