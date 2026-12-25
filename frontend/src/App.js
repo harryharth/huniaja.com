@@ -5,7 +5,6 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "
 import { FloatingWhatsApp } from "./components/AgentHome";
 import { Toaster } from "./components/ui/toaster";
 import ScrollToTop from "./components/ScrollToTop";
-import RouteSeo from "./lib/routeSeo";
 import MobileTabBar from "./components/MobileTabBar";
 import AppOnboarding from "./components/AppOnboarding";
 import LeadBot from "./components/LeadBot";
@@ -45,8 +44,6 @@ import AkademiAgenPage from "./pages/market/AkademiAgenPage";
 import SertifikatPage from "./pages/market/SertifikatPage";
 import BookingRequestPage from "./pages/market/BookingRequestPage";
 import DeveloperDirectoryPage from "./pages/market/DeveloperDirectoryPage";
-import EcosystemPage from "./pages/ecosystem/EcosystemPage";
-import PillarPage from "./pages/ecosystem/PillarPage";
 
 function App() {
   return (
@@ -56,7 +53,6 @@ function App() {
           <LangProvider>
             <AuthProvider>
               <ScrollToTop />
-              <RouteSeo />
               <AppRoutes />
               <ConditionalWhatsApp />
             </AuthProvider>
@@ -77,8 +73,8 @@ const RETIRED = [
   "/layanan/*",
 ];
 
-/* Pengalihan dari alamat lama: membawa ?query dan #bagian, supaya tautan lama (mis. /akademi-agen#daftar)
-   tetap membuka bagian yang sama. Server (public/.htaccess) juga mengirim 301 untuk alamat yang sama. */
+/* Alamat yang sempat tayang saat uji Property Ecosystem (24-25 Des) dikembalikan ke alamat lama,
+   supaya tautan yang sudah tersebar tidak 404. ?query dan #bagian ikut terbawa. Server (.htaccess) juga 301. */
 function KeepRedirect({ to }) {
   const { search, hash } = useLocation();
   return <Navigate to={`${to}${search}${hash}`} replace />;
@@ -87,7 +83,7 @@ function KeepRedirect({ to }) {
 function ArticleRedirect() {
   const { slug } = useParams();
   const { search, hash } = useLocation();
-  return <Navigate to={`/insight/${encodeURIComponent(slug || "")}${search}${hash}`} replace />;
+  return <Navigate to={`/berita/${encodeURIComponent(slug || "")}${search}${hash}`} replace />;
 }
 
 function AppRoutes() {
@@ -103,12 +99,11 @@ function AppRoutes() {
               <Route path="/developer-partnership" element={<DeveloperPartnershipPage />} />
               <Route path="/investor-partnership" element={<InvestorPartnershipPage />} />
               <Route path="/untuk-developer" element={<Navigate to="/developer-partnership" replace />} />
-              <Route path="/mitra" element={<AgentCareerPage />} />
-              <Route path="/mitra-academy" element={<AkademiAgenPage />} />
-              {/* Alamat lama (P1-5, keputusan K2): tetap bekerja dan mengarah ke alamat baru, ?.. dan #.. ikut terbawa. */}
-              <Route path="/untuk-agen" element={<KeepRedirect to="/mitra" />} />
-              <Route path="/agen" element={<KeepRedirect to="/mitra" />} />
-              <Route path="/akademi-agen" element={<KeepRedirect to="/mitra-academy" />} />
+              <Route path="/untuk-agen" element={<AgentCareerPage />} />
+              <Route path="/agen" element={<Navigate to="/untuk-agen" replace />} />
+              <Route path="/akademi-agen" element={<AkademiAgenPage />} />
+              <Route path="/mitra" element={<KeepRedirect to="/untuk-agen" />} />
+              <Route path="/mitra-academy" element={<KeepRedirect to="/akademi-agen" />} />
               <Route path="/sertifikat" element={<SertifikatPage />} />
               <Route path="/sertifikat/:code" element={<SertifikatPage />} />
       <Route path="/cari-properti" element={<SearchPage />} />
@@ -119,14 +114,13 @@ function AppRoutes() {
       <Route path="/pasang-iklan" element={<TitipJualPage />} />
       <Route path="/titip-jual" element={<TitipJualPage />} />
       <Route path="/kpr" element={<KprPage />} />
-      <Route path="/ekosistem" element={<EcosystemPage />} />
-      <Route path="/ekosistem/:pilar" element={<PillarPage />} />
       <Route path="/konsultasi" element={<Navigate to="/kontak" replace />} />
-      <Route path="/insight" element={<BeritaPage />} />
-      <Route path="/insight/:slug" element={<BeritaDetailPage />} />
-      {/* Alamat lama (P1-5, keputusan K1) */}
-      <Route path="/berita" element={<KeepRedirect to="/insight" />} />
-      <Route path="/berita/:slug" element={<ArticleRedirect />} />
+      <Route path="/berita" element={<BeritaPage />} />
+      <Route path="/berita/:slug" element={<BeritaDetailPage />} />
+      <Route path="/insight" element={<KeepRedirect to="/berita" />} />
+      <Route path="/insight/:slug" element={<ArticleRedirect />} />
+      <Route path="/ekosistem" element={<Navigate to="/" replace />} />
+      <Route path="/ekosistem/*" element={<Navigate to="/" replace />} />
       <Route path="/tentang-kami" element={<TentangKamiPage />} />
       <Route path="/kontak" element={<KontakPage />} />
       <Route path="/karir" element={<KarirPage />} />
