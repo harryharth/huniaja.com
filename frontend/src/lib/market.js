@@ -31,7 +31,7 @@ export function fmtDate(iso) {
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 }
 
-export const ROLE_LABEL = { buyer: "Pembeli", agent: "Agen", developer: "Developer", admin: "Admin Huniaja" };
+export const ROLE_LABEL = { buyer: "Pembeli", agent: "Mitra", developer: "Developer", admin: "Admin Huniaja" };
 
 export const USER_STATUS = {
   active: { label: "Terverifikasi", tone: "green" },
