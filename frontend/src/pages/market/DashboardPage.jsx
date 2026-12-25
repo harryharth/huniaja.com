@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import {
   LayoutDashboard, FileCheckSoft, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone,
+  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone, CheckCircle2,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
@@ -749,7 +749,12 @@ function EmailVerifyBanner({ user }) {
             {user.role === "buyer" ? " Email terverifikasi dibutuhkan untuk membooking unit." : " Email terverifikasi dibutuhkan sebelum akun disetujui tim Huniaja dan sebelum booking."}
             {" "}Melihat-lihat properti tetap bisa seperti biasa.
           </p>
-          {state.msg && <p className="mt-2 text-[13px] font-semibold text-[#00B512]" role="status">{state.msg}</p>}
+          {state.msg && (
+            <p className="mt-2 flex items-start gap-1.5 text-[13px] font-semibold text-[#101828]" role="status">
+              <CheckCircle2 className="w-4 h-4 mt-px shrink-0 text-[#00B512]" aria-hidden="true" />
+              <span className="min-w-0 break-words">{state.msg}</span>
+            </p>
+          )}
           {state.error && <p className="mt-2 text-[13px] font-semibold text-red-600" role="alert">{state.error}</p>}
           <button type="button" onClick={send} disabled={state.busy} className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#001DF3] px-5 text-sm font-bold text-white hover:bg-[#0017C4] disabled:opacity-60 transition">
             {state.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />} {state.msg ? "Kirim ulang link" : "Kirim link verifikasi"}
