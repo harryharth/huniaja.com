@@ -1,10 +1,37 @@
 import React, { useState } from "react";
 import { useNavigate, Navigate, Link } from "react-router-dom";
 import axios from "axios";
-import { Lock, Loader2, ArrowLeft, ShieldCheck, Sparkles, Eye, EyeOff, Mail } from "lucide-react";
+import { Lock, Loader2, ArrowLeft, ShieldCheck, Sparkles, Eye, EyeOff, Mail, KeyRound } from "lucide-react";
 import { LOGO_BLUE } from "../../mock";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+/* Login admin dua langkah (api/authsec.js):
+   1. POST /api/admin/login {email, password, device_token} → {token} bila perangkat sudah diingat atau
+      langkah kode tidak dipakai; atau {code_required, challenge_id, email_hint} (kode 6 digit ke email admin).
+   2. POST /api/admin/login/verify {challenge_id, code, remember} → {token, device_token?}.
+   device_token disimpan di perangkat ini (30 hari). Halaman /login juga bisa meneruskan langkah 2 ke sini
+   lewat sessionStorage "huniaja_admin_challenge". */
+const DEVICE_KEY = "huniaja_admin_device";
+const CHALLENGE_KEY = "huniaja_admin_challenge";
+
+const errorText = (err) => {
+  const status = err.response?.status;
+  const detail = err.response?.data?.detail;
+  if (status === 401) return "Email atau password salah. Coba lagi.";
+  if (status === 502 || err.code === "ERR_NETWORK") return "Server tidak dapat dihubungi. Coba refresh atau tunggu sebentar.";
+  if (detail) return typeof detail === "string" ? detail : "Login gagal.";
+  return `Login gagal (${status || "unknown"}). Silakan hubungi tim teknis.`;
+};
+
+const readChallenge = () => {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(CHALLENGE_KEY) || "null");
+    return c && c.challenge_id ? c : null;
+  } catch {
+    return null;
+  }
+};
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
@@ -12,42 +39,79 @@ export default function AdminLoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const [challenge, setChallenge] = useState(readChallenge);
+  const [code, setCode] = useState("");
+  const [remember, setRemember] = useState(true);
   const navigate = useNavigate();
 
   if (localStorage.getItem("huniaja_admin_token")) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
+  const finish = (data) => {
+    sessionStorage.removeItem(CHALLENGE_KEY);
+    if (data.device_token) localStorage.setItem(DEVICE_KEY, data.device_token);
+    localStorage.setItem("huniaja_admin_token", data.token);
+    navigate("/admin/dashboard", { replace: true });
+  };
+
   const submit = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     setError("");
+    setInfo("");
     setLoading(true);
     try {
-      const { data } = await axios.post(
-        `${API}/admin/login`,
-        { email: email.trim().toLowerCase(), password }
-      );
+      const { data } = await axios.post(`${API}/admin/login`, {
+        email: email.trim().toLowerCase(), password, device_token: localStorage.getItem(DEVICE_KEY) || "",
+      });
+      if (data?.code_required) {
+        const c = { challenge_id: data.challenge_id, email_hint: data.email_hint };
+        sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify(c));
+        setChallenge(c);
+        setCode("");
+        if (!e) setInfo("Kode baru sudah dikirim. Kode sebelumnya tidak berlaku lagi.");
+        return;
+      }
       if (!data?.token) {
         setError("Login gagal — server tidak mengembalikan token.");
         return;
       }
-      localStorage.setItem("huniaja_admin_token", data.token);
-      navigate("/admin/dashboard", { replace: true });
+      finish(data);
     } catch (err) {
-      const status = err.response?.status;
-      const detail = err.response?.data?.detail;
-      if (status === 401) {
-        setError("Email atau password salah. Coba lagi.");
-      } else if (status === 502 || err.code === "ERR_NETWORK") {
-        setError("Server tidak dapat dihubungi. Coba refresh atau tunggu sebentar.");
-      } else if (detail) {
-        setError(typeof detail === "string" ? detail : "Login gagal.");
-      } else {
-        setError(`Login gagal (${status || "unknown"}). Silakan hubungi tim teknis.`);
-      }
+      setError(errorText(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  const submitCode = async (e) => {
+    e.preventDefault();
+    const digits = code.replace(/\D/g, "");
+    if (digits.length !== 6) return setError("Masukkan 6 angka dari email.");
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      const { data } = await axios.post(`${API}/admin/login/verify`, { challenge_id: challenge.challenge_id, code: digits, remember });
+      if (!data?.token) {
+        setError("Login gagal — server tidak mengembalikan token.");
+        return;
+      }
+      finish(data);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const restart = () => {
+    sessionStorage.removeItem(CHALLENGE_KEY);
+    setChallenge(null);
+    setCode("");
+    setError("");
+    setInfo("");
   };
 
   return (
@@ -127,6 +191,62 @@ export default function AdminLoginPage() {
               </p>
             </div>
 
+            {challenge ? (
+              <form onSubmit={submitCode} className="mt-7 space-y-3" data-testid="admin-code-form">
+                <div className="rounded-2xl bg-white/80 border border-slate-200 px-4 py-3 text-[13px] text-slate-600 leading-relaxed">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
+                    <KeyRound className="w-4 h-4 text-[#001DF3]" /> Kode masuk dikirim
+                  </span>
+                  <span className="block mt-1">
+                    Masukkan 6 angka yang kami kirim ke {challenge.email_hint ? <b className="text-slate-900 break-all">{challenge.email_hint}</b> : "email admin Anda"}. Berlaku 10 menit.
+                  </span>
+                </div>
+                <label htmlFor="admin-code" className="sr-only">Kode masuk 6 angka</label>
+                <input
+                  id="admin-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  placeholder="______"
+                  data-testid="admin-code-input"
+                  className="w-full h-14 rounded-2xl bg-white/80 border border-slate-200 focus:border-[#001DF3] focus:ring-2 focus:ring-[#001DF3]/15 outline-none text-center text-2xl font-bold tracking-[0.5em] text-slate-900 transition"
+                  autoFocus
+                />
+                <label className="flex min-h-[44px] items-center gap-2.5 text-[13px] text-slate-600 cursor-pointer">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="w-4 h-4 accent-[#001DF3]" />
+                  Ingat perangkat ini selama 30 hari
+                </label>
+                {info && <div className="bg-[#00B512]/10 border border-[#00B512]/30 text-[#101828] text-sm rounded-2xl px-4 py-3" role="status">{info}</div>}
+                {error && (
+                  <div className="bg-[#001DF3]/8 border border-[#001DF3]/20 text-[#001DF3] text-sm rounded-2xl px-4 py-3" role="alert">
+                    {error}
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading || code.length !== 6}
+                  data-testid="admin-code-submit"
+                  className="w-full h-12 disabled:opacity-60 text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#001DF3]/20 transition-all mt-2 flex items-center justify-center gap-2"
+                  style={{ background: "linear-gradient(135deg, #101828 0%, #001DF3 100%)" }}
+                >
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                  Verifikasi dan masuk
+                </button>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  {password ? (
+                    <button type="button" onClick={() => submit()} disabled={loading} className="min-h-[44px] text-[13px] font-semibold text-[#001DF3] hover:underline disabled:opacity-60">
+                      Kirim ulang kode
+                    </button>
+                  ) : <span />}
+                  <button type="button" onClick={restart} className="min-h-[44px] text-[13px] font-semibold text-slate-500 hover:text-slate-800">
+                    Ganti akun / masuk ulang
+                  </button>
+                </div>
+              </form>
+            ) : (
             <form onSubmit={submit} className="mt-7 space-y-3">
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -183,6 +303,7 @@ export default function AdminLoginPage() {
                 <Sparkles className="w-3.5 h-3.5 opacity-80" />
               </button>
             </form>
+            )}
 
             <p className="text-xs text-slate-500 text-center mt-6">
               Bukan admin?{" "}

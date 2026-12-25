@@ -320,11 +320,17 @@ function Dashboard() {
   const arts = useList("/admin/articles");
   const [store, setStore] = useState({});
   const [contentState, setContentState] = useState("loading"); // loading | ok | old-server
+  const [secWarnings, setSecWarnings] = useState([]);
 
   useEffect(() => {
     adminApi
       .get("/admin/me")
       .then((r) => setMe(r.data))
+      .catch(() => {});
+    // Peringatan keamanan login: email belum aktif atau kode login admin dimatikan (api/authsec.js).
+    adminApi
+      .get("/admin/login-security")
+      .then((r) => setSecWarnings((r.data && r.data.warnings) || []))
       .catch(() => {});
     adminApi
       .get("/admin/content")
@@ -550,7 +556,20 @@ function Dashboard() {
         )}
 
         <main className="lg:pl-[264px]">
-          <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 md:py-8">{body}</div>
+          <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 md:py-8">
+            {secWarnings.length > 0 && (
+              <div role="alert" data-testid="admin-security-warning" className="mb-5 rounded-[20px] border border-[#001DF3]/25 border-l-4 border-l-[#001DF3] bg-[#F2F4F7] px-4 py-3 text-[13.5px] text-[#101828] leading-relaxed">
+                <p className="font-bold">Keamanan login belum penuh</p>
+                {secWarnings.map((w) => <p key={w} className="mt-1">{w}</p>)}
+                {isSuper && (
+                  <button type="button" onClick={() => go("system")} className="mt-2 min-h-[44px] font-semibold text-[#001DF3] hover:underline">
+                    Buka Kesehatan sistem
+                  </button>
+                )}
+              </div>
+            )}
+            {body}
+          </div>
         </main>
       </div>
     </PropertiesCtx.Provider>
