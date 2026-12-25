@@ -21,7 +21,7 @@ export const NAV_ITEMS = [
 /* Menu tengah per peran (master prompt navigasi bagian 2). Hanya rute yang sudah ada.
    Menu untuk fitur yang belum ada (Lokasi, CRM, Competency Passport, dll.) sengaja tidak ditampilkan;
    daftarnya ada di audit navigasi bagian D. */
-const PUBLIC_LINKS = []; // Menu atas pengunjung: 2 dropdown (Cari Rumah, Solusi). Beranda lewat logo.
+const PUBLIC_LINKS = []; // Menu atas pengunjung: 3 dropdown (Cari Rumah, Simulasi & Panduan, Solusi). Beranda lewat logo.
 
 // Developer dan mitra: menu kerja. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
 const ROLE_LINKS = {
@@ -43,28 +43,33 @@ const ROLE_LINKS = {
   ],
 };
 
-/* Menu atas pengunjung: 2 dropdown (permintaan owner 25-12: "perkategori seperti solusi").
+/* Menu atas pengunjung: 3 dropdown (permintaan owner 25-12: "perkategori seperti solusi", pilihan "3 kategori").
    Isinya hanya halaman yang ada di App.js; tiap halaman muncul di satu dropdown saja. */
 const MEGA = [
   {
     id: "cari",
     label: "Cari Rumah",
-    paths: ["/cari-properti", "/beli", "/properti", "/proyek", "/developer", "/bandingkan", "/kpr", "/berita"],
+    paths: ["/cari-properti", "/beli", "/properti", "/proyek", "/developer", "/bandingkan"],
     main: {
       title: "Cari rumah",
       items: [
         { to: "/cari-properti", icon: "search", title: "Cari Properti", desc: "Rumah dan apartemen dari developer" },
         { to: "/proyek", icon: "new_releases", title: "Proyek Baru", desc: "Proyek developer yang sudah dicek" },
         { to: "/developer", icon: "domain", title: "Developer", desc: "Direktori developer di Huniaja" },
-        { to: "/berita", icon: "menu_book", title: "Panduan", desc: "Artikel dan panduan properti" },
+        { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
       ],
     },
-    side: {
-      title: "Hitung & bandingkan",
+  },
+  {
+    id: "simulasi",
+    label: "Simulasi & Panduan",
+    paths: ["/kpr", "/berita"],
+    main: {
+      title: "Simulasi & panduan",
       items: [
-        { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
         { to: "/kpr", icon: "calculate", title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
         { to: "/proyek", icon: "savings", title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
+        { to: "/berita", icon: "menu_book", title: "Panduan", desc: "Artikel dan panduan properti" },
       ],
     },
     spotlight: true,
@@ -261,7 +266,7 @@ function MegaPanel({ menu, onPick }) {
       className="hidden lg:block absolute inset-x-0 top-full px-4 md:px-6 pt-2"
     >
       <div
-        className={`mx-auto ${menu.spotlight ? "max-w-[1120px] grid-cols-[1.45fr_1fr_1fr]" : menu.side ? "max-w-[860px] grid-cols-[1.45fr_1fr]" : "max-w-[620px] grid-cols-1"} grid gap-6 rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_-28px_rgba(16,24,40,0.4)]`}
+        className={`mx-auto ${menu.side && menu.spotlight ? "max-w-[1120px] grid-cols-[1.45fr_1fr_1fr]" : menu.side || menu.spotlight ? "max-w-[860px] grid-cols-[1.45fr_1fr]" : "max-w-[620px] grid-cols-1"} grid gap-6 rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_-28px_rgba(16,24,40,0.4)]`}
       >
         <div>
           <Heading>{menu.main.title}</Heading>
