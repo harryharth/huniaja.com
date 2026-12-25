@@ -158,7 +158,7 @@ const JOIN_STEPS = [
 const FAQ = [
   {
     q: "Apa itu Huniaja?",
-    a: "Huniaja adalah marketplace properti yang mempertemukan pembeli, mitra, dan developer. Selain mencari properti, Anda bisa booking unit dan memantau proses transaksi sampai serah terima dari satu dashboard.",
+    a: "Huniaja adalah Property Ecosystem: satu platform yang mempertemukan pembeli, Mitra, dan developer. Selain mencari properti, Anda bisa booking unit dan memantau proses transaksi sampai serah terima dari satu dashboard.",
   },
   {
     q: "Apakah mencari properti di Huniaja dikenakan biaya?",
@@ -603,7 +603,7 @@ export default function MarketHome() {
   }, [attempt]);
 
   useSeo({
-    title: "Huniaja | Marketplace Properti dan Pemantauan Transaksi dalam Satu Platform",
+    title: "Huniaja | Property Ecosystem: One Ecosystem. Every Property Journey.",
     description:
       "Cari rumah, apartemen, tanah, dan properti lain dari developer terverifikasi. Booking unit dan pantau transaksi sampai serah terima di Huniaja.",
     path: "/",
