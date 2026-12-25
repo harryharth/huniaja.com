@@ -27,7 +27,7 @@ export function MarketingMaterials({ value, brochure, onChange, onBrochure }) {
     setRow({ title: "", url: "" });
   };
   return (
-    <Panel title="Brosur & materi pemasaran" desc="Hanya agen yang memasarkan proyek ini yang bisa melihat materi pemasaran. Brosur tampil di halaman proyek.">
+    <Panel title="Brosur & materi pemasaran" desc="Hanya mitra yang memasarkan proyek ini yang bisa melihat materi pemasaran. Brosur tampil di halaman proyek.">
       <Field label="Link brosur (https)" hint="Contoh: link Google Drive atau PDF di situs Anda">
         <TextInput value={brochure || ""} onChange={onBrochure} placeholder="https://..." />
       </Field>
@@ -238,12 +238,12 @@ export function ProjectStats({ api, project }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat label="Dilihat" value={data.views} />
         <Stat label="Disimpan pembeli" value={data.wishlist} />
-        <Stat label="Prospek" value={data.leads} note={`${data.leads_from_agents} dari agen`} />
+        <Stat label="Prospek" value={data.leads} note={`${data.leads_from_agents} dari mitra`} />
         <Stat label="Booking" value={data.bookings} note={`${data.active} berjalan, ${data.cancelled} batal`} />
         <Stat label="Transaksi selesai" value={data.completed} />
         <Stat label="Nilai penjualan" value={shortRupiah(data.sales_value)} />
         <Stat label="Konversi prospek" value={`${data.conversion_rate}%`} />
-        <Stat label="Agen memasarkan" value={data.agents_marketing} note={`${data.referral_clicks} klik referral`} />
+        <Stat label="Mitra memasarkan" value={data.agents_marketing} note={`${data.referral_clicks} klik referral`} />
       </div>
       <p className="mt-3 text-[12.5px] text-slate-500">
         Unit: {Object.entries(data.units || {}).map(([k, v]) => `${(UNIT_STATUS[k] || { label: k }).label} ${v}`).join(", ") || "belum ada"} (total {data.unit_total}).

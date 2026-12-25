@@ -215,10 +215,10 @@ function Overview({ tx, api, reload }) {
         <Panel title="Pihak yang terlibat">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <Person label="Pembeli" p={tx.buyer} extra={tx.buyer_email} />
-            <Person label="Agen" p={tx.agent} extra={tx.agent ? `${tx.agent.agent_code}${tx.agent.agency ? `, ${tx.agent.agency}` : ""}` : ""} />
+            <Person label="Mitra" p={tx.agent} extra={tx.agent ? `${tx.agent.agent_code}${tx.agent.agency ? `, ${tx.agent.agency}` : ""}` : ""} />
             <Person label="Developer" p={tx.developer} extra={tx.developer && tx.developer.company_name} />
           </div>
-          {!tx.agent && <p className="mt-2 text-[12px] text-slate-500">Transaksi ini tanpa agen.</p>}
+          {!tx.agent && <p className="mt-2 text-[12px] text-slate-500">Transaksi ini tanpa mitra.</p>}
         </Panel>
 
         <Panel title="Unit">
@@ -234,7 +234,7 @@ function Overview({ tx, api, reload }) {
         </Panel>
 
         {tx.commission && (
-          <Panel title="Komisi agen">
+          <Panel title="Komisi mitra">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="font-extrabold text-[#101828] tabular-nums">{rupiah(tx.commission.amount)}</p>
@@ -768,7 +768,7 @@ function Room({ tx, api, reload }) {
     run("note", () => api.post(`/tx/${tx.id}/notes`, note), "Catatan disimpan.").then((ok) => ok && setNote({ body: "", visibility: note.visibility }));
 
   const kinds = [["price", "Harga / pembayaran"], ["document", "Dokumen"], ["other", "Lainnya"]];
-  if (role !== "buyer") kinds.unshift(["attribution", "Atribusi agen"]);
+  if (role !== "buyer") kinds.unshift(["attribution", "Atribusi mitra"]);
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
@@ -803,7 +803,7 @@ function Room({ tx, api, reload }) {
           )}
           {ask && (
             <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-              <TextArea rows={2} value={ask.text} onChange={(v) => setAsk({ ...ask, text: v })} placeholder={ask.kind === "reject" ? "Alasan penolakan (dibagikan ke pembeli dan agen)" : "Alasan transaksi ditahan"} />
+              <TextArea rows={2} value={ask.text} onChange={(v) => setAsk({ ...ask, text: v })} placeholder={ask.kind === "reject" ? "Alasan penolakan (dibagikan ke pembeli dan mitra)" : "Alasan transaksi ditahan"} />
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" size="sm" onClick={() => setAsk(null)}>Batal</Button>
                 <Button variant={ask.kind === "reject" ? "danger" : "primary"} size="sm" loading={busy === "ask"} disabled={ask.text.trim().length < 3} onClick={sendAsk}>
@@ -814,7 +814,7 @@ function Room({ tx, api, reload }) {
           )}
         </Panel>
 
-        <Panel title="Atribusi agen" desc="Dicatat saat booking dan dikunci. Perubahan hanya lewat sengketa.">
+        <Panel title="Atribusi mitra" desc="Dicatat saat booking dan dikunci. Perubahan hanya lewat sengketa.">
           {at ? (
             <>
               <div className="flex items-center gap-3">
@@ -834,11 +834,11 @@ function Room({ tx, api, reload }) {
                 </ul>
               )}
               {tx.attribution_history && tx.attribution_history.length > 0 && (
-                <p className="mt-3 text-[12px] text-slate-500">Sebelumnya: {tx.attribution_history.map((h) => h.agent_code || "tanpa agen").join(", ")}</p>
+                <p className="mt-3 text-[12px] text-slate-500">Sebelumnya: {tx.attribution_history.map((h) => h.agent_code || "tanpa mitra").join(", ")}</p>
               )}
             </>
           ) : (
-            <p className="text-sm text-slate-500">Transaksi ini tanpa agen.</p>
+            <p className="text-sm text-slate-500">Transaksi ini tanpa mitra.</p>
           )}
         </Panel>
 
@@ -853,7 +853,7 @@ function Room({ tx, api, reload }) {
                 </div>
                 <p className="mt-1 text-[13px] text-slate-600">{d.reason}</p>
                 <p className="mt-1 text-[12px] text-slate-500">Oleh {d.opened_by_name} ({ROLE_LABEL[d.opened_by_role] || d.opened_by_role}), {fmtDateTime(d.created_at)}</p>
-                {d.kind === "attribution" && <p className="mt-1 text-[12px] text-slate-500">Usulan: {d.current_agent_code || "tanpa agen"} → {d.proposed_agent_code || "tanpa agen"}{d.approvals && d.approvals.length ? `. Disetujui: ${d.approvals.map((x) => x.name || x.side).join(", ")}` : ""}</p>}
+                {d.kind === "attribution" && <p className="mt-1 text-[12px] text-slate-500">Usulan: {d.current_agent_code || "tanpa mitra"} → {d.proposed_agent_code || "tanpa mitra"}{d.approvals && d.approvals.length ? `. Disetujui: ${d.approvals.map((x) => x.name || x.side).join(", ")}` : ""}</p>}
                 {d.resolution && <p className="mt-1 text-[13px] text-[#101828]"><b>Keputusan:</b> {d.resolution}</p>}
                 {d.status === "open" && (
                   <div className="mt-3 space-y-2">
@@ -876,7 +876,7 @@ function Room({ tx, api, reload }) {
           ) : (
             <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
               <Select value={dsp.kind} onChange={(v) => setDsp({ ...dsp, kind: v })} options={kinds.map(([value, label]) => ({ value, label }))} />
-              {dsp.kind === "attribution" && <TextInput value={dsp.agent} onChange={(v) => setDsp({ ...dsp, agent: v.toUpperCase() })} placeholder="Kode agen yang seharusnya (kosongkan = tanpa agen)" />}
+              {dsp.kind === "attribution" && <TextInput value={dsp.agent} onChange={(v) => setDsp({ ...dsp, agent: v.toUpperCase() })} placeholder="Kode mitra yang seharusnya (kosongkan = tanpa mitra)" />}
               <TextArea rows={3} value={dsp.reason} onChange={(v) => setDsp({ ...dsp, reason: v })} placeholder="Jelaskan masalahnya (minimal 10 huruf)" />
               <TextInput value={dsp.evidence} onChange={(v) => setDsp({ ...dsp, evidence: v })} placeholder="Bukti singkat, mis. tanggal chat atau nomor dokumen (opsional)" />
               <div className="flex justify-end gap-2">
@@ -918,7 +918,7 @@ function Room({ tx, api, reload }) {
               <TextInput value={task.title} onChange={(v) => setTask({ ...task, title: v })} placeholder="Nama tugas" />
               <div className="grid grid-cols-2 gap-2">
                 <Select value={task.responsible_role} onChange={(v) => setTask({ ...task, responsible_role: v })}
-                  options={[{ value: "buyer", label: "Pembeli" }, ...(tx.agent ? [{ value: "agent", label: "Agen" }] : []), { value: "developer", label: "Developer" }, { value: "admin", label: "Admin Huniaja" }]} />
+                  options={[{ value: "buyer", label: "Pembeli" }, ...(tx.agent ? [{ value: "agent", label: "Mitra" }] : []), { value: "developer", label: "Developer" }, { value: "admin", label: "Admin Huniaja" }]} />
                 <TextInput type="date" value={task.due_at} onChange={(v) => setTask({ ...task, due_at: v })} aria-label="Tenggat" />
               </div>
               <div className="flex justify-end gap-2">

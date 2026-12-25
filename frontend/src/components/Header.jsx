@@ -32,7 +32,7 @@ const PUBLIC_LINKS = [
 // Developer dan mitra: menu kerja. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
 const ROLE_LINKS = {
   developer: [
-    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
+    { to: "/", label: "Beranda", short: "Beranda", end: true },
     { to: "/dashboard", label: "Dashboard", menu: "home" },
     { to: "/dashboard?menu=proyek", label: "Proyek", menu: ["proyek", "kontrak", "pks"] },
     { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
@@ -40,7 +40,7 @@ const ROLE_LINKS = {
     { to: "/dashboard?menu=laporan", label: "Laporan", menu: ["laporan"] },
   ],
   agent: [
-    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
+    { to: "/", label: "Beranda", short: "Beranda", end: true },
     { to: "/dashboard", label: "Dashboard", menu: "home" },
     { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti"] },
     { to: "/dashboard?menu=katalog", label: "Proyek", menu: ["katalog", "pemasaran"] },

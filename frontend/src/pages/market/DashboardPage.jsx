@@ -516,7 +516,7 @@ function Agents() {
   return (
     <div>
       <PageHeader title="Mitra" desc="Mitra yang membawa prospek atau transaksi untuk proyek Anda." />
-      {data === null ? <Loading /> : data.length === 0 ? <Panel><Empty title="Belum ada mitra" desc="Aktifkan 'Buka untuk dipasarkan agen' di proyek supaya tampil di katalog agen." /></Panel> : (
+      {data === null ? <Loading /> : data.length === 0 ? <Panel><Empty title="Belum ada mitra" desc="Aktifkan 'Buka untuk dipasarkan mitra' di proyek supaya tampil di katalog mitra." /></Panel> : (
         <div className="overflow-x-auto bg-white rounded-[20px] border border-slate-200/80">
           <table className="w-full min-w-[640px] text-sm">
             <thead><tr className="text-left text-[12px] text-slate-500 border-b border-slate-100"><th className="p-3">Mitra</th><th>Prospek</th><th>Transaksi</th><th>Selesai</th><th className="text-right p-3">Nilai</th></tr></thead>

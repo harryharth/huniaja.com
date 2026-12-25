@@ -91,7 +91,7 @@ export function FinanceSection({ api, role, openTx }) {
     return (
       <div>
         {header}
-        <Panel title="Progres pembayaran" desc="Agen hanya melihat persentase, bukan rincian tagihan pembeli.">
+        <Panel title="Progres pembayaran" desc="Mitra hanya melihat persentase, bukan rincian tagihan pembeli.">
           <Table head={["Transaksi", "Unit", "Status", { label: "Terbayar", right: true }]} empty="Belum ada transaksi."
             rows={data.transactions.map((t) => (
               <tr key={t.id} className="cursor-pointer hover:bg-slate-50" onClick={() => go(t.id)}>
