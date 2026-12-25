@@ -9,7 +9,7 @@ export const DEFAULTS = {
     email: "halo@huniaja.com",
     hours: "Senin – Jumat, 09.00 – 18.00",
     footer_about:
-      "Marketplace properti dengan listing terverifikasi dari developer, plus panduan KPR dan pengecekan dokumen.",
+      "Huniaja, Property Ecosystem: satu ekosistem untuk setiap perjalanan properti, dari mencari rumah, bermitra, sampai memantau prosesnya.",
     footer_note: "Harga dan ketersediaan properti dapat berubah sewaktu-waktu.",
     instagram: "https://www.instagram.com/huniajadotcom/",
     youtube: "https://www.youtube.com/@Huniaja",
@@ -21,7 +21,7 @@ export const DEFAULTS = {
   },
 
   home: {
-    hero_badge: "Marketplace properti di Jabodetabek",
+    hero_badge: "Property Ecosystem",
     hero_title: "Cari rumah lebih tenang,",
     hero_title_accent: "didampingi tim Huniaja sampai akad.",
     hero_desc: "Pilih rumah dari listing yang sudah dicek tim Huniaja, hitung cicilan KPR-nya, lalu kami temani dari survei sampai serah terima kunci.",
@@ -52,7 +52,7 @@ export const DEFAULTS = {
     hero_eyebrow: "Tentang Huniaja",
     hero_title: "Kami ada supaya membeli dan menjual rumah tidak lagi menakutkan.",
     hero_desc:
-      "Huniaja adalah platform marketplace dan referral properti yang mempertemukan pembeli dengan developer dan pemilik, dengan satu prinsip sederhana: transparan di setiap langkah.",
+      "Huniaja adalah ekosistem properti yang mempertemukan pembeli dengan developer, pemilik, dan Mitra, dengan satu prinsip sederhana: transparan di setiap langkah.",
     hero_image: "https://images.unsplash.com/photo-1449034446853-66c86144b0ad?w=1600&q=85",
     founder_name: "Harry Harth",
     founder_role: "Pendiri Huniaja",
@@ -289,7 +289,7 @@ export const DEFAULTS = {
       {
         title: "Layanan Huniaja",
         body: [
-          "Huniaja adalah platform marketplace informasi dan referral properti. Kami menampilkan informasi properti dari developer dan pemilik, mempertemukan calon pembeli dengan developer, serta membantu penjadwalan survei dan kelengkapan dokumen pengajuan KPR.",
+          "Huniaja adalah ekosistem properti berbasis informasi dan referral. Kami menampilkan informasi properti dari developer dan pemilik, mempertemukan calon pembeli dengan developer, serta membantu penjadwalan survei dan kelengkapan dokumen pengajuan KPR.",
           "Huniaja bukan perantara perdagangan properti (broker) dan tidak bertindak atas nama pembeli maupun penjual. Kesepakatan harga, perjanjian jual beli, dan pembayaran terjadi langsung antara pembeli dan developer atau pemilik. Tim Huniaja membantu kelancaran prosesnya.",
           "Huniaja dapat menerima imbalan referral dari developer berdasarkan perjanjian kerja sama.",
           "Mitra Referral Huniaja adalah mitra yang membagikan informasi listing dan meneruskan calon pembeli kepada tim Huniaja. Mitra bukan broker atau agen properti berlisensi, serta tidak berwenang menegosiasikan harga, menerima pembayaran, atau membuat janji atas nama Huniaja maupun developer.",
