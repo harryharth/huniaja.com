@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import LangSwitcher from "./LangSwitcher";
 import HeaderBell from "./HeaderBell";
 import { InstallButton } from "./InstallApp";
-import { PILLARS, PILLAR_STATUS, pillarPath } from "../lib/pillars";
+import { PILLARS, PILLAR_STATUS, pillarHref } from "../lib/pillars";
 import { ROLE_LINKS, ROLE_UI, DASH_LABEL } from "../lib/roles";
 
 // Daftar halaman utama (datar). Header memakai MEGA di bawah; daftar ini tetap diekspor untuk pemakai lain.
@@ -20,20 +20,14 @@ export const NAV_ITEMS = [
   { to: "/tentang-kami", label: "Tentang Kami", wide: true },
 ];
 
-/* Menu tengah (P1-5, Property Ecosystem): Beranda, Cari Properti, Ekosistem (mega menu 8 pilar), Developer, Mitra,
-   Insight, Tentang Kami. Hanya rute yang sudah ada. Entri { mega } adalah tempat tombol mega menu di urutan menu. */
-const PUBLIC_LINKS = [
-  { to: "/", label: "Beranda", end: true },
-  { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti", "/proyek"] },
-  { mega: "ekosistem" },
-  { to: "/developer-partnership", label: "Developer", paths: ["/developer-partnership", "/developer"] },
-  { to: "/mitra", label: "Mitra", paths: ["/mitra", "/mitra-academy", "/sertifikat"] },
-  { to: "/insight", label: "Insight", paths: ["/insight"] },
-  { to: "/tentang-kami", label: "Tentang Kami", paths: ["/tentang-kami"] },
-];
+/* Menu tengah (revisi owner 25-12-2026): tiga grup saja, seperti Ekosistem. Beranda lewat logo.
+   - Properti: cari, proyek baru, developer, bandingkan, simulasi KPR/DP, pasarkan properti.
+   - Ekosistem: 8 pilar (tanpa nomor). Pilar yang sudah ada fiturnya langsung ke fiturnya (pillarHref);
+     pilar "Segera hadir" tampil dengan label, tanpa link.
+   - Tentang: Insight, Tentang Kami, Kontak.
+   Entri { mega } adalah tempat tombol grup di urutan menu. Hanya rute yang sudah ada di App.js. */
+const PUBLIC_LINKS = [{ mega: "properti" }, { mega: "ekosistem" }, { mega: "tentang" }];
 
-/* Mega menu "Ekosistem": 8 pilar dari registri lib/pillars.js. Sejak P1-6 tiap pilar membuka
-   halamannya sendiri (/ekosistem/:pilar); "Semua 8 Pilar" di kolom samping membuka /ekosistem. */
 const PILLAR_ICON = {
   marketplace: "storefront",
   intelligence: "travel_explore",
@@ -56,30 +50,63 @@ const PILLAR_DESC = {
 };
 const MEGA = [
   {
+    id: "properti",
+    label: "Properti",
+    paths: ["/cari-properti", "/beli", "/properti", "/proyek", "/developer", "/bandingkan", "/kpr", "/pasang-iklan", "/titip-jual"],
+    main: {
+      title: "Cari properti",
+      items: [
+        { to: "/cari-properti", icon: "search", title: "Cari Properti", desc: "Rumah dan apartemen dari developer" },
+        { to: "/proyek", icon: "new_releases", title: "Proyek Baru", desc: "Proyek developer yang sudah diperiksa" },
+        { to: "/developer", icon: "domain", title: "Developer", desc: "Direktori developer di Huniaja" },
+        { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan", desc: "Lihat proyek pilihan berdampingan" },
+      ],
+    },
+    side: {
+      title: "Hitung & pasarkan",
+      items: [
+        { to: "/kpr", icon: "calculate", title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
+        { to: "/proyek", icon: "savings", title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
+        { to: "/pasang-iklan", icon: "campaign", title: "Pasarkan Properti", desc: "Titip jual atau pasang iklan" },
+      ],
+    },
+    spotlight: true,
+  },
+  {
     id: "ekosistem",
     label: "Ekosistem",
-    paths: ["/ekosistem", "/kpr", "/bandingkan", "/pasang-iklan", "/titip-jual", "/investor-partnership", "/permintaan-booking"],
+    paths: ["/ekosistem", "/mitra", "/mitra-academy", "/sertifikat", "/developer-partnership", "/permintaan-booking", "/investor-partnership"],
     main: {
-      title: "8 pilar Huniaja Property Ecosystem",
+      title: "Huniaja Property Ecosystem",
       items: PILLARS.map((p) => ({
-        to: pillarPath(p),
+        to: pillarHref(p),
         icon: PILLAR_ICON[p.slug] || "apps",
-        title: `${p.no} ${p.name.id}`,
-        desc: p.status === "available" ? PILLAR_DESC[p.slug] : `${PILLAR_STATUS[p.status].id} · ${PILLAR_DESC[p.slug]}`,
+        title: p.name.id,
+        desc: PILLAR_DESC[p.slug],
         badge: p.status === "available" ? null : PILLAR_STATUS[p.status].id,
       })),
     },
     side: {
       title: "Mulai dari sini",
       items: [
-        { to: "/ekosistem", icon: "apps", title: "Semua 8 Pilar", desc: "Ringkasan Huniaja Property Ecosystem" },
-        { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
-        { to: "/proyek", icon: "savings", title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
-        { to: "/kpr", icon: "calculate", title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
-        { to: "/pasang-iklan", icon: "campaign", title: "Pasarkan Properti", desc: "Titip jual atau pasang iklan" },
+        { to: "/ekosistem", icon: "apps", title: "Semua pilar", desc: "Ringkasan dan catatan izin tiap pilar" },
+        { to: "/mitra", icon: "handshake", title: "Jadi Mitra", desc: "Pasarkan properti bersama Huniaja" },
+        { to: "/mitra-academy", icon: "school", title: "Mitra Academy", desc: "Belajar dan dapatkan sertifikat" },
       ],
     },
-    spotlight: true,
+  },
+  {
+    id: "tentang",
+    label: "Tentang",
+    paths: ["/insight", "/tentang-kami", "/kontak"],
+    main: {
+      title: "Tentang Huniaja",
+      items: [
+        { to: "/insight", icon: "menu_book", title: "Insight", desc: "Artikel dan panduan properti" },
+        { to: "/tentang-kami", icon: "verified", title: "Tentang Kami", desc: "Siapa kami dan cara kami bekerja" },
+        { to: "/kontak", icon: "call", title: "Kontak", desc: "Hubungi tim Huniaja" },
+      ],
+    },
   },
 ];
 
@@ -197,15 +224,29 @@ const Heading = ({ children }) => (
   <p className="mb-2 px-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">{children}</p>
 );
 
-const MegaItem = ({ item, onPick }) => (
-  <Link to={item.to} onClick={onPick} className={`group flex items-start gap-3 rounded-2xl p-2.5 hover:bg-[#001DF3]/[0.04] transition ${FOCUS}`}>
-    <IconBox icon={item.icon} />
-    <span className="min-w-0">
-      <span className="block text-[14px] font-semibold text-[#101828] group-hover:text-[#001DF3]">{item.title}</span>
-      <span className="block text-[12.5px] leading-snug text-slate-500">{item.desc}</span>
-    </span>
-  </Link>
-);
+const MegaItem = ({ item, onPick }) => {
+  const inner = (
+    <>
+      <IconBox icon={item.icon} />
+      <span className="min-w-0">
+        <span className="flex items-center gap-2 text-[14px] font-semibold text-[#101828] group-hover:text-[#001DF3]">
+          {item.title}
+          {item.badge && (
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">{item.badge}</span>
+          )}
+        </span>
+        <span className="block text-[12.5px] leading-snug text-slate-500">{item.desc}</span>
+      </span>
+    </>
+  );
+  // Pilar "Segera hadir": tampil dengan label, tanpa link.
+  if (!item.to) return <div className="flex items-start gap-3 rounded-2xl p-2.5 opacity-75">{inner}</div>;
+  return (
+    <Link to={item.to} onClick={onPick} className={`group flex items-start gap-3 rounded-2xl p-2.5 hover:bg-[#001DF3]/[0.04] transition ${FOCUS}`}>
+      {inner}
+    </Link>
+  );
+};
 
 const MegaCard = ({ item, onPick }) => (
   <Link
@@ -255,7 +296,7 @@ function MegaPanel({ menu, onPick }) {
       className="hidden lg:block absolute inset-x-0 top-full px-4 md:px-6 pt-2"
     >
       <div
-        className={`mx-auto ${menu.spotlight ? "max-w-[1120px] grid-cols-[1.45fr_1fr_1fr]" : "max-w-[860px] grid-cols-[1.45fr_1fr]"} grid gap-6 rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_-28px_rgba(16,24,40,0.4)]`}
+        className={`mx-auto ${menu.spotlight ? "max-w-[1120px] grid-cols-[1.45fr_1fr_1fr]" : menu.side ? "max-w-[860px] grid-cols-[1.45fr_1fr]" : "max-w-[560px] grid-cols-1"} grid gap-6 rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_-28px_rgba(16,24,40,0.4)]`}
       >
         <div>
           <Heading>{menu.main.title}</Heading>
@@ -265,6 +306,7 @@ function MegaPanel({ menu, onPick }) {
             ))}
           </div>
         </div>
+        {menu.side && (
         <div>
           <Heading>{menu.side.title}</Heading>
           <div className="space-y-2">
@@ -274,6 +316,7 @@ function MegaPanel({ menu, onPick }) {
           </div>
           {menu.side.note && <p className="mt-2 px-1 text-[11.5px] text-slate-400">{menu.side.note}</p>}
         </div>
+        )}
         {menu.spotlight && <Spotlight onPick={onPick} />}
       </div>
     </div>
@@ -423,7 +466,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
   };
   const megaAccordion = (m) => {
       const isOpen = acc === m.id;
-      const subs = [...m.main.items, ...m.side.items];
+      const subs = [...m.main.items, ...(m.side ? m.side.items : [])];
       return (
         <div key={m.id}>
           <button
@@ -440,7 +483,15 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
           </button>
           {isOpen && (
             <div id={`acc-${m.id}`} className="pb-2 pl-2">
-              {subs.map((it) => (
+              {subs.map((it) => !it.to ? (
+                <div key={"soon-" + it.title} className="flex items-center gap-3 h-11 px-3 rounded-2xl text-[14px] font-semibold text-slate-500">
+                  <IconBox icon={it.icon} small />
+                  {it.title}
+                  {it.badge && (
+                    <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">{it.badge}</span>
+                  )}
+                </div>
+              ) : (
                 <NavLink
                   key={it.to + it.title}
                   to={it.to}
@@ -598,8 +649,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 <AccountMenu user={user} onPick={() => setOpen(false)} onLogout={doLogout} />
               </div>
             )}
-            <MobileLink to="/" end>Beranda</MobileLink>
-            {PUBLIC_LINKS.slice(1).map((l) =>
+            {PUBLIC_LINKS.map((l) =>
               l.mega ? (
                 megaAccordion(MEGA.find((m) => m.id === l.mega))
               ) : (
