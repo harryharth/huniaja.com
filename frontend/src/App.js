@@ -5,6 +5,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { FloatingWhatsApp } from "./components/AgentHome";
 import { Toaster } from "./components/ui/toaster";
 import ScrollToTop from "./components/ScrollToTop";
+import RouteSeo from "./lib/routeSeo";
 import MobileTabBar from "./components/MobileTabBar";
 import AppOnboarding from "./components/AppOnboarding";
 import LeadBot from "./components/LeadBot";
@@ -53,6 +54,7 @@ function App() {
           <LangProvider>
             <AuthProvider>
               <ScrollToTop />
+              <RouteSeo />
               <AppRoutes />
               <ConditionalWhatsApp />
             </AuthProvider>

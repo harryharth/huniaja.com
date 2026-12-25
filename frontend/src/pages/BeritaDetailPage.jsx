@@ -5,6 +5,7 @@ import { Clock, ArrowLeft, Link2, Check, MessageCircle, ChevronRight, ListOrdere
 import { PageShell, Container } from "../components/site/ui";
 import { getArticleBySlug, getRelatedArticles } from "../data/articles";
 import { openLeadBot } from "../components/LeadBot";
+import { useSeo, SITE_URL } from "../lib/seo";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const TEAM = { name: "Tim Huniaja", initial: "H", role: "Tim Konten Huniaja" };
@@ -170,6 +171,28 @@ export default function BeritaDetailPage() {
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [headings]);
+
+  // Judul dan deskripsi halaman untuk Google dan pratinjau tautan (P1-3).
+  useSeo(
+    article
+      ? {
+          title: `${article.title} | Huniaja`,
+          description: String(article.excerpt || article.title).slice(0, 160),
+          path: `/berita/${encodeURIComponent(slug)}`,
+          image: article.image || undefined,
+          jsonLd: {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            headline: article.title,
+            description: article.excerpt || undefined,
+            image: article.image || undefined,
+            author: { "@type": "Organization", name: "Huniaja" },
+            publisher: { "@type": "Organization", name: "Huniaja", url: SITE_URL },
+            mainEntityOfPage: `${SITE_URL}/berita/${encodeURIComponent(slug)}`,
+          },
+        }
+      : {}
+  );
 
   if (loading) {
     return (
