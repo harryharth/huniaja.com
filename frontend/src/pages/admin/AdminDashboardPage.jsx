@@ -35,7 +35,7 @@ import {
   CopyCheck,
   GraduationCap,
   FileSignature,
-  CalendarClock,
+  CalendarClock, Camera as LensIcon,
 } from "lucide-react";
 import { PartnershipAdmin } from "../../components/market/Partnership";
 import { adminApi, getToken, clearToken } from "./adminApi";
@@ -57,6 +57,7 @@ import { ListingReportsSection, DuplicatesSection } from "./dashboard/ListingRep
 import { FinanceSection } from "../../components/market/Finance";
 import { ContractTemplates, RetentionPanel } from "../../components/market/LegalCenter";
 import { TransactionsSection, CommissionsSection, ComplaintsSection, NotificationsSection, useUnread, BellButton } from "../../components/market/Sections";
+import { PropertyLensAdmin } from "../../components/market/PropertyLens";
 
 /* Dashboard admin Huniaja. Menu disimpan di alamat (?menu=...) supaya tetap di tempat saat halaman dimuat ulang. */
 
@@ -80,6 +81,7 @@ const NAV = [
   { id: "analytics", label: "Analitik", Icon: BarChart3, group: "marketplace" },
   { id: "health", label: "Kesehatan transaksi", Icon: HeartPulse, group: "marketplace" },
   { id: "communications", label: "Pusat komunikasi", Icon: MessagesSquare, group: "marketplace" },
+  { id: "lens", label: "Property Lens Monitoring", Icon: LensIcon, group: "marketplace" },
   { id: "automation", label: "Otomasi pengingat", Icon: Timer, group: "system" },
   { id: "submissions", label: "Pengajuan", Icon: Inbox, group: "website" },
   { id: "properties", label: "Properti", Icon: Home, group: "website" },
@@ -445,6 +447,7 @@ function Dashboard() {
     else if (menu === "communications") body = <CommunicationsSection />;
     else if (menu === "automation") body = <div className="space-y-4"><AutomationSection isSuper={isSuper} /><DeliveriesPanel /></div>;
     else if (menu === "system") body = isSuper ? <SystemHealthSection /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka kesehatan sistem.</p></Panel>;
+  else if (menu === "lens") body = <PropertyLensAdmin api={adminApi} isSuper={isSuper} />;
   else if (menu === "notifications") body = <NotificationsSection api={adminApi} go={goLink} />;
   else if (menu === "audit") body = isSuper ? <AuditLogSection /> : <Panel><p className="text-sm text-slate-500">Hanya super admin yang bisa membuka log aktivitas.</p></Panel>;
   else body = <AccountSection />;
