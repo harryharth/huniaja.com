@@ -130,7 +130,7 @@ export default function KprPage() {
                   </li>
                 ))}
               </ul>
-              <Link to="/insight" className="mt-7 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#F5F7FC] text-[14px] font-bold text-[#001DF3] hover:bg-[#EEF1FF]">
+              <Link to="/berita" className="mt-7 inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#F5F7FC] text-[14px] font-bold text-[#001DF3] hover:bg-[#EEF1FF]">
                 Baca panduan KPR lainnya <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
