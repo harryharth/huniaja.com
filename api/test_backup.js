@@ -107,8 +107,6 @@ const config = {
   adminEmail: "admin@huniaja.com", adminPassword: "rahasia123", corsOrigins: ["https://huniajacom.vercel.app"], noTimers: true,
   email: { apiKey: MAIL_KEY, from: "notifikasi@huniaja.com" },
   fetch: async () => ({ ok: true, status: 200, json: async () => ({ id: "em_1" }) }),
-  // Tes ini ditulis sebelum kode login admin dan verifikasi email; alurnya dites di test_authsec.js.
-  flags: { loginSecurity: false },
 };
 const fakeFetch = async () => ({ ok: true, json: async () => [] });
 

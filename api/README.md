@@ -32,7 +32,6 @@ tidak perlu diubah. Frontend membaca alamat ini dari variabel Vercel
 | `CORS_ORIGINS` | alamat website yang boleh memakai API, dipisah koma |
 | `CORS_PREVIEW_PATTERN` | opsional. Bawaan: semua link preview Vercel proyek ini boleh. Isi kosong untuk menutup |
 | `TRUST_PROXY_HOPS` | opsional. Jumlah proxy Hostinger di depan server, dipakai untuk membaca IP pengunjung pada batas laju. Kosong = cara lama. Lihat baris "Alamat IP pengunjung" di dashboard admin, Kesehatan sistem. |
-| `ADMIN_LOGIN_CODE` | opsional, hanya untuk darurat. Isi `off` untuk mematikan sementara kode login admin (misalnya bila layanan email bermasalah dan tidak ada perangkat admin yang diingat). Kosongkan lagi setelah email normal. Selama `EMAIL_API_KEY`/`EMAIL_FROM` kosong, kode login admin dan syarat verifikasi email otomatis tidak dipakai. |
 
 ## Admin dan password
 

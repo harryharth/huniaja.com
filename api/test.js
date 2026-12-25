@@ -98,9 +98,7 @@ const checkPassword = async (pw, h) => h === "h:" + pw;
 // flags.directAgentCommission: the older direct developer→agent commission scheme stays open for the
 // tests written before Permendag 33/2025; the block after Phase 4 closes it (as in production).
 // flags.agentDirectBooking: the same for agents booking on a buyer's behalf (now a buyer-approved request).
-const config = { adminEmail: "admin@huniaja.com", adminPassword: "rahasia123", corsOrigins: ["https://huniajacom.vercel.app"], flags: { directAgentCommission: true, agentDirectBooking: true, loginSecurity: false } };
-// flags.loginSecurity false: tes di sini ditulis sebelum kode login admin dan verifikasi email (25-12-2026);
-// semua alur itu dites di test_authsec.js dengan pengaturan produksi.
+const config = { adminEmail: "admin@huniaja.com", adminPassword: "rahasia123", corsOrigins: ["https://huniajacom.vercel.app"], flags: { directAgentCommission: true, agentDirectBooking: true } };
 const fakeFetch = async () => ({ ok: true, json: async () => [{ slug: "a-1", title: "Artikel 1", excerpt: "x", tags: ["KPR"] }] });
 
 // ---- fake Midtrans sandbox (Snap + Core API) ----------------------------------
