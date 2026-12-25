@@ -14,7 +14,7 @@ export const ROUTE_SEO = {
     "Proyek Perumahan Baru dari Developer",
     "Jelajahi proyek perumahan baru dari developer: harga mulai, tipe unit, lokasi, dan ketersediaan unit langsung dari data proyek."
   ),
-  "/untuk-agen": s(
+  "/mitra": s(
     "Gabung Huniaja Mitra",
     "Jadi Huniaja Mitra: pasarkan proyek developer, ikuti Mitra Academy, dan pantau prospek Anda dari satu dashboard."
   ),
@@ -34,7 +34,7 @@ export const ROUTE_SEO = {
     "Simulasi KPR",
     "Hitung perkiraan cicilan KPR: harga, uang muka, tenor, dan bunga. Pengajuan KPR tetap diputuskan oleh bank."
   ),
-  "/berita": s(
+  "/insight": s(
     "Insight Properti",
     "Artikel, panduan membeli rumah, tips KPR, dan kabar pasar properti dari tim Huniaja."
   ),
