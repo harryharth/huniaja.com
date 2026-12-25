@@ -5,6 +5,7 @@ import { LOGO_WHITE, LOGO_WHITE_W, LOGO_WHITE_H } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useSettings } from "../content/SiteContent";
 import { InstallButton } from "./InstallApp";
+import { useT } from "../lib/i18n";
 
 const COLS = [
   {
@@ -97,6 +98,7 @@ const SOCIALS = [
 
 export default function Footer() {
   const s = useSettings();
+  const t = useT();
   const socials = SOCIALS.map((x) => ({ ...x, href: String(s[x.key] || "").trim() })).filter((x) => x.href);
   return (
     /* Navy polos (tanpa cahaya di sudut), wadah sama dengan header: max-w-7xl. */
@@ -105,7 +107,7 @@ export default function Footer() {
         {/* Merek: logo, satu kalimat, media sosial, lalu tombol */}
         <div className="lg:col-span-4">
           <img src={LOGO_WHITE} alt="Huniaja" width={LOGO_WHITE_W} height={LOGO_WHITE_H} className="h-9 w-auto" />
-          <p className="mt-4 text-sm leading-relaxed text-white/70 max-w-[46ch]">{s.footer_about}</p>
+          <p className="mt-4 text-sm leading-relaxed text-white/70 max-w-[46ch]">{t(s.footer_about)}</p>
           {socials.length > 0 && (
             <div className="mt-5 flex items-center gap-2.5">
               {socials.map((x) => (
@@ -114,7 +116,7 @@ export default function Footer() {
                   href={x.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Huniaja di ${x.label}`}
+                  aria-label={`${t("Huniaja di")} ${x.label}`}
                   title={x.label}
                   className="w-10 h-10 rounded-full border border-white/20 text-white/90 flex items-center justify-center hover:bg-white hover:text-[#0A1033] transition"
                 >
@@ -132,7 +134,7 @@ export default function Footer() {
               className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#00B512] text-white text-sm font-semibold whitespace-nowrap hover:bg-[#009E0F] transition"
             >
               <Icon name="chat" size={18} />
-              Konsultasi dengan tim Huniaja
+              {t("Konsultasi dengan tim Huniaja")}
             </a>
             <InstallButton variant="footer" />
           </div>
@@ -142,12 +144,12 @@ export default function Footer() {
         <nav aria-label="Tautan footer" className="lg:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-10">
           {COLS.map((c) => (
             <div key={c.title}>
-              <h4 className="text-[12px] font-bold uppercase tracking-[0.08em] text-white/50">{c.title}</h4>
+              <h4 className="text-[12px] font-bold uppercase tracking-[0.08em] text-white/50">{t(c.title)}</h4>
               <ul className="mt-4 space-y-3">
                 {c.links.map((l) => (
                   <li key={l.to}>
                     <Link to={l.to} className="text-sm text-white/80 hover:text-white transition">
-                      {l.label}
+                      {t(l.label)}
                     </Link>
                   </li>
                 ))}
@@ -164,7 +166,7 @@ export default function Footer() {
             <p>
               © {new Date().getFullYear()} Huniaja.com
               <span className="mx-1.5" aria-hidden="true">·</span>
-              dikelola oleh{" "}
+              {t("dikelola oleh")}{" "}
               <a
                 href="https://haotian.co.id/"
                 target="_blank"
@@ -175,14 +177,14 @@ export default function Footer() {
                 Haotian Group (haotian.co.id)
               </a>
             </p>
-            {s.footer_note && <p className="text-white/45">{s.footer_note}</p>}
+            {s.footer_note && <p className="text-white/45">{t(s.footer_note)}</p>}
           </div>
           <div className="flex items-center gap-5 shrink-0">
             <Link to="/syarat-ketentuan" className="hover:text-white transition">
-              Syarat &amp; Ketentuan
+              {t("Syarat & Ketentuan")}
             </Link>
             <Link to="/kebijakan-privasi" className="hover:text-white transition">
-              Kebijakan Privasi
+              {t("Kebijakan Privasi")}
             </Link>
           </div>
         </div>

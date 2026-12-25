@@ -6,6 +6,7 @@ import { LOGO_BLUE } from "../mock";
 import { WA_URL } from "./ChatWidget";
 import { useAuth } from "../context/AuthContext";
 import LangSwitcher from "./LangSwitcher";
+import { useT } from "../lib/i18n";
 import HeaderBell from "./HeaderBell";
 import { InstallButton } from "./InstallApp";
 import { PILLARS, PILLAR_STATUS, pillarHref } from "../lib/pillars";
@@ -174,28 +175,29 @@ export function Avatar({ user, size = 36 }) {
 }
 
 function AccountMenu({ user, onPick, onLogout }) {
+  const t = useT();
   return (
     <>
       <div className="flex items-center gap-3 px-2.5 pb-3 border-b border-slate-100">
         <Avatar user={user} size={44} />
         <div className="min-w-0">
-          <p className="text-[14px] font-bold text-[#101828] truncate">{user.name || "Pengguna Huniaja"}</p>
+          <p className="text-[14px] font-bold text-[#101828] truncate">{user.name || t("Pengguna Huniaja")}</p>
           <p className="text-[12px] text-slate-500 truncate">{user.email}</p>
-          <span className="mt-1 inline-flex rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">Peran aktif: {roleLabel(user)}</span>
+          <span className="mt-1 inline-flex rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">{t("Peran aktif:")} {t(roleLabel(user))}</span>
         </div>
       </div>
       <div className="py-2">
         {accountLinks(user).map(({ to, icon, Lucide, label }) => (
           <Link key={to} to={to} onClick={onPick} className={`flex items-center gap-3 h-11 px-2.5 rounded-xl text-[14px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#101828] ${FOCUS}`}>
             {Lucide ? <Lucide className="w-[19px] h-[19px] text-slate-500" /> : <Icon name={icon} size={19} className="text-slate-500" />}
-            {label}
+            {t(label)}
           </Link>
         ))}
       </div>
       <div className="pt-2 border-t border-slate-100">
         <button type="button" onClick={onLogout} className={`w-full flex items-center gap-3 h-11 px-2.5 rounded-xl text-[14px] font-semibold text-red-600 hover:bg-red-50 ${FOCUS}`}>
           <LogOut className="w-[19px] h-[19px]" />
-          Keluar
+          {t("Keluar")}
         </button>
       </div>
     </>
@@ -225,17 +227,18 @@ const Heading = ({ children }) => (
 );
 
 const MegaItem = ({ item, onPick }) => {
+  const t = useT();
   const inner = (
     <>
       <IconBox icon={item.icon} />
       <span className="min-w-0">
         <span className="flex items-center gap-2 text-[14px] font-semibold text-[#101828] group-hover:text-[#001DF3]">
-          {item.title}
+          {t(item.title)}
           {item.badge && (
-            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">{item.badge}</span>
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">{t(item.badge)}</span>
           )}
         </span>
-        <span className="block text-[12.5px] leading-snug text-slate-500">{item.desc}</span>
+        <span className="block text-[12.5px] leading-snug text-slate-500">{t(item.desc)}</span>
       </span>
     </>
   );
@@ -248,7 +251,9 @@ const MegaItem = ({ item, onPick }) => {
   );
 };
 
-const MegaCard = ({ item, onPick }) => (
+const MegaCard = ({ item, onPick }) => {
+  const t = useT();
+  return (
   <Link
     to={item.to}
     onClick={onPick}
@@ -256,23 +261,25 @@ const MegaCard = ({ item, onPick }) => (
   >
     <IconBox icon={item.icon} small />
     <span className="min-w-0">
-      <span className="block text-[13.5px] font-semibold text-[#101828] group-hover:text-[#001DF3]">{item.title}</span>
-      <span className="block text-[12px] leading-snug text-slate-500">{item.desc}</span>
+      <span className="block text-[13.5px] font-semibold text-[#101828] group-hover:text-[#001DF3]">{t(item.title)}</span>
+      <span className="block text-[12px] leading-snug text-slate-500">{t(item.desc)}</span>
     </span>
   </Link>
-);
+  );
+};
 
 // Kartu sorotan Flexi-Pay tahap 1: DP bertahap, dibayar langsung ke developer.
-const Spotlight = ({ onPick }) => (
+const Spotlight = ({ onPick }) => {
+  const t = useT();
+  return (
   <div className="flex h-full flex-col rounded-[20px] bg-[#001DF3]/[0.05] p-5">
-    <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#001DF3]">Cicilan DP</p>
-    <p className="mt-2 text-[16px] font-bold leading-snug text-[#101828]">Bayar DP bertahap, langsung ke developer</p>
+    <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#001DF3]">{t("Cicilan DP")}</p>
+    <p className="mt-2 text-[16px] font-bold leading-snug text-[#101828]">{t("Bayar DP bertahap, langsung ke developer")}</p>
     <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">
-      Di proyek yang developernya membuka cicilan DP, Anda bisa mengajukan jadwal bayar uang muka bertahap. Pembayaran
-      ditransfer langsung ke rekening developer. Huniaja bukan pemberi pinjaman.
+      {t("Di proyek yang developernya membuka cicilan DP, Anda bisa mengajukan jadwal bayar uang muka bertahap. Pembayaran ditransfer langsung ke rekening developer. Huniaja bukan pemberi pinjaman.")}
     </p>
     <Link to="/proyek" onClick={onPick} className={`mt-3 inline-flex items-center gap-1.5 self-start rounded-full text-[13px] font-semibold text-[#001DF3] hover:underline underline-offset-4 ${FOCUS}`}>
-      Lihat proyek <Icon name="arrow_forward" size={16} />
+      {t("Lihat proyek")} <Icon name="arrow_forward" size={16} />
     </Link>
     <div className="mt-auto pt-4" aria-hidden="true">
       <div className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_10px_24px_-18px_rgba(16,24,40,0.5)]">
@@ -287,9 +294,11 @@ const Spotlight = ({ onPick }) => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 function MegaPanel({ menu, onPick }) {
+  const t = useT();
   return (
     <div
       id={`mega-${menu.id}`}
@@ -299,7 +308,7 @@ function MegaPanel({ menu, onPick }) {
         className={`mx-auto ${menu.spotlight ? "max-w-[1120px] grid-cols-[1.45fr_1fr_1fr]" : menu.side ? "max-w-[860px] grid-cols-[1.45fr_1fr]" : "max-w-[560px] grid-cols-1"} grid gap-6 rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_-28px_rgba(16,24,40,0.4)]`}
       >
         <div>
-          <Heading>{menu.main.title}</Heading>
+          <Heading>{t(menu.main.title)}</Heading>
           <div className="grid grid-cols-2 gap-1">
             {menu.main.items.map((it) => (
               <MegaItem key={it.to + it.title} item={it} onPick={onPick} />
@@ -308,13 +317,13 @@ function MegaPanel({ menu, onPick }) {
         </div>
         {menu.side && (
         <div>
-          <Heading>{menu.side.title}</Heading>
+          <Heading>{t(menu.side.title)}</Heading>
           <div className="space-y-2">
             {menu.side.items.map((it) => (
               <MegaCard key={it.to + it.title} item={it} onPick={onPick} />
             ))}
           </div>
-          {menu.side.note && <p className="mt-2 px-1 text-[11.5px] text-slate-400">{menu.side.note}</p>}
+          {menu.side.note && <p className="mt-2 px-1 text-[11.5px] text-slate-400">{t(menu.side.note)}</p>}
         </div>
         )}
         {menu.spotlight && <Spotlight onPick={onPick} />}
@@ -326,6 +335,7 @@ function MegaPanel({ menu, onPick }) {
 // onMenu (opsional): halaman seperti Dashboard memberi fungsi ini supaya tombol ☰ di HP membuka drawer
 // halaman itu, sehingga hanya ada satu tombol ☰. Drawer tersebut wajib memuat tautan halaman situs.
 export default function Header({ onMenu, menuOpen = false } = {}) {
+  const t = useT();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -457,7 +467,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
               isOpen || active ? "text-[#001DF3]" : "text-slate-700 hover:text-[#101828]"
             } ${isOpen ? "bg-[#001DF3]/[0.08]" : active ? "bg-[#001DF3]/[0.08]" : "hover:bg-slate-100"}`}
           >
-            {m.label}
+            {t(m.label)}
             <Icon name="expand_more" size={18} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
           </button>
           {isOpen && <MegaPanel menu={m} onPick={closeMega} />}
@@ -478,7 +488,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
               inPaths(pathname, m.paths) ? "text-[#001DF3]" : "text-[#101828]"
             } hover:bg-slate-50`}
           >
-            {m.label}
+            {t(m.label)}
             <Icon name="expand_more" size={20} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
           </button>
           {isOpen && (
@@ -486,9 +496,9 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
               {subs.map((it) => !it.to ? (
                 <div key={"soon-" + it.title} className="flex items-center gap-3 h-11 px-3 rounded-2xl text-[14px] font-semibold text-slate-500">
                   <IconBox icon={it.icon} small />
-                  {it.title}
+                  {t(it.title)}
                   {it.badge && (
-                    <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">{it.badge}</span>
+                    <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">{t(it.badge)}</span>
                   )}
                 </div>
               ) : (
@@ -504,10 +514,10 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                   }
                 >
                   <IconBox icon={it.icon} small />
-                  {it.title}
+                  {t(it.title)}
                   {it.badge && (
                     <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
-                      {it.badge}
+                      {t(it.badge)}
                     </span>
                   )}
                 </NavLink>
@@ -520,8 +530,8 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 >
                   <IconBox icon="calendar_month" small />
                   <span className="text-[12.5px] leading-relaxed text-slate-600">
-                    <b className="block text-[13.5px] text-[#101828]">Cicilan DP langsung ke developer</b>
-                    Tersedia di proyek yang developernya membukanya. Huniaja bukan pemberi pinjaman.
+                    <b className="block text-[13.5px] text-[#101828]">{t("Cicilan DP langsung ke developer")}</b>
+                    {t("Tersedia di proyek yang developernya membukanya. Huniaja bukan pemberi pinjaman.")}
                   </span>
                 </Link>
               )}
@@ -534,11 +544,11 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
   return (
     <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/70" onPointerLeave={closeSoon} onPointerEnter={cancelClose}>
       <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-[72px] flex items-center gap-3 lg:gap-4 xl:gap-6">
-        <Link to="/" className="flex items-center shrink-0" aria-label="Huniaja - Beranda">
+        <Link to="/" className="flex items-center shrink-0" aria-label={t("Huniaja - Beranda")}>
           <img src={LOGO_BLUE} alt="Huniaja" className="h-[27px] md:h-[30px] w-auto" />
         </Link>
 
-        <nav ref={navRef} aria-label="Menu utama" className="hidden lg:flex items-center gap-1 mx-auto">
+        <nav ref={navRef} aria-label={t("Menu utama")} className="hidden lg:flex items-center gap-1 mx-auto">
           {centerLinks.map((l) => l.mega ? (work ? null : megaButton(MEGA.find((m) => m.id === l.mega))) : (
             <Link
               key={l.to}
@@ -549,8 +559,8 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
             >
               {l.short ? (
                 <>
-                  <span className="xl:hidden">{l.short}</span>
-                  <span className="hidden xl:inline">{l.label}</span>
+                  <span className="xl:hidden">{t(l.short)}</span>
+                  <span className="hidden xl:inline">{t(l.label)}</span>
                 </>
               ) : (
                 l.label
@@ -567,11 +577,11 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
           )}
           {/* Kanan: pengunjung = Favorit, Masuk, Daftar; pembeli = Cari, Favorit, Notifikasi, avatar;
               developer = Notifikasi, Bantuan, avatar; mitra = Notifikasi, Komisi, Bantuan, avatar */}
-          {user && user.role === "buyer" && <IconLink to="/cari-properti" icon="search" label="Cari properti" />}
-          {(!user || user.role === "buyer") && <IconLink to="/wishlist" icon="favorite" label="Favorit" />}
+          {user && user.role === "buyer" && <IconLink to="/cari-properti" icon="search" label={t("Cari properti")} />}
+          {(!user || user.role === "buyer") && <IconLink to="/wishlist" icon="favorite" label={t("Favorit")} />}
           {user && <HeaderBell />}
-          {user && user.role === "agent" && <IconLink to="/dashboard?menu=komisi" icon="payments" label="Komisi" />}
-          {work && <IconLink to="/faq" icon="help" label="Pusat Bantuan" />}
+          {user && user.role === "agent" && <IconLink to="/dashboard?menu=komisi" icon="payments" label={t("Komisi")} />}
+          {work && <IconLink to="/faq" icon="help" label={t("Pusat Bantuan")} />}
           <LangSwitcher />
           {user ? (
             <div ref={akunRef} className="relative">
@@ -580,7 +590,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 id="hdr-btn-akun"
                 aria-expanded={akun}
                 aria-controls="hdr-akun"
-                aria-label={`Menu akun ${user.name || ""}`.trim()}
+                aria-label={`${t("Menu akun")} ${user.name || ""}`.trim()}
                 onClick={() => setAkun((v) => !v)}
                 className={`relative block rounded-full ring-2 ring-white hover:ring-[#001DF3]/30 transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
               >
@@ -594,12 +604,12 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
             </div>
           ) : (
             <>
-              <Link to="/login" className={PILL} aria-label="Masuk">
+              <Link to="/login" className={PILL} aria-label={t("Masuk")}>
                 <Icon name="person" size={17} className="text-[#001DF3]" />
-                <span className="hidden xl:inline">Masuk</span>
+                <span className="hidden xl:inline">{t("Masuk")}</span>
               </Link>
               <Link to="/login?daftar" className="h-9 pl-4 pr-3.5 rounded-full bg-[#001DF3] text-white text-[13px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 shadow-[0_6px_16px_-8px_rgba(0,29,243,0.75)] hover:bg-[#0017C4] transition">
-                Daftar
+                {t("Daftar")}
                 <Icon name="arrow_forward" size={16} />
               </Link>
             </>
@@ -611,7 +621,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
           <LangSwitcher />
           <Link
             to="/cari-properti"
-            aria-label="Cari properti"
+            aria-label={t("Cari properti")}
             className={`relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
           >
             <Icon name="search" size={20} />
@@ -623,14 +633,14 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
             className="hidden md:inline-flex h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap items-center gap-1.5 hover:bg-[#001DF3] transition"
           >
             <Icon name="chat" size={18} />
-            Hubungi Tim Huniaja
+            {t("Hubungi Tim Huniaja")}
           </a>
           <HeaderBell />
           <button
             type="button"
             onClick={() => (onMenu ? onMenu() : setOpen((v) => !v))}
             className={`relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
-            aria-label={onMenu ? "Buka menu" : open ? "Tutup menu" : "Buka menu"}
+            aria-label={t(onMenu ? "Buka menu" : open ? "Tutup menu" : "Buka menu")}
             aria-expanded={onMenu ? menuOpen : open}
           >
             <Icon name={!onMenu && open ? "close" : "menu"} size={21} />
@@ -654,7 +664,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 megaAccordion(MEGA.find((m) => m.id === l.mega))
               ) : (
                 <MobileLink key={l.to} to={l.to}>
-                  {l.label}
+                  {t(l.label)}
                 </MobileLink>
               )
             )}
@@ -665,7 +675,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 className="h-12 rounded-full border border-slate-300 text-[#101828] text-sm font-bold inline-flex items-center justify-center gap-2"
               >
                 <Icon name="person" size={19} />
-                {user ? dashLabel(user) : "Masuk / Daftar"}
+                {user ? t(dashLabel(user)) : t("Masuk / Daftar")}
               </Link>
               <a
                 href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
@@ -674,7 +684,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 className="h-12 rounded-full bg-[#00B512] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
               >
                 <Icon name="chat" size={19} />
-                Chat Tim Huniaja
+                {t("Chat Tim Huniaja")}
               </a>
             </div>
           </nav>

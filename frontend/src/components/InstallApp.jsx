@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon";
 import { useInstall, promptInstall } from "../pwa";
+import { useT } from "../lib/i18n";
 
 const LABEL = "Install Aplikasi Huniaja";
 // Teks pendek untuk tombol di header dan menu HP
@@ -85,9 +86,10 @@ const STYLES = {
 export function InstallButton({ variant = "header", className = "" }) {
   const { mode } = useInstall();
   const [guide, setGuide] = useState(false);
+  const t = useT();
   if (!mode) return null;
   const onClick = () => (mode === "prompt" ? promptInstall() : setGuide(true));
-  const label = variant === "footer" ? LABEL : SHORT_LABEL;
+  const label = t(variant === "footer" ? LABEL : SHORT_LABEL);
   return (
     <>
       <button type="button" onClick={onClick} className={`${STYLES[variant]} ${className}`} title={label}>
