@@ -25,7 +25,7 @@ export default function EcosystemPage() {
 
   return (
     <PageShell>
-      <div className="bg-[#F5F7FC] [overflow-x:clip] pb-14 md:pb-20">
+      <div translate="no" className="notranslate bg-[#F5F7FC] [overflow-x:clip] pb-14 md:pb-20">
         {/* Banner */}
         <Container className="pt-6 lg:pt-10">
           <section
