@@ -721,6 +721,45 @@ function ProfileRow({ icon: Icon, label, note, onClick, to, danger }) {
 
 const countNote = (n, unit, empty) => (n === null ? "Memuat..." : n === undefined ? "" : n === 0 ? empty : `${n} ${unit}`);
 
+/* Ajakan verifikasi email (akun baru dan akun lama yang belum terverifikasi).
+   POST /api/auth/email/send-verification: tautan 24 jam ke email akun, maks 3 kali per jam. */
+function EmailVerifyBanner({ user }) {
+  const [state, setState] = useState({ busy: false, msg: "", error: "" });
+  if (user.email_verified !== false) return null;
+  const send = async () => {
+    setState({ busy: true, msg: "", error: "" });
+    try {
+      const { data } = await userApi.post("/auth/email/send-verification");
+      setState({
+        busy: false, error: "",
+        msg: data && data.already ? "Email Anda sudah terverifikasi. Muat ulang halaman." : `Tautan verifikasi dikirim ke ${user.email}. Berlaku 24 jam. Periksa juga folder spam.`,
+      });
+    } catch (e) {
+      setState({ busy: false, msg: "", error: errText(e) });
+    }
+  };
+  return (
+    <section aria-labelledby="verifikasi-email" className="rounded-[24px] border border-[#001DF3]/20 bg-[#001DF3]/[0.04] p-5" data-testid="email-verify-banner">
+      <div className="flex items-start gap-3">
+        <span className="w-10 h-10 shrink-0 rounded-2xl bg-white text-[#001DF3] flex items-center justify-center border border-[#001DF3]/15"><Mail className="w-5 h-5" /></span>
+        <div className="min-w-0 flex-1">
+          <h2 id="verifikasi-email" className="text-[15px] font-bold text-[#101828]">Verifikasi email Anda</h2>
+          <p className="mt-1 text-[13.5px] text-slate-600 leading-relaxed">
+            Pastikan <span className="font-semibold text-[#101828] break-all">{user.email}</span> benar milik Anda.
+            {user.role === "buyer" ? " Email terverifikasi dibutuhkan untuk membooking unit." : " Email terverifikasi dibutuhkan sebelum akun disetujui tim Huniaja dan sebelum booking."}
+            {" "}Melihat-lihat properti tetap bisa seperti biasa.
+          </p>
+          {state.msg && <p className="mt-2 text-[13px] font-semibold text-[#00B512]" role="status">{state.msg}</p>}
+          {state.error && <p className="mt-2 text-[13px] font-semibold text-red-600" role="alert">{state.error}</p>}
+          <button type="button" onClick={send} disabled={state.busy} className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#001DF3] px-5 text-sm font-bold text-white hover:bg-[#0017C4] disabled:opacity-60 transition">
+            {state.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />} {state.msg ? "Kirim ulang link" : "Kirim link verifikasi"}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ProfileHome({ user, go, logout }) {
   const { data: s } = useFetch(userApi, "/me/stats");
   const role = user.role;
@@ -760,6 +799,7 @@ function ProfileHome({ user, go, logout }) {
         </div>
         <Button size="sm" variant="outline" icon={Pencil} onClick={() => go("profil")} className="mt-4 w-full sm:hidden">Edit profil</Button>
       </section>
+      <EmailVerifyBanner user={user} />
       <PendingBanner user={user} go={go} />
 
       <section aria-labelledby="ringkasan-akun">
