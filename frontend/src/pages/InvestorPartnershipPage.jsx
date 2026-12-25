@@ -364,7 +364,7 @@ const REVENUE = [
   { Icon: Handshake, title: "Property Transaction Commission", text: "Komisi dari transaksi yang berhasil melalui platform, sesuai kesepakatan tertulis dengan developer." },
   { Icon: Building2, title: "Developer Partnership Packages", text: "Paket kerja sama pemasaran dan penjualan untuk proyek developer." },
   { Icon: Megaphone, title: "Property Marketing Services", text: "Kampanye digital dan konten untuk memperkenalkan proyek ke calon pembeli." },
-  { Icon: Tag, title: "Premium Listings & Promotion", text: "Posisi tampil lebih menonjol untuk proyek atau listing di Huniaja." },
+  { Icon: Tag, title: "Premium Listings & Promotion", text: "Posisi tampil lebih menonjol untuk proyek atau listing di marketplace." },
   { Icon: Code2, title: "Technology Services", text: "Fitur lanjutan dan layanan teknologi untuk developer dan tim penjualan." },
   { Icon: GraduationCap, title: "Education & Partner Development", text: "Program belajar dan pengembangan mitra melalui Mitra Academy." },
 ];
@@ -421,7 +421,7 @@ const FOUNDER_IMG = { x1: "/tentang/harry-harth-192.webp", x2: "/tentang/harry-h
 const FAQ = [
   {
     q: "Apa itu Huniaja.com?",
-    a: "Huniaja.com adalah Property Ecosystem: ekosistem digital properti yang menghubungkan pembeli, developer, dan mitra dalam satu perjalanan, dari menemukan properti sampai memantau transaksi. Huniaja.com dikelola oleh Haotian Group.",
+    a: "Huniaja.com adalah marketplace dan ekosistem digital properti yang menghubungkan pembeli, developer, dan mitra dalam satu perjalanan, dari menemukan properti sampai memantau transaksi. Huniaja.com dikelola oleh Haotian Group.",
   },
   {
     q: "Bagaimana model bisnis Huniaja?",
@@ -838,7 +838,7 @@ export default function InvestorPartnershipPage() {
           <Container>
             <div className="ip-rv max-w-3xl">
               <Kicker>Our Platform</Kicker>
-              <Title>Lebih dari Marketplace. Satu Ekosistem untuk Setiap Perjalanan Properti.</Title>
+              <Title>Lebih dari Marketplace. Sebuah Infrastruktur Transaksi Properti.</Title>
               <p className="mt-6 text-[17px] leading-relaxed text-slate-600">
                 Status setiap fitur kami tampilkan apa adanya: sudah tersedia, dalam pengembangan, atau masih dalam roadmap.
               </p>
