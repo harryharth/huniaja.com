@@ -1,0 +1,19 @@
+{
+  "colors": {
+    "blue": "#001DF3",
+    "blueDark": "#0017C4",
+    "blueSoft": "#4D63FF",
+    "green": "#00B512",
+    "greenDark": "#009A10",
+    "navy": "#101828",
+    "navyLogo": "#000066",
+    "night": "#0A1033",
+    "white": "#FFFFFF",
+    "gray": "#F2F4F7",
+    "canvas": "#F5F6FA"
+  },
+  "fonts": {
+    "sans": ["Plus Jakarta Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+    "logo": ["Bricolage Grotesque", "Plus Jakarta Sans", "ui-sans-serif", "sans-serif"]
+  }
+}

@@ -1,4 +1,12 @@
 /** @type {import('tailwindcss').Config} */
+// Token merek Huniaja (P1-1): satu sumber di src/lib/brandTokens.json, juga dipakai src/lib/brand.js.
+const brand = require("./src/lib/brandTokens.json");
+const plugin = require("tailwindcss/plugin");
+
+// "navyLogo" -> "navy-logo", dipakai untuk nama kelas dan variabel CSS.
+const kebab = (s) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+const hjColors = Object.fromEntries(Object.entries(brand.colors).map(([k, v]) => [kebab(k), v]));
+
 module.exports = {
     // `overline` is a Tailwind utility; without this an app's own eyebrow-label class draws a line above the text.
     blocklist: ["overline"],
@@ -15,6 +23,8 @@ module.exports = {
         sm: 'calc(var(--radius) - 4px)'
       },
       colors: {
+        // Warna merek: bg-hj-blue, text-hj-navy, border-hj-gray, dst.
+        hj: hjColors,
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {
@@ -56,6 +66,11 @@ module.exports = {
           '5': 'hsl(var(--chart-5))'
         }
       },
+      // Huruf merek: font-hj (teks), font-hj-logo (wordmark). font-sans bawaan tidak diubah.
+      fontFamily: {
+        hj: brand.fonts.sans,
+        'hj-logo': brand.fonts.logo
+      },
       keyframes: {
         'accordion-down': {
           from: {
@@ -80,5 +95,16 @@ module.exports = {
       }
     }
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // Variabel CSS merek untuk CSS biasa dan gaya inline: var(--hj-blue), var(--hj-font) ...
+    plugin(({ addBase }) => {
+      addBase({
+        ':root': {
+          ...Object.fromEntries(Object.entries(hjColors).map(([k, v]) => [`--hj-${k}`, v])),
+          '--hj-font': brand.fonts.sans.map((f) => (f.includes(' ') ? `"${f}"` : f)).join(', ')
+        }
+      });
+    })
+  ],
 };
