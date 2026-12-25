@@ -14,12 +14,12 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTP_HOST} ^huniaja\.com$ [NC]
 RewriteRule ^ https://www.huniaja.com%{REQUEST_URI} [L,R=301]
 
-# P1-5 (keputusan K1/K2): alamat lama dipindah permanen (301). ?query ikut terbawa; #bagian dijaga browser.
-RewriteRule ^berita/?$ /insight [R=301,L]
-RewriteRule ^berita/(.+)$ /insight/$1 [R=301,L]
-RewriteRule ^untuk-agen/?$ /mitra [R=301,L]
-RewriteRule ^agen/?$ /mitra [R=301,L]
-RewriteRule ^akademi-agen/?$ /mitra-academy [R=301,L]
+# Alamat yang sempat tayang saat uji Property Ecosystem (24-25 Des) kembali ke alamat lama (301).
+RewriteRule ^insight/?$ /berita [R=301,L]
+RewriteRule ^insight/(.+)$ /berita/$1 [R=301,L]
+RewriteRule ^mitra/?$ /untuk-agen [R=301,L]
+RewriteRule ^mitra-academy/?$ /akademi-agen [R=301,L]
+RewriteRule ^ekosistem(/.*)?$ / [R=301,L]
 
 # React Router: URL yang bukan file/folder asli diarahkan ke index.html,
 # supaya halaman seperti /cari-properti atau /admin tidak 404 saat di-refresh.
