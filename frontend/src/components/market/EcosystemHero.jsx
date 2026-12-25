@@ -25,7 +25,7 @@ export default function EcosystemHero() {
   };
 
   return (
-    <section className="relative isolate overflow-hidden bg-[#0A1240] text-white">
+    <section translate="no" className="notranslate relative isolate overflow-hidden bg-[#0A1240] text-white">
       <picture>
         <source media="(max-width: 767px)" srcSet={IMG_MOBILE} width="828" height="1104" />
         <img

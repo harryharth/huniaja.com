@@ -11,7 +11,7 @@ import { useLang } from "../../lib/i18n";
 export default function EcosystemGrid() {
   const { lang } = useLang() || { lang: "id" };
   return (
-    <section aria-labelledby="home-eco" className="py-12 md:py-20 bg-white">
+    <section aria-labelledby="home-eco" translate="no" className="notranslate py-12 md:py-20 bg-white">
       <Container>
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div className="max-w-[640px]">
