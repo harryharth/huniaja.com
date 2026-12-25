@@ -143,7 +143,7 @@ export function ForAgentPage() {
     <RolePage
       role="agent"
       dashMenu="pemasaran"
-      path="/untuk-agen"
+      path="/mitra"
       seoTitle="Untuk Agen | Pasarkan Proyek Properti dengan Link Referral di Huniaja"
       eyebrow="Untuk agen"
       title="Pasarkan proyek resmi"
