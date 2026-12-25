@@ -121,12 +121,6 @@ function Report({ row, onSave, onDelete, onNew, busy }) {
       <Panel
         title="Laporan Property Lens"
         desc={`${fmtDateTime(row.created_at)}${row.kawasan ? ` · Kawasan: ${row.kawasan}` : ""}`}
-        actions={<div className="flex flex-wrap gap-2">
-          {!row.saved && <Button size="sm" variant="outline" icon={Bookmark} loading={busy === "save"} onClick={onSave}>Simpan hasil</Button>}
-          {row.saved && <Badge tone="green">Tersimpan</Badge>}
-          <Button size="sm" variant="danger" icon={Trash2} loading={busy === "del"} onClick={onDelete}>Hapus</Button>
-          <Button size="sm" variant="ghost" icon={RotateCcw} onClick={onNew}>Foto lain</Button>
-        </div>}
       >
         {!r.photo_ok && (
           <div className="mb-4 rounded-[14px] bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900 flex gap-2">
@@ -140,6 +134,12 @@ function Report({ row, onSave, onDelete, onNew, busy }) {
           <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Perkiraan AI</span>
           <span className="px-2.5 py-1 rounded-full bg-[#00B512]/10 text-[#007A0C]">Dari database Huniaja</span>
           <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Belum diketahui</span>
+        </div>
+        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+          {!row.saved && <Button size="sm" variant="outline" icon={Bookmark} loading={busy === "save"} onClick={onSave}>Simpan hasil</Button>}
+          {row.saved && <Badge tone="green">Tersimpan</Badge>}
+          <Button size="sm" variant="danger" icon={Trash2} loading={busy === "del"} onClick={onDelete}>Hapus</Button>
+          <Button size="sm" variant="ghost" icon={RotateCcw} onClick={onNew}>Foto lain</Button>
         </div>
       </Panel>
 
