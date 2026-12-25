@@ -935,7 +935,7 @@ export function Leaderboard({ fetcher }) {
   return (
     <Panel title="Peringkat mitra" desc={data ? data.note : ""}>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
-        <Select value={f.board} onChange={set("board")} options={Object.entries((data && data.boards) || { top10: "Top 10 Agen" }).map(([value, label]) => ({ value, label }))} />
+        <Select value={f.board} onChange={set("board")} options={Object.entries((data && data.boards) || { top10: "Top 10 Mitra" }).map(([value, label]) => ({ value, label }))} />
         <input type="month" aria-label="Bulan" value={f.period.length === 7 ? f.period : ""} onChange={(e) => set("period")(e.target.value || thisMonthWib())} className="h-11 rounded-xl border border-slate-300 bg-white px-3 text-[14px]" />
         <Select value={f.level} onChange={set("level")} options={[{ value: "", label: "Semua level" }, ...((data && data.levels) || []).map((l) => ({ value: l.key, label: l.name }))]} />
         <Select value={f.project} onChange={set("project")} options={[{ value: "", label: "Semua proyek" }, ...((data && data.projects) || []).map((p) => ({ value: p.id, label: p.name }))]} />

@@ -134,7 +134,7 @@ export function LeadsSection({ api, role, projects = [] }) {
     <div>
       <PageHeader
         title="Prospek"
-        desc={role === "agent" ? "Calon pembeli dari link Anda dan yang Anda daftarkan sendiri." : role === "developer" ? "Calon pembeli untuk proyek Anda, dari website, agen, dan tim Anda." : "Semua prospek."}
+        desc={role === "agent" ? "Calon pembeli dari link Anda dan yang Anda daftarkan sendiri." : role === "developer" ? "Calon pembeli untuk proyek Anda, dari website, mitra, dan tim Anda." : "Semua prospek."}
         actions={role !== "admin" && projects.length > 0 && <Button icon={Plus} onClick={() => setForm({ project_id: projects[0].id, name: "", phone: "", email: "", note: "" })}>Daftarkan prospek</Button>}
       />
       {form && (
@@ -158,7 +158,7 @@ export function LeadsSection({ api, role, projects = [] }) {
       {data === null ? (
         <Loading />
       ) : list.length === 0 ? (
-        <Panel><Empty title="Belum ada prospek" desc={role === "agent" ? "Bagikan link proyek dari menu Katalog untuk mendapat prospek." : "Prospek dari website dan agen muncul di sini."} /></Panel>
+        <Panel><Empty title="Belum ada prospek" desc={role === "agent" ? "Bagikan link proyek dari menu Katalog untuk mendapat prospek." : "Prospek dari website dan mitra muncul di sini."} /></Panel>
       ) : (
         <ul className="space-y-2.5">
           {list.map((l) => {
@@ -169,13 +169,13 @@ export function LeadsSection({ api, role, projects = [] }) {
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="flex-1 min-w-[200px]">
                     <p className="font-extrabold text-[#101828]">{l.name}</p>
-                    <p className="text-[13px] text-slate-500">{l.project_name} · {fmtDateTime(l.created_at)} · {l.source === "referral" ? `link agen ${l.agent_code}` : l.source}</p>
+                    <p className="text-[13px] text-slate-500">{l.project_name} · {fmtDateTime(l.created_at)} · {l.source === "referral" ? `link mitra ${l.agent_code}` : l.source}</p>
                     <p className="text-[13px] mt-1">
                       <a className="font-semibold text-[#00B512]" href={`https://wa.me/${l.phone.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noopener noreferrer">{l.phone}</a>
                       {l.email && <span className="text-slate-500"> · {l.email}</span>}
                     </p>
                     {l.note && <p className="text-[13px] text-slate-600 mt-1">{l.note}</p>}
-                    {l.agent_name && role !== "agent" && <p className="text-[12px] text-slate-500 mt-1">Agen: {l.agent_name} ({l.agent_code})</p>}
+                    {l.agent_name && role !== "agent" && <p className="text-[12px] text-slate-500 mt-1">Mitra: {l.agent_name} ({l.agent_code})</p>}
                   </div>
                   <Badge tone={st.tone}>{st.label}</Badge>
                   {!e && l.status !== "booked" && <Button size="sm" variant="outline" onClick={() => setEdit((x) => ({ ...x, [l.id]: { status: l.status, note: "" } }))}>Perbarui</Button>}
@@ -185,7 +185,7 @@ export function LeadsSection({ api, role, projects = [] }) {
                     <Select value={e.status} onChange={(v) => setEdit((x) => ({ ...x, [l.id]: { ...e, status: v } }))} options={Object.entries(LEAD_STATUS).filter(([k]) => k !== "booked").map(([k, v]) => ({ value: k, label: v.label }))} />
                     <TextInput value={e.note} onChange={(v) => setEdit((x) => ({ ...x, [l.id]: { ...e, note: v } }))} placeholder="Catatan tindak lanjut" />
                     {role !== "agent" && (
-                      <TextInput value={e.agent_code === undefined ? l.agent_code || "" : e.agent_code} onChange={(v) => setEdit((x) => ({ ...x, [l.id]: { ...e, agent_code: v.toUpperCase() } }))} placeholder="Kode agen (tunjuk agen)" className="md:col-span-1" />
+                      <TextInput value={e.agent_code === undefined ? l.agent_code || "" : e.agent_code} onChange={(v) => setEdit((x) => ({ ...x, [l.id]: { ...e, agent_code: v.toUpperCase() } }))} placeholder="Kode mitra (tunjuk mitra)" className="md:col-span-1" />
                     )}
                     <div className="flex gap-2"><Button size="sm" onClick={() => update(l)}>Simpan</Button><Button size="sm" variant="ghost" onClick={() => setEdit((x) => ({ ...x, [l.id]: undefined }))}>Batal</Button></div>
                   </div>
@@ -214,8 +214,8 @@ const TRIGGER_OPTIONS = [
   { value: "completed", label: "Transaksi selesai" },
 ];
 const AGREEMENT_STATUS = {
-  active: { label: "Berlaku", tone: "green" }, proposed: { label: "Menunggu jawaban agen", tone: "amber" },
-  declined: { label: "Ditolak agen", tone: "red" }, ended: { label: "Diakhiri", tone: "slate" }, superseded: { label: "Versi lama", tone: "slate" },
+  active: { label: "Berlaku", tone: "green" }, proposed: { label: "Menunggu jawaban mitra", tone: "amber" },
+  declined: { label: "Ditolak mitra", tone: "red" }, ended: { label: "Diakhiri", tone: "slate" }, superseded: { label: "Versi lama", tone: "slate" },
 };
 
 // Permendag 33/2025: new direct developer→agent agreements are closed on the server (finance.js).
@@ -243,7 +243,7 @@ function CommissionAgreements({ api, role }) {
   const propose = async () => {
     try {
       await api.post(`/dev/projects/${form.project_id}/commission-agreements`, form);
-      notify("Tawaran komisi dikirim ke agen.");
+      notify("Tawaran komisi dikirim ke mitra.");
       setForm(null);
       reload();
     } catch (e) {
@@ -265,7 +265,7 @@ function CommissionAgreements({ api, role }) {
             return (
               <li key={ag.id} className="py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div className="flex-1 min-w-[220px]">
-                  <p className="font-bold text-[#101828]">{ag.project_name}{ag.agent_id ? `, khusus ${ag.agent_name || ag.agent_code}` : ", semua agen mitra"}</p>
+                  <p className="font-bold text-[#101828]">{ag.project_name}{ag.agent_id ? `, khusus ${ag.agent_name || ag.agent_code}` : ", semua mitra"}</p>
                   <p className="text-[12px] text-slate-500">{ag.description} · versi {ag.version || 1}</p>
                 </div>
                 <Badge tone={st.tone}>{st.label}</Badge>
@@ -286,13 +286,13 @@ function CommissionAgreements({ api, role }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" onClick={() => setShowOld((v) => !v)}>{showOld ? "Sembunyikan versi lama" : "Tampilkan semua versi"}</Button>
         {DIRECT_AGENT_COMMISSION_OPEN && role === "developer" && !form && (
-          <Button size="sm" variant="outline" icon={Plus} onClick={() => setForm({ project_id: (projects[0] || {}).id || "", agent_code: "", basis: "percent", rate: "", trigger: "completed" })}>Komisi khusus untuk agen</Button>
+          <Button size="sm" variant="outline" icon={Plus} onClick={() => setForm({ project_id: (projects[0] || {}).id || "", agent_code: "", basis: "percent", rate: "", trigger: "completed" })}>Komisi khusus untuk mitra</Button>
         )}
       </div>
       {!DIRECT_AGENT_COMMISSION_OPEN && (
         <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
           Sesuai Permendag 33/2025, perjanjian komisi langsung dari developer ke agen perorangan tidak bisa dibuat lagi. Perjanjian yang sudah berjalan tetap berlaku sampai selesai.
-          Komisi agen untuk transaksi baru diatur lewat program mitra Huniaja.
+          Komisi untuk transaksi baru diatur lewat program mitra Huniaja.
         </p>
       )}
       {form && (
@@ -300,7 +300,7 @@ function CommissionAgreements({ api, role }) {
           <Field label="Proyek">
             <Select value={form.project_id} onChange={(v) => setForm({ ...form, project_id: v })} options={projects.map((p) => ({ value: p.id, label: p.name }))} />
           </Field>
-          <Field label="Kode agen"><TextInput value={form.agent_code} onChange={(v) => setForm({ ...form, agent_code: v.toUpperCase() })} placeholder="AG-..." /></Field>
+          <Field label="Kode mitra"><TextInput value={form.agent_code} onChange={(v) => setForm({ ...form, agent_code: v.toUpperCase() })} placeholder="AG-..." /></Field>
           <Field label="Jenis">
             <Select value={form.basis} onChange={(v) => setForm({ ...form, basis: v })} options={[{ value: "percent", label: "Persen dari harga" }, { value: "fixed", label: "Nominal tetap" }]} />
           </Field>
@@ -348,7 +348,7 @@ function CommissionPayouts({ api, c, role, reload }) {
   };
   if (!detail) return <Loading />;
   if (!detail.payouts.length) return <p className="text-[12px] text-slate-500">Belum ada pembayaran tercatat.</p>;
-  const PO = { recorded: ["Menunggu konfirmasi agen", "amber"], confirmed: ["Diterima agen", "green"], disputed: ["Dipermasalahkan", "red"] };
+  const PO = { recorded: ["Menunggu konfirmasi mitra", "amber"], confirmed: ["Diterima mitra", "green"], disputed: ["Dipermasalahkan", "red"] };
   return (
     <ul className="space-y-2">
       {detail.payouts.map((po) => (
@@ -401,7 +401,7 @@ export function CommissionsSection({ api, role }) {
     const p = pay[c.id];
     try {
       await api.post(`/commissions/${c.id}/payouts`, p);
-      notify("Pembayaran komisi dicatat. Agen diminta mengonfirmasi.");
+      notify("Pembayaran komisi dicatat. Mitra diminta mengonfirmasi.");
       setPay((x) => ({ ...x, [c.id]: undefined }));
       setOpen((x) => ({ ...x, [c.id]: false }));
       reload();
@@ -415,8 +415,8 @@ export function CommissionsSection({ api, role }) {
 
   return (
     <div>
-      <PageHeader title={role === "agent" ? "Komisi saya" : "Komisi agen"}
-        desc="Komisi dicatat saat booking dikonfirmasi, mengikuti perjanjian yang berlaku saat itu. Komisi bisa disetujui setelah syaratnya terpenuhi, lalu dibayar developer langsung ke agen." />
+      <PageHeader title={role === "agent" ? "Komisi saya" : "Komisi mitra"}
+        desc="Komisi dicatat saat booking dikonfirmasi, mengikuti perjanjian yang berlaku saat itu. Komisi bisa disetujui setelah syaratnya terpenuhi, lalu dibayar developer langsung ke mitra." />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <Stat label="Potensial" value={rupiah(sum(["potential"]))} note="syarat belum terpenuhi" />
         <Stat label="Siap disetujui" value={rupiah(sum(["eligible"]))} />
@@ -442,7 +442,7 @@ export function CommissionsSection({ api, role }) {
                   <div className="flex-1 min-w-[200px]">
                     <p className="text-[12px] font-semibold text-slate-500">{c.transaction_code} · {c.agreement}</p>
                     <p className="font-extrabold text-[#101828]">{c.project_name}, unit {c.unit_code}</p>
-                    {role !== "agent" && <p className="text-[13px] text-slate-500">Agen: {c.agent_name}</p>}
+                    {role !== "agent" && <p className="text-[13px] text-slate-500">Mitra: {c.agent_name}</p>}
                     {c.trigger_label && <p className="text-[12px] text-slate-500">Dibayar setelah: {c.trigger_label}</p>}
                   </div>
                   <div className="text-right">
@@ -671,7 +671,7 @@ export function ComplaintsSection({ api, admin, transactions = [] }) {
     <div>
       <PageHeader
         title={admin ? "Pengaduan" : "Pusat bantuan"}
-        desc={admin ? "Pengaduan dari pembeli, agen, dan developer." : "Sampaikan kendala transaksi atau akun. Tim Huniaja membalas di halaman ini."}
+        desc={admin ? "Pengaduan dari pembeli, mitra, dan developer." : "Sampaikan kendala transaksi atau akun. Tim Huniaja membalas di halaman ini."}
         actions={!admin && !form && <Button icon={Plus} onClick={() => setForm({ subject: "", body: "", category: "transaksi", transaction_id: "" })}>Buat pengaduan</Button>}
       />
       {form && (
