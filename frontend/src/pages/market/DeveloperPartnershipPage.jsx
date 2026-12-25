@@ -589,7 +589,7 @@ function Link2() {
 }
 function Ecosystem() {
   const from = ["Pemasaran berjalan sendiri-sendiri", "Prospek tersebar di banyak tempat", "Informasi stok sulit diperbarui", "Tindak lanjut tidak terpantau", "Laporan penjualan terpisah"];
-  const to = ["Proyek tampil di ekosistem Huniaja", "Terhubung dengan jaringan mitra Huniaja", "Prospek tercatat dalam satu sistem", "Unit, harga, dan stok dikelola dari dashboard", "Booking sampai serah terima lebih terstruktur"];
+  const to = ["Proyek tampil di marketplace Huniaja", "Terhubung dengan jaringan mitra Huniaja", "Prospek tercatat dalam satu sistem", "Unit, harga, dan stok dikelola dari dashboard", "Booking sampai serah terima lebih terstruktur"];
   return (
     <section className="py-20 md:py-28 bg-[#0A1033] text-white">
       <Container>
@@ -603,7 +603,7 @@ function Ecosystem() {
         <div className="mt-14 grid grid-cols-1 lg:grid-cols-[1fr_auto_1.1fr_auto_1fr_auto_1fr] items-center gap-3 lg:gap-4 max-w-5xl mx-auto" data-reveal>
           <Node Icon={Building2} title="Developer" desc="Proyek, unit, harga, dan stok" />
           <Link2 />
-          <Node hub Icon={LayoutDashboard} title="Huniaja" desc="Ekosistem: properti, prospek, transaksi" />
+          <Node hub Icon={LayoutDashboard} title="Huniaja" desc="Marketplace, prospek, dan alur transaksi" />
           <Link2 />
           <Node Icon={Users} title="Mitra Huniaja" desc="Membagikan proyek lewat link referral" />
           <Link2 />
@@ -641,7 +641,7 @@ function Ecosystem() {
 
 /* ---------- SECTION 5: MANFAAT ---------- */
 const BENEFITS = [
-  { Icon: Megaphone, t: "Eksposur proyek", d: "Proyek tampil di Huniaja agar calon pembeli dapat menemukan dan mempelajarinya: foto, lokasi, fasilitas, legalitas, dan brosur." },
+  { Icon: Megaphone, t: "Eksposur proyek", d: "Proyek tampil di marketplace Huniaja agar calon pembeli dapat menemukan dan mempelajarinya: foto, lokasi, fasilitas, legalitas, dan brosur." },
   { Icon: Users, t: "Jaringan mitra", d: "Buka peluang distribusi melalui mitra Huniaja yang membagikan proyek lewat link referral, mengikuti ketentuan kemitraan dan PKS." },
   { Icon: Contact, t: "Prospek terpusat", d: "Prospek dari halaman proyek dan dari mitra masuk ke satu tempat, lengkap dengan status, catatan, dan riwayat tindak lanjut." },
   { Icon: Boxes, t: "Proyek dan stok unit", d: "Kelola tipe unit, harga, spesifikasi, dan status Tersedia sampai Terjual. Setiap perubahan harga dan status tersimpan dalam riwayat." },
@@ -1021,7 +1021,7 @@ function Showcase() {
           Icon={Building2}
           eyebrow="Tampilan proyek"
           title={<>Setiap Proyek Memiliki Cerita. <span className="text-[#001DF3]">Saatnya Lebih Banyak Orang Mengenalnya.</span></>}
-          desc="Seperti inilah proyek Anda tampil di Huniaja. Kartu di bawah adalah contoh tampilan, bukan proyek partner."
+          desc="Seperti inilah proyek Anda tampil di marketplace. Kartu di bawah adalah contoh tampilan, bukan proyek partner."
         />
         <div className="hj-sc mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" data-reveal>
           {SHOWCASE.map((s, n) => (
@@ -1050,7 +1050,7 @@ function Showcase() {
         </div>
         <div className="mt-8 text-center">
           <Link to="/proyek" onClick={() => trackCta("lihat_proyek", "showcase")} className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#001DF3] hover:underline underline-offset-4">
-            Lihat proyek yang sudah tayang di Huniaja <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            Lihat proyek yang sudah tayang di marketplace <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
       </Container>
@@ -1119,7 +1119,7 @@ function Partnership() {
 
 /* ---------- SECTION 12: FAQ ---------- */
 const FAQ = [
-  ["Apa itu Huniaja Developer Partnership?", "Program kerja sama bagi developer untuk menayangkan proyek di ekosistem Huniaja, menghubungkannya dengan mitra Huniaja, serta mengelola unit, prospek, booking, dan laporan penjualan dari dashboard developer."],
+  ["Apa itu Huniaja Developer Partnership?", "Program kerja sama bagi developer untuk menayangkan proyek di marketplace Huniaja, menghubungkannya dengan mitra Huniaja, serta mengelola unit, prospek, booking, dan laporan penjualan dari dashboard developer."],
   ["Siapa yang dapat bergabung?", "Developer, perusahaan pengembang, dan pemilik proyek properti yang dapat menunjukkan dokumen usaha dan legalitas proyek untuk diverifikasi tim Huniaja."],
   ["Apakah developer harus memiliki banyak proyek?", "Tidak. Anda bisa mulai dari satu proyek dan menambahkan proyek lain kapan saja."],
   ["Bagaimana proses pendaftaran developer?", "Isi formulir singkat di halaman ini. Akun Anda langsung dibuat dengan status menunggu verifikasi. Setelah itu lengkapi profil dan dokumen usaha di dashboard, lalu tim Huniaja meninjau dan menghubungi Anda. Setelah akun diverifikasi, PKS tertulis disiapkan dan ditandatangani secara elektronik."],
@@ -1130,7 +1130,7 @@ const FAQ = [
   ["Apakah ada biaya bergabung?", "Pendaftaran akun developer gratis. Ketentuan biaya layanan atas transaksi dituangkan tertulis dalam PKS, yang disiapkan setelah akun diverifikasi dan dibahas bersama tim kemitraan sebelum proyek tayang."],
   ["Bagaimana developer memantau prospek?", "Melalui menu Prospek: setiap prospek dari halaman proyek dan dari mitra tercatat lengkap dengan status, catatan, riwayat aktivitas, dan mitra yang menangani."],
   ["Bagaimana jika proyek memiliki banyak tipe unit?", "Setiap unit dapat diisi harga, luas, jumlah kamar, spesifikasi, dan status masing-masing: Tersedia, Dipesan, Booked, Terjual, atau Tidak tersedia."],
-  ["Bagaimana proses pembaruan harga dan stok?", "Ubah langsung di dashboard. Perubahan harga dan status unit tersimpan dalam riwayat dan tampil di Huniaja serta katalog mitra."],
+  ["Bagaimana proses pembaruan harga dan stok?", "Ubah langsung di dashboard. Perubahan harga dan status unit tersimpan dalam riwayat dan tampil di marketplace serta katalog mitra."],
   ["Apakah developer dapat mengelola beberapa proyek?", "Ya. Satu akun developer dapat mengelola beberapa proyek sekaligus."],
   ["Bagaimana proses booking dan transaksi?", "Pembeli mengajukan booking unit, developer mengonfirmasi dan memverifikasi pembayaran, lalu transaksi berlanjut per tahap sampai serah terima, semuanya tercatat di dashboard. Pembeli membayar langsung kepada developer; Huniaja tidak memegang dana pembeli. Komisi Huniaja dibayarkan developer sesuai PKS."],
   ["Siapa yang dapat dihubungi jika membutuhkan bantuan?", "Tim kemitraan Huniaja melalui WhatsApp atau halaman Kontak. Developer yang sudah terdaftar juga dapat memakai menu Bantuan di dashboard."],
@@ -1461,7 +1461,7 @@ export default function DeveloperPartnershipPage() {
   useSeo({
     title: "Huniaja Developer Partnership | Proyek Hebat Layak Mendapatkan Pasar yang Lebih Luas",
     description:
-      "Kerja sama developer di Huniaja: tayangkan proyek di ekosistem Huniaja, hubungkan dengan jaringan mitra, kelola unit, prospek, booking, dan laporan penjualan dalam satu dashboard. Pendaftaran gratis.",
+      "Kerja sama developer di Huniaja: tayangkan proyek di marketplace, hubungkan dengan jaringan mitra, kelola unit, prospek, booking, dan laporan penjualan dalam satu dashboard. Pendaftaran gratis.",
     path: PATH,
     jsonLd: {
       "@context": "https://schema.org",
