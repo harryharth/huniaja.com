@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import {
   LayoutDashboard, FileCheckSoft, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone, CheckCircle2,
+  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone, CheckCircle2, Camera as LensIcon,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
@@ -21,6 +21,7 @@ import { ContractTemplates } from "../../components/market/LegalCenter";
 import { RiwayatTab } from "../AkunPage";
 import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl, USER_STATUS, TX_STATUS, PROJECT_VERIFY } from "../../lib/market";
 import { projectPath } from "../../lib/seo";
+import { PropertyLens } from "../../components/market/PropertyLens";
 import HjSelect from "../../components/HjSelect";
 import Header from "../../components/Header";
 
@@ -850,7 +851,10 @@ function Dashboard({ user, refresh, logout }) {
   const [drawer, setDrawer] = useState(false);
   const [openGroup, setOpenGroup] = useState(null); // null = ikuti halaman aktif, "" = semua tertutup
   const unread = useUnread(userApi);
-  const nav = [...COMMON_TOP, ...(ROLE_NAV[user.role] || []), ...COMMON_BOTTOM];
+  // Property Lens: menu hanya muncul bila server membukanya untuk akun ini (wajib login, tanpa menu publik).
+  const lens = useFetch(userApi, "/lens/status");
+  const lensNav = lens.data && lens.data.visible ? [{ id: "lens", label: lens.data.menu_label || "Property Lens", Icon: LensIcon }] : [];
+  const nav = [...COMMON_TOP, ...(ROLE_NAV[user.role] || []), ...lensNav, ...COMMON_BOTTOM];
   // /akun = halaman Profil; /dashboard = Ringkasan
   const menu = nav.some((n) => n.id === params.get("menu")) ? params.get("menu") : pathname === "/akun" ? "akun" : "home";
   const txId = params.get("tx") || "";
@@ -907,6 +911,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "laporan") body = <Report />;
   else if (menu === "pembelian") body = <MyPurchases />;
   else if (menu === "cicilan" && user.role === "developer") body = <DevFlexiPay />;
+  else if (menu === "lens") body = <PropertyLens />;
   else if (menu === "proyek")
     body = <ProjectManager api={userApi} canCreate={user.status === "active"} pendingNote={<PendingBanner user={user} go={go} />} />;
 
