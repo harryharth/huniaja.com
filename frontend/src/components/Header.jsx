@@ -85,6 +85,7 @@ const MEGA = [
         icon: PILLAR_ICON[p.slug] || "apps",
         title: `${p.no} ${p.name.id}`,
         desc: p.status === "available" ? PILLAR_DESC[p.slug] : `${PILLAR_STATUS[p.status].id} · ${PILLAR_DESC[p.slug]}`,
+        badge: p.status === "available" ? null : PILLAR_STATUS[p.status].id,
       })),
     },
     side: {
@@ -473,6 +474,11 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 >
                   <IconBox icon={it.icon} small />
                   {it.title}
+                  {it.badge && (
+                    <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                      {it.badge}
+                    </span>
+                  )}
                 </NavLink>
               ))}
               {m.spotlight && (
