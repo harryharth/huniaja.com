@@ -4,10 +4,11 @@ import axios from "axios";
 import { ArrowLeft, Mail, Lock, Eye, EyeOff, MailCheck, ShieldCheck } from "lucide-react";
 import { LOGO_BLUE } from "../mock";
 
-/* Lupa password (/lupa-password) dan atur ulang password (/reset-password?token=...).
-   API (Pilar 6):
+/* Lupa password (/lupa-password), atur ulang password (/reset-password?token=...), dan
+   verifikasi email (/verifikasi-email?token=...). API (api/authsec.js):
    - POST /api/auth/password/forgot {email}: selalu 200 dengan pesan yang sama; pesan ditampilkan apa adanya.
    - POST /api/auth/password/reset {token, password}: 200 lalu ke halaman masuk; 400 {detail}.
+   - POST /api/auth/email/verify {token}: 200 {email}; 400 {detail} bila tautan kedaluwarsa/terpakai.
    Token dihapus dari alamat begitu halaman dibuka, supaya tidak ikut ke riwayat, analytics, atau referrer. */
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -80,7 +81,7 @@ export function LupaPasswordPage() {
           </span>
           <h1 className="mt-5 text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">Periksa email Anda</h1>
           <p className="mt-3 text-sm text-slate-600 leading-relaxed">{sent}</p>
-          <p className="mt-3 text-[13px] text-slate-500 leading-relaxed">Tautan berlaku 30 menit dan hanya bisa dipakai sekali. Tidak ada email? Periksa folder spam, atau coba lagi beberapa menit kemudian.</p>
+          <p className="mt-3 text-[13px] text-slate-500 leading-relaxed">Tautan berlaku 60 menit dan hanya bisa dipakai sekali. Tidak ada email? Periksa folder spam, atau coba lagi beberapa menit kemudian.</p>
           <Link to="/login" className={`${primaryBtn} mt-6 inline-flex items-center justify-center`}>Kembali ke Masuk</Link>
         </div>
       ) : (
@@ -100,6 +101,76 @@ export function LupaPasswordPage() {
           </p>
         </form>
       )}
+    </Shell>
+  );
+}
+
+// Verifikasi email: dikirim sekali saja walau komponen dirender dua kali (StrictMode).
+let verifyToken = "";
+let verifyCall = null;
+
+export function VerifikasiEmailPage() {
+  const [token] = useState(() => {
+    const t = new URLSearchParams(window.location.search).get("token");
+    if (t) {
+      verifyToken = t;
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+    return t || verifyToken;
+  });
+  const [state, setState] = useState(token ? { status: "busy" } : { status: "missing" });
+
+  useEffect(() => {
+    document.title = "Verifikasi email | Huniaja";
+    if (!token) return undefined;
+    let live = true;
+    if (!verifyCall) verifyCall = axios.post(`${API}/auth/email/verify`, { token }, { withCredentials: true });
+    verifyCall
+      .then(({ data }) => live && setState({ status: "done", email: (data && data.email) || "" }))
+      .catch((err) => live && setState({ status: "error", error: detailOf(err, "Tautan tidak berlaku. Minta tautan baru dari Profil.") }));
+    return () => {
+      live = false;
+    };
+  }, [token]);
+
+  if (state.status === "busy") {
+    return (
+      <Shell>
+        <div className="text-center py-6" role="status" data-testid="verify-busy">
+          <span className="mx-auto w-14 h-14 rounded-2xl bg-[#001DF3]/10 text-[#001DF3] flex items-center justify-center">
+            <MailCheck className="w-7 h-7" />
+          </span>
+          <h1 className="mt-5 text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">Memverifikasi email...</h1>
+        </div>
+      </Shell>
+    );
+  }
+  if (state.status === "done") {
+    return (
+      <Shell>
+        <div className="text-center" data-testid="verify-done">
+          <span className="mx-auto w-14 h-14 rounded-2xl bg-[#00B512]/10 text-[#00B512] flex items-center justify-center">
+            <ShieldCheck className="w-7 h-7" />
+          </span>
+          <h1 className="mt-5 text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">Email terverifikasi</h1>
+          <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+            {state.email ? <><span className="font-semibold text-[#101828] break-all">{state.email}</span> sudah terverifikasi.</> : "Email Anda sudah terverifikasi."} Sekarang Anda bisa membooking unit dari akun ini.
+          </p>
+          <Link to="/akun" className={`${primaryBtn} mt-6 inline-flex items-center justify-center`}>Buka Profil</Link>
+        </div>
+      </Shell>
+    );
+  }
+  return (
+    <Shell>
+      <div data-testid="verify-error">
+        <h1 className="text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">{state.status === "missing" ? "Tautan tidak lengkap" : "Tautan tidak berlaku"}</h1>
+        <p className="mt-3 text-sm text-slate-600 leading-relaxed" role={state.status === "error" ? "alert" : undefined}>
+          {state.status === "missing" ? "Buka tautan dari email kami secara utuh." : state.error}
+        </p>
+        <p className="mt-2 text-[13px] text-slate-500 leading-relaxed">Tautan berlaku 24 jam dan hanya bisa dipakai sekali. Minta tautan baru lewat Profil, tombol Kirim link verifikasi.</p>
+        <Link to="/akun" className={`${primaryBtn} mt-6 inline-flex items-center justify-center`}>Buka Profil</Link>
+      </div>
     </Shell>
   );
 }

@@ -61,7 +61,13 @@ export default function LoginPage() {
       } else {
         // Same form also signs admins in and sends them to their dashboard.
         try {
-          const { data } = await axios.post(`${API}/admin/login`, { email, password: login.password });
+          const { data } = await axios.post(`${API}/admin/login`, { email, password: login.password, device_token: localStorage.getItem("huniaja_admin_device") || "" });
+          // Perangkat baru: kode 6 digit dikirim ke email admin; langkah itu ada di /admin/login.
+          if (data && data.code_required) {
+            sessionStorage.setItem("huniaja_admin_challenge", JSON.stringify({ challenge_id: data.challenge_id, email_hint: data.email_hint }));
+            navigate("/admin/login", { replace: true });
+            return;
+          }
           if (data && data.token) {
             localStorage.setItem("huniaja_admin_token", data.token);
             navigate("/admin/dashboard", { replace: true });
