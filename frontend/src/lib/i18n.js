@@ -326,8 +326,12 @@ const STORAGE_KEY = "huniaja_lang";
 export function LangProvider({ children }) {
   const [lang, setLangState] = useState(() => {
     if (typeof window === "undefined") return "id";
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved && LANGS[saved] ? saved : "id";
+    // P1-9: pemilih bahasa (LangSwitcher) menyimpan pilihan di cookie "googtrans" (/id/en).
+    // Teks milik kita (header, footer, hero, Ekosistem) mengikuti cookie itu; tanpa cookie = Indonesia.
+    // Bagian itu diberi translate="no" supaya Google Translate tidak menerjemahkan ulang.
+    const m = document.cookie.match(/(?:^|;\s*)googtrans=\/[^/]*\/([^;]+)/);
+    const code = m ? decodeURIComponent(m[1]) : "id";
+    return LANGS[code] ? code : "id";
   });
 
   useEffect(() => {
