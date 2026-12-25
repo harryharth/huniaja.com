@@ -154,7 +154,7 @@ export function VerifikasiEmailPage() {
           </span>
           <h1 className="mt-5 text-2xl font-extrabold text-[#101828] tracking-[-0.02em]">Email terverifikasi</h1>
           <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-            {state.email ? <><span className="font-semibold text-[#101828] break-all">{state.email}</span> sudah terverifikasi.</> : "Email Anda sudah terverifikasi."} Sekarang Anda bisa membooking unit dari akun ini.
+            {state.email ? <><span className="font-semibold text-[#101828] break-words">{state.email}</span> sudah terverifikasi.</> : "Email Anda sudah terverifikasi."} Sekarang Anda bisa membooking unit dari akun ini.
           </p>
           <Link to="/akun" className={`${primaryBtn} mt-6 inline-flex items-center justify-center`}>Buka Profil</Link>
         </div>
