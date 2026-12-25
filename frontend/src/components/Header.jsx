@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import LangSwitcher from "./LangSwitcher";
 import HeaderBell from "./HeaderBell";
 import { InstallButton } from "./InstallApp";
-import { PILLARS, PILLAR_STATUS } from "../lib/pillars";
+import { PILLARS, PILLAR_STATUS, pillarPath } from "../lib/pillars";
 
 // Daftar halaman utama (datar). Header memakai MEGA di bawah; daftar ini tetap diekspor untuk pemakai lain.
 export const NAV_ITEMS = [
@@ -51,8 +51,8 @@ const ROLE_LINKS = {
   ],
 };
 
-/* Mega menu "Ekosistem" (P1-5): 8 pilar dari registri lib/pillars.js. Sampai halaman /ekosistem ada (P1-6),
-   tiap pilar membuka fitur utamanya; pilar yang belum punya fitur ("Segera hadir") ke halaman Kontak. */
+/* Mega menu "Ekosistem": 8 pilar dari registri lib/pillars.js. Sejak P1-6 tiap pilar membuka
+   halamannya sendiri (/ekosistem/:pilar); "Semua 8 Pilar" di kolom samping membuka /ekosistem. */
 const PILLAR_ICON = {
   marketplace: "storefront",
   intelligence: "travel_explore",
@@ -81,7 +81,7 @@ const MEGA = [
     main: {
       title: "8 pilar Huniaja Property Ecosystem",
       items: PILLARS.map((p) => ({
-        to: (p.features[0] && p.features[0].to) || "/kontak",
+        to: pillarPath(p),
         icon: PILLAR_ICON[p.slug] || "apps",
         title: `${p.no} ${p.name.id}`,
         desc: p.status === "available" ? PILLAR_DESC[p.slug] : `${PILLAR_STATUS[p.status].id} · ${PILLAR_DESC[p.slug]}`,
@@ -89,8 +89,9 @@ const MEGA = [
       })),
     },
     side: {
-      title: "Untuk pembeli & pemilik",
+      title: "Mulai dari sini",
       items: [
+        { to: "/ekosistem", icon: "apps", title: "Semua 8 Pilar", desc: "Ringkasan Huniaja Property Ecosystem" },
         { to: "/bandingkan", icon: "compare_arrows", title: "Bandingkan Proyek", desc: "Lihat proyek pilihan berdampingan" },
         { to: "/proyek", icon: "savings", title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
         { to: "/kpr", icon: "calculate", title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
