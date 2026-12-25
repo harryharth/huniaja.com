@@ -265,7 +265,8 @@ function Slide({ s, active, index, total }) {
 }
 
 
-export default function HeroPromo({ home }) {
+/* compact (P1-7): dipakai di tengah beranda setelah hero Property Ecosystem; tanpa h1 dan kolom cari. */
+export default function HeroPromo({ home, compact = false }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [i, setI] = useState(0);
@@ -417,9 +418,9 @@ export default function HeroPromo({ home }) {
     "hidden md:flex absolute top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white text-[#001DF3] items-center justify-center shadow-[0_10px_24px_rgba(10,18,64,0.16)] hover:bg-[#EEF1FF] transition";
 
   return (
-    <section className="bg-[#F5F7FC] pt-6 lg:pt-14 pb-10 lg:pb-14 [overflow-x:clip]">
+    <section className={`bg-[#F5F7FC] ${compact ? "pt-10 lg:pt-14" : "pt-6 lg:pt-14"} pb-10 lg:pb-14 [overflow-x:clip]`}>
       <Container>
-        <h1 className="sr-only">Huniaja Property Ecosystem: Everything About Property. Connected in One Ecosystem.</h1>
+        {!compact && <h1 className="sr-only">Huniaja Property Ecosystem: Everything About Property. Connected in One Ecosystem.</h1>}
         <div
           className="relative"
           role="region"
@@ -452,30 +453,32 @@ export default function HeroPromo({ home }) {
           </button>
         </div>
 
-        {/* Kolom cari, tetap di bawah carousel */}
-        <form
-          onSubmit={submit}
-          role="search"
-          className="relative z-30 -mt-7 lg:-mt-[30px] mx-3 sm:mx-auto sm:max-w-[760px] flex items-center gap-2 rounded-full bg-white pl-4 sm:pl-5 pr-1.5 py-1.5 shadow-[0_18px_40px_rgba(10,18,64,0.16)] focus-within:ring-2 focus-within:ring-[#001DF3]/30"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#001DF3" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
-          <label className="flex-1 min-w-0 px-1.5">
-            <span className="sr-only">Cari lokasi atau nama proyek</span>
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari kota, kawasan, atau nama proyek"
-              className="w-full bg-transparent border-0 outline-none text-[14px] font-medium text-[#0A1240] placeholder:text-[#8A90A8]"
-            />
-          </label>
-          <button type="submit" className="shrink-0 rounded-full bg-[#001DF3] text-white text-[14px] font-bold px-5 sm:px-6 py-[13px] hover:bg-[#0016C4] transition">
-            Cari
-          </button>
-        </form>
+        {/* Kolom cari, tetap di bawah carousel (versi compact: kolom cari ada di hero beranda) */}
+        {!compact && (
+          <form
+            onSubmit={submit}
+            role="search"
+            className="relative z-30 -mt-7 lg:-mt-[30px] mx-3 sm:mx-auto sm:max-w-[760px] flex items-center gap-2 rounded-full bg-white pl-4 sm:pl-5 pr-1.5 py-1.5 shadow-[0_18px_40px_rgba(10,18,64,0.16)] focus-within:ring-2 focus-within:ring-[#001DF3]/30"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#001DF3" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <label className="flex-1 min-w-0 px-1.5">
+              <span className="sr-only">Cari lokasi atau nama proyek</span>
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Cari kota, kawasan, atau nama proyek"
+                className="w-full bg-transparent border-0 outline-none text-[14px] font-medium text-[#0A1240] placeholder:text-[#8A90A8]"
+              />
+            </label>
+            <button type="submit" className="shrink-0 rounded-full bg-[#001DF3] text-white text-[14px] font-bold px-5 sm:px-6 py-[13px] hover:bg-[#0016C4] transition">
+              Cari
+            </button>
+          </form>
+        )}
 
         {/* Titik slide */}
         <div className="mt-5 flex justify-center gap-2" role="group" aria-label="Pilih slide">
