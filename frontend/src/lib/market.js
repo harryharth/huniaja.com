@@ -1,5 +1,4 @@
 import axios from "axios";
-import { ROLE_LABEL } from "./roles";
 
 /* Shared helpers for the marketplace (public pages, user dashboards, admin). */
 
@@ -32,7 +31,7 @@ export function fmtDate(iso) {
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 }
 
-export { ROLE_LABEL }; // dari lib/roles.js (P1-8)
+export const ROLE_LABEL = { buyer: "Pembeli", agent: "Mitra", developer: "Developer", admin: "Admin Huniaja" };
 
 export const USER_STATUS = {
   active: { label: "Terverifikasi", tone: "green" },
