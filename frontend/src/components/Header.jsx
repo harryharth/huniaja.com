@@ -55,10 +55,10 @@ const ROLE_LINKS = {
    tiap pilar membuka fitur utamanya; pilar yang belum punya fitur ("Segera hadir") ke halaman Kontak. */
 const PILLAR_ICON = {
   marketplace: "storefront",
-  intelligence: "insights",
+  intelligence: "travel_explore",
   mitra: "handshake",
   developer: "apartment",
-  transaksi: "sync_alt",
+  transaksi: "receipt_long",
   pembiayaan: "account_balance",
   pengelolaan: "key",
   investasi: "trending_up",
