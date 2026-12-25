@@ -102,7 +102,7 @@ export default function Footer() {
   const socials = SOCIALS.map((x) => ({ ...x, href: String(s[x.key] || "").trim() })).filter((x) => x.href);
   return (
     /* Navy polos (tanpa cahaya di sudut), wadah sama dengan header: max-w-7xl. */
-    <footer className="bg-[#0A1033] text-white/85">
+    <footer translate="no" className="notranslate bg-[#0A1033] text-white/85">
       <div className="max-w-7xl mx-auto px-4 md:px-6 pt-14 pb-12 lg:pt-16 grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-12">
         {/* Merek: logo, satu kalimat, media sosial, lalu tombol */}
         <div className="lg:col-span-4">
