@@ -21,7 +21,7 @@ export const NAV_ITEMS = [
 /* Menu tengah per peran (master prompt navigasi bagian 2). Hanya rute yang sudah ada.
    Menu untuk fitur yang belum ada (Lokasi, CRM, Competency Passport, dll.) sengaja tidak ditampilkan;
    daftarnya ada di audit navigasi bagian D. */
-const PUBLIC_LINKS = []; // Menu atas pengunjung: 3 dropdown (Cari Rumah, Simulasi & Panduan, Solusi). Beranda lewat logo.
+const PUBLIC_LINKS = []; // Menu atas pengunjung: 3 dropdown (Cari Rumah, Pusat Info, Solusi). Beranda lewat logo.
 
 // Developer dan mitra: menu kerja. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
 const ROLE_LINKS = {
@@ -62,14 +62,16 @@ const MEGA = [
   },
   {
     id: "simulasi",
-    label: "Simulasi & Panduan",
-    paths: ["/kpr", "/berita"],
+    label: "Pusat Info",
+    paths: ["/kpr", "/berita", "/faq", "/tentang-kami", "/kontak"],
     main: {
-      title: "Simulasi & panduan",
+      title: "Pusat Info",
       items: [
         { to: "/kpr", icon: "calculate", title: "Simulasi KPR", desc: "Perkirakan cicilan bulanan" },
         { to: "/proyek", icon: "savings", title: "Simulasi DP", desc: "Pilih unit di halaman proyek" },
         { to: "/berita", icon: "menu_book", title: "Panduan", desc: "Artikel dan panduan properti" },
+        { to: "/faq", icon: "help", title: "Pusat Bantuan", desc: "Pertanyaan yang sering diajukan" },
+        { to: "/tentang-kami", icon: "verified", title: "Tentang Huniaja", desc: "Cerita dan misi Huniaja" },
       ],
     },
     spotlight: true,
@@ -77,7 +79,7 @@ const MEGA = [
   {
     id: "solusi",
     label: "Solusi",
-    paths: ["/developer-partnership", "/untuk-developer", "/untuk-agen", "/akademi-agen", "/sertifikat", "/pasang-iklan", "/titip-jual", "/tentang-kami", "/faq", "/kontak"],
+    paths: ["/developer-partnership", "/untuk-developer", "/untuk-agen", "/akademi-agen", "/sertifikat", "/pasang-iklan", "/titip-jual"],
     main: {
       title: "Solusi",
       items: [
@@ -85,8 +87,6 @@ const MEGA = [
         { to: "/untuk-agen", icon: "handshake", title: "Untuk Mitra", desc: "Gabung jadi mitra penjualan" },
         { to: "/akademi-agen", icon: "school", title: "Mitra Academy", desc: "Materi belajar untuk mitra" },
         { to: "/pasang-iklan", icon: "campaign", title: "Untuk Pemilik", desc: "Titip jual atau pasang iklan" },
-        { to: "/tentang-kami", icon: "verified", title: "Tentang Huniaja", desc: "Cerita dan misi Huniaja" },
-        { to: "/faq", icon: "help", title: "Pusat Bantuan", desc: "Pertanyaan yang sering diajukan" },
       ],
     },
   },
