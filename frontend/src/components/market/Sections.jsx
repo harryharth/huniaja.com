@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Search, Bell, CheckCheck, ChevronRight, Plus, Upload, FileText } from "lucide-react";
 import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, Select, TextArea, TextInput, useNotify } from "../../pages/admin/dashboard/ui";
 import TransactionDetail from "./TransactionDetail";
+import { useDevCan } from "../developer/devAccess";
 import {
   rupiah, fmtDateTime, fmtDate, errText, uploadTo, openProtected, TX_STATUS, LEAD_STATUS, COMMISSION_STATUS,
 } from "../../lib/market";
@@ -99,6 +100,7 @@ export function TransactionsSection({ api, txId, openTx, tab, title = "Transaksi
 /* ------------------------------ Prospek ------------------------------ */
 export function LeadsSection({ api, role, projects = [] }) {
   const notify = useNotify();
+  const manage = useDevCan()("leads.manage"); // Pilar 3: anggota tim tanpa izin kelola prospek hanya melihat.
   const { data, reload } = useFetch(api, "/leads");
   const [filter, setFilter] = useState("");
   const [form, setForm] = useState(null);
@@ -135,7 +137,7 @@ export function LeadsSection({ api, role, projects = [] }) {
       <PageHeader
         title="Prospek"
         desc={role === "agent" ? "Calon pembeli dari link Anda dan yang Anda daftarkan sendiri." : role === "developer" ? "Calon pembeli untuk proyek Anda, dari website, mitra, dan tim Anda." : "Semua prospek."}
-        actions={role !== "admin" && projects.length > 0 && <Button icon={Plus} onClick={() => setForm({ project_id: projects[0].id, name: "", phone: "", email: "", note: "" })}>Daftarkan prospek</Button>}
+        actions={role !== "admin" && manage && projects.length > 0 && <Button icon={Plus} onClick={() => setForm({ project_id: projects[0].id, name: "", phone: "", email: "", note: "" })}>Daftarkan prospek</Button>}
       />
       {form && (
         <Panel title="Prospek baru" className="mb-4">
@@ -178,7 +180,7 @@ export function LeadsSection({ api, role, projects = [] }) {
                     {l.agent_name && role !== "agent" && <p className="text-[12px] text-slate-500 mt-1">Mitra: {l.agent_name} ({l.agent_code})</p>}
                   </div>
                   <Badge tone={st.tone}>{st.label}</Badge>
-                  {!e && l.status !== "booked" && <Button size="sm" variant="outline" onClick={() => setEdit((x) => ({ ...x, [l.id]: { status: l.status, note: "" } }))}>Perbarui</Button>}
+                  {!e && manage && l.status !== "booked" && <Button size="sm" variant="outline" onClick={() => setEdit((x) => ({ ...x, [l.id]: { status: l.status, note: "" } }))}>Perbarui</Button>}
                 </div>
                 {e && (
                   <div className="mt-3 grid grid-cols-1 md:grid-cols-[180px_1fr_auto] gap-2 items-end">
@@ -224,6 +226,7 @@ const DIRECT_AGENT_COMMISSION_OPEN = false;
 function CommissionAgreements({ api, role }) {
   const notify = useNotify();
   const { data, reload } = useFetch(api, "/commission-agreements");
+  const publish = useDevCan()("projects.publish");
   const [projects, setProjects] = useState([]);
   const [form, setForm] = useState(null);
   const [showOld, setShowOld] = useState(false);
@@ -275,7 +278,7 @@ function CommissionAgreements({ api, role }) {
                     <Button size="sm" variant="ghost" onClick={() => act(ag, "decline")}>Tolak</Button>
                   </span>
                 )}
-                {role !== "agent" && ag.agent_id && ["active", "proposed"].includes(ag.status) && (
+                {role !== "agent" && publish && ag.agent_id && ["active", "proposed"].includes(ag.status) && (
                   <Button size="sm" variant="ghost" onClick={() => act(ag, "end")}>Akhiri</Button>
                 )}
               </li>
@@ -285,7 +288,7 @@ function CommissionAgreements({ api, role }) {
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" onClick={() => setShowOld((v) => !v)}>{showOld ? "Sembunyikan versi lama" : "Tampilkan semua versi"}</Button>
-        {DIRECT_AGENT_COMMISSION_OPEN && role === "developer" && !form && (
+        {DIRECT_AGENT_COMMISSION_OPEN && role === "developer" && publish && !form && (
           <Button size="sm" variant="outline" icon={Plus} onClick={() => setForm({ project_id: (projects[0] || {}).id || "", agent_code: "", basis: "percent", rate: "", trigger: "completed" })}>Komisi khusus untuk mitra</Button>
         )}
       </div>
@@ -322,6 +325,7 @@ function CommissionAgreements({ api, role }) {
 
 function CommissionPayouts({ api, c, role, reload }) {
   const notify = useNotify();
+  const manage = useDevCan()("commissions.manage");
   const [detail, setDetail] = useState(null);
   const [note, setNote] = useState("");
   const load = useCallback(() => api.get(`/commissions/${c.id}/detail`).then((r) => setDetail(r.data)).catch((e) => notify(errText(e), "error")), [api, c.id, notify]);
@@ -358,7 +362,7 @@ function CommissionPayouts({ api, c, role, reload }) {
             <span className="text-slate-500">{fmtDate(po.paid_at)}{po.reference ? ` · ref ${po.reference}` : ""}</span>
             <Badge tone={(PO[po.status] || PO.recorded)[1]}>{(PO[po.status] || PO.recorded)[0]}</Badge>
             {po.proof && <Button size="sm" variant="ghost" icon={FileText} onClick={() => openProtected(api, `/commission-payouts/${po.id}/proof`).catch((er) => notify(er.message, "error"))}>Bukti</Button>}
-            {role !== "agent" && !po.proof && (
+            {role !== "agent" && manage && !po.proof && (
               <label className="h-8 px-3 rounded-full border border-slate-300 text-[12px] font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer hover:bg-white">
                 <Upload className="w-3.5 h-3.5" /> Unggah bukti
                 <input type="file" accept="application/pdf,image/*" className="hidden" onChange={(ev) => ev.target.files[0] && proof(po, ev.target.files[0])} />
@@ -385,7 +389,8 @@ export function CommissionsSection({ api, role }) {
   const [edit, setEdit] = useState({});
   const [pay, setPay] = useState({});
   const [open, setOpen] = useState({});
-  const staff = role === "developer" || role === "admin";
+  const devCan = useDevCan();
+  const staff = role === "admin" || (role === "developer" && devCan("commissions.manage"));
 
   const act = async (c, action, extra = {}) => {
     try {

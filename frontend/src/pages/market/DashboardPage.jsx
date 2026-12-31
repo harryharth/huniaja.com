@@ -4,6 +4,7 @@ import {
   LayoutDashboard, FileCheckSoft, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
   History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone, CheckCircle2, Boxes,
+  Map as MapIcon, HardHat, Truck, FolderArchive, KeySquare, IdCard,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
@@ -16,6 +17,8 @@ import {
 } from "../../components/market/Sections";
 import ProjectManager from "../../components/market/ProjectManager";
 import { devcoNav, can as devCan, InvitationBanner, CompanyDashboard, CompanyProfile, TeamRoles, Inventory, ProjectsReadOnly, PartnerManagement, CompanyBooks } from "../../components/developer/DevCompany";
+import { LandLegal, Construction, Procurement, DocArchive, Handover, HumanResources } from "../../components/developer/DevOperations";
+import { DevAccess } from "../../components/developer/devAccess";
 import { MyPurchases, DevFlexiPay } from "../../components/market/FlexiPay";
 import { FinanceSection } from "../../components/market/Finance";
 import { ContractTemplates } from "../../components/market/LegalCenter";
@@ -69,6 +72,12 @@ const ROLE_NAV = {
     { id: "kontrak", label: "Template kontrak", Icon: FileText },
     { id: "pembukuan", label: "Buku keuangan", Icon: Wallet },
     { id: "laporan", label: "Laporan", Icon: BarChart3 },
+    { id: "lahan", label: "Lahan & legal", Icon: MapIcon },
+    { id: "konstruksi", label: "Konstruksi", Icon: HardHat },
+    { id: "pengadaan", label: "Pengadaan", Icon: Truck },
+    { id: "serah-terima", label: "Serah terima & keluhan", Icon: KeySquare },
+    { id: "arsip", label: "Arsip dokumen", Icon: FolderArchive },
+    { id: "sdm", label: "SDM", Icon: IdCard },
   ],
 };
 
@@ -93,6 +102,8 @@ const NAV_GROUPS = {
   developer: [
     { id: "g-jual", label: "Penjualan", Icon: FileCheckSoft, items: ["transaksi", "prospek", "pembeli", "cicilan"] },
     { id: "g-proyek", label: "Proyek", Icon: Building2, items: ["proyek", "kontrak", "pks"] },
+    { id: "g-operasi", label: "Operasional proyek", Icon: HardHat, items: ["lahan", "konstruksi", "pengadaan", "serah-terima"] },
+    { id: "g-dokumen", label: "Dokumen & SDM", Icon: FolderArchive, items: ["arsip", "sdm"] },
     { id: "g-mitra", label: "Mitra", Icon: Users, items: ["agen", "komisi"] },
     { id: "g-uang", label: "Keuangan", Icon: Receipt, items: ["keuangan", "pembukuan", "laporan"] },
     ACCOUNT_GROUP,
@@ -107,7 +118,11 @@ const DEVCO_GROUP = { id: "g-perusahaan", label: "Perusahaan", Icon: Building2, 
 const MEMBER_MENU_PERM = {
   transaksi: "transactions.view", keuangan: "finance.view", prospek: "leads.view", pembeli: "leads.view", cicilan: "flexipay.manage",
   pks: "pks.view", agen: "partners.view", komisi: "commissions.view", pembukuan: "ledger.view",
+  // Fase 3: operasional proyek.
+  lahan: "land.view", konstruksi: "construction.view", pengadaan: "procurement.view", arsip: "archive.view", "serah-terima": "handover.view", sdm: "hr.view",
 };
+// Fase 3: halaman operasional proyek (butuh ruang kerja perusahaan; Company Owner selalu punya).
+const OPS_PAGES = { lahan: LandLegal, konstruksi: Construction, pengadaan: Procurement, arsip: DocArchive, "serah-terima": Handover, sdm: HumanResources };
 
 function PendingBanner({ user, go }) {
   if (user.role === "buyer" || user.status === "active") return null;
@@ -934,7 +949,10 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "laporan") body = <Report />;
   else if (menu === "pembelian") body = <MyPurchases />;
   else if (menu === "cicilan" && navRole === "developer") body = <DevFlexiPay />;
-  else if (menu === "perusahaan") body = <CompanyDashboard api={userApi} me={me} go={go} />;
+  else if (OPS_PAGES[menu] && me && me.member) {
+    const Page = OPS_PAGES[menu];
+    body = <Page key={params.get("tab") || ""} api={userApi} me={me} initialTab={params.get("tab") || ""} />;
+  } else if (menu === "perusahaan") body = <CompanyDashboard api={userApi} me={me} go={go} />;
   else if (menu === "profil-perusahaan") body = <CompanyProfile api={userApi} me={me} />;
   else if (menu === "tim") body = <TeamRoles api={userApi} me={me} />;
   else if (menu === "inventori") body = <Inventory api={userApi} me={me} go={go} />;
@@ -1057,7 +1075,8 @@ function Dashboard({ user, refresh, logout }) {
         </div>
         <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 lg:pt-2 pb-10">
           {me && <InvitationBanner api={userApi} me={me} onDone={() => { devco.reload(); refresh(); }} />}
-          {body}
+          {/* Pilar 3 Fase 3: tombol di halaman lama ikut izin peran anggota tim. */}
+          <DevAccess.Provider value={isMember ? me.permissions || [] : null}>{body}</DevAccess.Provider>
         </div>
       </main>
     </div>
