@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { FileSignature, Printer, Upload, Send, RotateCcw, Plus, CheckCircle2, AlertTriangle, FileText, Download } from "lucide-react";
 import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, Select, TextArea, TextInput, useNotify } from "../../pages/admin/dashboard/ui";
 import { useFetch } from "./Sections";
+import { useDevCan } from "../developer/devAccess";
 import { errText, fmtDateTime, openProtected, rupiah, uploadTo } from "../../lib/market";
 
 /* Pilar 3: Perjanjian Kerja Sama (PKS) developer dengan Huniaja.
@@ -54,6 +55,7 @@ export function DeveloperPartnership({ api, user }) {
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState("");
+  const sign = useDevCan()("pks.sign"); // Pilar 3: hanya peran yang boleh menandatangani PKS yang melihat tombolnya.
 
   if (!data) return <Loading />;
   if (Array.isArray(data)) return <Panel><Empty title="Data PKS belum bisa dimuat" desc="Muat ulang halaman sebentar lagi." /></Panel>;
@@ -105,7 +107,7 @@ export function DeveloperPartnership({ api, user }) {
             <p className="mt-0.5">Proyek Anda baru bisa disetujui tayang setelah ada perjanjian kerja sama yang Anda setujui.</p>
             {data.requested_at ? (
               <p className="mt-2">Permintaan terkirim {fmtDateTime(data.requested_at)}. Tim Huniaja sedang menyiapkannya.</p>
-            ) : (
+            ) : sign && (
               <Button size="sm" className="mt-2" icon={Send} loading={busy === "request"} onClick={requestPks}>Minta PKS ke Huniaja</Button>
             )}
           </div>
@@ -121,6 +123,8 @@ export function DeveloperPartnership({ api, user }) {
           </div>
           {!verified ? (
             <p className="mt-4 text-sm text-amber-800">Akun Anda belum diverifikasi admin, jadi perjanjian belum bisa disetujui.</p>
+          ) : !sign ? (
+            <p className="mt-4 text-sm text-slate-600">Persetujuan PKS dilakukan oleh Company Owner atau peran yang berwenang menandatangani.</p>
           ) : (
             <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
               <Field label="Nama penanda tangan"><TextInput value={form.signer_name} onChange={(v) => setForm({ ...form, signer_name: v })} placeholder="Sesuai akta / KTP" /></Field>
@@ -165,7 +169,7 @@ export function DeveloperPartnership({ api, user }) {
                 </div>
                 <Badge tone={TONE[ag.state]}>{ag.state_label}</Badge>
                 {ag.rendered && <Button size="sm" variant="ghost" icon={Printer} onClick={() => openProtected(api, `/partner-agreements/${ag.id}/print`)}>Cetak</Button>}
-                {ag.state === "accepted" && (
+                {ag.state === "accepted" && sign && (
                   <label className="inline-flex h-9 px-3.5 items-center gap-1.5 rounded-full border border-slate-300 text-[13px] font-bold text-slate-700 cursor-pointer hover:bg-slate-50">
                     <Upload className="w-4 h-4" /> {ag.has_scan ? "Ganti pindaian TTD" : "Unggah pindaian TTD"}
                     <input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" onChange={uploadScan(ag)} />
