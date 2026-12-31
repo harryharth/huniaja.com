@@ -118,7 +118,7 @@ function useLiveDeskUnread() {
   return n;
 }
 
-// Tab "Customer Care" (HP, label dua baris di bawah ikon): membuka widget Huniaja Customer Care lewat atribut data-livedesk.
+// Tab "Customer Care" (HP, ikon saja tanpa tulisan; label hanya untuk aria-label): membuka widget Huniaja Customer Care lewat atribut data-livedesk.
 // Bila server chat belum aktif, tautan ini tetap membuka WhatsApp seperti tombol hijau lama.
 const CHAT_TAB = { chat: true, to: WA_URL("Halo Huniaja, saya ingin konsultasi properti."), label: "Customer Care", icon: "chat", match: () => false };
 
@@ -370,26 +370,19 @@ export default function MobileTabBar() {
                       className="pointer-events-auto absolute inset-x-0 top-0 bottom-0 min-h-[44px] flex items-center justify-center rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
                     >
                       {/* ikon saja; disembunyikan saat aktif karena ikon pindah ke bola biru */}
-                      <span className={chat ? "relative flex flex-col items-center justify-center gap-[3px] pt-0.5" : "relative w-10 h-10 flex items-center justify-center"}>
+                      <span className="relative w-10 h-10 flex items-center justify-center">
                         {middle && (
                           <span aria-hidden="true" className={`absolute inset-0 rounded-full bg-[#001DF3]/[0.09] ring-1 ring-[#001DF3]/20 transition-opacity duration-200 motion-reduce:transition-none ${on ? "opacity-0" : "opacity-100"}`} />
                         )}
-                        <Icon name={icon} size={chat ? 21 : 23} className={`relative transition-opacity duration-200 motion-reduce:transition-none ${middle ? "text-[#001DF3]" : ""} ${on ? "opacity-0" : "opacity-100"}`} />
+                        <Icon name={icon} size={23} className={`relative transition-opacity duration-200 motion-reduce:transition-none ${middle ? "text-[#001DF3]" : ""} ${on ? "opacity-0" : "opacity-100"}`} />
                         {badge && !on && (
                           <span aria-hidden="true" className="absolute -top-1.5 left-1/2 ml-1 max-w-[56px] truncate rounded-full bg-[#00B512] px-1.5 py-px text-[9px] font-bold leading-[13px] text-white shadow-sm">
                             {level}
                           </span>
                         )}
                         {unread > 0 && (
-                          <span aria-hidden="true" className="absolute -top-1.5 left-1/2 ml-1.5 min-w-[18px] h-[18px] rounded-full bg-[#E11D48] px-1 text-[10px] font-extrabold leading-[14px] text-white text-center border-2 border-white">
+                          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-[#E11D48] px-1 text-[10px] font-extrabold leading-[14px] text-white text-center border-2 border-white">
                             {unread > 9 ? "9+" : unread}
-                          </span>
-                        )}
-                        {chat && (
-                          <span className="block text-center text-[9.5px] font-bold leading-[10px] tracking-[-0.01em]">
-                            Customer
-                            <br />
-                            Care
                           </span>
                         )}
                       </span>
