@@ -512,13 +512,25 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
           )}
         </div>
 
-        {/* HP & tablet: bahasa, cari, tombol hubungi (tablet), notifikasi, tombol menu */}
+        {/* HP & tablet: bahasa, cari, tombol hubungi (tablet), notifikasi, tombol menu.
+            HP (< 768px) untuk pengunjung & pembeli: ikon cari diganti ikon hati (Favorit), karena menu bawah HP
+            sudah punya Cari dan tab Favorit di sana diganti Chat. */}
         <div className="lg:hidden ml-auto flex items-center gap-2">
           <LangSwitcher />
+          {(!user || user.role === "buyer") && (
+            <Link
+              to="/wishlist"
+              aria-label="Favorit"
+              title="Favorit"
+              className={`md:hidden relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
+            >
+              <Icon name="favorite" size={20} />
+            </Link>
+          )}
           <Link
             to="/cari-properti"
             aria-label="Cari properti"
-            className={`relative w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#101828] hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
+            className={`${!user || user.role === "buyer" ? "hidden md:flex" : "flex"} relative w-9 h-9 rounded-full border border-slate-200 bg-white items-center justify-center text-[#101828] hover:border-[#001DF3]/40 hover:bg-[#001DF3]/[0.04] transition after:absolute after:-inset-1 after:content-[''] ${FOCUS}`}
           >
             <Icon name="search" size={20} />
           </Link>
