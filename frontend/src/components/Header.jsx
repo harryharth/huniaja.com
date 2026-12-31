@@ -523,7 +523,8 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
             href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden md:inline-flex h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap items-center gap-1.5 hover:bg-[#001DF3] transition"
+            data-livedesk=""
+              className="hidden md:inline-flex h-9 px-4 rounded-full bg-[#101828] text-white text-[13px] font-semibold whitespace-nowrap items-center gap-1.5 hover:bg-[#001DF3] transition"
           >
             <Icon name="chat" size={18} />
             Hubungi Tim Huniaja
@@ -618,6 +619,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
                 href={WA_URL("Halo Huniaja, saya ingin konsultasi properti.")}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-livedesk=""
                 className="h-12 rounded-full bg-[#00B512] text-white text-sm font-bold inline-flex items-center justify-center gap-2"
               >
                 <Icon name="chat" size={19} />
