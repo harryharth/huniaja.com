@@ -644,8 +644,8 @@ const BENEFITS = [
   { Icon: Megaphone, t: "Eksposur proyek", d: "Proyek tampil di marketplace Huniaja agar calon pembeli dapat menemukan dan mempelajarinya: foto, lokasi, fasilitas, legalitas, dan brosur." },
   { Icon: Users, t: "Jaringan mitra", d: "Buka peluang distribusi melalui mitra Huniaja yang membagikan proyek lewat link referral, mengikuti ketentuan kemitraan dan PKS." },
   { Icon: Contact, t: "Prospek terpusat", d: "Prospek dari halaman proyek dan dari mitra masuk ke satu tempat, lengkap dengan status, catatan, dan riwayat tindak lanjut." },
-  { Icon: Boxes, t: "Proyek dan stok unit", d: "Kelola tipe unit, harga, spesifikasi, dan status Tersedia sampai Terjual. Setiap perubahan harga dan status tersimpan dalam riwayat." },
-  { Icon: TrendingUp, t: "Pemantauan penjualan", d: "Lihat kunjungan, prospek, booking, unit terjual, dan nilai penjualan per proyek berdasarkan data yang tercatat." },
+  { Icon: Boxes, t: "Inventori unit", d: "Pantau stok semua unit per proyek, dari Tersedia, Dipesan, Booked, sampai Terjual. Ubah harga dan status dari satu tabel; setiap perubahan tersimpan dalam riwayat." },
+  { Icon: TrendingUp, t: "Dashboard perusahaan", d: "Proyek, stok unit, prospek, transaksi, kinerja Mitra, dan aktivitas terbaru dalam satu layar, dihitung dari data yang tercatat." },
   { Icon: Route, t: "Alur transaksi terhubung", d: "Konfirmasi booking, verifikasi pembayaran yang masuk langsung ke rekening developer, dan lanjutkan tahapan transaksi sampai serah terima dalam satu alur." },
 ];
 function Benefits() {
@@ -671,6 +671,46 @@ function Benefits() {
               <p className={`mt-2 text-[14.5px] leading-relaxed ${i === 0 ? "text-white/80" : "text-slate-500"}`}>{d}</p>
             </article>
           ))}
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+/* ---------- SECTION 5B: RUANG KERJA PERUSAHAAN (Developer Management Ecosystem fase 1) ---------- */
+const WORKSPACE = [
+  { Icon: LayoutDashboard, t: "Dashboard perusahaan", d: "Ringkasan proyek, stok unit, prospek, transaksi, dan kinerja Mitra. Angka penjualan hanya tampil untuk peran yang berwenang." },
+  { Icon: Building2, t: "Profil perusahaan", d: "Logo, alamat, kontak, dan legalitas perusahaan. Nama perusahaan otomatis dipakai di semua proyek Anda." },
+  { Icon: Users, t: "Tim & peran", d: "Undang staf kantor dengan akun masing-masing, tetapkan perannya, dan nonaktifkan akses kapan saja." },
+  { Icon: Boxes, t: "Inventori unit", d: "Satu tabel stok untuk semua proyek. Siapa yang boleh mengubah harga atau status diatur per peran." },
+];
+const ROLE_NAMES = ["Company Owner", "Director", "Project Manager", "Sales Manager", "Sales Admin", "Finance", "Legal", "Construction Manager", "Marketing", "Staff"];
+function CompanyWorkspace() {
+  return (
+    <section className="py-20 md:py-28 bg-[#0A1033] text-white">
+      <Container>
+        <SectionTitle
+          Icon={Users}
+          eyebrow="Ruang kerja perusahaan"
+          dark
+          title={<>Satu Akun Perusahaan. <span className="text-[#8FA0FF]">Seluruh Tim Bekerja Bersama.</span></>}
+          desc="Developer tidak bekerja sendirian. Ajak tim kantor ke dashboard yang sama, dengan hak akses sesuai peran masing-masing."
+        />
+        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {WORKSPACE.map(({ Icon, t, d }) => (
+            <article key={t} className="hj-dp-card rounded-[22px] border border-white/10 bg-white/[0.04] p-6" data-reveal>
+              <span className="w-11 h-11 rounded-xl bg-white/10 text-white inline-flex items-center justify-center"><Icon className="w-5 h-5" aria-hidden="true" /></span>
+              <h3 className="mt-5 text-[18px] font-bold text-white">{t}</h3>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-white/70">{d}</p>
+            </article>
+          ))}
+        </div>
+        <div className="mt-10 rounded-[22px] border border-white/10 bg-white/[0.04] p-6 md:p-7" data-reveal>
+          <p className="flex items-center gap-2 text-[15px] font-bold"><ShieldCheck className="w-5 h-5 text-[#4ADE80]" aria-hidden="true" /> 10 peran siap pakai</p>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {ROLE_NAMES.map((r) => <li key={r} className="h-9 px-3.5 rounded-full border border-white/15 bg-white/[0.06] text-[13.5px] font-semibold text-white/85 inline-flex items-center">{r}</li>)}
+          </ul>
+          <p className="mt-4 text-[13.5px] leading-relaxed text-white/60">Hak akses diperiksa di server, bukan hanya disembunyikan di layar. Setiap perubahan harga, status unit, dan anggota tim tercatat beserta nama pelakunya. Akun Mitra tidak dapat merangkap sebagai staf developer.</p>
         </div>
       </Container>
     </section>
@@ -730,7 +770,9 @@ const BOOKINGS = [
   ["Tipe 36 · Blok A-09", "Serah terima", "bg-slate-100 text-slate-600"],
 ];
 const MENU = [
-  [LayoutDashboard, "Ringkasan", true],
+  [LayoutDashboard, "Dashboard perusahaan", true],
+  [Boxes, "Inventori unit"],
+  [Users, "Tim & peran"],
   [Building2, "Proyek & unit"],
   [FileSignature, "Perjanjian kerja sama"],
   [Contact, "Prospek"],
@@ -1132,6 +1174,7 @@ const FAQ = [
   ["Bagaimana jika proyek memiliki banyak tipe unit?", "Setiap unit dapat diisi harga, luas, jumlah kamar, spesifikasi, dan status masing-masing: Tersedia, Dipesan, Booked, Terjual, atau Tidak tersedia."],
   ["Bagaimana proses pembaruan harga dan stok?", "Ubah langsung di dashboard. Perubahan harga dan status unit tersimpan dalam riwayat dan tampil di marketplace serta katalog mitra."],
   ["Apakah developer dapat mengelola beberapa proyek?", "Ya. Satu akun developer dapat mengelola beberapa proyek sekaligus."],
+  ["Apakah tim kantor bisa ikut memakai dashboard?", "Bisa. Pemilik akun developer (Company Owner) mengundang staf lewat menu Tim & peran dan memilih perannya, misalnya Director, Project Manager, Sales Admin, Finance, atau Legal. Setiap staf masuk dengan akun Huniaja sendiri dan email terverifikasi, lalu hanya melihat dan mengubah yang diizinkan perannya."],
   ["Bagaimana proses booking dan transaksi?", "Pembeli mengajukan booking unit, developer mengonfirmasi dan memverifikasi pembayaran, lalu transaksi berlanjut per tahap sampai serah terima, semuanya tercatat di dashboard. Pembeli membayar langsung kepada developer; Huniaja tidak memegang dana pembeli. Komisi Huniaja dibayarkan developer sesuai PKS."],
   ["Siapa yang dapat dihubungi jika membutuhkan bantuan?", "Tim kemitraan Huniaja melalui WhatsApp atau halaman Kontak. Developer yang sudah terdaftar juga dapat memakai menu Bantuan di dashboard."],
 ];
@@ -1481,6 +1524,7 @@ export default function DeveloperPartnershipPage() {
       <Challenges />
       <Ecosystem />
       <Benefits />
+      <CompanyWorkspace />
       <HowItWorks />
       <DashboardPreview />
       <PartnerNetwork />
