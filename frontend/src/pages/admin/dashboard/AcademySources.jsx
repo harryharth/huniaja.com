@@ -76,7 +76,7 @@ export default function AcademySourcesTab() {
   const publish = async (c, published) => {
     try {
       await adminApi.post(`/admin/academy/courses/${c.id}/publish`, { published });
-      notify(published ? "Jenjang dirilis ke agen" : "Jenjang ditarik dari agen");
+      notify(published ? "Jenjang dirilis ke mitra" : "Jenjang ditarik dari mitra");
       src.reload();
     } catch (e) {
       notify(errMsg(e), "error");
@@ -95,10 +95,10 @@ export default function AcademySourcesTab() {
       </Panel>
       {courses.map((c) => (
         <Panel key={c.id} title={`Level ${c.level} · ${c.name}`}
-          desc={`${c.format === "v2" ? "Kurikulum baru (15 bagian)" : "Format lama"} · kurikulum ${c.curriculum} · ${c.published ? "tayang untuk agen" : "belum dirilis"}`}
+          desc={`${c.format === "v2" ? "Kurikulum baru (15 bagian)" : "Format lama"} · kurikulum ${c.curriculum} · ${c.published ? "tayang untuk mitra" : "belum dirilis"}`}
           actions={c.format === "v2" ? (c.published
-            ? <Button size="sm" variant="outline" onClick={() => publish(c, false)}>Tarik dari agen</Button>
-            : <Button size="sm" disabled={!c.ready} onClick={() => publish(c, true)}>{c.ready ? "Rilis ke agen" : "Belum lengkap"}</Button>) : null}>
+            ? <Button size="sm" variant="outline" onClick={() => publish(c, false)}>Tarik dari mitra</Button>
+            : <Button size="sm" disabled={!c.ready} onClick={() => publish(c, true)}>{c.ready ? "Rilis ke mitra" : "Belum lengkap"}</Button>) : null}>
           {c.gaps.length > 0 && <p className="mb-3 rounded-xl bg-amber-50 px-3.5 py-2 text-[13px] text-amber-800">Kurang di tingkat jenjang: {c.gaps.join("; ")}</p>}
           <ul className="divide-y divide-slate-100">
             {c.modules.map((m) => (
