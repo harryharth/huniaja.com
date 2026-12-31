@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { MapPin, Building2, BadgeCheck, Heart, Scale, Tag, BedDouble, Bath, LandPlot, Home } from "lucide-react";
 import { userApi, fileUrl, shortRupiah } from "../../lib/market";
 import { monthlyInstallment } from "../../lib/format";
 import { useAuth } from "../../context/AuthContext";
 import { toggleCompare, useCompare } from "../../pages/market/ProjectsPage";
+import { askLogin } from "../../lib/loginPrompt";
+import { useFavoritesChanged } from "../LoginPrompt";
 
 /* One card for every listing on the marketplace: developer projects and Huniaja listings.
    Data comes from /api/search and /api/market/home. */
@@ -17,9 +19,8 @@ const range = (r, unit = "") => {
 // Saved listings for the signed-in user (projects and Huniaja listings share one list).
 export function useFavorites() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [ids, setIds] = useState(() => new Set());
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!user) return setIds(new Set());
     userApi
       .get("/user/favorites")
@@ -27,9 +28,12 @@ export function useFavorites() {
       .catch(() => {});
     return undefined;
   }, [user]);
+  useEffect(load, [load]);
+  useFavoritesChanged(load);
   const toggle = useCallback(
     async (l) => {
-      if (!user) return navigate(`/login?next=${encodeURIComponent(l.url)}`);
+      // Pengunjung: jendela "Masuk dulu", tetap di halaman ini; setelah masuk favorit disimpan otomatis
+      if (!user) return askLogin({ kind: "favorite", fav: l.id });
       const { data } = await userApi.post(`/user/favorites/${l.id}`);
       setIds((cur) => {
         const next = new Set(cur);
@@ -39,7 +43,7 @@ export function useFavorites() {
       });
       return undefined;
     },
-    [user, navigate]
+    [user]
   );
   return { ids, toggle };
 }
