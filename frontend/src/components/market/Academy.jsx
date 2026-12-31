@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Circle, Upload, Info, ShieldCheck, BookOpen, Award, Wallet, Share2, Trophy, MessageCircle, TrendingUp, Target } from "lucide-react";
+import { CheckCircle2, Circle, Upload, Info, ShieldCheck, BookOpen, Award, Wallet, Share2, Trophy, MessageCircle, TrendingUp, Target, ChevronDown } from "lucide-react";
 import CareerLevel from "./CareerLevel";
 import { ModuleIntro, ModuleOutro, RemedialPlan, parseIdNumber } from "./AcademyModuleGuide";
 import { Badge, Button, Empty, Field, Loading, PageHeader, Panel, TextInput, TextArea, Select, useNotify } from "../../pages/admin/dashboard/ui";
@@ -1175,22 +1175,71 @@ function MissionsTab() {
   );
 }
 
-// Label singkat supaya muat di HP; Level menjadi tab pertama karena jalur karier adalah inti halaman ini.
+/* Tab Academy (audit menu 1 Jan 2027, owner: "menunya berantakan"): 5 tab utama terlihat, sisanya di "Lainnya".
+   Level menjadi tab pertama karena jalur karier adalah inti halaman ini.
+   AI Mentor hanya muncul bila server menyatakan aktif dan terkonfigurasi (AI sedang OFF), jadi tidak ada tab mati. */
 const TABS = [
 { id: "karier", label: "Level", Icon: TrendingUp },
 { id: "belajar", label: "Belajar", Icon: BookOpen },
-{ id: "status", label: "Profil", Icon: ShieldCheck },
 { id: "misi", label: "Misi", Icon: Target },
 { id: "sertifikat", label: "Sertifikat", Icon: Award },
-{ id: "komisi", label: "Komisi", Icon: Wallet },
-{ id: "pemasaran", label: "Pemasaran", Icon: Share2 },
 { id: "reward", label: "Peringkat", Icon: Trophy },
-{ id: "mentor", label: "AI Mentor", Icon: MessageCircle },
 ];
+const MORE_TABS = [
+{ id: "status", label: "Profil mitra", Icon: ShieldCheck },
+{ id: "komisi", label: "Aturan komisi", Icon: Wallet },
+{ id: "pemasaran", label: "Link referral", Icon: Share2 },
+{ id: "mentor", label: "AI Mentor", Icon: MessageCircle, needsMentor: true },
+];
+
+// Menu "Lainnya": tombol tab + daftar kecil di bawahnya. Tab aktif dari daftar ini menampilkan namanya di tombol.
+function MoreTabs({ items, tab, onPick }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => wrap.current && !wrap.current.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("touchstart", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("touchstart", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const current = items.find((t) => t.id === tab);
+  return (
+    <div ref={wrap} className="relative shrink-0">
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="academy-more"
+        className={`relative h-11 px-3 inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap transition ${current ? "text-[#0019FF]" : "text-slate-500 hover:text-[#101828]"}`}>
+        {current ? <current.Icon className="w-4 h-4" aria-hidden="true" /> : null}
+        {current ? current.label : "Lainnya"}
+        <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <span aria-hidden="true" className={`absolute inset-x-2 -bottom-px h-[3px] rounded-full transition-opacity ${current ? "bg-[#0019FF] opacity-100" : "opacity-0"}`} />
+      </button>
+      {open && (
+        <div role="menu" aria-label="Bagian Academy lainnya" className="absolute right-0 top-full mt-1.5 z-30 w-56 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_40px_-20px_rgba(16,24,40,0.45)]">
+          {items.map(({ id, label, Icon }) => (
+            <button key={id} type="button" role="menuitemradio" aria-checked={tab === id} onClick={() => { setOpen(false); onPick(id); }}
+              className={`w-full h-10 px-3 rounded-xl flex items-center gap-2.5 text-[13.5px] font-semibold text-left transition ${tab === id ? "bg-[#001DF3]/[0.08] text-[#001DF3]" : "text-slate-700 hover:bg-slate-50"}`}>
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />{label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function AcademySection({ initialTab = "" }) {
   const me = useAcademyFetch("/academy/me");
-  const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? initialTab : "karier");
+  const mentor = useAcademyFetch("/academy/mentor/status");
+  const mentorOn = !!(mentor.data && mentor.data.enabled && mentor.data.configured);
+  const more = MORE_TABS.filter((t) => !t.needsMentor || mentorOn);
+  const known = [...TABS, ...MORE_TABS].some((t) => t.id === initialTab);
+  const [tab, setTab] = useState(known ? initialTab : "karier");
   if (me.error) return <Panel><Empty title="Academy belum bisa dibuka" desc={me.error} action={<Button variant="outline" onClick={me.reload}>Coba lagi</Button>} /></Panel>;
   if (!me.data) return <Loading />;
   const goTo = (id) => {
@@ -1202,7 +1251,8 @@ export function AcademySection({ initialTab = "" }) {
       <style>{FLOW_CSS}</style>
       <PageHeader title="Huniaja Mitra Academy" desc="Belajar dari nol, ikut ujian dan praktik, lalu bangun karier sebagai mitra Huniaja." />
       <div className="relative mb-5 -mx-4 md:mx-0">
-      <div role="tablist" aria-label="Bagian Academy" className="flex gap-1 overflow-x-auto px-4 md:px-0 border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-end gap-1 px-4 md:px-0 border-b border-slate-200">
+      <div role="tablist" aria-label="Bagian Academy" className="flex flex-1 min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {TABS.map(({ id, label, Icon }) => (
       <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
       className={`relative h-11 px-3 inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap transition ${tab === id ? "text-[#0019FF]" : "text-slate-500 hover:text-[#101828]"}`}>
@@ -1211,7 +1261,8 @@ export function AcademySection({ initialTab = "" }) {
       </button>
       ))}
       </div>
-      <span aria-hidden="true" className="pointer-events-none absolute right-0 top-0 bottom-px w-10 bg-gradient-to-l from-[#F5F6FA] to-transparent md:hidden" />
+      <MoreTabs items={more} tab={tab} onPick={setTab} />
+      </div>
       </div>
       {tab === "status" && <ProfileTab me={me.data} onSaved={me.reload} />}
       {tab === "belajar" && <LearnTab renderAssessments={(p) => <Assessments {...p} />} />}

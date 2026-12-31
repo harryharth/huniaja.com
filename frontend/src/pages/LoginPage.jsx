@@ -5,6 +5,7 @@ import { ArrowLeft, Mail, Lock, Eye, EyeOff, User, Phone, Building2, Home, Badge
 import { LOGO_BLUE } from "../mock";
 import { useAuth } from "../context/AuthContext";
 import GoogleSignIn, { googleLogin, googleErrorText } from "../components/GoogleSignIn";
+import { safeNext } from "../lib/loginPrompt";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -39,7 +40,8 @@ export default function LoginPage() {
     role: ["buyer", "agent", "developer"].includes(params.get("daftar")) ? params.get("daftar") : "buyer",
     name: "", email: "", phone: "", password: "", company_name: "", agency: "", consent: false,
   });
-  const next = params.get("next") && params.get("next").startsWith("/") ? params.get("next") : "/dashboard";
+  // Hanya alamat di situs ini: "//situs-lain.com" tidak diterima (mencegah pengalihan ke situs luar).
+  const next = safeNext(params.get("next"));
 
   useEffect(() => {
     if (!loading && user) navigate(next, { replace: true });

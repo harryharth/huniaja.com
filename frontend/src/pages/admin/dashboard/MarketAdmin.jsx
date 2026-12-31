@@ -10,7 +10,7 @@ import { rupiah, shortRupiah, fmtDateTime, errText, openProtected, ROLE_LABEL, U
 /* ------------------------------ Pengguna & verifikasi ------------------------------ */
 const FIELD_LABEL = {
   company_name: "Nama perusahaan", nib: "NIB", npwp: "NPWP", address: "Alamat", phone: "Telepon", website: "Website",
-  agent_code: "Kode agen", agency: "Kantor agensi", license: "No. lisensi", area: "Area", city: "Kota",
+  agent_code: "Kode mitra", agency: "Kantor agensi", license: "No. lisensi", area: "Area", city: "Kota",
   bank_name: "Bank", bank_account: "No. rekening", bank_holder: "Atas nama", ktp: "No. KTP", status: "Status",
 };
 const fieldLabel = (k) => FIELD_LABEL[k] || k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -51,13 +51,13 @@ export function UsersSection() {
 
   return (
     <div>
-      <PageHeader title="Pengguna & verifikasi" desc="Developer dan agen wajib diverifikasi sebelum bisa membuat proyek, booking, atau transaksi." />
+      <PageHeader title="Pengguna & verifikasi" desc="Developer dan mitra wajib diverifikasi sebelum bisa membuat proyek, booking, atau transaksi." />
       <div className="flex flex-col md:flex-row gap-2 mb-4">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <TextInput value={q} onChange={setQ} placeholder="Cari nama atau email" className="pl-10" />
         </div>
-        <Select value={role} onChange={setRole} className="md:w-44" options={[{ value: "", label: "Semua peran" }, { value: "developer", label: "Developer" }, { value: "agent", label: "Agen" }, { value: "buyer", label: "Pembeli" }]} />
+        <Select value={role} onChange={setRole} className="md:w-44" options={[{ value: "", label: "Semua peran" }, { value: "developer", label: "Developer" }, { value: "agent", label: "Mitra" }, { value: "buyer", label: "Pembeli" }]} />
         <Select value={status} onChange={setStatus} className="md:w-52" options={[{ value: "", label: "Semua status" }, ...Object.entries(USER_STATUS).map(([k, v]) => ({ value: k, label: v.label }))]} />
       </div>
       {pending > 0 && !status && <p className="mb-3 text-sm font-semibold text-amber-700">{pending} akun menunggu verifikasi.</p>}
@@ -158,7 +158,7 @@ export function AnalyticsSection() {
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
 
   const exportCsv = () => {
-    const rows = [["Kode", "Tanggal", "Proyek", "Unit", "Jenis", "Pembeli", "Kode agen", "Tahap", "Status", "Nilai", "Pembayaran"]];
+    const rows = [["Kode", "Tanggal", "Proyek", "Unit", "Jenis", "Pembeli", "Kode mitra", "Tahap", "Status", "Nilai", "Pembayaran"]];
     (txs || []).forEach((t) => rows.push([t.code, t.booking_date, t.project_name, t.unit_code, t.type_label, t.buyer_name, t.agent_code || "", t.stage_label, t.status, t.value, t.payment_status]));
     const csv = rows.map((r) => r.map((v) => `"${String(v === undefined || v === null ? "" : v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
@@ -178,7 +178,7 @@ export function AnalyticsSection() {
           <Field label="Sampai"><TextInput type="date" value={f.to} onChange={set("to")} /></Field>
           <Field label="Kota"><Select value={f.city} onChange={set("city")} options={[{ value: "", label: "Semua" }, ...((s && s.filters && s.filters.cities) || [])]} /></Field>
           <Field label="Developer"><Select value={f.developer} onChange={set("developer")} options={[{ value: "", label: "Semua" }, ...((s && s.filters && s.filters.developers) || []).map((d) => ({ value: d.id, label: d.name }))]} /></Field>
-          <Field label="Agen"><Select value={f.agent} onChange={set("agent")} options={[{ value: "", label: "Semua" }, ...((s && s.filters && s.filters.agents) || []).map((d) => ({ value: d.id, label: d.name }))]} /></Field>
+          <Field label="Mitra"><Select value={f.agent} onChange={set("agent")} options={[{ value: "", label: "Semua" }, ...((s && s.filters && s.filters.agents) || []).map((d) => ({ value: d.id, label: d.name }))]} /></Field>
           <Field label="Status"><Select value={f.status} onChange={set("status")} options={[{ value: "", label: "Semua" }, { value: "active", label: "Berjalan" }, { value: "completed", label: "Selesai" }, { value: "cancelled", label: "Dibatalkan" }]} /></Field>
         </div>
       </Panel>
@@ -191,7 +191,7 @@ export function AnalyticsSection() {
             <Stat label="Prospek" value={s.leads} note={`konversi ${s.conversion_rate}%`} />
             <Stat label="Rata-rata selesai" value={`${s.avg_days_to_complete} hari`} />
             <Stat label="Developer" value={s.users.developers} />
-            <Stat label="Agen" value={s.users.agents} />
+            <Stat label="Mitra" value={s.users.agents} />
             <Stat label="Pembeli" value={s.users.buyers} note={`${s.users.pending_verification} akun menunggu verifikasi`} />
             <Stat label="Unit tersedia" value={`${s.units_available}/${s.units_total}`} note={`${s.projects} proyek`} />
           </div>
@@ -239,7 +239,7 @@ export function AnalyticsSection() {
           )}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <Breakdown title="Per developer" rows={s.by_developer} total={s.total_value} />
-            <Breakdown title="Per agen" rows={s.by_agent} total={s.total_value} />
+            <Breakdown title="Per mitra" rows={s.by_agent} total={s.total_value} />
             <Breakdown title="Per kota" rows={s.by_city} total={s.total_value} />
             <Breakdown title="Per proyek" rows={s.by_project} total={s.total_value} />
             <Breakdown title="Per jenis transaksi" rows={s.by_type} total={s.total_value} />

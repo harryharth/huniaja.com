@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link, Navigate, useNavigate } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import axios from "axios";
 import {
   ArrowLeft,
@@ -31,6 +31,8 @@ import { useAuth } from "../context/AuthContext";
 import ReportListing from "../components/market/ReportListing";
 import SurveyRequest from "../components/market/SurveyRequest";
 import { userApi } from "../lib/market";
+import { askLogin } from "../lib/loginPrompt";
+import { useFavoritesChanged } from "../components/LoginPrompt";
 import { priceValueOf, formatRupiahShort, formatRupiah, monthlyInstallment } from "../lib/format";
 
 const USER_API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -43,7 +45,6 @@ const CHECKS = [
 
 export default function PropertyDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const [item, setItem] = useState(() => allListings.find((l) => l.id === id));
   const [allItems, setAllItems] = useState(allListings);
@@ -84,6 +85,11 @@ export default function PropertyDetailPage() {
     if (user && liveId) userApi.post("/me/viewed", { item_id: liveId }).catch(() => {});
   }, [user, liveId]);
 
+  // Favorit disimpan dari luar halaman ini (lanjutan setelah masuk): perbarui ikon hati.
+  useFavoritesChanged(() => {
+    if (user) userApi.get("/user/favorites").then((r) => setLiked((r.data || []).some((x) => x.id === id))).catch(() => {});
+  });
+
   if (notFound) return <Navigate to="/cari-properti" replace />;
   if (!item) return null;
 
@@ -104,7 +110,7 @@ export default function PropertyDetailPage() {
   const waAsk = WA_URL(`Halo Huniaja, saya ingin bertanya tentang ${item.title} di ${item.location}.`);
 
   const toggleLike = async () => {
-    if (!user) return navigate("/login");
+    if (!user) return askLogin({ kind: "favorite", fav: id });
     if (likeBusy) return;
     setLikeBusy(true);
     const next = !liked;

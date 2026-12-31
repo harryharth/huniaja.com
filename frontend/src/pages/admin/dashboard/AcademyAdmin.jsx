@@ -44,7 +44,7 @@ function Registrations() {
     setBusy(id + action);
     try {
       await adminApi.patch(`/admin/academy/agents/${id}/identity`, { action, reason: reason[id] || "" });
-      notify(action === "approve" ? "Identitas disetujui. Akun agen aktif." : "Identitas ditolak. Agen diberi tahu alasannya.");
+      notify(action === "approve" ? "Identitas disetujui. Akun mitra aktif." : "Identitas ditolak. Mitra diberi tahu alasannya.");
       list.reload();
     } catch (e) {
       notify(errMsg(e), "error");
@@ -53,14 +53,14 @@ function Registrations() {
   };
 
   return (
-    <Panel title="Pendaftaran agen" desc="Periksa KTP calon agen. Setujui hanya bila nama, foto, dan tanggal lahir cocok dengan profil."
+    <Panel title="Pendaftaran mitra" desc="Periksa KTP calon mitra. Setujui hanya bila nama, foto, dan tanggal lahir cocok dengan profil."
       actions={<Button size="sm" variant="ghost" icon={RefreshCw} onClick={list.reload}>Muat ulang</Button>}>
       <div className="flex flex-wrap gap-2 mb-4">
         <Select className="w-56" value={filter} onChange={setFilter} options={[
           { value: "submitted", label: "Menunggu pemeriksaan" }, { value: "", label: "Semua" }, { value: "none", label: "Belum unggah KTP" },
           { value: "verified", label: "Terverifikasi" }, { value: "rejected", label: "Ditolak" },
         ]} />
-        <TextInput className="max-w-xs" value={q} onChange={setQ} placeholder="Cari nama, email, kode agen" />
+        <TextInput className="max-w-xs" value={q} onChange={setQ} placeholder="Cari nama, email, kode mitra" />
       </div>
       {list.error ? <Empty title="Gagal memuat" desc={list.error} /> : !list.data ? <Loading /> : list.data.length === 0 ? (
         <Empty title="Tidak ada pendaftar di daftar ini" />
@@ -131,7 +131,7 @@ function SettingsTab({ isSuper }) {
   return (
     <Panel title="Pengaturan program" desc={isSuper ? "Semua perubahan tercatat di log aktivitas." : "Hanya super admin yang bisa mengubah pengaturan."}>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {num("min_age", "Usia minimal agen", "Tahun.")}
+        {num("min_age", "Usia minimal mitra", "Tahun.")}
         {num("pass_score", "Nilai lulus", "Dari 100. Minimal 60.")}
         {num("exam_max_attempts", "Batas percobaan ujian", "Per masa tunggu. 0 = tanpa batas.")}
         {num("exam_cooldown_hours", "Masa tunggu setelah gagal", "Jam.")}
@@ -183,7 +183,7 @@ function LessonEditor({ lesson, moduleId, onDone }) {
         <Field label="Judul contoh kasus"><TextInput value={f.case_title} onChange={set("case_title")} /></Field>
         <Field label="Contoh kasus"><TextArea rows={3} value={f.case_text} onChange={set("case_text")} /></Field>
       </div>
-      {!isNew && <Toggle checked={f.active} onChange={set("active")} label="Tampilkan ke agen" />}
+      {!isNew && <Toggle checked={f.active} onChange={set("active")} label="Tampilkan ke mitra" />}
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={() => onDone(false)}>Batal</Button>
         <Button size="sm" loading={busy} onClick={save}>{isNew ? "Tambah pelajaran" : "Simpan"}</Button>
@@ -271,7 +271,7 @@ function GradeForm({ review, onDone }) {
         </tbody>
       </table>
       <p className="text-[14px] font-semibold">Nilai akhir: {Math.round((total / max) * 100)}</p>
-      <Field label="Umpan balik untuk agen"><TextArea rows={3} value={feedback} onChange={setFeedback} /></Field>
+      <Field label="Umpan balik untuk mitra"><TextArea rows={3} value={feedback} onChange={setFeedback} /></Field>
       <Button size="sm" loading={busy} onClick={save}>Simpan penilaian</Button>
     </div>
   );
@@ -418,7 +418,7 @@ function CertificatesAdminTab({ isSuper }) {
       {list.error ? <Empty title="Gagal memuat" desc={list.error} /> : !list.data ? <Loading /> : rows.length === 0 ? <Empty title="Belum ada sertifikat" /> : (
         <div className="overflow-x-auto">
           <table className="w-full text-[13.5px]">
-            <thead><tr className="text-left text-slate-500"><th className="py-2">Nomor</th><th>Agen</th><th>Jenjang</th><th>Ujian / praktik</th><th>Terbit</th><th>Status</th><th /></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="py-2">Nomor</th><th>Mitra</th><th>Jenjang</th><th>Ujian / praktik</th><th>Terbit</th><th>Status</th><th /></tr></thead>
             <tbody>
               {rows.map((c) => (
                 <tr key={c.id} className="border-t border-slate-100">
@@ -574,9 +574,9 @@ function CommissionActions({ c, isSuper, onDone }) {
       )}
       {c.status === "ready" && isSuper && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-          <Field label="No. referensi transfer ke agen"><TextInput value={f.reference} onChange={(v) => setF({ ...f, reference: v })} /></Field>
+          <Field label="No. referensi transfer ke mitra"><TextInput value={f.reference} onChange={(v) => setF({ ...f, reference: v })} /></Field>
           <p className="text-[13px] text-slate-600">Jumlah dibayar: <b>{rp(c.amount)}</b></p>
-          <Button size="sm" variant="green" loading={busy} onClick={() => window.confirm(`Tandai ${rp(c.amount)} sudah ditransfer ke agen?`) && act("pay", { amount: c.amount, reference: f.reference })}>Tandai sudah dibayar</Button>
+          <Button size="sm" variant="green" loading={busy} onClick={() => window.confirm(`Tandai ${rp(c.amount)} sudah ditransfer ke mitra?`) && act("pay", { amount: c.amount, reference: f.reference })}>Tandai sudah dibayar</Button>
         </div>
       )}
       <Field label="Catatan / alasan"><TextInput value={f.note} onChange={(v) => setF({ ...f, note: v })} placeholder="Wajib untuk tahan, lepas, batal" /></Field>
@@ -614,7 +614,7 @@ function CommissionsAdminTab({ isSuper }) {
               {c.hold_reasons.length > 0 && <p className="mt-2 text-[13px] text-red-700">Ditahan: {c.hold_reasons.join("; ")}</p>}
               {open === c.id && (
                 <div className="mt-3 border-t border-slate-100 pt-3 text-[13.5px]">
-                  <p>Komisi developer {c.receipt ? `diterima ${rp(c.receipt.amount)} (ref ${c.receipt.reference}, dicatat ${c.receipt.recorded_by})` : `menurut perjanjian ${rp(c.calc.expected_gross)}`} → kewajiban {rp(c.calc.obligations)} → biaya {rp(c.calc.costs)} → bersih <b>{rp(c.calc.net)}</b> → agen <b>{rp(c.calc.agent)}</b>{c.calc.capped ? " (batas per transaksi)" : ""} · Huniaja <b>{rp(c.calc.huniaja)}</b> ({c.calc.margin_pct}%)</p>
+                  <p>Komisi developer {c.receipt ? `diterima ${rp(c.receipt.amount)} (ref ${c.receipt.reference}, dicatat ${c.receipt.recorded_by})` : `menurut perjanjian ${rp(c.calc.expected_gross)}`} → kewajiban {rp(c.calc.obligations)} → biaya {rp(c.calc.costs)} → bersih <b>{rp(c.calc.net)}</b> → mitra <b>{rp(c.calc.agent)}</b>{c.calc.capped ? " (batas per transaksi)" : ""} · Huniaja <b>{rp(c.calc.huniaja)}</b> ({c.calc.margin_pct}%)</p>
                   {c.payout && <p className="mt-1">Dibayar {rp(c.payout.amount)} ref {c.payout.reference} oleh {c.payout.paid_by} · {fmtDateTime(c.payout.paid_at)}</p>}
                   <CommissionActions c={c} isSuper={isSuper} onDone={() => list.reload()} />
                   <ul className="mt-3 text-[12.5px] text-slate-500">{c.history.map((h, i) => <li key={i}>{fmtDateTime(h.at)} · {h.by} · {h.from ? `${h.from} → ` : ""}{h.to}{h.note ? ` · ${h.note}` : ""}</li>)}</ul>
@@ -630,7 +630,7 @@ function CommissionsAdminTab({ isSuper }) {
 
 const EMPTY_AG = { project_id: "", dev_type: "percent", dev_value: "3", obligations_pct: "11", cost_per_tx: "0", cap_per_tx: "0", project_cap: "0", sample_price: "", note: "" };
 
-// Level semua agen bulan ini + halaman karier satu agen (data sama dengan MY CAREER LEVEL agen).
+// Level semua mitra bulan ini + halaman karier satu mitra (data sama dengan MY CAREER LEVEL mitra).
 function LevelOverview() {
   const ov = useAdminFetch("/admin/affiliate/levels/overview");
   const [pick, setPick] = useState("");
@@ -647,13 +647,13 @@ function LevelOverview() {
     }
   };
   return (
-    <Panel title={`Level agen ${ov.data ? ov.data.month_label : "bulan ini"}`} desc="Dihitung dari transaksi selesai yang tervalidasi, sama persis dengan yang dilihat agen di MY CAREER LEVEL.">
+    <Panel title={`Level mitra ${ov.data ? ov.data.month_label : "bulan ini"}`} desc="Dihitung dari transaksi selesai yang tervalidasi, sama persis dengan yang dilihat mitra di MY CAREER LEVEL.">
       {ov.error ? <Empty title="Gagal memuat" desc={ov.error} /> : !ov.data ? <Loading /> : (
         <>
           <div className="flex flex-wrap gap-2">
-            {ov.data.levels.map((l) => <Badge key={l.key} tone={l.agents ? "blue" : "slate"}>{l.name} ({l.share_pct}%): {l.agents} agen</Badge>)}
+            {ov.data.levels.map((l) => <Badge key={l.key} tone={l.agents ? "blue" : "slate"}>{l.name} ({l.share_pct}%): {l.agents} mitra</Badge>)}
           </div>
-          {ov.data.agents.length === 0 ? <Empty title="Belum ada agen dengan transaksi tervalidasi" desc="Agen tanpa transaksi bulan ini dan bulan lalu berada di level awal." /> : (
+          {ov.data.agents.length === 0 ? <Empty title="Belum ada mitra dengan transaksi tervalidasi" desc="Mitra tanpa transaksi bulan ini dan bulan lalu berada di level awal." /> : (
             <ul className="mt-4 divide-y divide-slate-100">
               {ov.data.agents.map((a) => (
                 <li key={a.agent_id} className="py-2.5">
@@ -739,7 +739,7 @@ function AgreementsTab({ isSuper }) {
         actions={isSuper && lv.data && !levelsForm ? <Button size="sm" variant="outline" onClick={() => setLevelsForm(lv.data.levels.map((l) => ({ ...l })))}>Ubah</Button> : null}>
         {!lv.data ? <Loading /> : (
           <table className="w-full text-[13.5px]">
-            <thead><tr className="text-left text-slate-500"><th className="py-1.5">Level</th><th>Mulai dari (transaksi/bulan)</th><th>Bagian agen (%)</th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="py-1.5">Level</th><th>Mulai dari (transaksi/bulan)</th><th>Bagian mitra (%)</th></tr></thead>
             <tbody>
               {(levelsForm || lv.data.levels).map((l, i) => (
                 <tr key={l.key} className="border-t border-slate-100">
@@ -771,8 +771,8 @@ function AgreementsTab({ isSuper }) {
             <Field label={f.dev_type === "fixed" ? "Komisi developer (Rp)" : "Komisi developer (%)"}><TextInput type="number" value={f.dev_value} onChange={set("dev_value")} /></Field>
             <Field label="Kewajiban/pajak (% dari komisi)"><TextInput type="number" value={f.obligations_pct} onChange={set("obligations_pct")} /></Field>
             <Field label="Biaya per transaksi (Rp)"><TextInput type="number" value={f.cost_per_tx} onChange={set("cost_per_tx")} /></Field>
-            <Field label="Batas komisi agen per transaksi (Rp, 0 = tanpa)"><TextInput type="number" value={f.cap_per_tx} onChange={set("cap_per_tx")} /></Field>
-            <Field label="Batas total komisi agen proyek (Rp, 0 = tanpa)"><TextInput type="number" value={f.project_cap} onChange={set("project_cap")} /></Field>
+            <Field label="Batas komisi mitra per transaksi (Rp, 0 = tanpa)"><TextInput type="number" value={f.cap_per_tx} onChange={set("cap_per_tx")} /></Field>
+            <Field label="Batas total komisi mitra proyek (Rp, 0 = tanpa)"><TextInput type="number" value={f.project_cap} onChange={set("project_cap")} /></Field>
             <Field label="Harga contoh untuk simulasi (Rp)"><TextInput type="number" value={f.sample_price} onChange={set("sample_price")} /></Field>
             <Field label="Catatan"><TextInput value={f.note} onChange={set("note")} /></Field>
           </div>
@@ -781,7 +781,7 @@ function AgreementsTab({ isSuper }) {
             <div className="mt-4 overflow-x-auto">
               {!sim.ok && <p className="mb-2 text-[13.5px] text-red-700">{sim.problems.join(" ")}</p>}
               <table className="w-full text-[13px] tabular-nums">
-                <thead><tr className="text-left text-slate-500"><th className="py-1.5">Level</th><th>Komisi developer</th><th>Bersih</th><th>Agen</th><th>Huniaja</th><th>Margin</th></tr></thead>
+                <thead><tr className="text-left text-slate-500"><th className="py-1.5">Level</th><th>Komisi developer</th><th>Bersih</th><th>Mitra</th><th>Huniaja</th><th>Margin</th></tr></thead>
                 <tbody>{sim.rows.map((r) => <tr key={r.level} className="border-t border-slate-100"><td className="py-1.5">{r.name} ({r.share_pct}%)</td><td>{rp(r.gross)}</td><td>{rp(r.net)}</td><td>{rp(r.agent)}</td><td>{rp(r.huniaja)}</td><td className={r.margin_pct < sim.min_margin_pct ? "text-red-700 font-bold" : ""}>{r.margin_pct}%</td></tr>)}</tbody>
               </table>
             </div>
@@ -996,7 +996,7 @@ function CeoTab({ isSuper }) {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Stat label="Dana komisi diterima dari developer" value={rp(f.developer_funds_received)} />
           <Stat label="Komisi bersih yang dibagi" value={rp(f.net_distributable)} />
-          <Stat label="Bagian agen" value={rp(f.agent_share)} />
+          <Stat label="Bagian mitra" value={rp(f.agent_share)} />
           <Stat label="Bagian Huniaja" value={rp(f.huniaja_share)} hint={f.avg_margin_pct == null ? "" : `Margin rata-rata ${f.avg_margin_pct}% (minimum ${f.min_margin_pct}%)`} tone={f.avg_margin_pct != null && f.avg_margin_pct < f.min_margin_pct ? "text-red-700" : ""} />
           <Stat label="Siap dibayarkan" value={rp(f.payable_now)} />
           <Stat label="Disetujui (belum dijadwalkan)" value={rp(f.owed_after_receipt)} />
@@ -1005,7 +1005,7 @@ function CeoTab({ isSuper }) {
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-[13.5px] tabular-nums">
-            <thead><tr className="text-left text-slate-500"><th className="py-1.5">Status komisi</th><th>Jumlah</th><th className="text-right">Nilai bagian agen</th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="py-1.5">Status komisi</th><th>Jumlah</th><th className="text-right">Nilai bagian mitra</th></tr></thead>
             <tbody>{Object.entries(f.commissions).map(([k, v]) => <tr key={k} className="border-t border-slate-100"><td className="py-1.5">{v.label}</td><td>{v.count}</td><td className="text-right">{rp(v.amount)}</td></tr>)}</tbody>
           </table>
         </div>
@@ -1021,14 +1021,14 @@ function CeoTab({ isSuper }) {
 
       <Panel title="Penjualan affiliate (tervalidasi)">
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-          <Stat label="Agen aktif menjual" value={d.affiliate.active_agents} />
+          <Stat label="Mitra aktif menjual" value={d.affiliate.active_agents} />
           <Stat label="Transaksi tervalidasi" value={d.affiliate.validated_sales} />
           <Stat label="Nilai properti terjual" value={rp(d.affiliate.sales_value)} />
         </div>
         {Object.keys(d.affiliate.level_distribution).length > 0 && <p className="mt-3 text-[13.5px] text-slate-600">Per level: {Object.entries(d.affiliate.level_distribution).map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}
       </Panel>
 
-      <Panel title="Corong pendaftaran agen">
+      <Panel title="Corong pendaftaran mitra">
         <ul className="space-y-2">
           {FUNNEL.map(([k, label]) => (
             <li key={k} className="grid grid-cols-[180px_1fr_60px] items-center gap-3 text-[13.5px]">
@@ -1080,7 +1080,7 @@ export default function AcademyAdmin({ isSuper, initialTab = "" }) {
   const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? initialTab : "pendaftaran");
   return (
     <div>
-      <PageHeader title="Agent Academy & Affiliate" desc="Pendaftaran dan verifikasi agen, Academy, level affiliate, komisi, reward, dan leaderboard." />
+      <PageHeader title="Mitra Academy & Affiliate" desc="Pendaftaran dan verifikasi mitra, Academy, level affiliate, komisi, reward, dan leaderboard." />
       <div role="tablist" aria-label="Bagian Academy" className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
