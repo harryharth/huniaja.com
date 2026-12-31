@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { PartnershipAdmin } from "../../components/market/Partnership";
 import { adminApi, getToken, clearToken } from "./adminApi";
+import { useAuth } from "../../context/AuthContext";
 import AcademyAdmin from "./dashboard/AcademyAdmin";
 import { LOGO_BLUE } from "../../mock";
 import { ToastProvider, Badge, Button, Loading, PageHeader, Panel } from "./dashboard/ui";
@@ -302,6 +303,9 @@ function ContentPages({ store, setStore, page, setPage, onDirtyChange }) {
 
 function Dashboard() {
   const navigate = useNavigate();
+  // Owner yang masuk dari akun Huniaja-nya tetap punya sesi akun (cookie terpisah dari sesi admin), jadi bisa
+  // kembali ke dashboard perannya dengan satu klik tanpa login ulang. Petugas tanpa akun Huniaja tidak melihat tombolnya.
+  const { user: account } = useAuth();
   const [params, setParams] = useSearchParams();
   const menu = NAV.some((n) => n.id === params.get("menu") && !n.link) ? params.get("menu") : "home";
   const [drawer, setDrawer] = useState(false);
@@ -513,6 +517,11 @@ function Dashboard() {
 
   const footer = (
     <div className="space-y-1 pt-3 border-t border-slate-200">
+      {account && (
+        <Link to="/dashboard" data-testid="admin-back-dashboard" className="h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold text-[#001DF3] hover:bg-[#001DF3]/[0.06]">
+          <ArrowLeftRight className="w-[18px] h-[18px]" /> Dashboard {account.role === "agent" ? "Mitra" : account.role === "developer" ? "Developer" : "Pembeli"}
+        </Link>
+      )}
       <a href="/" target="_blank" rel="noopener noreferrer" className="h-10 px-3.5 rounded-full flex items-center gap-3 text-sm font-semibold text-slate-600 hover:bg-slate-100">
         <ExternalLink className="w-[18px] h-[18px]" /> Lihat website
       </a>

@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
 
 /* Ganti dashboard untuk akun owner (api: OWNER_EMAILS di hPanel, POST /api/auth/switch-role).
@@ -30,29 +32,63 @@ export const switchErrText = (e) => {
   return typeof d === "string" ? d : "Gagal. Periksa koneksi lalu coba lagi.";
 };
 
-// Pindah ke dashboard peran lain lalu muat ulang penuh: menu, data, dan cache tiap dashboard ikut berganti.
-export async function switchToRole(user, role) {
+// Pindah peran DI TEMPAT (permintaan owner 1 Jan 2027: "ribet keluar masuk dashboard"). Server mencatat peran baru
+// (users.role + audit log, izin tetap dicek di server), lalu data akun dimuat ulang lewat /auth/me dan aplikasi
+// pindah ke /dashboard tanpa muat ulang halaman. DashboardPage memakai key=peran, jadi dashboard peran baru mulai bersih.
+// Peran aktif tersimpan di server, jadi saat masuk lagi pengguna langsung mendapat dashboard peran terakhir.
+// Tanpa refresh/navigate (pemanggil lama): jatuh ke muat ulang penuh seperti sebelumnya.
+export async function switchToRole(user, role, opts = {}) {
   if (role !== user.role) await axios.post(`${API}/auth/switch-role`, { role }, { withCredentials: true });
+  if (opts.refresh && opts.navigate) {
+    await opts.refresh();
+    opts.navigate("/dashboard");
+    window.scrollTo(0, 0);
+    return;
+  }
   window.location.assign("/dashboard");
 }
 
-// Buka panel admin owner. Sesi admin yang masih ada langsung dipakai; kalau belum ada, server mengirim
-// kode ke email owner dan halaman /admin/login memintanya, lalu membuka `next`.
-export async function openOwnerAdmin(next) {
+const go = (navigate, path) => (navigate ? navigate(path) : window.location.assign(path));
+
+// Buka panel admin owner. Sesi admin (12 jam) yang masih berlaku langsung dipakai, tanpa kode lagi. Sesi diperiksa
+// dulu ke server (GET /api/admin/me): sesi yang sudah habis tidak lagi melempar owner ke halaman password admin,
+// tetapi langsung meminta kode baru ke email owner, lalu halaman /admin/login memintanya dan membuka `next`.
+export async function openOwnerAdmin(next, navigate) {
   try {
     sessionStorage.setItem(NEXT_KEY, next);
   } catch (e) {
     /* mode privat */
   }
-  if (localStorage.getItem("huniaja_admin_token")) {
-    window.location.assign(next);
-    return;
+  const token = localStorage.getItem("huniaja_admin_token");
+  if (token) {
+    let valid = true;
+    try {
+      await axios.get(`${API}/admin/me`, { headers: { Authorization: `Bearer ${token}` } });
+    } catch (e) {
+      // Hanya 401 (sesi habis/dicabut) yang membuang token; galat jaringan tetap mencoba membuka panel.
+      if (e && e.response && e.response.status === 401) valid = false;
+    }
+    if (valid) {
+      go(navigate, next);
+      return;
+    }
+    localStorage.removeItem("huniaja_admin_token");
   }
   const { data } = await axios.post(`${API}/auth/owner/admin`, {}, { withCredentials: true });
   if (data && data.challenge_id) {
     sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify({ challenge_id: data.challenge_id, email_hint: data.email_hint || "" }));
   }
-  window.location.assign("/admin/login");
+  go(navigate, "/admin/login");
+}
+
+// Logika bersama untuk pemilih ringkas (sidebar) dan menu avatar/drawer: satu klik, pindah di tempat.
+function useSwitch() {
+  const { refresh } = useAuth();
+  const navigate = useNavigate();
+  return {
+    toRole: (user, role) => switchToRole(user, role, { refresh, navigate }),
+    toAdmin: (next) => openOwnerAdmin(next, navigate),
+  };
 }
 
 export const ownerRoles = (user) => ((user && user.roles) || []).filter((r) => SWITCH_ROLES[r]);
@@ -61,6 +97,8 @@ export const ownerRoles = (user) => ((user && user.roles) || []).filter((r) => S
 function useRun() {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
   const run = async (key, fn) => {
     if (busy) return;
     setErr("");
@@ -68,9 +106,10 @@ function useRun() {
     try {
       await fn();
     } catch (e) {
-      setErr(switchErrText(e));
-      setBusy("");
+      if (alive.current) setErr(switchErrText(e));
     }
+    // Pindah di tempat: pemilih tetap tampil, jadi status sibuk harus dilepas lagi.
+    if (alive.current) setBusy("");
   };
   return { busy, err, run };
 }
@@ -113,11 +152,12 @@ function Segment({ user, roles, busy, onPick, size = "md" }) {
 // Pemilih ringkas di atas sidebar dashboard (desktop). Akun biasa: tidak tampil.
 export function RoleSegment({ user }) {
   const { busy, err, run } = useRun();
+  const sw = useSwitch();
   const roles = ownerRoles(user);
   if (roles.length < 2) return null;
   return (
     <div data-testid="role-segment">
-      <Segment user={user} roles={roles} busy={busy} size="sm" onPick={(r) => r !== user.role && run(r, () => switchToRole(user, r))} />
+      <Segment user={user} roles={roles} busy={busy} size="sm" onPick={(r) => r !== user.role && run(r, () => sw.toRole(user, r))} />
       <ErrNote err={err} />
     </div>
   );
@@ -125,15 +165,20 @@ export function RoleSegment({ user }) {
 
 export default function DashboardSwitcher({ user, onPick }) {
   const { busy, err, run } = useRun();
+  const sw = useSwitch();
   const roles = ownerRoles(user);
   if (roles.length < 2) return null;
 
+  // onPick menutup menu avatar / drawer sesudah pindah peran atau membuka Admin.
   const pick = (role) => {
     if (role === user.role) {
       if (onPick) onPick();
       return;
     }
-    run(role, () => switchToRole(user, role));
+    run(role, async () => {
+      await sw.toRole(user, role);
+      if (onPick) onPick();
+    });
   };
 
   return (
@@ -146,14 +191,19 @@ export default function DashboardSwitcher({ user, onPick }) {
         <div>
           <p className="mb-1.5 px-2.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
             Admin
-            <span className="normal-case tracking-normal font-semibold text-slate-400">· perlu kode dari email</span>
+            <span className="normal-case tracking-normal font-semibold text-slate-400">· kode email hanya bila sesi admin habis</span>
           </p>
           <div className="grid grid-cols-3 gap-1.5">
             {ADMIN_LINKS.map((a) => (
               <button
                 key={a.next}
                 type="button"
-                onClick={() => run(a.next, () => openOwnerAdmin(a.next))}
+                onClick={() =>
+                  run(a.next, async () => {
+                    await sw.toAdmin(a.next);
+                    if (onPick) onPick();
+                  })
+                }
                 disabled={!!busy}
                 className={`h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11.5px] font-bold whitespace-nowrap transition disabled:opacity-60 ${FOCUS} ${
                   a.next === "/admin/live-desk" ? "bg-[#00B512]/10 text-[#00862A] hover:bg-[#00B512]/[0.16]" : "bg-[#101828]/[0.06] text-[#101828] hover:bg-[#101828]/[0.1]"
