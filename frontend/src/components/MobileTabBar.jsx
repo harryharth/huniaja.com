@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { userApi } from "../lib/market";
 import Icon from "./Icon";
+import { WA_URL } from "./ChatWidget";
 
 /* Menu bawah HP/tablet (bagian dari kerangka global): bar putih dengan lekukan U; menu aktif menjadi
    bola biru di dalam lekukan. Pindah menu: bola terangkat, melompat melengkung ke menu baru, lalu
@@ -90,6 +91,37 @@ function useShouldHide() {
   return typing || modal;
 }
 
+// HP (< 768px). Tablet tetap memakai tab Favorit karena header tablet sudah punya tombol "Hubungi Tim Huniaja".
+function useNarrow() {
+  const q = "(max-width: 767px)";
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches);
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const m = window.matchMedia(q);
+    const on = () => setNarrow(m.matches);
+    on();
+    if (m.addEventListener) m.addEventListener("change", on);
+    else m.addListener(on);
+    return () => (m.removeEventListener ? m.removeEventListener("change", on) : m.removeListener(on));
+  }, []);
+  return narrow;
+}
+
+// Jumlah balasan Huniaja Customer Care yang belum dibaca (disiarkan LiveDeskWidget).
+function useLiveDeskUnread() {
+  const [n, setN] = useState(() => (typeof window !== "undefined" && window.__hjLdUnread) || 0);
+  useEffect(() => {
+    const on = (e) => setN((e.detail && e.detail.count) || 0);
+    window.addEventListener("huniaja:livedesk-unread", on);
+    return () => window.removeEventListener("huniaja:livedesk-unread", on);
+  }, []);
+  return n;
+}
+
+// Tab "Chat" (HP): membuka widget Huniaja Customer Care lewat atribut data-livedesk.
+// Bila server chat belum aktif, tautan ini tetap membuka WhatsApp seperti tombol hijau lama.
+const CHAT_TAB = { chat: true, to: WA_URL("Halo Huniaja, saya ingin konsultasi properti."), label: "Chat", icon: "chat", match: () => false };
+
 const DASH = (p) => p === "/dashboard" || p === "/akun";
 const TX_MENUS = ["transaksi", "pembelian", "keuangan"];
 const loginTo = (next) => `/login?next=${encodeURIComponent(next)}`;
@@ -119,7 +151,7 @@ function useMitraLevel(on) {
 // Menu bawah per peran (master prompt navigasi bagian 8). Item tengah (index 2) diberi lingkaran biru muda.
 // Academy mitra dibuka lewat Dashboard dan drawer, jadi menu=akademi menyalakan Dashboard.
 // Developer: "Penjualan" belum punya halaman sendiri, jadi diarahkan ke Transaksi.
-function tabsFor(user, pathname, menu) {
+function tabsFor(user, pathname, menu, narrow) {
   const role = user ? user.role : "";
   const onDash = DASH(pathname);
   const dashHome = (p) => p === "/dashboard" && (!menu || menu === "home");
@@ -146,7 +178,7 @@ function tabsFor(user, pathname, menu) {
     ];
   }
   if (!user) {
-    // Pengunjung: Beranda · Cari · Favorit · Developer · Akun
+    // Pengunjung: Beranda · Cari · Favorit (HP: Chat) · Developer · Akun
     return [
       { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
       {
@@ -155,12 +187,12 @@ function tabsFor(user, pathname, menu) {
         icon: "search",
         match: (p) => ["/cari-properti", "/beli", "/properti/", "/proyek", "/bandingkan"].some((x) => p === x || p.startsWith(x.endsWith("/") ? x : `${x}/`)),
       },
-      { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") },
+      narrow ? CHAT_TAB : { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") },
       { to: "/developer", label: "Developer", icon: "domain", match: (p) => p === "/developer" || p.startsWith("/developer/") },
       { ...profil, label: "Akun", match: (p) => p === "/login" },
     ];
   }
-  // Pembeli: Beranda · Cari · Favorit · Transaksi · Profil
+  // Pembeli: Beranda · Cari · Favorit (HP: Chat) · Transaksi · Profil
   return [
     { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
     {
@@ -169,7 +201,7 @@ function tabsFor(user, pathname, menu) {
       icon: "search",
       match: (p) => ["/cari-properti", "/beli", "/properti/", "/proyek", "/bandingkan"].some((x) => p === x || p.startsWith(x.endsWith("/") ? x : `${x}/`)),
     },
-    { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") || (onDash && menu === "favorit") },
+    narrow ? CHAT_TAB : { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") || (onDash && menu === "favorit") },
     {
       to: user ? "/dashboard?menu=transaksi" : loginTo("/dashboard?menu=transaksi"),
       label: "Transaksi",
@@ -187,8 +219,10 @@ export default function MobileTabBar() {
   const menu = DASH(pathname) ? new URLSearchParams(search).get("menu") || "" : "";
   const role = user ? user.role : "";
   const level = useMitraLevel(role === "agent");
+  const narrow = useNarrow();
+  const ldUnread = useLiveDeskUnread();
 
-  const tabs = tabsFor(user, pathname, menu);
+  const tabs = tabsFor(user, pathname, menu, narrow);
   const active = tabs.findIndex((t) => t.match(pathname));
   const roleNav = role === "agent" || role === "developer";
 
@@ -317,17 +351,20 @@ export default function MobileTabBar() {
 
           <ul className="absolute inset-x-0 bottom-0" style={{ top: TOP }}>
             {g &&
-              tabs.map(({ to, label, icon }, i) => {
+              tabs.map(({ to, label, icon, chat }, i) => {
                 const isActive = i === active;
                 const on = i === onIdx;
                 const middle = roleNav && i === 2;
                 const badge = role === "agent" && label === "Profil" && level;
+                const unread = chat ? ldUnread : 0;
+                const Tag = chat ? "a" : Link;
+                const dest = chat ? { href: to, target: "_blank", rel: "noopener noreferrer", "data-livedesk": "" } : { to };
                 return (
                   <li key={label} className="absolute top-0 bottom-0" style={{ left: g.cx(i) - g.slot / 2, width: g.slot }}>
-                    <Link
-                      to={to}
+                    <Tag
+                      {...dest}
                       onClick={buzz}
-                      aria-label={badge ? `${label}, level ${level}` : label}
+                      aria-label={badge ? `${label}, level ${level}` : unread ? `${label}, ${unread} pesan baru` : label}
                       title={label}
                       aria-current={isActive ? "page" : undefined}
                       className="pointer-events-auto absolute inset-x-0 top-0 bottom-0 min-h-[44px] flex items-center justify-center rounded-2xl text-[#344054] hover:text-[#001DF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40"
@@ -343,8 +380,13 @@ export default function MobileTabBar() {
                             {level}
                           </span>
                         )}
+                        {unread > 0 && (
+                          <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-[#E11D48] px-1 text-[10px] font-extrabold leading-[14px] text-white text-center border-2 border-white">
+                            {unread > 9 ? "9+" : unread}
+                          </span>
+                        )}
                       </span>
-                    </Link>
+                    </Tag>
                   </li>
                 );
               })}

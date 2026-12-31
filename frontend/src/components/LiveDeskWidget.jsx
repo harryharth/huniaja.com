@@ -435,6 +435,12 @@ export default function LiveDeskWidget({ fallback = null }) {
 
   useEffect(() => stop, []);
 
+  // Jumlah balasan belum dibaca untuk tab "Chat" di menu bawah HP (MobileTabBar).
+  useEffect(() => {
+    window.__hjLdUnread = unread;
+    window.dispatchEvent(new CustomEvent("huniaja:livedesk-unread", { detail: { count: unread } }));
+  }, [unread]);
+
   const onStart = async () => {
     setErrStart("");
     const phone = normPhone(form.phone);
