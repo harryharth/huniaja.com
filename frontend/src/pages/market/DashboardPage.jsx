@@ -1031,19 +1031,8 @@ function Dashboard({ user, refresh, logout }) {
   // Email owner belum diverifikasi: lencana tetap membuka penjelasan verifikasi (RoleSwitchBadge).
   const roleTag = (align) => <RoleSwitchBadge user={user} align={align} />;
   const isOwner = ownerRoles(user).length > 1;
-  // Satu tombol ☰ (di header) membuka drawer ini; tautan halaman situs ada di bagian bawahnya.
-  const siteLinks = (
-    <div className="mt-3 pt-3 border-t border-slate-200">
-      <p className="px-3.5 mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Halaman situs</p>
-      <div className="grid grid-cols-2 gap-1">
-        {SITE_LINKS.map(([to, label]) => (
-          <Link key={to} to={to} onClick={() => setDrawer(false)} className="h-11 px-3.5 rounded-full flex items-center text-[13.5px] font-semibold text-slate-600 hover:bg-slate-100">
-            {label}
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
+  // Satu tombol ☰ (di header) membuka drawer ini. Blok "Halaman situs" dihapus atas keputusan owner (1 Jan 2027):
+  // halaman publik tetap bisa dibuka lewat "Ke website" di bawah drawer dan menu bawah HP.
 
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
@@ -1068,10 +1057,10 @@ function Dashboard({ user, refresh, logout }) {
               <span className="flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />{roleTag("left")}</span>
               <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100"><X className="w-5 h-5" /></button>
             </div>
-            <div className="flex-1 overflow-y-auto">
+            {/* Scrollbar disembunyikan (permintaan owner): tetap bisa digeser dengan jari, tidak ada teks yang tertutup. */}
+            <div className="flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {isOwner && <div className="px-1 -mt-2 mb-1"><DashboardSwitcher user={user} onPick={() => setDrawer(false)} /></div>}
               {navList}
-              {siteLinks}
             </div>
             {footer}
           </div>
@@ -1091,16 +1080,6 @@ function Dashboard({ user, refresh, logout }) {
     </div>
   );
 }
-
-const SITE_LINKS = [
-  ["/", "Beranda"],
-  ["/cari-properti", "Cari Properti"],
-  ["/proyek", "Proyek Baru"],
-  ["/developer", "Developer"],
-  ["/berita", "Panduan"],
-  ["/tentang-kami", "Tentang Kami"],
-  ["/faq", "Pusat Bantuan"],
-];
 
 export default function DashboardPage() {
   const { user, loading, refresh, logout } = useAuth();
