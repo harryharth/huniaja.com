@@ -8,6 +8,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import MobileTabBar from "./components/MobileTabBar";
 import AppOnboarding from "./components/AppOnboarding";
 import LeadBot from "./components/LeadBot";
+import LiveDeskWidget from "./components/LiveDeskWidget";
 import { AuthProvider } from "./context/AuthContext";
 import { LangProvider } from "./lib/i18n";
 import { SiteContentProvider } from "./content/SiteContent";
@@ -31,6 +32,7 @@ import AgentCareerPage from "./pages/market/AgentCareerPage";
 import PropertyDetailPage from "./pages/PropertyDetailPage";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import LiveDeskPage from "./pages/admin/LiveDeskPage";
 import LoginPage from "./pages/LoginPage";
 import { LupaPasswordPage, ResetPasswordPage, VerifikasiEmailPage } from "./pages/PasswordPages";
 import AuthCallback from "./pages/AuthCallback";
@@ -131,6 +133,7 @@ function AppRoutes() {
       <Route path="/promo/:slug" element={<PromoPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            <Route path="/admin/live-desk" element={<LiveDeskPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/lupa-password" element={<LupaPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -168,7 +171,8 @@ function ConditionalWhatsApp() {
   const app = pathname === "/dashboard" || pathname === "/akun";
   return (
     <>
-      {!app && <FloatingWhatsApp />}
+      {/* Chat website Huniaja Customer Care; selama API Live Desk belum aktif tetap tombol WhatsApp lama */}
+      {!app && <LiveDeskWidget fallback={<FloatingWhatsApp />} />}
       <MobileTabBar />
       {!app && <AppOnboarding />}
       {!app && <LeadBot />}

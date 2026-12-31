@@ -64,6 +64,8 @@ import { TransactionsSection, CommissionsSection, ComplaintsSection, Notificatio
 const NAV = [
   { id: "home", label: "Ringkasan", Icon: LayoutDashboard },
   { id: "notifications", label: "Notifikasi", Icon: Bell },
+  // Customer Care (Live Desk) punya halaman sendiri di /admin/live-desk
+  { id: "livedesk", label: "Customer Care", Icon: MessagesSquare, link: "/admin/live-desk" },
   { id: "users", label: "Pengguna & verifikasi", Icon: UserCheck, group: "marketplace" },
   { id: "projects", label: "Proyek developer", Icon: Building2, group: "marketplace" },
   { id: "partners", label: "PKS developer", Icon: FileSignature, group: "marketplace" },
@@ -301,7 +303,7 @@ function ContentPages({ store, setStore, page, setPage, onDirtyChange }) {
 function Dashboard() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const menu = NAV.some((n) => n.id === params.get("menu")) ? params.get("menu") : "home";
+  const menu = NAV.some((n) => n.id === params.get("menu") && !n.link) ? params.get("menu") : "home";
   const [drawer, setDrawer] = useState(false);
   // One dropdown open at a time, starting with the group of the open menu.
   const [openGroup, setOpenGroup] = useState(() => (NAV.find((n) => n.id === menu) || {}).group || "");
@@ -325,7 +327,11 @@ function Dashboard() {
   useEffect(() => {
     adminApi
       .get("/admin/me")
-      .then((r) => setMe(r.data))
+      .then((r) => {
+        setMe(r.data);
+        // Akun Customer Care (peran cs) hanya boleh membuka Live Desk
+        if (r.data && r.data.role === "cs") window.location.replace("/admin/live-desk");
+      })
       .catch(() => {});
     // Peringatan keamanan login: email belum aktif atau kode login admin dimatikan (api/authsec.js).
     adminApi
@@ -460,7 +466,7 @@ function Dashboard() {
       <button
         key={id}
         type="button"
-        onClick={() => go(id)}
+        onClick={() => (item.link ? navigate(item.link) : go(id))}
         aria-current={on ? "page" : undefined}
         className={`w-full ${child ? "h-9 pl-10 pr-3 text-[13px]" : "h-10 px-3.5 text-sm"} rounded-full flex items-center gap-3 font-semibold transition ${
           on ? "bg-[#001DF3] text-white shadow-[0_8px_18px_-10px_rgba(0,29,243,0.8)]" : "text-slate-600 hover:bg-[#001DF3]/[0.06] hover:text-[#101828]"
