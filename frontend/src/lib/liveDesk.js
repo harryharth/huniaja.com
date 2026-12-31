@@ -9,7 +9,23 @@ export const LD_API = `${process.env.REACT_APP_BACKEND_URL}/api/public/livedesk`
 const READY_KEY = "hj-livedesk-ready";
 let readyPromise = null;
 
-// Sekali per sesi browser: server punya Live Desk? Hasil disimpan di sessionStorage.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Server API kadang membalas 503 saat baru bangun. Coba sampai 3 kali; "" = tidak terjawab (jangan disimpan).
+async function checkStatus() {
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const { data } = await axios.get(`${LD_API}/status`, { timeout: 8000 });
+      return data && data.enabled ? "1" : "0";
+    } catch (e) {
+      if (i < 2) await wait(2500 * (i + 1));
+    }
+  }
+  return "";
+}
+
+// Sekali per sesi browser: server punya Live Desk? Jawaban server disimpan di sessionStorage;
+// kegagalan jaringan tidak disimpan, supaya kunjungan berikutnya mencoba lagi.
 export function liveDeskReady() {
   if (readyPromise) return readyPromise;
   let cached = null;
@@ -22,18 +38,18 @@ export function liveDeskReady() {
     readyPromise = Promise.resolve(cached === "1");
     return readyPromise;
   }
-  readyPromise = axios
-    .get(`${LD_API}/status`, { timeout: 8000 })
-    .then(({ data }) => !!(data && data.enabled))
-    .catch(() => false)
-    .then((ok) => {
+  readyPromise = checkStatus().then((v) => {
+    if (v) {
       try {
-        sessionStorage.setItem(READY_KEY, ok ? "1" : "0");
+        sessionStorage.setItem(READY_KEY, v);
       } catch (e) {
         /* abaikan */
       }
-      return ok;
-    });
+    } else {
+      readyPromise = null; // gagal terhubung: halaman berikutnya mencoba lagi
+    }
+    return v === "1";
+  });
   return readyPromise;
 }
 

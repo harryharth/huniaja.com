@@ -42,6 +42,10 @@
   }
   .hjld-fab .lbl { display: none; }
 }
+/* HP (< 768px): menu bawah punya tab "Chat" (dengan lencana belum dibaca), jadi tombol bulat tidak ditampilkan */
+@media (max-width: 767px) {
+  .hjld-fab.has-mobile { display: none; }
+}
 
 .hjld-panel {
   position: fixed;
