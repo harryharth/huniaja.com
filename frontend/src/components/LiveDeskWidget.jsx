@@ -131,6 +131,44 @@ const inHours = () => {
   return h >= 8 && h < 21;
 };
 
+// Kartu topik: ikon garis (gaya ikon situs), judul, dan subjudul singkat. Warna dari TOPICS.
+const tIcon = (d) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d}
+  </svg>
+);
+const TOPIC_INFO = {
+  "Cari rumah": { sub: "Rekomendasi sesuai budget", icon: tIcon(<path d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5A1.5 1.5 0 0 1 3.5 19z" />) },
+  "KPR & Cicilan DP": {
+    sub: "Simulasi & syarat",
+    icon: tIcon(
+      <>
+        <rect x="5" y="2.5" width="14" height="19" rx="2.5" />
+        <path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5" />
+      </>,
+    ),
+  },
+  "Jadi Mitra": {
+    sub: "Gabung program Mitra",
+    icon: tIcon(
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.2 14.2A6.5 6.5 0 0 1 21.5 20" />
+      </>,
+    ),
+  },
+  "Untuk Developer": { sub: "Tayangkan proyek", icon: tIcon(<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2.5 21h19M8 7.5h4M8 11.5h4M8 15.5h4" />) },
+  Lainnya: {
+    sub: "Pertanyaan umum",
+    icon: tIcon(
+      <>
+        <path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 21l1.4-4.6A8.5 8.5 0 1 1 20.5 12z" />
+        <path d="M9.7 9.6a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 1.9-2.3 3.3M12 16.6h.01" />
+      </>,
+    ),
+  },
+};
+
 function TeamRow({ children, last = true }) {
   return (
     <div className={`tr${last ? "" : " stack"}`}>
@@ -215,7 +253,10 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
   const scrim = <div className="hjld-scrim" aria-hidden="true" onClick={() => setOpen(false)} data-testid="livedesk-scrim" />;
   const header = (
     <div className="hd">
-      <img className="av" src={AVATAR} alt="" aria-hidden="true" />
+      <span className="avw">
+        <img className="av" src={AVATAR} alt="" aria-hidden="true" />
+        {open8 && <i className="dot" aria-hidden="true" />}
+      </span>
       <div className="who">
         <b>Huniaja Customer Care</b>
         <small>
@@ -249,24 +290,33 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
         >
           <div className="bd chat" ref={bodyRef}>
             <p className="day">Layanan 08.00–21.00 WIB setiap hari</p>
-            <TeamRow last={false}>
-              <div className="m t">Halo{first ? `, ${first}` : ""}! Ada yang bisa kami bantu?</div>
-            </TeamRow>
             <TeamRow>
-              <div className="m t">Pilih topik di bawah, atau langsung tulis pertanyaan Anda di kolom chat.</div>
+              <div className="m t hi">
+                <b>Halo{first ? `, ${first}` : ""}!</b> Ada yang bisa kami bantu? Pilih topik di bawah, atau langsung tulis pertanyaan Anda di kolom chat.
+              </div>
             </TeamRow>
 
             {!form.product ? (
-              <div className="qr" role="group" aria-label="Pilih topik">
-                {TOPICS.map(([t, c]) => (
-                  <button key={t} type="button" className="chip" style={{ "--c": c }} aria-pressed="false" onClick={() => form.set({ product: t })}>
-                    {t}
-                  </button>
-                ))}
+              <div className="tp" role="group" aria-label="Pilih topik">
+                {TOPICS.map(([t, c]) => {
+                  const info = TOPIC_INFO[t] || {};
+                  return (
+                    <button key={t} type="button" className={`card${t === "Lainnya" ? " wide" : ""}`} style={{ "--c": c }} onClick={() => form.set({ product: t })}>
+                      <span className="ic">{info.icon}</span>
+                      <span className="tx">
+                        <b>{t}</b>
+                        {info.sub && <small>{info.sub}</small>}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <div className="me">
-                <div className="m c">{form.product}</div>
+                <div className="m c pick">
+                  {TOPIC_INFO[form.product] && <span className="ic">{TOPIC_INFO[form.product].icon}</span>}
+                  {form.product}
+                </div>
                 <button type="button" className="chg" onClick={() => form.set({ product: "" })}>
                   Ganti topik
                 </button>
