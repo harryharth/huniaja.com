@@ -23,6 +23,7 @@ import { userApi, rupiah, fmtDateTime, errText, uploadTo, openProtected, fileUrl
 import { projectPath } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
 import Header from "../../components/Header";
+import RoleSwitchBadge from "../../components/RoleSwitchBadge";
 
 /* Dashboard pembeli, mitra, dan developer. Menu mengikuti peran akun; menu tersimpan di alamat (?menu=...).
    Berada di dalam kerangka global: header situs di atas, menu dashboard sebagai sidebar (desktop) atau
@@ -973,9 +974,8 @@ function Dashboard({ user, refresh, logout }) {
       <p className="px-3 pt-1.5 text-[11px] text-slate-400 truncate">{user.email}</p>
     </div>
   );
-  const roleTag = (
-    <span className="ml-1 mt-0.5 rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">{ROLE_UI[user.role] || user.role_label || user.role}</span>
-  );
+  // Lencana peran: statis untuk akun biasa; untuk owner bisa ditekan untuk ganti peran (RoleSwitchBadge).
+  const roleTag = (align) => <RoleSwitchBadge user={user} align={align} />;
   // Satu tombol ☰ (di header) membuka drawer ini; tautan halaman situs ada di bagian bawahnya.
   const siteLinks = (
     <div className="mt-3 pt-3 border-t border-slate-200">
@@ -994,20 +994,20 @@ function Dashboard({ user, refresh, logout }) {
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
       <Header onMenu={() => setDrawer(true)} menuOpen={drawer} />
       <aside aria-label="Menu dashboard" className="hidden lg:flex fixed top-[84px] bottom-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(16,24,40,0.4)] flex-col px-3 py-5 z-20">
-        <p className="px-3 mb-4 flex items-center gap-2 text-[13px] font-bold text-[#101828]">Dashboard {roleTag}</p>
+        <p className="px-3 mb-4 flex items-center gap-2 text-[13px] font-bold text-[#101828]">Dashboard {roleTag("left")}</p>
         <div className="flex-1 overflow-y-auto">{navList}</div>
         {footer}
       </aside>
       <div className="lg:hidden sticky top-16 md:top-[72px] z-30 h-14 bg-white/90 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
         <h1 className="min-w-0 truncate text-[16px] font-bold text-[#101828]">{(nav.find((n) => n.id === menu) || nav[0]).label}</h1>
-        <span className="ml-auto shrink-0">{roleTag}</span>
+        <span className="ml-auto shrink-0">{roleTag("right")}</span>
       </div>
       {drawer && (
         <div className="lg:hidden fixed inset-0 z-[60]">
           <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-[#0A1033]/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
           <div role="dialog" aria-modal="true" aria-label="Menu dashboard" className="absolute inset-y-2 left-2 w-72 max-w-[85%] bg-white rounded-[24px] shadow-2xl flex flex-col px-3 py-4">
             <div className="flex items-center justify-between px-3 mb-3">
-              <span className="flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />{roleTag}</span>
+              <span className="flex items-center gap-2"><img src={LOGO_BLUE} alt="Huniaja" className="h-6 w-auto" />{roleTag("left")}</span>
               <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100"><X className="w-5 h-5" /></button>
             </div>
             <div className="flex-1 overflow-y-auto">

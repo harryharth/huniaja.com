@@ -24,7 +24,7 @@ const takeNext = () => {
   } catch {
     /* mode privat */
   }
-  return /^\/admin\/[a-z-]+$/.test(n) ? n : "/admin/dashboard";
+  return /^\/admin\/[a-z-]+(\?menu=[a-z]+)?$/.test(n) ? n : "/admin/dashboard";
 };
 
 const errorText = (err) => {
