@@ -178,7 +178,8 @@ function tabsFor(user, pathname, menu, narrow) {
     ];
   }
   if (!user) {
-    // Pengunjung: Beranda · Cari · Favorit (HP: Customer Care) · Developer · Akun
+    // Pengunjung: Beranda · Cari · Artikel (HP: Customer Care) · Developer · Akun.
+    // Favorit adalah menu pribadi, jadi tidak ada di menu pengunjung (hati di kartu membuka ajakan masuk).
     return [
       { to: "/", label: "Beranda", icon: "home", match: (p) => p === "/" },
       {
@@ -187,7 +188,7 @@ function tabsFor(user, pathname, menu, narrow) {
         icon: "search",
         match: (p) => ["/cari-properti", "/beli", "/properti/", "/proyek", "/bandingkan"].some((x) => p === x || p.startsWith(x.endsWith("/") ? x : `${x}/`)),
       },
-      narrow ? CHAT_TAB : { to: "/wishlist", label: "Favorit", icon: "favorite", match: (p) => p.startsWith("/wishlist") },
+      narrow ? CHAT_TAB : { to: "/berita", label: "Artikel", icon: "menu_book", match: (p) => p === "/berita" || p.startsWith("/berita/") },
       { to: "/developer", label: "Developer", icon: "domain", match: (p) => p === "/developer" || p.startsWith("/developer/") },
       { ...profil, label: "Akun", match: (p) => p === "/login" },
     ];

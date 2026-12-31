@@ -1,19 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { Heart, BedDouble, Bath, MapPin, BadgeCheck, MessageCircle } from "lucide-react";
 import { WA_URL } from "./ChatWidget";
 import { useAuth } from "../context/AuthContext";
+import { askLogin } from "../lib/loginPrompt";
+import { useFavoritesChanged } from "./LoginPrompt";
 import { priceValueOf, formatRupiahShort, monthlyInstallment } from "../lib/format";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function ListingCard({ item }) {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const [favTick, setFavTick] = useState(0);
+  useFavoritesChanged(() => setFavTick((n) => n + 1));
   useEffect(() => {
     let cancelled = false;
     if (!user) return;
@@ -28,13 +31,14 @@ export default function ListingCard({ item }) {
     return () => {
       cancelled = true;
     };
-  }, [user, item.id]);
+  }, [user, item.id, favTick]);
 
   const toggleLike = async (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
-      navigate("/login");
+      // Pengunjung: jendela "Masuk dulu", lalu kembali ke halaman ini dan favorit disimpan otomatis
+      askLogin({ kind: "favorite", fav: item.id });
       return;
     }
     if (busy) return;

@@ -9,40 +9,13 @@ import LangSwitcher from "./LangSwitcher";
 import HeaderBell from "./HeaderBell";
 import { InstallButton } from "./InstallApp";
 import DashboardSwitcher from "./DashboardSwitcher";
-
-// Daftar halaman utama (datar). Header memakai MEGA di bawah; daftar ini tetap diekspor untuk pemakai lain.
-export const NAV_ITEMS = [
-  { to: "/", label: "Beranda", end: true },
-  { to: "/cari-properti", label: "Cari Properti" },
-  { to: "/developer-partnership", label: "Untuk Developer" },
-  { to: "/untuk-agen", label: "Untuk Mitra" },
-  { to: "/tentang-kami", label: "Tentang Kami", wide: true },
-];
+import { ROLE_LINKS, ROLE_UI, DASH_LABEL } from "../lib/roles";
 
 /* Menu tengah per peran (master prompt navigasi bagian 2). Hanya rute yang sudah ada.
-   Menu untuk fitur yang belum ada (Lokasi, CRM, Competency Passport, dll.) sengaja tidak ditampilkan;
-   daftarnya ada di audit navigasi bagian D. */
+   Menu kerja developer/mitra, label peran, dan label dashboard diambil dari satu sumber: lib/roles.js
+   (audit navigasi 1 Jan 2027: sebelumnya ada salinan kedua di sini yang isinya sudah berbeda).
+   Menu untuk fitur yang belum ada (Lokasi, CRM, Competency Passport, dll.) sengaja tidak ditampilkan. */
 const PUBLIC_LINKS = []; // Menu atas pengunjung: 3 dropdown (Cari Rumah, Pusat Info, Solusi). Beranda lewat logo.
-
-// Developer dan mitra: menu kerja. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
-const ROLE_LINKS = {
-  developer: [
-    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
-    { to: "/dashboard", label: "Dashboard", menu: "home" },
-    { to: "/dashboard?menu=proyek", label: "Proyek", menu: ["proyek", "kontrak", "pks"] },
-    { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
-    { to: "/dashboard?menu=transaksi", label: "Penjualan", menu: ["transaksi", "cicilan", "keuangan"] },
-    { to: "/dashboard?menu=laporan", label: "Laporan", menu: ["laporan"] },
-  ],
-  agent: [
-    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
-    { to: "/dashboard", label: "Dashboard", menu: "home" },
-    { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti"] },
-    { to: "/dashboard?menu=katalog", label: "Proyek", menu: ["katalog", "pemasaran"] },
-    { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
-    { to: "/dashboard?menu=akademi", label: "Academy", menu: ["akademi", "alat"] },
-  ],
-};
 
 /* Menu atas pengunjung: 3 dropdown (permintaan owner 25-12: "perkategori seperti solusi", pilihan "3 kategori").
    Isinya hanya halaman yang ada di App.js; tiap halaman muncul di satu dropdown saja. */
@@ -101,11 +74,9 @@ const PILL =
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40";
 
-const DASH_LABEL = { buyer: "Dashboard Pembeli", agent: "Dashboard Mitra", developer: "Dashboard Developer" };
 const dashLabel = (user) => DASH_LABEL[user.role] || "Dashboard";
 
-// Peran: label UI memakai "Mitra" (bukan "Agen")
-const ROLE_UI = { buyer: "Pembeli", agent: "Mitra", developer: "Developer", admin: "Admin" };
+// Peran: label UI memakai "Mitra" (bukan "Agen"), dari lib/roles.js
 const roleLabel = (u) => ROLE_UI[u.role] || u.role_label || "Pengguna";
 
 // Menu profil per peran (master prompt bagian 2). Hanya rute yang sudah ada; satu tujuan per label.
@@ -471,10 +442,11 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
               <InstallButton variant="header" />
             </span>
           )}
-          {/* Kanan: pengunjung = Favorit, Masuk, Daftar; pembeli = Cari, Favorit, Notifikasi, avatar;
-              developer = Notifikasi, Bantuan, avatar; mitra = Notifikasi, Komisi, Bantuan, avatar */}
+          {/* Kanan: pengunjung = Masuk, Daftar (hanya menu publik; hati di kartu membuka ajakan masuk);
+              pembeli = Cari, Favorit, Notifikasi, avatar; developer = Notifikasi, Bantuan, avatar;
+              mitra = Notifikasi, Komisi, Bantuan, avatar */}
           {user && user.role === "buyer" && <IconLink to="/cari-properti" icon="search" label="Cari properti" />}
-          {(!user || user.role === "buyer") && <IconLink to="/wishlist" icon="favorite" label="Favorit" />}
+          {user && user.role === "buyer" && <IconLink to="/wishlist" icon="favorite" label="Favorit" />}
           {user && <HeaderBell />}
           {user && user.role === "agent" && <IconLink to="/dashboard?menu=komisi" icon="payments" label="Komisi" />}
           {work && <IconLink to="/faq" icon="help" label="Pusat Bantuan" />}
@@ -513,11 +485,12 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
         </div>
 
         {/* HP & tablet: bahasa, cari, tombol hubungi (tablet), notifikasi, tombol menu.
-            HP (< 768px) untuk pengunjung & pembeli: ikon cari diganti ikon hati (Favorit), karena menu bawah HP
-            sudah punya Cari dan tab Favorit di sana diganti Chat. */}
+            HP (< 768px) untuk pembeli: ikon cari diganti ikon hati (Favorit), karena menu bawah HP
+            sudah punya Cari dan tab Favorit di sana diganti Chat. Pengunjung: tanpa Favorit dan Notifikasi
+            (menu pribadi), sama seperti di desktop. */}
         <div className="lg:hidden ml-auto flex items-center gap-2">
           <LangSwitcher />
-          {(!user || user.role === "buyer") && (
+          {user && user.role === "buyer" && (
             <Link
               to="/wishlist"
               aria-label="Favorit"
@@ -544,7 +517,7 @@ export default function Header({ onMenu, menuOpen = false } = {}) {
             <Icon name="chat" size={18} />
             Hubungi Tim Huniaja
           </a>
-          <HeaderBell />
+          {user && <HeaderBell />}
           <button
             type="button"
             onClick={() => (onMenu ? onMenu() : setOpen((v) => !v))}
