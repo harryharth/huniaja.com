@@ -10,7 +10,8 @@ import "./livedesk-widget.css";
    - Balasan diketik manusia (petugas CS / owner) dari inbox /admin/live-desk. Tanpa AI, tanpa indikator
      mengetik palsu, tanpa status "online" palsu, tanpa nama petugas palsu: pengirim selalu "Huniaja Customer Care".
    - Token percakapan disimpan di perangkat ini (localStorage); server hanya menyimpan hash-nya.
-   - Tombol "Lanjut via WhatsApp" hanya membuka WhatsApp bila pengunjung sendiri menekannya.
+   - Tidak ada tautan WhatsApp di dalam widget (permintaan owner).
+   - Di HP (< 768px) widget tampil sebagai bottom sheet ~70% tinggi layar dengan lapisan gelap di belakangnya.
    - Bila server chat belum aktif, `fallback` (tombol WhatsApp lama) yang tampil. */
 
 const KEY = "hj-livedesk-v1";
@@ -152,6 +153,33 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
   useEffect(() => {
     if (open && bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
   }, [open, msgs.length, sess, form.product, showId, errStart]);
+  // Bottom sheet HP: ikuti area layar yang terlihat saat keyboard muncul (iPhone tidak mengecilkan layar sendiri),
+  // supaya kolom ketik dan persetujuan tetap di atas keyboard.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!open || !vv) return undefined;
+    const root = document.documentElement;
+    let tallest = vv.height;
+    const fit = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      tallest = Math.max(tallest, vv.height);
+      root.style.setProperty("--hjld-kb", `${Math.round(kb)}px`);
+      root.style.setProperty("--hjld-vvh", `${Math.round(vv.height)}px`);
+      // Keyboard terbuka (area terlihat jauh lebih pendek): sheet mengisi area di atas keyboard.
+      if (vv.height < tallest * 0.8) root.setAttribute("data-hjld-kb", "");
+      else root.removeAttribute("data-hjld-kb");
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      root.style.removeProperty("--hjld-kb");
+      root.style.removeProperty("--hjld-vvh");
+      root.removeAttribute("data-hjld-kb");
+    };
+  }, [open]);
 
   if (!open) {
     return (
@@ -184,6 +212,7 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
   const done = status === "RESOLVED" || status === "CLOSED";
   const first = (form.name || "").trim().split(/\s+/)[0];
 
+  const scrim = <div className="hjld-scrim" aria-hidden="true" onClick={() => setOpen(false)} data-testid="livedesk-scrim" />;
   const header = (
     <div className="hd">
       <img className="av" src={AVATAR} alt="" aria-hidden="true" />
@@ -204,7 +233,10 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
 
   if (!sess) {
     return (
+      <>
+      {scrim}
       <section className="hjld-panel" role="dialog" aria-label="Huniaja Customer Care" data-testid="livedesk-panel">
+        <span className="grab" aria-hidden="true" />
         {header}
         <form
           className="frm"
@@ -278,10 +310,6 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
               </TeamRow>
             )}
 
-            <a className="wa-alt" href={waHref} target="_blank" rel="noopener noreferrer" data-wa-direct="">
-              {Ic.wa}
-              Lebih suka WhatsApp? Chat via WhatsApp
-            </a>
           </div>
 
           <div className="ft">
@@ -328,11 +356,15 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
           </div>
         </form>
       </section>
+      </>
     );
   }
 
   return (
+    <>
+    {scrim}
     <section className="hjld-panel" role="dialog" aria-label="Huniaja Customer Care" data-testid="livedesk-panel">
+      <span className="grab" aria-hidden="true" />
       {header}
       <div className="bd chat" ref={bodyRef} aria-live="polite" data-testid="livedesk-messages">
         <p className="day">Balasan tim muncul di sini. Jendela ini boleh ditutup, percakapan tersimpan di perangkat ini.</p>
@@ -381,16 +413,13 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
           </button>
         </div>
         <div className="links">
-          <a className="wa" href={waHref} target="_blank" rel="noopener noreferrer" data-wa-direct="" data-testid="livedesk-wa">
-            {Ic.wa}
-            Lanjut via WhatsApp
-          </a>
           <button type="button" className="new" onClick={onReset}>
             Mulai percakapan baru
           </button>
         </div>
       </div>
     </section>
+    </>
   );
 }
 

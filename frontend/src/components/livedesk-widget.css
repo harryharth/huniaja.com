@@ -69,10 +69,29 @@
   animation: hjldIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes hjldIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
-@media (max-width: 560px) {
-  .hjld-panel { right: 0; left: 0; bottom: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100dvh; border-radius: 0; }
+/* Lapisan gelap di belakang panel: hanya di HP (bottom sheet). Mengetuknya menutup widget. */
+.hjld-scrim { display: none; }
+.hjld-panel .grab { display: none; }
+/* HP & aplikasi (< 768px): bottom sheet ~70% tinggi layar, menempel di bawah; bagian atas situs tetap terlihat.
+   --hjld-kb = tinggi keyboard dan --hjld-vvh = tinggi area yang terlihat (visualViewport, diisi oleh komponen),
+   supaya kolom ketik tetap di atas keyboard di iPhone. Di Android tinggi layar ikut mengecil sendiri. */
+@media (max-width: 767px) {
+  .hjld-scrim { display: block; position: fixed; inset: 0; z-index: 79; background: rgba(10, 16, 51, 0.38); animation: hjldFade 0.2s ease-out; }
+  .hjld-panel {
+    right: 0; left: 0; width: 100%; max-width: 100%;
+    bottom: var(--hjld-kb, 0px);
+    height: min(70dvh, calc(var(--hjld-vvh, 100dvh) - 12px));
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -18px 48px -16px rgba(16, 24, 40, 0.35);
+    animation: hjldUp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  html[data-hjld-kb] .hjld-panel { height: calc(var(--hjld-vvh, 100dvh) - 48px); }
+  .hjld-panel .grab { display: block; flex: none; width: 40px; height: 5px; margin: 8px auto 0; border-radius: 999px; background: #d0d5dd; }
+  .hjld-panel .grab + .hd { padding-top: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .hjld-panel { animation: none; } }
+@keyframes hjldUp { from { transform: translateY(40%); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes hjldFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hjld-panel, .hjld-scrim { animation: none; } }
 .hjld-panel .frm { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* header putih ringan */
@@ -126,8 +145,6 @@
 .hjld-panel .more { align-self: flex-start; border: 0; background: none; padding: 2px; min-height: 30px; font-size: 12px; font-weight: 700; color: #001df3; cursor: pointer; }
 .hjld-panel .hint { margin: 0 2px; font-size: 11px; color: #98a2b3; line-height: 1.4; }
 
-.hjld-panel .wa-alt { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin-top: 14px; font-size: 12.5px; font-weight: 700; color: #027a0e; text-decoration: none; }
-.hjld-panel .wa-alt svg, .hjld-panel .links .wa svg { width: 17px; height: 17px; color: #00b512; }
 .hjld-panel .st { font-size: 12px; color: #667085; text-align: center; margin: 8px 0 12px; }
 
 /* kolom chat bawah: selalu terlihat */
@@ -147,6 +164,5 @@
 .hjld-panel .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.4); border-top-color: #fff; animation: hjldSpin 0.8s linear infinite; }
 @keyframes hjldSpin { to { transform: rotate(360deg); } }
 .hjld-panel .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.hjld-panel .links { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
-.hjld-panel .links .wa { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #b7ebbd; background: #f0fdf1; color: #027a0e; font-size: 12.5px; text-decoration: none; }
+.hjld-panel .links { display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 6px; }
 .hjld-panel .new { background: none; border: 0; color: #001df3; font-size: 12px; font-weight: 700; cursor: pointer; min-height: 38px; padding: 0 4px; }
