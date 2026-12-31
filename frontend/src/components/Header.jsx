@@ -8,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import LangSwitcher from "./LangSwitcher";
 import HeaderBell from "./HeaderBell";
 import { InstallButton } from "./InstallApp";
+import DashboardSwitcher from "./DashboardSwitcher";
 
 // Daftar halaman utama (datar). Header memakai MEGA di bawah; daftar ini tetap diekspor untuk pemakai lain.
 export const NAV_ITEMS = [
@@ -168,6 +169,8 @@ function AccountMenu({ user, onPick, onLogout }) {
           <span className="mt-1 inline-flex rounded-full bg-[#001DF3]/[0.08] px-2 py-0.5 text-[11px] font-bold text-[#001DF3]">Peran aktif: {roleLabel(user)}</span>
         </div>
       </div>
+      {/* Akun owner: ganti dashboard Pembeli / Mitra / Developer, plus Panel Admin dan Live Desk */}
+      <DashboardSwitcher user={user} onPick={onPick} />
       <div className="py-2">
         {accountLinks(user).map(({ to, icon, Lucide, label }) => (
           <Link key={to} to={to} onClick={onPick} className={`flex items-center gap-3 h-11 px-2.5 rounded-xl text-[14px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#101828] ${FOCUS}`}>

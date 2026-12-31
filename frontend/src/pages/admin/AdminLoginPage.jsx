@@ -14,6 +14,18 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
    lewat sessionStorage "huniaja_admin_challenge". */
 const DEVICE_KEY = "huniaja_admin_device";
 const CHALLENGE_KEY = "huniaja_admin_challenge";
+// Tujuan sesudah masuk, mis. tombol owner "Live Desk" di menu akun (components/DashboardSwitcher.jsx). Hanya halaman /admin/.
+const NEXT_KEY = "huniaja_admin_next";
+const takeNext = () => {
+  let n = "";
+  try {
+    n = sessionStorage.getItem(NEXT_KEY) || "";
+    sessionStorage.removeItem(NEXT_KEY);
+  } catch {
+    /* mode privat */
+  }
+  return /^\/admin\/[a-z-]+$/.test(n) ? n : "/admin/dashboard";
+};
 
 const errorText = (err) => {
   const status = err.response?.status;
@@ -46,14 +58,14 @@ export default function AdminLoginPage() {
   const navigate = useNavigate();
 
   if (localStorage.getItem("huniaja_admin_token")) {
-    return <Navigate to="/admin/dashboard" replace />;
+    return <Navigate to={takeNext()} replace />;
   }
 
   const finish = (data) => {
     sessionStorage.removeItem(CHALLENGE_KEY);
     if (data.device_token) localStorage.setItem(DEVICE_KEY, data.device_token);
     localStorage.setItem("huniaja_admin_token", data.token);
-    navigate("/admin/dashboard", { replace: true });
+    navigate(takeNext(), { replace: true });
   };
 
   const submit = async (e) => {
