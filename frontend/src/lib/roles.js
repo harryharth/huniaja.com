@@ -96,23 +96,5 @@ export const NAV_GROUPS = {
 
 export const navFor = (role) => (isUserRole(role) ? [...COMMON_TOP, ...(ROLE_NAV[role] || []), ...COMMON_BOTTOM] : [...COMMON_TOP, ...COMMON_BOTTOM]);
 
-// Developer dan mitra: menu kerja di header desktop (components/Header.jsx). Satu-satunya sumber; label sama
-// dengan yang sudah tayang. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
-export const ROLE_LINKS = {
-  developer: [
-    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
-    { to: "/dashboard", label: "Dashboard", menu: "home" },
-    { to: "/dashboard?menu=proyek", label: "Proyek", menu: ["proyek", "kontrak", "pks"] },
-    { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
-    { to: "/dashboard?menu=transaksi", label: "Penjualan", menu: ["transaksi", "cicilan", "keuangan"] },
-    { to: "/dashboard?menu=laporan", label: "Laporan", menu: ["laporan"] },
-  ],
-  agent: [
-    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
-    { to: "/dashboard", label: "Dashboard", menu: "home" },
-    { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti"] },
-    { to: "/dashboard?menu=katalog", label: "Proyek", menu: ["katalog", "pemasaran"] },
-    { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
-    { to: "/dashboard?menu=akademi", label: "Academy", menu: ["akademi", "alat"] },
-  ],
-};
+// Audit menu 1 Jan 2027: menu kerja developer/mitra di header (ROLE_LINKS) dihapus karena dobel dengan
+// sidebar dashboard. Header kini sama untuk semua orang (menu publik); menu kerja hanya di sidebar.
