@@ -6,6 +6,14 @@ export const BACKEND = process.env.REACT_APP_BACKEND_URL || "";
 
 // Signed-in visitors (pembeli, agen, developer) use the session cookie.
 export const userApi = axios.create({ baseURL: `${BACKEND}/api`, withCredentials: true });
+// Jawaban 401: mungkin sesi habis. AuthContext lalu memeriksa /auth/me; hanya bila sesi memang habis,
+// pengguna dianggap keluar dan halaman privat mengarahkan ke /login?next=... (tidak ada perubahan bila sesi masih aktif).
+userApi.interceptors.response.use(undefined, (err) => {
+  if (err && err.response && err.response.status === 401 && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("huniaja:session-check"));
+  }
+  return Promise.reject(err);
+});
 
 export const rupiah = (n) => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 

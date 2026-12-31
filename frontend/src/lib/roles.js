@@ -96,10 +96,11 @@ export const NAV_GROUPS = {
 
 export const navFor = (role) => (isUserRole(role) ? [...COMMON_TOP, ...(ROLE_NAV[role] || []), ...COMMON_BOTTOM] : [...COMMON_TOP, ...COMMON_BOTTOM]);
 
-// Developer dan mitra: menu kerja. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
+// Developer dan mitra: menu kerja di header desktop (components/Header.jsx). Satu-satunya sumber; label sama
+// dengan yang sudah tayang. "Penjualan" developer belum punya halaman sendiri, jadi ke Transaksi.
 export const ROLE_LINKS = {
   developer: [
-    { to: "/", label: "Beranda", short: "Beranda", end: true },
+    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
     { to: "/dashboard", label: "Dashboard", menu: "home" },
     { to: "/dashboard?menu=proyek", label: "Proyek", menu: ["proyek", "kontrak", "pks"] },
     { to: "/dashboard?menu=prospek", label: "Prospek", menu: ["prospek", "pembeli"] },
@@ -107,7 +108,7 @@ export const ROLE_LINKS = {
     { to: "/dashboard?menu=laporan", label: "Laporan", menu: ["laporan"] },
   ],
   agent: [
-    { to: "/", label: "Beranda", short: "Beranda", end: true },
+    { to: "/", label: "Beranda Marketplace", short: "Marketplace", end: true },
     { to: "/dashboard", label: "Dashboard", menu: "home" },
     { to: "/cari-properti", label: "Cari Properti", paths: ["/cari-properti", "/beli", "/properti"] },
     { to: "/dashboard?menu=katalog", label: "Proyek", menu: ["katalog", "pemasaran"] },
