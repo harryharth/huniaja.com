@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import {
   LayoutDashboard, FileCheckSoft, Bell, LifeBuoy, UserRound, Heart, ClipboardList, Scale, Building2, Users, Wallet, BarChart3,
   Contact, Store, Megaphone, Receipt, LogOut, X, ExternalLink, Copy, AlertTriangle, Upload, FileText, Loader2, ShieldCheck,
-  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone, CheckCircle2,
+  History, Search, Trash2, GraduationCap, FileSignature, Briefcase, KeyRound, CalendarClock, ChevronRight, ChevronDown, Pencil, Mail, Phone, CheckCircle2, Boxes,
 } from "lucide-react";
 import { DeveloperPartnership } from "../../components/market/Partnership";
 import { AcademySection } from "../../components/market/Academy";
@@ -15,6 +15,7 @@ import {
   TransactionsSection, LeadsSection, CommissionsSection, NotificationsSection, ComplaintsSection, Stat, useFetch, useUnread,
 } from "../../components/market/Sections";
 import ProjectManager from "../../components/market/ProjectManager";
+import { devcoNav, can as devCan, InvitationBanner, CompanyDashboard, CompanyProfile, TeamRoles, Inventory, ProjectsReadOnly } from "../../components/developer/DevCompany";
 import { MyPurchases, DevFlexiPay } from "../../components/market/FlexiPay";
 import { FinanceSection } from "../../components/market/Finance";
 import { ContractTemplates } from "../../components/market/LegalCenter";
@@ -96,6 +97,10 @@ const NAV_GROUPS = {
     ACCOUNT_GROUP,
   ],
 };
+
+// Pilar 3 · Developer Management Ecosystem fase 1: ruang kerja perusahaan (Company Owner + anggota tim).
+// Anggota tim memakai akun biasa; menunya muncul sesuai izin peran (diperiksa juga di server).
+const DEVCO_GROUP = { id: "g-perusahaan", label: "Perusahaan", Icon: Building2, items: ["perusahaan", "profil-perusahaan", "tim", "inventori"] };
 
 function PendingBanner({ user, go }) {
   if (user.role === "buyer" || user.status === "active") return null;
@@ -851,7 +856,14 @@ function Dashboard({ user, refresh, logout }) {
   const [drawer, setDrawer] = useState(false);
   const [openGroup, setOpenGroup] = useState(null); // null = ikuti halaman aktif, "" = semua tertutup
   const unread = useUnread(userApi);
-  const nav = [...COMMON_TOP, ...(ROLE_NAV[user.role] || []), ...COMMON_BOTTOM];
+  const devco = useFetch(userApi, "/devco/me");
+  const me = devco.data && !Array.isArray(devco.data) ? devco.data : null;
+  const isMember = !!(me && me.member && !me.is_owner);
+  const devNav = [
+    ...devcoNav(me, { LayoutDashboard, Building2, Users, Boxes }),
+    ...(isMember && devCan(me, "projects.view") ? [{ id: "proyek", label: "Proyek", Icon: Building2 }] : []),
+  ];
+  const nav = [...COMMON_TOP, ...devNav, ...(ROLE_NAV[user.role] || []).filter((n) => !devNav.some((d) => d.id === n.id)), ...COMMON_BOTTOM];
   // /akun = halaman Profil; /dashboard = Ringkasan
   const menu = nav.some((n) => n.id === params.get("menu")) ? params.get("menu") : pathname === "/akun" ? "akun" : "home";
   const txId = params.get("tx") || "";
@@ -908,12 +920,19 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "laporan") body = <Report />;
   else if (menu === "pembelian") body = <MyPurchases />;
   else if (menu === "cicilan" && user.role === "developer") body = <DevFlexiPay />;
+  else if (menu === "perusahaan") body = <CompanyDashboard api={userApi} me={me} go={go} />;
+  else if (menu === "profil-perusahaan") body = <CompanyProfile api={userApi} me={me} />;
+  else if (menu === "tim") body = <TeamRoles api={userApi} me={me} />;
+  else if (menu === "inventori") body = <Inventory api={userApi} me={me} go={go} />;
+  else if (menu === "proyek" && isMember && !(devCan(me, "projects.edit") && devCan(me, "units.edit"))) body = <ProjectsReadOnly api={userApi} me={me} go={go} />;
+  else if (menu === "proyek" && isMember)
+    body = <ProjectManager api={userApi} canCreate={devCan(me, "projects.create") && me.company && me.company.verification === "active"} />;
   else if (menu === "proyek")
     body = <ProjectManager api={userApi} canCreate={user.status === "active"} pendingNote={<PendingBanner user={user} go={go} />} />;
 
   // Susun menu: atas (tanpa grup) lalu grup buka-tutup. Grup berisi satu item ditampilkan sebagai item biasa.
   const byId = Object.fromEntries(nav.map((n) => [n.id, n]));
-  const groups = (NAV_GROUPS[user.role] || [])
+  const groups = [...(devNav.length ? [{ ...DEVCO_GROUP, items: isMember ? [...DEVCO_GROUP.items, "proyek"] : DEVCO_GROUP.items }] : []), ...(NAV_GROUPS[user.role] || [])]
     .map((g) => ({ ...g, items: g.items.map((id) => byId[id]).filter(Boolean) }))
     .filter((g) => g.items.length > 0);
   const multi = groups.filter((g) => g.items.length > 1);
@@ -1022,7 +1041,10 @@ function Dashboard({ user, refresh, logout }) {
         <div className="hidden lg:flex max-w-6xl mx-auto px-8 pt-6 justify-end items-center gap-3">
           {user.status === "active" && user.role !== "buyer" && <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#007A0C]"><ShieldCheck className="w-4 h-4" /> Terverifikasi</span>}
         </div>
-        <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 lg:pt-2 pb-10">{body}</div>
+        <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 lg:pt-2 pb-10">
+          {me && <InvitationBanner api={userApi} me={me} onDone={() => { devco.reload(); refresh(); }} />}
+          {body}
+        </div>
       </main>
     </div>
   );
