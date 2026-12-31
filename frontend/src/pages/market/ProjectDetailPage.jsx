@@ -9,6 +9,8 @@ import { useSeo, projectIdOf, projectPath, SITE_URL } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
 import ReportListing from "../../components/market/ReportListing";
 import { FlexiPayDialog } from "../../components/market/FlexiPay";
+import { askLogin } from "../../lib/loginPrompt";
+import { useFavoritesChanged } from "../../components/LoginPrompt";
 
 /* Halaman proyek: unit & ketersediaan, simulasi cicilan, daftar minat, booking. */
 
@@ -293,9 +295,11 @@ export default function ProjectDetailPage() {
     if (user && pid) userApi.post("/me/viewed", { item_id: pid }).catch(() => {});
   }, [user, pid]);
 
+  const [favTick, setFavTick] = useState(0);
+  useFavoritesChanged(() => setFavTick((n) => n + 1)); // favorit dilanjutkan setelah masuk
   useEffect(() => {
     if (user) userApi.get("/user/favorites").then((r) => setFav((r.data || []).some((x) => x.id === id))).catch(() => {});
-  }, [user, id]);
+  }, [user, id, favTick]);
 
   // Stock changes often: refresh unit status every 20 seconds while the page is open.
   useEffect(() => {
@@ -339,7 +343,7 @@ export default function ProjectDetailPage() {
   );
 
   const toggleFav = async () => {
-    if (!user) return (window.location.href = `/login?next=/proyek/${rawId}`);
+    if (!user) return askLogin({ kind: "favorite", fav: id });
     const { data } = await userApi.post(`/user/favorites/${id}`);
     setFav(data.favorited);
   };
@@ -378,7 +382,7 @@ export default function ProjectDetailPage() {
   const area = [p.district && `Kec. ${p.district}`, p.city, p.province].filter(Boolean).join(", ");
   const units = p.units.filter((u) => !onlyAvail || u.status === "available");
   const startBooking = (u) => {
-    if (!user) return (window.location.href = `/login?next=/proyek/${rawId}`);
+    if (!user) return askLogin({ kind: "booking" });
     setBooking(u);
   };
 
