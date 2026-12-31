@@ -9,6 +9,7 @@ import MobileTabBar from "./components/MobileTabBar";
 import AppOnboarding from "./components/AppOnboarding";
 import LeadBot from "./components/LeadBot";
 import LiveDeskWidget from "./components/LiveDeskWidget";
+import LoginPrompt from "./components/LoginPrompt";
 import { AuthProvider } from "./context/AuthContext";
 import { LangProvider } from "./lib/i18n";
 import { SiteContentProvider } from "./content/SiteContent";
@@ -57,6 +58,8 @@ function App() {
               <ScrollToTop />
               <AppRoutes />
               <ConditionalWhatsApp />
+              {/* Jendela "Masuk dulu" untuk tombol Favorit/Booking pengunjung + lanjutan favorit setelah masuk */}
+              <LoginPrompt />
             </AuthProvider>
           </LangProvider>
         </SiteContentProvider>
