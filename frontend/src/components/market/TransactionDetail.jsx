@@ -730,7 +730,9 @@ function Room({ tx, api, reload }) {
   const [task, setTask] = useState(null);
   const [note, setNote] = useState({ body: "", visibility: "all" });
   const role = tx.my_role;
-  const staff = role === "admin" || role === "developer";
+  // Pilar 3: anggota tim perusahaan tanpa izin kelola transaksi hanya melihat (server mengirim can.readonly_member).
+  const ro = !!tx.can.readonly_member;
+  const staff = role === "admin" || (role === "developer" && !ro);
   const bk = tx.booking;
   const at = tx.attribution;
   // Older API versions do not send these lists yet.
@@ -855,7 +857,7 @@ function Room({ tx, api, reload }) {
                 <p className="mt-1 text-[12px] text-slate-500">Oleh {d.opened_by_name} ({ROLE_LABEL[d.opened_by_role] || d.opened_by_role}), {fmtDateTime(d.created_at)}</p>
                 {d.kind === "attribution" && <p className="mt-1 text-[12px] text-slate-500">Usulan: {d.current_agent_code || "tanpa mitra"} → {d.proposed_agent_code || "tanpa mitra"}{d.approvals && d.approvals.length ? `. Disetujui: ${d.approvals.map((x) => x.name || x.side).join(", ")}` : ""}</p>}
                 {d.resolution && <p className="mt-1 text-[13px] text-[#101828]"><b>Keputusan:</b> {d.resolution}</p>}
-                {d.status === "open" && (
+                {d.status === "open" && !ro && (
                   <div className="mt-3 space-y-2">
                     {(role === "admin" || (d.kind === "attribution" && (role === "developer" || role === "agent"))) && (
                       <TextInput value={decide[d.id] || ""} onChange={(v) => setDecide({ ...decide, [d.id]: v })} placeholder={role === "admin" ? "Keputusan dan alasannya" : "Catatan persetujuan (opsional)"} />
@@ -905,7 +907,7 @@ function Room({ tx, api, reload }) {
                     {t.completed_at && t.status === "done" ? `, selesai ${fmtDateTime(t.completed_at)}` : ""}
                   </p>
                 </div>
-                {t.status === "open" && (staff || t.responsible_role === role) && (
+                {t.status === "open" && !ro && (staff || t.responsible_role === role) && (
                   <Button size="sm" variant="ghost" loading={busy === t.id} onClick={() => run(t.id, () => api.patch(`/tx/${tx.id}/tasks/${t.id}`, { action: "done" }), "Tugas selesai.")}>Selesai</Button>
                 )}
               </li>
