@@ -28,6 +28,7 @@ import { projectPath } from "../../lib/seo";
 import HjSelect from "../../components/HjSelect";
 import Header from "../../components/Header";
 import RoleSwitchBadge from "../../components/RoleSwitchBadge";
+import DashboardSwitcher, { RoleSegment, ownerRoles } from "../../components/DashboardSwitcher";
 
 /* Dashboard pembeli, mitra, dan developer. Menu mengikuti peran akun; menu tersimpan di alamat (?menu=...).
    Berada di dalam kerangka global: header situs di atas, menu dashboard sebagai sidebar (desktop) atau
@@ -1025,8 +1026,11 @@ function Dashboard({ user, refresh, logout }) {
       <p className="px-3 pt-1.5 text-[11px] text-slate-400 truncate">{user.email}</p>
     </div>
   );
-  // Lencana peran: statis untuk akun biasa; untuk owner bisa ditekan untuk ganti peran (RoleSwitchBadge).
+  // Lencana peran: statis. Owner berganti peran lewat pemilih ringkas di atas sidebar (desktop), di drawer (HP),
+  // atau di menu avatar; tidak ada lagi menu melayang yang menimpa sidebar (audit menu 1 Jan 2027).
+  // Email owner belum diverifikasi: lencana tetap membuka penjelasan verifikasi (RoleSwitchBadge).
   const roleTag = (align) => <RoleSwitchBadge user={user} align={align} />;
+  const isOwner = ownerRoles(user).length > 1;
   // Satu tombol ☰ (di header) membuka drawer ini; tautan halaman situs ada di bagian bawahnya.
   const siteLinks = (
     <div className="mt-3 pt-3 border-t border-slate-200">
@@ -1044,8 +1048,11 @@ function Dashboard({ user, refresh, logout }) {
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
       <Header onMenu={() => setDrawer(true)} menuOpen={drawer} />
-      <aside aria-label="Menu dashboard" className="hidden lg:flex fixed top-[84px] bottom-3 left-3 w-60 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(16,24,40,0.4)] flex-col px-3 py-5 z-20">
-        <p className="px-3 mb-4 flex items-center gap-2 text-[13px] font-bold text-[#101828]">Dashboard {roleTag("left")}</p>
+      <aside aria-label="Menu dashboard" className="hidden lg:flex fixed top-[84px] bottom-3 left-3 w-64 bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_-20px_rgba(16,24,40,0.4)] flex-col px-3 py-5 z-20">
+        <div className="px-1.5 mb-3">
+          <p className="px-1.5 flex items-center gap-2 text-[13px] font-bold text-[#101828]">Dashboard {!isOwner && roleTag("left")}</p>
+          {isOwner && <div className="mt-2"><RoleSegment user={user} /></div>}
+        </div>
         <div className="flex-1 overflow-y-auto">{navList}</div>
         {footer}
       </aside>
@@ -1062,6 +1069,7 @@ function Dashboard({ user, refresh, logout }) {
               <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100"><X className="w-5 h-5" /></button>
             </div>
             <div className="flex-1 overflow-y-auto">
+              {isOwner && <div className="px-1 -mt-2 mb-1"><DashboardSwitcher user={user} onPick={() => setDrawer(false)} /></div>}
               {navList}
               {siteLinks}
             </div>
@@ -1069,7 +1077,8 @@ function Dashboard({ user, refresh, logout }) {
           </div>
         </div>
       )}
-      <main className="lg:pl-[264px]">
+      {/* Sidebar 256px (audit menu 1 Jan 2027: 240px memotong label seperti "Operasional proyek"). */}
+      <main className="lg:pl-[280px]">
         <div className="hidden lg:flex max-w-6xl mx-auto px-8 pt-6 justify-end items-center gap-3">
           {user.status === "active" && user.role !== "buyer" && <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#007A0C]"><ShieldCheck className="w-4 h-4" /> Terverifikasi</span>}
         </div>
