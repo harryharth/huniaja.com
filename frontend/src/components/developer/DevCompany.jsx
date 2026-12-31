@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Building2, Boxes, ShieldCheck, Clock3, AlertTriangle, ChevronRight, Mail, UserPlus, Lock, Activity, Search, Wallet, Plus, Ban, Phone } from "lucide-react";
+import { Building2, Boxes, ShieldCheck, HardHat, AlertTriangle, ChevronRight, Mail, UserPlus, Lock, Activity, Search, Wallet, Plus, Ban, Phone } from "lucide-react";
 import { Badge, Button, ConfirmButton, Empty, Field, Loading, PageHeader, Panel, Select, TextArea, TextInput, useNotify } from "../../pages/admin/dashboard/ui";
 import { useFetch, Stat } from "../market/Sections";
 import { rupiah, shortRupiah, fmtDateTime, errText, fileUrl, uploadTo, UNIT_STATUS, PROJECT_VERIFY, USER_STATUS } from "../../lib/market";
@@ -61,7 +61,7 @@ export function InvitationBanner({ api, me, onDone }) {
   );
 }
 
-function CompanyChip({ me }) {
+export function CompanyChip({ me }) {
   if (!me || !me.member) return null;
   return (
     <span className="inline-flex items-center gap-2 h-9 pl-1 pr-3 rounded-full bg-white border border-slate-200 text-[13px] font-semibold text-slate-700">
@@ -76,11 +76,32 @@ function CompanyChip({ me }) {
   );
 }
 
-function LaterTile({ label, phase }) {
+// Fase 3: construction progress per project, from RAB volumes and unit progress the team records.
+function ConstructionTile({ rows, go }) {
+  if (!rows) return null;
   return (
-    <div className="rounded-[20px] border border-dashed border-slate-300 bg-white/60 p-4 md:p-5">
-      <p className="text-[13px] font-semibold text-slate-500">{label}</p>
-      <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-bold text-slate-400"><Clock3 className="w-4 h-4" /> Hadir di {phase}</p>
+    <div className="rounded-[20px] border border-slate-200 bg-white p-4 md:p-5">
+      <button type="button" onClick={() => go("konstruksi")} className="w-full flex items-center gap-2 text-left">
+        <HardHat className="w-4 h-4 text-[#001DF3]" />
+        <span className="flex-1 text-[14px] font-extrabold text-[#101828]">Progres pembangunan</span>
+        <ChevronRight className="w-4 h-4 text-slate-400" />
+      </button>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-[13px] text-slate-500">Belum ada RAB atau progres unit yang dicatat.</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {rows.slice(0, 4).map((p) => {
+            const v = p.units_avg !== null ? p.units_avg : p.rab_progress || 0;
+            return (
+              <li key={p.id}>
+                <div className="flex justify-between gap-2 text-[13px]"><span className="font-semibold text-[#101828] truncate">{p.name}</span><span className="font-bold tabular-nums">{v}%</span></div>
+                <div className="mt-1 h-2 rounded-full bg-slate-100 overflow-hidden"><span className="block h-full bg-[#00B512]" style={{ width: `${Math.min(100, v)}%` }} /></div>
+                <p className="mt-1 text-[12px] text-slate-500">{p.units_done}/{p.units} unit selesai{p.rab_progress !== null ? ` · RAB ${p.rab_progress}%` : ""}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -96,7 +117,9 @@ function Bar({ parts }) {
 }
 
 const UNIT_COLORS = { available: "#00B512", reserved: "#F5B942", booked: "#001DF3", sold: "#101828", unavailable: "#CBD5E1" };
-const APPROVAL_LINK = { proyek: "proyek", booking: "transaksi", pks: "pks" };
+const APPROVAL_LINK = { proyek: "proyek", booking: "transaksi", pks: "pks", lahan: "lahan", arsip: "arsip", pengadaan: "pengadaan", "serah-terima": "serah-terima", sdm: "sdm" };
+// Fase 3 approvals are already filtered by permission on the server.
+const OPS_LINKS = ["lahan", "arsip", "pengadaan", "serah-terima", "sdm"];
 
 /* ------------------------------ dashboard ------------------------------ */
 export function CompanyDashboard({ api, me, go }) {
@@ -138,7 +161,7 @@ export function CompanyDashboard({ api, me, go }) {
             <ul className="space-y-2">
               {data.approvals.slice(0, 6).map((a, i) => {
                 const target = APPROVAL_LINK[a.link];
-                const usable = target && (me.is_owner || target === "proyek" || (target === "transaksi" && can(me, "transactions.view")) || (target === "pks" && can(me, "pks.view")));
+                const usable = target && (me.is_owner || target === "proyek" || OPS_LINKS.includes(target) || (target === "transaksi" && can(me, "transactions.view")) || (target === "pks" && can(me, "pks.view")));
                 const Tag = usable ? "button" : "div";
                 return (
                   <li key={i}>
@@ -237,7 +260,7 @@ export function CompanyDashboard({ api, me, go }) {
           )}
         </Panel>
         <div className="space-y-3">
-          <LaterTile label="Progres pembangunan" phase={data.later.construction_progress} />
+          <ConstructionTile rows={data.construction} go={go} />
           <div className="rounded-[20px] border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900">
             <p className="font-bold">Komisi & pembayaran</p>
             <p className="mt-1">Pembayaran komisi dan penagihan lewat sistem butuh izin dan mitra pembayaran berizin. Saat ini pembeli tetap membayar langsung ke rekening developer.</p>
