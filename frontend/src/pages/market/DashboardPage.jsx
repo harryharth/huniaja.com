@@ -1042,7 +1042,9 @@ function Dashboard({ user, refresh, logout }) {
           <p className="px-1.5 flex items-center gap-2 text-[13px] font-bold text-[#101828]">Dashboard {!isOwner && roleTag("left")}</p>
           {isOwner && <div className="mt-2"><RoleSegment user={user} /></div>}
         </div>
-        <div className="flex-1 overflow-y-auto">{navList}</div>
+        {/* Scrollbar disembunyikan (permintaan owner, 1 Jan 2027): tetap bisa digeser dengan roda mouse/trackpad.
+            Tepi bawah memudar halus dan ada ruang di bawah, jadi item terakhir tidak tampak terpotong garis "Ke website". */}
+        <div className={`flex-1 ${NAV_SCROLL}`}>{navList}</div>
         {footer}
       </aside>
       <div className="lg:hidden sticky top-16 md:top-[72px] z-30 h-14 bg-white/90 backdrop-blur-md border-b border-slate-200/70 flex items-center gap-3 px-4 md:px-8">
@@ -1058,7 +1060,7 @@ function Dashboard({ user, refresh, logout }) {
               <button type="button" onClick={() => setDrawer(false)} aria-label="Tutup menu" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-100"><X className="w-5 h-5" /></button>
             </div>
             {/* Scrollbar disembunyikan (permintaan owner): tetap bisa digeser dengan jari, tidak ada teks yang tertutup. */}
-            <div className="flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className={`flex-1 ${NAV_SCROLL}`}>
               {isOwner && <div className="px-1 -mt-2 mb-1"><DashboardSwitcher user={user} onPick={() => setDrawer(false)} /></div>}
               {navList}
             </div>
@@ -1081,6 +1083,10 @@ function Dashboard({ user, refresh, logout }) {
   );
 }
 
+// Daftar menu sidebar (desktop) dan drawer (HP): bisa digeser tanpa scrollbar yang terlihat, tepi bawah memudar.
+const NAV_SCROLL =
+  "overflow-y-auto overscroll-contain pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,#000_calc(100%-28px),transparent)]";
+
 export default function DashboardPage() {
   const { user, loading, refresh, logout } = useAuth();
   if (loading)
@@ -1090,7 +1096,8 @@ export default function DashboardPage() {
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} replace />;
   return (
     <ToastProvider>
-      <Dashboard user={user} refresh={refresh} logout={logout} />
+      {/* key = peran aktif: saat owner pindah peran di tempat (tanpa muat ulang), dashboard peran baru mulai bersih. */}
+      <Dashboard key={user.role} user={user} refresh={refresh} logout={logout} />
     </ToastProvider>
   );
 }
