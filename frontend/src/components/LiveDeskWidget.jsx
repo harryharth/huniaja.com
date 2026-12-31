@@ -122,18 +122,20 @@ const Ic = {
   ),
 };
 
-function Field({ id, label, req, icon, children }) {
+// Jam layanan yang sudah dipakai di situs (chat WhatsApp Huniaja: 08.00-21.00 WIB setiap hari).
+const AVATAR = "/icon-192.png";
+const wibHour = () => (new Date().getUTCHours() + 7) % 24;
+const inHours = () => {
+  const h = wibHour();
+  return h >= 8 && h < 21;
+};
+
+function TeamRow({ children, last = true }) {
   return (
-    <>
-      <label htmlFor={id}>
-        {label}
-        {req && <span className="req"> *</span>}
-      </label>
-      <div className={`fi${icon === "msg" ? " ta" : ""}`}>
-        {Ic[icon]}
-        {children}
-      </div>
-    </>
+    <div className={`tr${last ? "" : " stack"}`}>
+      {last ? <img className="mini" src={AVATAR} alt="" aria-hidden="true" /> : <span className="mini" aria-hidden="true" />}
+      <div className="col">{children}</div>
+    </div>
   );
 }
 
@@ -141,11 +143,15 @@ function Field({ id, label, req, icon, children }) {
 // Dipisah dari logika supaya pratinjau bisa menampilkan setiap keadaan tanpa server.
 export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobileFab, form, onStart, onSend, onRetry, onReset, waHref, busyStart, errStart }) {
   const bodyRef = useRef(null);
-  const taRef = useRef(null);
+  const nameRef = useRef(null);
   const [draft, setDraft] = useState("");
+  const [ask, setAsk] = useState(false);
+  const [extra, setExtra] = useState(false);
+  const open8 = inHours();
+  const showId = !!(form.product || ask || form.name || form.message);
   useEffect(() => {
     if (open && bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
-  }, [open, msgs.length, sess]);
+  }, [open, msgs.length, sess, form.product, showId, errStart]);
 
   if (!open) {
     return (
@@ -170,149 +176,220 @@ export function LiveDeskView({ open, setOpen, sess, msgs, status, unread, mobile
     onSend(text);
     return undefined;
   };
+  const start = () => {
+    setAsk(true);
+    if (form.name.trim().length < 2 && nameRef.current) setTimeout(() => nameRef.current && nameRef.current.focus(), 0);
+    onStart();
+  };
   const done = status === "RESOLVED" || status === "CLOSED";
+  const first = (form.name || "").trim().split(/\s+/)[0];
 
-  return (
-    <section className="hjld-panel" role="dialog" aria-label="Huniaja Customer Care" data-testid="livedesk-panel">
-      <div className="hd">
-        <span className="av">{Ic.chat}</span>
-        <div>
-          <b>Huniaja Customer Care</b>
-          <small>Kami balas secepatnya di jam kerja</small>
-        </div>
-        <button type="button" className="x" aria-label="Tutup chat" onClick={() => setOpen(false)} data-testid="livedesk-close">
-          ×
-        </button>
+  const header = (
+    <div className="hd">
+      <img className="av" src={AVATAR} alt="" aria-hidden="true" />
+      <div className="who">
+        <b>Huniaja Customer Care</b>
+        <small>
+          <i className={open8 ? "on" : ""} aria-hidden="true" />
+          {open8 ? "Biasanya membalas dalam beberapa menit" : "Di luar jam layanan. Dibalas mulai 08.00 WIB"}
+        </small>
       </div>
+      <button type="button" className="x" aria-label="Tutup chat" onClick={() => setOpen(false)} data-testid="livedesk-close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </div>
+  );
 
-      {!sess ? (
-        <div className="bd">
-          <div className="card hi">
-            <span className="em" aria-hidden="true">
-              Hi
-            </span>
-            <div>
-              <b>Halo, ada yang bisa kami bantu?</b>
-              <p>Pilih topik, isi data singkat, lalu tulis pertanyaan Anda. Balasan tim Huniaja muncul di chat ini.</p>
-            </div>
-          </div>
-          <div className="card">
-            <span className="sec">Topik</span>
-            <div className="chips" role="group" aria-label="Topik pertanyaan">
-              {TOPICS.map(([t, c]) => (
-                <button key={t} type="button" className="chip" style={{ "--c": c }} aria-pressed={form.product === t} onClick={() => form.set({ product: form.product === t ? "" : t })}>
-                  {t}
+  if (!sess) {
+    return (
+      <section className="hjld-panel" role="dialog" aria-label="Huniaja Customer Care" data-testid="livedesk-panel">
+        {header}
+        <form
+          className="frm"
+          noValidate
+          data-testid="livedesk-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            start();
+          }}
+        >
+          <div className="bd chat" ref={bodyRef}>
+            <p className="day">Layanan 08.00–21.00 WIB setiap hari</p>
+            <TeamRow last={false}>
+              <div className="m t">Halo{first ? `, ${first}` : ""}! Ada yang bisa kami bantu?</div>
+            </TeamRow>
+            <TeamRow>
+              <div className="m t">Pilih topik di bawah, atau langsung tulis pertanyaan Anda di kolom chat.</div>
+            </TeamRow>
+
+            {!form.product ? (
+              <div className="qr" role="group" aria-label="Pilih topik">
+                {TOPICS.map(([t, c]) => (
+                  <button key={t} type="button" className="chip" style={{ "--c": c }} aria-pressed="false" onClick={() => form.set({ product: t })}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="me">
+                <div className="m c">{form.product}</div>
+                <button type="button" className="chg" onClick={() => form.set({ product: "" })}>
+                  Ganti topik
                 </button>
-              ))}
-            </div>
-          </div>
-          <div className="card">
-            <form
-              noValidate
-              data-testid="livedesk-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                onStart();
-              }}
-            >
-              <span className="sec">Data Anda</span>
-              <Field id="ld-name" label="Nama" req icon="user">
-                <input id="ld-name" autoComplete="name" maxLength={80} placeholder="Nama Anda" value={form.name} onChange={(e) => form.set({ name: e.target.value })} />
-              </Field>
-              <Field id="ld-phone" label="Nomor HP (WhatsApp)" req icon="phone">
-                <input id="ld-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={24} placeholder="0812xxxxxxxx" value={form.phone} onChange={(e) => form.set({ phone: e.target.value })} />
-              </Field>
-              <details>
-                <summary>Tambah email atau nama perusahaan (opsional)</summary>
-                <Field id="ld-email" label="Email" icon="mail">
-                  <input id="ld-email" type="email" autoComplete="email" maxLength={120} placeholder="nama@email.com" value={form.email} onChange={(e) => form.set({ email: e.target.value })} />
-                </Field>
-                <Field id="ld-inst" label="Perusahaan / developer" icon="org">
-                  <input id="ld-inst" autoComplete="organization" maxLength={120} placeholder="Nama perusahaan (bila ada)" value={form.institution} onChange={(e) => form.set({ institution: e.target.value })} />
-                </Field>
-              </details>
-              <Field id="ld-msg" label="Pertanyaan Anda" req icon="msg">
-                <textarea id="ld-msg" rows={3} maxLength={2000} placeholder="Contoh: saya cari rumah di Bekasi, budget 600 juta. Bisa KPR?" value={form.message} onChange={(e) => form.set({ message: e.target.value })} />
-              </Field>
-              <div className="hp" aria-hidden="true">
-                <input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => form.set({ website: e.target.value })} />
               </div>
-              <label className="ck" htmlFor="ld-consent">
-                <input id="ld-consent" type="checkbox" checked={form.consent} onChange={(e) => form.set({ consent: e.target.checked })} data-testid="livedesk-consent" />
-                <span>
-                  Saya setuju data saya (nama, nomor HP, dan isi chat) diproses untuk membalas pertanyaan saya sesuai{" "}
-                  <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">
-                    Kebijakan Privasi
-                  </a>{" "}
-                  Huniaja.
-                </span>
-              </label>
-              {errStart && (
-                <p className="err" role="alert">
-                  {errStart}
-                </p>
-              )}
-              <button className="btn" type="submit" disabled={busyStart} data-testid="livedesk-start">
-                {busyStart ? "Mengirim..." : "Mulai chat"}
-                <span aria-hidden="true">›</span>
-              </button>
-              <p className="note">Nomor HP tidak diverifikasi dengan kode OTP. Pastikan nomornya benar.</p>
-            </form>
+            )}
+
+            {showId && (
+              <TeamRow>
+                <div className="m t">{form.product ? `Baik, untuk topik ${form.product}. ` : ""}Boleh kenalan dulu? Isi nama dan nomor WhatsApp supaya tim kami bisa membalas.</div>
+                <div className="idc">
+                  <label className="f">
+                    <span className="sr">Nama</span>
+                    {Ic.user}
+                    <input ref={nameRef} id="ld-name" autoComplete="name" maxLength={80} placeholder="Nama Anda" value={form.name} onChange={(e) => form.set({ name: e.target.value })} />
+                  </label>
+                  <label className="f">
+                    <span className="sr">Nomor HP (WhatsApp)</span>
+                    {Ic.phone}
+                    <input id="ld-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={24} placeholder="Nomor WhatsApp" value={form.phone} onChange={(e) => form.set({ phone: e.target.value })} />
+                  </label>
+                  {extra ? (
+                    <>
+                      <label className="f">
+                        <span className="sr">Email (opsional)</span>
+                        {Ic.mail}
+                        <input id="ld-email" type="email" autoComplete="email" maxLength={120} placeholder="Email (opsional)" value={form.email} onChange={(e) => form.set({ email: e.target.value })} />
+                      </label>
+                      <label className="f">
+                        <span className="sr">Perusahaan atau developer (opsional)</span>
+                        {Ic.org}
+                        <input id="ld-inst" autoComplete="organization" maxLength={120} placeholder="Perusahaan / developer (opsional)" value={form.institution} onChange={(e) => form.set({ institution: e.target.value })} />
+                      </label>
+                    </>
+                  ) : (
+                    <button type="button" className="more" onClick={() => setExtra(true)}>
+                      + Email atau nama perusahaan (opsional)
+                    </button>
+                  )}
+                  <p className="hint">Contoh 0812xxxxxxxx. Kami tidak mengirim kode OTP, jadi pastikan nomornya benar.</p>
+                </div>
+              </TeamRow>
+            )}
+
+            <a className="wa-alt" href={waHref} target="_blank" rel="noopener noreferrer" data-wa-direct="">
+              {Ic.wa}
+              Lebih suka WhatsApp? Chat via WhatsApp
+            </a>
           </div>
-          <a className="wa-alt" href={waHref} target="_blank" rel="noopener noreferrer" data-wa-direct="">
-            {Ic.wa}
-            Lebih suka WhatsApp? Chat via WhatsApp
-          </a>
-        </div>
-      ) : (
-        <>
-          <div className="bd chat" ref={bodyRef} aria-live="polite" data-testid="livedesk-messages">
-            <p className="info">Balasan tim Huniaja Customer Care muncul di sini. Jendela ini boleh ditutup; percakapan tersimpan di perangkat ini.</p>
-            {!msgs.length && <p className="st">Tulis pertanyaan Anda, tim kami akan membalas di sini.</p>}
-            {msgs.map((m, i) => (
-              <div key={m.client_msg_id || m.id || i} className={`m ${m.from === "customer" ? "c" : "t"}${m.pending ? " pend" : ""}${m.failed ? " fail" : ""}`} data-testid={`livedesk-msg-${m.from === "customer" ? "customer" : "team"}`}>
-                {m.text}
-                <small>
-                  {m.from === "customer" ? "Anda" : "Huniaja Customer Care"} · {m.failed ? "gagal terkirim, ketuk kirim lagi" : m.pending ? "mengirim..." : hhmm(m.created_at)}
-                </small>
-              </div>
-            ))}
-            {done && <p className="st">Percakapan ditandai selesai. Kirim pesan bila masih ada pertanyaan.</p>}
-          </div>
+
           <div className="ft">
+            <div className="hp" aria-hidden="true">
+              <input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => form.set({ website: e.target.value })} />
+            </div>
+            {errStart && (
+              <p className="err" role="alert">
+                {errStart}
+              </p>
+            )}
+            <label className="ck" htmlFor="ld-consent">
+              <input id="ld-consent" type="checkbox" checked={form.consent} onChange={(e) => form.set({ consent: e.target.checked })} data-testid="livedesk-consent" />
+              <span>
+                Saya setuju data saya diproses sesuai{" "}
+                <a href="/kebijakan-privasi" target="_blank" rel="noopener noreferrer">
+                  Kebijakan Privasi
+                </a>
+              </span>
+            </label>
             <div className="row">
               <textarea
-                ref={taRef}
+                id="ld-msg"
                 rows={1}
                 maxLength={2000}
-                placeholder="Tulis pesan..."
-                aria-label="Tulis pesan"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Tulis pertanyaan Anda..."
+                aria-label="Pertanyaan Anda"
+                value={form.message}
+                onChange={(e) => {
+                  form.set({ message: e.target.value });
+                  if (!ask && e.target.value.trim()) setAsk(true);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-                    go();
+                    start();
                   }
                 }}
-                data-testid="livedesk-input"
               />
-              <button type="button" className="send" aria-label="Kirim pesan" onClick={go} data-testid="livedesk-send">
-                {Ic.send}
-              </button>
-            </div>
-            <div className="links">
-              <a className="wa" href={waHref} target="_blank" rel="noopener noreferrer" data-wa-direct="" data-testid="livedesk-wa">
-                {Ic.wa}
-                Lanjut via WhatsApp
-              </a>
-              <button type="button" className="new" onClick={onReset}>
-                Mulai percakapan baru
+              <button className="send" type="submit" disabled={busyStart} aria-label={busyStart ? "Mengirim" : "Mulai chat"} data-testid="livedesk-start">
+                {busyStart ? <span className="spin" aria-hidden="true" /> : Ic.send}
               </button>
             </div>
           </div>
-        </>
-      )}
+        </form>
+      </section>
+    );
+  }
+
+  return (
+    <section className="hjld-panel" role="dialog" aria-label="Huniaja Customer Care" data-testid="livedesk-panel">
+      {header}
+      <div className="bd chat" ref={bodyRef} aria-live="polite" data-testid="livedesk-messages">
+        <p className="day">Balasan tim muncul di sini. Jendela ini boleh ditutup, percakapan tersimpan di perangkat ini.</p>
+        {!msgs.length && <p className="st">Tulis pertanyaan Anda, tim kami akan membalas di sini.</p>}
+        {msgs.map((m, i) => {
+          const mine = m.from === "customer";
+          const next = msgs[i + 1];
+          const lastOfRun = !next || (next.from === "customer") !== mine;
+          const bubble = (
+            <div className={`m ${mine ? "c" : "t"}${m.pending ? " pend" : ""}${m.failed ? " fail" : ""}`} data-testid={`livedesk-msg-${mine ? "customer" : "team"}`}>
+              {m.text}
+              <small>{m.failed ? "Gagal terkirim, ketuk kirim lagi" : m.pending ? "Mengirim..." : `${mine ? "" : "Huniaja Customer Care · "}${hhmm(m.created_at)}`}</small>
+            </div>
+          );
+          return mine ? (
+            <div key={m.client_msg_id || m.id || i} className="me">
+              {bubble}
+            </div>
+          ) : (
+            <TeamRow key={m.client_msg_id || m.id || i} last={lastOfRun}>
+              {bubble}
+            </TeamRow>
+          );
+        })}
+        {done && <p className="st">Percakapan ditandai selesai. Kirim pesan bila masih ada pertanyaan.</p>}
+      </div>
+      <div className="ft">
+        <div className="row">
+          <textarea
+            rows={1}
+            maxLength={2000}
+            placeholder="Tulis pesan..."
+            aria-label="Tulis pesan"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                go();
+              }
+            }}
+            data-testid="livedesk-input"
+          />
+          <button type="button" className="send" aria-label="Kirim pesan" onClick={go} data-testid="livedesk-send">
+            {Ic.send}
+          </button>
+        </div>
+        <div className="links">
+          <a className="wa" href={waHref} target="_blank" rel="noopener noreferrer" data-wa-direct="" data-testid="livedesk-wa">
+            {Ic.wa}
+            Lanjut via WhatsApp
+          </a>
+          <button type="button" className="new" onClick={onReset}>
+            Mulai percakapan baru
+          </button>
+        </div>
+      </div>
     </section>
   );
 }
