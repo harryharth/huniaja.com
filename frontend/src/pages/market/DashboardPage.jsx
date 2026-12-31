@@ -15,7 +15,7 @@ import {
   TransactionsSection, LeadsSection, CommissionsSection, NotificationsSection, ComplaintsSection, Stat, useFetch, useUnread,
 } from "../../components/market/Sections";
 import ProjectManager from "../../components/market/ProjectManager";
-import { devcoNav, can as devCan, InvitationBanner, CompanyDashboard, CompanyProfile, TeamRoles, Inventory, ProjectsReadOnly } from "../../components/developer/DevCompany";
+import { devcoNav, can as devCan, InvitationBanner, CompanyDashboard, CompanyProfile, TeamRoles, Inventory, ProjectsReadOnly, PartnerManagement, CompanyBooks } from "../../components/developer/DevCompany";
 import { MyPurchases, DevFlexiPay } from "../../components/market/FlexiPay";
 import { FinanceSection } from "../../components/market/Finance";
 import { ContractTemplates } from "../../components/market/LegalCenter";
@@ -63,10 +63,11 @@ const ROLE_NAV = {
     { id: "cicilan", label: "Cicilan DP", Icon: CalendarClock },
     { id: "pks", label: "Perjanjian kerja sama", Icon: FileSignature },
     { id: "prospek", label: "Prospek", Icon: Contact },
-    { id: "agen", label: "Mitra", Icon: Users },
+    { id: "agen", label: "Manajemen Mitra", Icon: Users },
     { id: "pembeli", label: "Pembeli", Icon: UserRound },
     { id: "komisi", label: "Komisi mitra", Icon: Wallet },
     { id: "kontrak", label: "Template kontrak", Icon: FileText },
+    { id: "pembukuan", label: "Buku keuangan", Icon: Wallet },
     { id: "laporan", label: "Laporan", Icon: BarChart3 },
   ],
 };
@@ -93,7 +94,7 @@ const NAV_GROUPS = {
     { id: "g-jual", label: "Penjualan", Icon: FileCheckSoft, items: ["transaksi", "prospek", "pembeli", "cicilan"] },
     { id: "g-proyek", label: "Proyek", Icon: Building2, items: ["proyek", "kontrak", "pks"] },
     { id: "g-mitra", label: "Mitra", Icon: Users, items: ["agen", "komisi"] },
-    { id: "g-uang", label: "Keuangan", Icon: Receipt, items: ["keuangan", "laporan"] },
+    { id: "g-uang", label: "Keuangan", Icon: Receipt, items: ["keuangan", "pembukuan", "laporan"] },
     ACCOUNT_GROUP,
   ],
 };
@@ -101,6 +102,12 @@ const NAV_GROUPS = {
 // Pilar 3 · Developer Management Ecosystem fase 1: ruang kerja perusahaan (Company Owner + anggota tim).
 // Anggota tim memakai akun biasa; menunya muncul sesuai izin peran (diperiksa juga di server).
 const DEVCO_GROUP = { id: "g-perusahaan", label: "Perusahaan", Icon: Building2, items: ["perusahaan", "profil-perusahaan", "tim", "inventori"] };
+// Fase 2: menu developer yang dibuka untuk anggota tim, dengan izin peran yang dibutuhkan (server memeriksa hal yang sama).
+// Menu tanpa izin di sini (Template kontrak, Laporan) tetap khusus Company Owner.
+const MEMBER_MENU_PERM = {
+  transaksi: "transactions.view", keuangan: "finance.view", prospek: "leads.view", pembeli: "leads.view", cicilan: "flexipay.manage",
+  pks: "pks.view", agen: "partners.view", komisi: "commissions.view", pembukuan: "ledger.view",
+};
 
 function PendingBanner({ user, go }) {
   if (user.role === "buyer" || user.status === "active") return null;
@@ -863,11 +870,16 @@ function Dashboard({ user, refresh, logout }) {
     ...devcoNav(me, { LayoutDashboard, Building2, Users, Boxes }),
     ...(isMember && devCan(me, "projects.view") ? [{ id: "proyek", label: "Proyek", Icon: Building2 }] : []),
   ];
-  const nav = [...COMMON_TOP, ...devNav, ...(ROLE_NAV[user.role] || []).filter((n) => !devNav.some((d) => d.id === n.id)), ...COMMON_BOTTOM];
+  // Anggota tim memakai susunan menu developer, hanya yang diizinkan perannya; menu pribadi akun lain disembunyikan.
+  const navRole = isMember ? "developer" : user.role;
+  const memberOk = (id) => !MEMBER_MENU_PERM[id] || devCan(me, MEMBER_MENU_PERM[id]);
+  const topNav = isMember ? COMMON_TOP.filter((n) => memberOk(n.id)) : COMMON_TOP;
+  const roleNav = isMember ? ROLE_NAV.developer.filter((n) => MEMBER_MENU_PERM[n.id] && memberOk(n.id)) : ROLE_NAV[user.role] || [];
+  const nav = [...topNav, ...devNav, ...roleNav.filter((n) => !devNav.some((d) => d.id === n.id)), ...COMMON_BOTTOM];
   // /akun = halaman Profil; /dashboard = Ringkasan
   const menu = nav.some((n) => n.id === params.get("menu")) ? params.get("menu") : pathname === "/akun" ? "akun" : "home";
   const txId = params.get("tx") || "";
-  const devProjects = useFetch(userApi, user.role === "developer" ? "/dev/projects" : user.role === "agent" ? "/agent/catalog" : "/projects");
+  const devProjects = useFetch(userApi, navRole === "developer" ? "/dev/projects" : user.role === "agent" ? "/agent/catalog" : "/projects");
   const myTx = useFetch(userApi, "/tx");
 
   const go = useCallback(
@@ -900,7 +912,7 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "home") body = <Overview user={user} go={go} />;
   else if (menu === "transaksi")
     body = <TransactionsSection api={userApi} txId={txId} tab={params.get("tab") || ""} openTx={(id) => go("transaksi", { tx: id })} />;
-  else if (menu === "keuangan") body = <FinanceSection api={userApi} role={user.role} openTx={(id) => go("transaksi", { tx: id, tab: "bayar" })} />;
+  else if (menu === "keuangan") body = <FinanceSection api={userApi} role={navRole} openTx={(id) => go("transaksi", { tx: id, tab: "bayar" })} />;
   else if (menu === "notifikasi") body = <NotificationsSection api={userApi} go={goLink} prefs />;
   else if (menu === "bantuan") body = <ComplaintsSection api={userApi} transactions={myTx.data || []} />;
   else if (menu === "profil") body = <Profile user={user} refresh={refresh} />;
@@ -911,15 +923,17 @@ function Dashboard({ user, refresh, logout }) {
   else if (menu === "alat" && user.role === "agent") body = <MitraToolsSection key={params.get("tab") || ""} user={user} initialTab={params.get("tab") || ""} />;
   else if (menu === "katalog") body = <Catalog user={user} />;
   else if (menu === "pemasaran") body = <MarketingList user={user} go={go} />;
-  else if (menu === "prospek") body = <LeadsSection api={userApi} role={user.role} projects={(devProjects.data || []).filter((p) => user.role !== "developer" || p.verification === "verified")} />;
+  else if (menu === "prospek") body = <LeadsSection api={userApi} role={navRole} projects={(devProjects.data || []).filter((p) => navRole !== "developer" || p.verification === "verified")} />;
   else if (menu === "pembeli") body = <Buyers go={go} />;
-  else if (menu === "komisi") body = <CommissionsSection api={userApi} role={user.role} />;
+  else if (menu === "komisi") body = <CommissionsSection api={userApi} role={navRole} />;
+  else if (menu === "agen" && me && me.member) body = <PartnerManagement api={userApi} me={me} go={go} />;
   else if (menu === "agen") body = <Agents />;
+  else if (menu === "pembukuan" && me && me.member) body = <CompanyBooks key={params.get("tab") || ""} api={userApi} me={me} initialTab={params.get("tab") || ""} />;
   else if (menu === "kontrak" && user.role === "developer") body = <ContractTemplates api={userApi} />;
-  else if (menu === "pks" && user.role === "developer") body = <DeveloperPartnership api={userApi} user={user} />;
+  else if (menu === "pks" && navRole === "developer") body = <DeveloperPartnership api={userApi} user={isMember ? { ...user, status: (me.company || {}).verification } : user} />;
   else if (menu === "laporan") body = <Report />;
   else if (menu === "pembelian") body = <MyPurchases />;
-  else if (menu === "cicilan" && user.role === "developer") body = <DevFlexiPay />;
+  else if (menu === "cicilan" && navRole === "developer") body = <DevFlexiPay />;
   else if (menu === "perusahaan") body = <CompanyDashboard api={userApi} me={me} go={go} />;
   else if (menu === "profil-perusahaan") body = <CompanyProfile api={userApi} me={me} />;
   else if (menu === "tim") body = <TeamRoles api={userApi} me={me} />;
@@ -932,7 +946,7 @@ function Dashboard({ user, refresh, logout }) {
 
   // Susun menu: atas (tanpa grup) lalu grup buka-tutup. Grup berisi satu item ditampilkan sebagai item biasa.
   const byId = Object.fromEntries(nav.map((n) => [n.id, n]));
-  const groups = [...(devNav.length ? [{ ...DEVCO_GROUP, items: isMember ? [...DEVCO_GROUP.items, "proyek"] : DEVCO_GROUP.items }] : []), ...(NAV_GROUPS[user.role] || [])]
+  const groups = [...(devNav.length ? [{ ...DEVCO_GROUP, items: isMember ? [...DEVCO_GROUP.items, "proyek"] : DEVCO_GROUP.items }] : []), ...(NAV_GROUPS[navRole] || [])]
     .map((g) => ({ ...g, items: g.items.map((id) => byId[id]).filter(Boolean) }))
     .filter((g) => g.items.length > 0);
   const multi = groups.filter((g) => g.items.length > 1);

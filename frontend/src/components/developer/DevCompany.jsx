@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { Building2, Boxes, ShieldCheck, Clock3, AlertTriangle, ChevronRight, Mail, UserPlus, Lock, Activity, Search } from "lucide-react";
+import { Building2, Boxes, ShieldCheck, Clock3, AlertTriangle, ChevronRight, Mail, UserPlus, Lock, Activity, Search, Wallet, Plus, Ban, Phone } from "lucide-react";
 import { Badge, Button, ConfirmButton, Empty, Field, Loading, PageHeader, Panel, Select, TextArea, TextInput, useNotify } from "../../pages/admin/dashboard/ui";
 import { useFetch, Stat } from "../market/Sections";
 import { rupiah, shortRupiah, fmtDateTime, errText, fileUrl, uploadTo, UNIT_STATUS, PROJECT_VERIFY, USER_STATUS } from "../../lib/market";
 
-/* Huniaja Developer Management Ecosystem — Fase 1.
+/* Huniaja Developer Management Ecosystem — Fase 1 & 2.
    Satu perusahaan developer = satu akun developer (Company Owner) + anggota tim dengan peran.
    Hak akses diperiksa di server (api/devcompany.js); menu di sini hanya menyembunyikan yang tidak boleh.
-   Semua angka berasal dari data asli. Modul fase berikutnya ditandai "Fase 2/3", tanpa angka karangan. */
+   Semua angka berasal dari data asli. Modul fase berikutnya ditandai "Fase 3", tanpa angka karangan.
+   Fase 2: menu lama developer dibuka per peran, Manajemen Mitra, dan Buku keuangan (pencatatan saja). */
 
 export const can = (me, perm) => !!(me && me.member && (me.permissions || []).includes(perm));
 
@@ -114,7 +115,7 @@ export function CompanyDashboard({ api, me, go }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <Stat label="Proyek" value={data.projects.total} note={`${data.projects.live} tayang · ${data.projects.draft} draf`} onClick={() => go("proyek")} />
         <Stat label="Total unit" value={u.total} note={`${u.available} tersedia`} onClick={can(me, "units.view") ? () => go("inventori") : undefined} />
-        <Stat label="Prospek" value={data.leads.total} note={`${data.leads.this_month} bulan ini`} />
+        <Stat label="Prospek" value={data.leads.total} note={`${data.leads.this_month} bulan ini`} onClick={can(me, "leads.view") ? () => go("prospek") : undefined} />
         <Stat label="Tim aktif" value={data.team_members + 1} note="termasuk Company Owner" onClick={() => go("tim")} />
       </div>
 
@@ -137,7 +138,7 @@ export function CompanyDashboard({ api, me, go }) {
             <ul className="space-y-2">
               {data.approvals.slice(0, 6).map((a, i) => {
                 const target = APPROVAL_LINK[a.link];
-                const usable = target && (me.is_owner || target === "proyek");
+                const usable = target && (me.is_owner || target === "proyek" || (target === "transaksi" && can(me, "transactions.view")) || (target === "pks" && can(me, "pks.view")));
                 const Tag = usable ? "button" : "div";
                 return (
                   <li key={i}>
@@ -170,7 +171,11 @@ export function CompanyDashboard({ api, me, go }) {
             <Lock className="w-4 h-4" /> Angka penjualan hanya untuk peran dengan akses keuangan.
           </div>
         )}
-        <LaterTile label="Keuangan, piutang & biaya" phase={data.later.finance} />
+        {can(me, "ledger.view") ? (
+          <Stat label="Buku keuangan" value="Buka" note="laba rugi, arus kas, piutang & utang" onClick={() => go("pembukuan")} />
+        ) : (
+          <div className="rounded-[20px] border border-slate-200 bg-white p-4 md:p-5 text-[13px] text-slate-500 flex items-center gap-2"><Lock className="w-4 h-4 shrink-0" /> Buku keuangan hanya untuk peran dengan akses keuangan.</div>
+        )}
       </div>
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -591,6 +596,402 @@ export function ProjectsReadOnly({ api, go, me }) {
           })}
         </div>
       )}
+    </>
+  );
+}
+
+/* ------------------------------ Fase 2 · Manajemen Mitra ------------------------------ */
+export function PartnerManagement({ api, me, go }) {
+  const { data, error } = useFetch(api, "/devco/partners");
+  const [q, setQ] = useState("");
+  if (!data) return <Loading />;
+  if (Array.isArray(data)) return <Panel><Empty title="Data Mitra belum bisa dimuat" desc={error} /></Panel>;
+  const list = data.partners.filter((p) => !q || `${p.name} ${p.code} ${p.agency} ${p.city}`.toLowerCase().includes(q.toLowerCase()));
+  const t = data.totals;
+  return (
+    <>
+      <PageHeader title="Manajemen Mitra" desc="Semua Mitra yang memasarkan atau membawa prospek ke proyek Anda, dari data yang tercatat." actions={<CompanyChip me={me} />} />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <Stat label="Mitra" value={t.partners} note="pernah aktif di proyek Anda" />
+        <Stat label="Prospek dari Mitra" value={t.leads} onClick={can(me, "leads.view") ? () => go("prospek") : undefined} />
+        <Stat label="Booking" value={t.bookings} note="tidak termasuk yang batal" onClick={can(me, "transactions.view") ? () => go("transaksi") : undefined} />
+        <Stat label="Selesai" value={t.completed} />
+      </div>
+      <Panel className="mt-4" title="Performa Mitra" desc={data.money_visible ? "Nilai dan komisi tampil karena peran Anda punya akses komisi." : "Nilai dan komisi disembunyikan untuk peran Anda."}
+        actions={<div className="w-full sm:w-64"><TextInput value={q} onChange={setQ} placeholder="Cari nama, kode, kota" /></div>}>
+        {data.partners.length === 0 ? (
+          <Empty title="Belum ada Mitra" desc="Aktifkan 'Buka untuk dipasarkan Mitra' di proyek supaya tampil di katalog Mitra." />
+        ) : list.length === 0 ? (
+          <p className="text-sm text-slate-500">Tidak ada Mitra yang cocok dengan pencarian.</p>
+        ) : (
+          <div className="overflow-x-auto -mx-5 md:-mx-6 px-5 md:px-6">
+            <table className="w-full min-w-[760px] text-[13px]">
+              <thead>
+                <tr className="text-left text-slate-500">
+                  <th className="py-2 pr-2 font-semibold">Mitra</th><th className="py-2 px-2 font-semibold text-right">Proyek</th><th className="py-2 px-2 font-semibold text-right">Prospek</th>
+                  <th className="py-2 px-2 font-semibold text-right">Booking</th><th className="py-2 px-2 font-semibold text-right">Selesai</th><th className="py-2 px-2 font-semibold text-right">Konversi</th>
+                  {data.money_visible && <><th className="py-2 px-2 font-semibold text-right">Nilai</th><th className="py-2 px-2 font-semibold text-right">Komisi disetujui</th><th className="py-2 pl-2 font-semibold text-right">Komisi dibayar</th></>}
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((p) => (
+                  <tr key={p.id} className="border-t border-slate-100 align-top">
+                    <td className="py-2.5 pr-2">
+                      <p className="font-bold text-[#101828]">{p.name}</p>
+                      <p className="text-[12px] text-slate-500">{[p.code, p.agency, p.city].filter(Boolean).join(" · ")}</p>
+                      {p.phone && <p className="text-[12px] text-slate-500 inline-flex items-center gap-1"><Phone className="w-3 h-3" />{p.phone}</p>}
+                      {p.last_activity && <p className="text-[11.5px] text-slate-400">Aktivitas terakhir {fmtDateTime(p.last_activity)}</p>}
+                    </td>
+                    <td className="py-2.5 px-2 text-right tabular-nums">{p.projects_marketed}</td>
+                    <td className="py-2.5 px-2 text-right tabular-nums">{p.leads}<span className="block text-[11.5px] text-slate-400">{p.leads_open} aktif</span></td>
+                    <td className="py-2.5 px-2 text-right tabular-nums">{p.bookings}</td>
+                    <td className="py-2.5 px-2 text-right tabular-nums">{p.completed}</td>
+                    <td className="py-2.5 px-2 text-right tabular-nums">{p.conversion_pct}%</td>
+                    {data.money_visible && (
+                      <>
+                        <td className="py-2.5 px-2 text-right tabular-nums">{shortRupiah(p.value)}</td>
+                        <td className="py-2.5 px-2 text-right tabular-nums">{shortRupiah(p.commission.approved)}</td>
+                        <td className="py-2.5 pl-2 text-right tabular-nums">{shortRupiah(p.commission.paid)}</td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+      <div className="mt-4 rounded-[20px] border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900">
+        <p className="font-bold">Komisi Mitra</p>
+        <p className="mt-1">{data.note}</p>
+        {can(me, "commissions.view") && <button type="button" onClick={() => go("komisi")} className="mt-2 font-bold underline">Buka catatan komisi</button>}
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------ Fase 2 · Buku keuangan ------------------------------ */
+const todayWib = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+const AGING = [["current", "Belum jatuh tempo"], ["d1_30", "1–30 hari"], ["d31_60", "31–60 hari"], ["d61_90", "61–90 hari"], ["d90", "> 90 hari"]];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const monthLabel = (m) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
+const sRp = (v) => (v < 0 ? "−" : "") + shortRupiah(Math.abs(v || 0));
+const dateId = (d) => (d ? `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : "-");
+
+function Money({ v, tone }) {
+  return <span className={`tabular-nums whitespace-nowrap ${tone === "in" ? "text-[#00863F]" : tone === "out" ? "text-[#B42318]" : ""}`}>{rupiah(v)}</span>;
+}
+
+function EntryForm({ api, cats, projects, onDone }) {
+  const notify = useNotify();
+  const blank = { type: "expense", category: "material", amount: "", date: todayWib(), description: "", counterparty: "", project_id: "" };
+  const [f, setF] = useState(blank);
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v, ...(k === "type" ? { category: v === "income" ? "penjualan_luar" : "material" } : {}) }));
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.post("/devco/finance/entries", f);
+      notify("Catatan tersimpan");
+      setF({ ...blank, type: f.type, category: f.category });
+      onDone();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const opts = Object.entries(f.type === "income" ? cats.income : cats.expense).map(([value, label]) => ({ value, label }));
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+      <Field label="Jenis"><Select value={f.type} onChange={set("type")} options={[{ value: "expense", label: "Pengeluaran" }, { value: "income", label: "Pemasukan" }]} /></Field>
+      <Field label="Kategori"><Select value={f.category} onChange={set("category")} options={opts} /></Field>
+      <Field label="Nominal (Rp)"><TextInput value={f.amount} onChange={set("amount")} inputMode="numeric" placeholder="12000000" /></Field>
+      <Field label="Tanggal"><TextInput type="date" value={f.date} onChange={set("date")} max={todayWib()} /></Field>
+      <Field label="Keterangan" className="sm:col-span-2"><TextInput value={f.description} onChange={set("description")} placeholder="Contoh: Semen 100 sak" /></Field>
+      <Field label="Pihak (opsional)"><TextInput value={f.counterparty} onChange={set("counterparty")} placeholder="Toko / kontraktor" /></Field>
+      <Field label="Proyek (opsional)"><Select value={f.project_id} onChange={set("project_id")} options={[{ value: "", label: "Umum / kantor" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} /></Field>
+      <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
+        <Button icon={Plus} onClick={save} loading={busy} disabled={!f.amount || !f.description.trim()}>Simpan catatan</Button>
+      </div>
+    </div>
+  );
+}
+
+function BillForm({ api, cats, projects, onDone }) {
+  const notify = useNotify();
+  const blank = { kind: "payable", category: "konstruksi", counterparty: "", amount: "", due_date: todayWib(), description: "", project_id: "" };
+  const [f, setF] = useState(blank);
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v, ...(k === "kind" ? { category: v === "receivable" ? "sewa" : "konstruksi" } : {}) }));
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.post("/devco/finance/bills", f);
+      notify(f.kind === "receivable" ? "Piutang tercatat" : "Utang tercatat");
+      setF({ ...blank, kind: f.kind, category: f.category });
+      onDone();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const opts = Object.entries(f.kind === "receivable" ? cats.income : cats.expense).map(([value, label]) => ({ value, label }));
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+      <Field label="Jenis"><Select value={f.kind} onChange={set("kind")} options={[{ value: "payable", label: "Utang (kita harus bayar)" }, { value: "receivable", label: "Piutang (orang lain harus bayar)" }]} /></Field>
+      <Field label="Kategori"><Select value={f.category} onChange={set("category")} options={opts} /></Field>
+      <Field label={f.kind === "receivable" ? "Pihak yang berutang" : "Pemasok / kontraktor"}><TextInput value={f.counterparty} onChange={set("counterparty")} /></Field>
+      <Field label="Nominal (Rp)"><TextInput value={f.amount} onChange={set("amount")} inputMode="numeric" /></Field>
+      <Field label="Jatuh tempo"><TextInput type="date" value={f.due_date} onChange={set("due_date")} /></Field>
+      <Field label="Keterangan (opsional)"><TextInput value={f.description} onChange={set("description")} placeholder="No. faktur / termin" /></Field>
+      <Field label="Proyek (opsional)"><Select value={f.project_id} onChange={set("project_id")} options={[{ value: "", label: "Umum / kantor" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} /></Field>
+      <Button icon={Plus} onClick={save} loading={busy} disabled={!f.amount || !f.counterparty.trim()}>Simpan</Button>
+    </div>
+  );
+}
+
+function BillRow({ api, b, manage, onDone }) {
+  const notify = useNotify();
+  const [pay, setPay] = useState("");
+  const [busy, setBusy] = useState("");
+  const run = async (key, fn, ok) => {
+    setBusy(key);
+    try {
+      await fn();
+      notify(ok);
+      setPay("");
+      onDone();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setBusy("");
+    }
+  };
+  const overdue = b.aging && b.aging !== "current";
+  return (
+    <li className="py-3 flex flex-col md:flex-row md:items-center gap-2">
+      <span className="flex-1 min-w-0">
+        <span className="block font-bold text-[#101828]">{b.counterparty}{b.source === "huniaja" && <span className="ml-2 align-middle"><Badge tone="blue">Huniaja</Badge></span>}</span>
+        <span className="block text-[12px] text-slate-500">{[b.description, b.project_name].filter(Boolean).join(" · ")}</span>
+        <span className={`block text-[12px] ${overdue ? "text-[#B42318] font-semibold" : "text-slate-500"}`}>Jatuh tempo {dateId(b.due_date)} · {b.status_label}</span>
+      </span>
+      <span className="text-right">
+        <span className="block font-bold text-[#101828]"><Money v={b.left} /></span>
+        {b.paid_amount > 0 && <span className="block text-[12px] text-slate-500">dari {rupiah(b.amount)}</span>}
+      </span>
+      {manage && b.source !== "huniaja" && (
+        <span className="flex flex-wrap items-center gap-2">
+          <TextInput className="w-36" value={pay} onChange={setPay} inputMode="numeric" placeholder="Nominal bayar" />
+          <Button size="sm" variant="outline" loading={busy === "p"} disabled={!pay}
+            onClick={() => run("p", () => api.post(`/devco/finance/bills/${b.id}/settle`, { amount: pay }), "Pembayaran dicatat")}>Catat bayar</Button>
+          {!b.paid_amount && (
+            <ConfirmButton size="sm" variant="danger" confirmText="Batalkan?"
+              onConfirm={() => run("v", () => api.post(`/devco/finance/bills/${b.id}/void`, { reason: "Dibatalkan dari dashboard" }), "Dibatalkan")}>Batalkan</ConfirmButton>
+          )}
+        </span>
+      )}
+    </li>
+  );
+}
+
+function BudgetEditor({ api, cats, year, projects, onDone }) {
+  const notify = useNotify();
+  const [f, setF] = useState({ category: "konstruksi", amount: "", project_id: "" });
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.put("/devco/finance/budgets", { ...f, year });
+      notify(Number(f.amount) ? "Anggaran disimpan" : "Anggaran dihapus");
+      setF((x) => ({ ...x, amount: "" }));
+      onDone();
+    } catch (e) {
+      notify(errText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const opts = [...Object.entries(cats.expense), ...Object.entries(cats.income)].map(([value, label]) => ({ value, label }));
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+      <Field label="Kategori"><Select value={f.category} onChange={(v) => setF((x) => ({ ...x, category: v }))} options={opts} /></Field>
+      <Field label="Proyek (opsional)"><Select value={f.project_id} onChange={(v) => setF((x) => ({ ...x, project_id: v }))} options={[{ value: "", label: "Semua proyek" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} /></Field>
+      <Field label={`Anggaran ${year} (Rp)`}><TextInput value={f.amount} onChange={(v) => setF((x) => ({ ...x, amount: v }))} inputMode="numeric" placeholder="0 = hapus" /></Field>
+      <Button onClick={save} loading={busy} disabled={f.amount === ""}>Simpan anggaran</Button>
+    </div>
+  );
+}
+
+export function CompanyBooks({ api, me, initialTab = "" }) {
+  const notify = useNotify();
+  const t = todayWib();
+  const [from, setFrom] = useState(t.slice(0, 4) + "-01-01");
+  const [to, setTo] = useState(t);
+  const [pid, setPid] = useState("");
+  const [tab, setTab] = useState(["ringkasan", "kas", "piutang", "anggaran"].includes(initialTab) ? initialTab : "ringkasan");
+  const [adding, setAdding] = useState("");
+  const { data, error, reload } = useFetch(api, `/devco/finance?from=${from}&to=${to}${pid ? `&project_id=${pid}` : ""}`);
+  if (!data) return <Loading />;
+  if (Array.isArray(data)) return <Panel><Empty title="Buku keuangan belum bisa dimuat" desc={error} /></Panel>;
+  const pl = data.profit_loss;
+  const cf = data.cashflow;
+  const manage = data.can_manage;
+  const maxFlow = Math.max(1, ...cf.months.map((m) => Math.max(m.in, m.out)));
+  const voidEntry = async (e) => {
+    try {
+      await api.post(`/devco/finance/entries/${e.id}/void`, { reason: "Dibatalkan dari Buku kas (salah catat)" });
+      notify("Catatan dibatalkan");
+      reload();
+    } catch (err) {
+      notify(errText(err), "error");
+    }
+  };
+  const TABS = [["ringkasan", "Ringkasan"], ["kas", "Buku kas"], ["piutang", "Piutang & utang"], ["anggaran", "Anggaran"]];
+  return (
+    <>
+      <PageHeader title="Buku keuangan" desc="Pendapatan, pengeluaran, arus kas, laba rugi, piutang, utang, dan anggaran perusahaan." actions={<CompanyChip me={me} />} />
+      <Panel className="mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <Field label="Dari"><TextInput type="date" value={from} onChange={(v) => v && setFrom(v)} /></Field>
+          <Field label="Sampai"><TextInput type="date" value={to} onChange={(v) => v && setTo(v)} /></Field>
+          <Field label="Proyek"><Select value={pid} onChange={setPid} options={[{ value: "", label: "Semua proyek & kantor" }, ...data.projects.map((p) => ({ value: p.id, label: p.name }))]} /></Field>
+        </div>
+      </Panel>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <Stat label="Pemasukan" value={shortRupiah(pl.total_income)} note={`${dateId(from)} – ${dateId(to)}`} />
+        <Stat label="Pengeluaran" value={shortRupiah(pl.total_expense)} />
+        <Stat label={pl.net >= 0 ? "Laba (basis kas)" : "Rugi (basis kas)"} value={shortRupiah(Math.abs(pl.net))} note="pemasukan − pengeluaran" />
+        <Stat label="Saldo kas tercatat" value={sRp(cf.closing)} note={`awal periode ${sRp(cf.opening)}`} />
+      </div>
+
+      <div className="mt-4 flex gap-1 overflow-x-auto" role="tablist">
+        {TABS.map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap ${tab === k ? "bg-[#001DF3] text-white" : "bg-white border border-slate-200 text-slate-600 hover:border-[#001DF3]"}`}>{l}</button>
+        ))}
+      </div>
+
+      {tab === "ringkasan" && (
+        <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Panel title="Laba rugi" desc="Per kategori, periode terpilih">
+            {[["Pemasukan", pl.income, "in", pl.total_income], ["Pengeluaran", pl.expense, "out", pl.total_expense]].map(([title, rows, tone, total]) => (
+              <div key={title} className="mb-4 last:mb-0">
+                <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">{title}</p>
+                {rows.length === 0 ? <p className="text-sm text-slate-400 py-1">Belum ada catatan.</p> : (
+                  <ul className="mt-1 divide-y divide-slate-100">
+                    {rows.map((r) => <li key={r.category} className="py-1.5 flex justify-between gap-3 text-[13.5px]"><span className="text-slate-700">{r.label} <span className="text-slate-400">({r.count})</span></span><Money v={r.amount} tone={tone} /></li>)}
+                  </ul>
+                )}
+                <p className="mt-1 pt-1.5 border-t border-slate-200 flex justify-between text-[13.5px] font-bold"><span>Total {title.toLowerCase()}</span><Money v={total} /></p>
+              </div>
+            ))}
+            <p className={`mt-2 rounded-xl px-3 py-2 flex justify-between font-extrabold ${pl.net >= 0 ? "bg-[#00B512]/10 text-[#00863F]" : "bg-red-50 text-[#B42318]"}`}><span>{pl.net >= 0 ? "Laba" : "Rugi"}</span><span className="tabular-nums">{rupiah(Math.abs(pl.net))}</span></p>
+          </Panel>
+          <Panel title="Arus kas per bulan" desc="Uang masuk dan keluar yang tercatat">
+            {cf.months.length === 0 ? <Empty title="Belum ada arus kas" desc="Pembayaran terverifikasi di transaksi Huniaja dan catatan manual akan tampil di sini." /> : (
+              <ul className="space-y-3">
+                {cf.months.map((m) => (
+                  <li key={m.month}>
+                    <div className="flex justify-between text-[12.5px]"><span className="font-semibold text-[#101828]">{monthLabel(m.month)}</span><span className="tabular-nums text-slate-500">saldo {sRp(m.balance)}</span></div>
+                    <div className="mt-1 space-y-1">
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><span className="block h-full bg-[#00B512]" style={{ width: `${(m.in / maxFlow) * 100}%` }} /></div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><span className="block h-full bg-[#F04438]" style={{ width: `${(m.out / maxFlow) * 100}%` }} /></div>
+                    </div>
+                    <p className="mt-0.5 text-[11.5px] text-slate-500 tabular-nums">masuk {shortRupiah(m.in)} · keluar {shortRupiah(m.out)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <Panel title="Piutang" desc="Yang belum dibayar ke perusahaan">
+            <p className="text-[24px] font-extrabold text-[#101828] tabular-nums">{rupiah(data.receivables.total)}</p>
+            <ul className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">{AGING.map(([k, l]) => <li key={k} className="text-[12px]"><span className="block text-slate-500">{l}</span><span className="font-bold tabular-nums">{shortRupiah(data.receivables.aging[k])}</span></li>)}</ul>
+            <p className="mt-3 text-[12px] text-slate-500">Sisa nilai kontrak yang belum ditagih di Huniaja: <b className="tabular-nums">{rupiah(data.receivables.unbilled_contract_value)}</b> (informasi, bukan tagihan).</p>
+          </Panel>
+          <Panel title="Utang" desc="Yang harus dibayar perusahaan">
+            <p className="text-[24px] font-extrabold text-[#101828] tabular-nums">{rupiah(data.payables.total)}</p>
+            <ul className="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2">{AGING.map(([k, l]) => <li key={k} className="text-[12px]"><span className="block text-slate-500">{l}</span><span className="font-bold tabular-nums">{shortRupiah(data.payables.aging[k])}</span></li>)}</ul>
+          </Panel>
+        </div>
+      )}
+
+      {tab === "kas" && (
+        <div className="mt-4 space-y-4">
+          {manage && (
+            <Panel title="Catat pemasukan / pengeluaran" desc="Pembayaran pembeli yang sudah diverifikasi di transaksi Huniaja masuk otomatis. Jangan dicatat ulang.">
+              <EntryForm api={api} cats={data.categories} projects={data.projects} onDone={reload} />
+            </Panel>
+          )}
+          <Panel title="Buku kas" desc="Catatan manual dan baris otomatis dari Huniaja">
+            {data.entries.length === 0 ? <Empty title="Belum ada catatan" /> : (
+              <ul className="divide-y divide-slate-100">
+                {data.entries.map((e) => (
+                  <li key={e.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                    <span className="w-24 text-[12px] text-slate-500 shrink-0">{dateId(e.date)}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[13.5px] font-semibold text-[#101828] truncate">{e.description}</span>
+                      <span className="block text-[12px] text-slate-500">{e.label}{e.project_name ? ` · ${e.project_name}` : ""}{e.counterparty ? ` · ${e.counterparty}` : ""}{e.created_by ? ` · dicatat ${e.created_by}` : ""}</span>
+                    </span>
+                    {e.source === "huniaja" ? <Badge tone="blue">Otomatis</Badge> : null}
+                    <span className="font-bold text-right"><Money v={e.type === "income" ? e.amount : -e.amount} tone={e.type === "income" ? "in" : "out"} /></span>
+                    {manage && e.source === "manual" && !e.bill_id && (
+                      <ConfirmButton size="sm" variant="outline" icon={Ban} confirmText="Batalkan catatan?" onConfirm={() => voidEntry(e)}>Batalkan</ConfirmButton>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {data.voided.length > 0 && <p className="mt-3 text-[12px] text-slate-500">{data.voided.length} catatan dibatalkan tetap tersimpan di riwayat (tidak dihitung).</p>}
+          </Panel>
+        </div>
+      )}
+
+      {tab === "piutang" && (
+        <div className="mt-4 space-y-4">
+          {manage && (
+            <Panel title={adding === "bill" ? "Catat piutang / utang" : "Piutang & utang manual"} desc="Contoh: termin kontraktor, tagihan material, sewa yang belum dibayar.">
+              {adding === "bill" ? <BillForm api={api} cats={data.categories} projects={data.projects} onDone={() => { setAdding(""); reload(); }} /> : <Button icon={Plus} variant="outline" onClick={() => setAdding("bill")}>Catat piutang / utang</Button>}
+            </Panel>
+          )}
+          <Panel title={`Piutang (${data.receivables.items.length})`} desc="Termasuk tagihan pembeli di Huniaja yang belum diverifikasi">
+            {data.receivables.items.length === 0 ? <p className="text-sm text-slate-500">Tidak ada piutang terbuka.</p> : (
+              <ul className="divide-y divide-slate-100">{data.receivables.items.map((b) => <BillRow key={b.id} api={api} b={b} manage={manage} onDone={reload} />)}</ul>
+            )}
+          </Panel>
+          <Panel title={`Utang (${data.payables.items.length})`}>
+            {data.payables.items.length === 0 ? <p className="text-sm text-slate-500">Tidak ada utang terbuka.</p> : (
+              <ul className="divide-y divide-slate-100">{data.payables.items.map((b) => <BillRow key={b.id} api={api} b={b} manage={manage} onDone={reload} />)}</ul>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      {tab === "anggaran" && (
+        <div className="mt-4 space-y-4">
+          {manage && (
+            <Panel title="Atur anggaran" desc="Satu angka per kategori per tahun. Isi 0 untuk menghapus.">
+              <BudgetEditor api={api} cats={data.categories} year={from.slice(0, 4)} projects={data.projects} onDone={reload} />
+            </Panel>
+          )}
+          <Panel title={`Anggaran vs realisasi ${from.slice(0, 4)}`}>
+            {data.budgets.length === 0 ? <Empty title="Belum ada anggaran" desc={manage ? "Atur anggaran per kategori di atas." : "Belum diatur oleh tim keuangan."} /> : (
+              <ul className="space-y-4">
+                {data.budgets.map((b) => (
+                  <li key={b.id}>
+                    <div className="flex justify-between gap-2 text-[13.5px]"><span className="font-semibold text-[#101828]">{b.label}{b.project_name ? <span className="text-slate-400"> · {b.project_name}</span> : ""}</span><span className="tabular-nums text-slate-600">{shortRupiah(b.actual)} / {shortRupiah(b.amount)}</span></div>
+                    <div className="mt-1.5 h-2.5 rounded-full bg-slate-100 overflow-hidden"><span className={`block h-full ${b.used_pct > 100 ? "bg-[#F04438]" : b.used_pct > 85 ? "bg-[#F5B942]" : "bg-[#001DF3]"}`} style={{ width: `${Math.min(100, b.used_pct)}%` }} /></div>
+                    <p className="mt-1 text-[12px] text-slate-500">{b.used_pct}% {b.type === "income" ? "tercapai" : "terpakai"}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      <p className="mt-5 flex items-start gap-2 text-[12px] text-slate-500"><Wallet className="w-4 h-4 shrink-0 mt-0.5" />{data.disclaimer}</p>
     </>
   );
 }
