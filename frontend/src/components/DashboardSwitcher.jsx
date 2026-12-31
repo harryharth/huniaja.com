@@ -5,7 +5,8 @@ import Icon from "./Icon";
 /* Ganti dashboard untuk akun owner (api: OWNER_EMAILS di hPanel, POST /api/auth/switch-role).
    Tampil hanya bila server mengirim user.roles berisi lebih dari satu peran, jadi pengguna biasa dan
    server lama tidak melihat apa pun. Owner juga mendapat tombol Panel Admin dan Live Desk: server mengirim
-   kode 6 digit ke email owner (POST /api/auth/owner/admin), lalu halaman /admin/login meminta kodenya. */
+   kode 6 digit ke email owner (POST /api/auth/owner/admin), lalu halaman /admin/login meminta kodenya.
+   Logika pindah peran dan buka panel admin juga dipakai lencana peran di halaman Profil (RoleSwitchBadge). */
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const CHALLENGE_KEY = "huniaja_admin_challenge";
 const NEXT_KEY = "huniaja_admin_next";
@@ -16,10 +17,35 @@ const SWITCH_ROLES = {
   developer: { label: "Developer", icon: "domain" },
 };
 
-const errText = (e) => {
+export const switchErrText = (e) => {
   const d = e && e.response && e.response.data && e.response.data.detail;
   return typeof d === "string" ? d : "Gagal. Periksa koneksi lalu coba lagi.";
 };
+
+// Pindah ke dashboard peran lain lalu muat ulang penuh: menu, data, dan cache tiap dashboard ikut berganti.
+export async function switchToRole(user, role) {
+  if (role !== user.role) await axios.post(`${API}/auth/switch-role`, { role }, { withCredentials: true });
+  window.location.assign("/dashboard");
+}
+
+// Buka panel admin owner. Sesi admin yang masih ada langsung dipakai; kalau belum ada, server mengirim
+// kode ke email owner dan halaman /admin/login memintanya, lalu membuka `next`.
+export async function openOwnerAdmin(next) {
+  try {
+    sessionStorage.setItem(NEXT_KEY, next);
+  } catch (e) {
+    /* mode privat */
+  }
+  if (localStorage.getItem("huniaja_admin_token")) {
+    window.location.assign(next);
+    return;
+  }
+  const { data } = await axios.post(`${API}/auth/owner/admin`, {}, { withCredentials: true });
+  if (data && data.challenge_id) {
+    sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify({ challenge_id: data.challenge_id, email_hint: data.email_hint || "" }));
+  }
+  window.location.assign("/admin/login");
+}
 
 export default function DashboardSwitcher({ user, onPick }) {
   const [busy, setBusy] = useState("");
@@ -27,49 +53,22 @@ export default function DashboardSwitcher({ user, onPick }) {
   const roles = ((user && user.roles) || []).filter((r) => SWITCH_ROLES[r]);
   if (roles.length < 2) return null;
 
-  const pick = async (role) => {
+  const run = async (key, fn) => {
     if (busy) return;
     setErr("");
-    if (role === user.role) {
-      if (onPick) onPick();
-      window.location.assign("/dashboard");
-      return;
-    }
-    setBusy(role);
+    setBusy(key);
     try {
-      await axios.post(`${API}/auth/switch-role`, { role }, { withCredentials: true });
-      // Muat ulang penuh: menu, data, dan cache tiap dashboard mengikuti peran yang baru.
-      window.location.assign("/dashboard");
+      await fn();
     } catch (e) {
-      setErr(errText(e));
+      setErr(switchErrText(e));
       setBusy("");
     }
   };
-
-  const openAdmin = async (next) => {
-    if (busy) return;
-    setErr("");
-    try {
-      sessionStorage.setItem(NEXT_KEY, next);
-    } catch (e) {
-      /* mode privat */
-    }
-    if (localStorage.getItem("huniaja_admin_token")) {
-      window.location.assign(next);
-      return;
-    }
-    setBusy(next);
-    try {
-      const { data } = await axios.post(`${API}/auth/owner/admin`, {}, { withCredentials: true });
-      if (data && data.challenge_id) {
-        sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify({ challenge_id: data.challenge_id, email_hint: data.email_hint || "" }));
-      }
-      window.location.assign("/admin/login");
-    } catch (e) {
-      setErr(errText(e));
-      setBusy("");
-    }
+  const pick = (role) => {
+    if (role === user.role && onPick) onPick();
+    run(role, () => switchToRole(user, role));
   };
+  const openAdmin = (next) => run(next, () => openOwnerAdmin(next));
 
   const btn =
     "relative flex items-center justify-center gap-1.5 rounded-xl text-[12px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#001DF3]/40 disabled:opacity-60";
